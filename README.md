@@ -44,11 +44,10 @@ seconds before anything moves.
 `BBVR_NO_PREVIEW=1` stops drawing the window while a session is running, which
 removes the third scene draw (the window plus one pass per eye) when measuring.
 
-Headless smoke test, and the scripted session used during development:
+Headless smoke test:
 
 ```sh
 cargo run -- --headless --frames 600
-cargo run -- --headless --frames 900 --input-script scripts/desktop-play.txt
 ```
 
 ## Tests
@@ -85,6 +84,21 @@ The APK lands in `target/xr-apk/com.discretetom.bbvr.apk`. Install it with:
 ```sh
 adb install -r target/xr-apk/com.discretetom.bbvr.apk
 ```
+
+The desktop preview draws through the host (wgpu) pass, so it cannot tell you
+whether the headset's own pass draws: the two share the scene but not a line of
+rendering code. Check the world in the headset whenever the engine's XR renderer
+changes — a HUD on top of a flat grey world means the world pass submitted its
+draws and the driver rejected every one of them. A device run reads back like:
+
+```sh
+adb logcat -c && adb shell am start -n com.discretetom.bbvr/android.app.NativeActivity
+adb logcat -d -v time | Select-String "bbvr::|draclyn_xr"
+```
+
+The headset has to be **worn** for those logs to say anything: with it off, the
+runtime reports `should_render=false` and publishes no eye views even when the
+app is fine.
 
 `cargo build-xr ... --dry-run` prints every tool invocation without touching the
 disk. The Pico runtime needs the vendor manifest (`--vendor pico`) or it treats

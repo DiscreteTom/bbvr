@@ -255,7 +255,7 @@ pub fn update(world: &mut World) {
     refresh(world, &options);
 }
 
-/// What a choice says in the log, so a scripted pass can be checked.
+/// What a choice says when it is taken, as the line the log prints.
 fn describe(choice: &Choice) -> String {
     match choice {
         Choice::AimLine(value) => format!("aim line -> {}", value.label()),

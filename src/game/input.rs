@@ -56,9 +56,9 @@ pub fn update_fire(world: &mut World) {
 /// `BBVR_AUTOPLAY=1` makes the game fire the moment it can, aiming at the
 /// nearest piece of field.
 ///
-/// It exists so a whole run can be played through without a headset or a
-/// scripted input file — reaching the loss screen and the shop is otherwise
-/// twenty minutes of clicking. It is a development switch, not a game mode.
+/// It exists so a whole run can be played through without a headset — reaching
+/// the loss screen and the shop is otherwise twenty minutes of clicking. It is
+/// a development switch, not a game mode.
 fn autoplay_enabled() -> bool {
     *AUTOPLAY.get_or_init(|| std::env::var_os("BBVR_AUTOPLAY").is_some())
 }
