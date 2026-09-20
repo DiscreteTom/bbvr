@@ -63,8 +63,6 @@ Every tunable number in these documents, in one place. Change the value here and
 | Minimum blocks in a plane | 1: a plane never arrives empty |
 | Hit points per block | `1 + (plane − 1) / 6`, rounded down |
 | Spike plane | Every 6th plane, hit points doubled |
-| Cut cubes | From plane 6, 30% of a plane's blocks |
-| Slice plane | Through the three corners next to the cut one, so one corner of the cell is gone |
 
 ### Hit points by plane
 

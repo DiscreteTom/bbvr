@@ -77,11 +77,6 @@ pub const STREAM_INTERVAL: f32 = 0.12;
 /// time: the rest wait at the muzzle for their turn.
 pub const MAX_BALLS_IN_FLIGHT: usize = 48;
 
-/// The first plane that may contain cut blocks, and the share of a plane's
-/// blocks that are cut once they start appearing.
-pub const CUT_FROM: u32 = 6;
-pub const CUT_SHARE: f32 = 0.30;
-
 /// Score awards.
 pub const SCORE_PER_DAMAGE: u64 = 1;
 pub const SCORE_PER_BLOCK_DESTROYED: u64 = 5;

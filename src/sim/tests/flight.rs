@@ -3,7 +3,6 @@
 use super::super::devices::Device;
 use super::super::face::Face;
 use super::super::grid::{cell_at, cell_center, in_bounds};
-use super::super::grid::Corner;
 use super::*;
 
 /// The ball the round has out, if any.
@@ -141,44 +140,6 @@ fn a_closed_face_bounces_a_ball_from_the_inside_too() {
     assert!(
         ball.dir.z < 0.0 && ball.phase == Phase::Inside,
         "the ball turned around at the closed face and stayed inside: {ball:?}"
-    );
-}
-
-#[test]
-fn a_sliced_block_deflects_a_ball_instead_of_mirroring_it() {
-    let mut field = Field::new();
-    field.clear();
-    // A block with its high corner cut away. A ball travelling along -x at the
-    // high side of the row meets the slice, not the grid face.
-    field.set(
-        4,
-        4,
-        4,
-        cut_block(4, Corner { x: 1, y: 1, z: 1 }),
-    );
-    let mut rng = Rng::new(2);
-    let muzzle = Face::NegZ.normal() * (CUBE_HALF + 0.3);
-    let start = cell_center(5, 4, 4) + Vec3::new(0.0, CELL * 0.4, CELL * 0.4);
-    let mut ball = ball_at(start, Vec3::NEG_X, BallType::Standard);
-    let mut events = Vec::new();
-
-    for _ in 0..400 {
-        step_ball_once(
-            &mut field,
-            &mut ball,
-            Face::NegZ,
-            muzzle,
-            &mut rng,
-            &mut events,
-        );
-        if ball.dir.y > 0.05 {
-            break;
-        }
-    }
-    assert!(
-        ball.dir.y > 0.05 && ball.dir.z > 0.05 && ball.dir.x > -0.9,
-        "the sliced face sent the ball off on an angle: {:?}",
-        ball.dir
     );
 }
 

@@ -105,14 +105,7 @@ fn spawn_cell(world: &mut World, at: usize, entry: Entry) -> Entity {
     let entity = match entry {
         Entry::Block(block) => world
             .spawn((
-                // The shape is the block's own: a full cube mirrors a shot, a
-                // sliced one deflects it, and the player reads that from the
-                // silhouette before anything else.
-                super::shape::block_mesh(
-                    block_size(),
-                    block_color(block.hp, block.spike),
-                    block.shape,
-                ),
+                Mesh3D::cube(block_size(), block_color(block.hp, block.spike)),
                 Transform {
                     translation: center,
                     ..Default::default()
@@ -180,7 +173,7 @@ fn spawn_device(world: &mut World, center: Vec3, device: Device) -> Entity {
 mod tests {
     use super::*;
     use crate::game::effects::test_support::world_with;
-    use crate::sim::grid::{idx, Block, Shape};
+    use crate::sim::grid::{idx, Block};
 
     #[test]
     fn a_worn_block_is_drawn_the_same_size_as_a_fresh_one() {
@@ -195,7 +188,6 @@ mod tests {
                 Entry::Block(Block {
                     hp: 1,
                     max_hp: 8,
-                    shape: Shape::Full,
                     spike: false,
                 }),
             );
@@ -206,7 +198,6 @@ mod tests {
                 Entry::Block(Block {
                     hp: 8,
                     max_hp: 8,
-                    shape: Shape::Full,
                     spike: false,
                 }),
             );
@@ -250,7 +241,6 @@ mod tests {
                 Entry::Block(Block {
                     hp: 2,
                     max_hp: 8,
-                    shape: Shape::Full,
                     spike: false,
                 }),
             );

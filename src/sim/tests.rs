@@ -7,7 +7,7 @@
 //! [`devices`], the aim line in [`aim`], and whole runs in [`run`].
 
 use super::face::Face;
-use super::grid::{Block, Corner, Entry, Field, Shape};
+use super::grid::{Block, Entry, Field};
 use super::tuning::*;
 use super::{balls, BallType, Event, Phase, Rng, Sim, State};
 use glam::Vec3;
@@ -22,7 +22,6 @@ fn block(hp: i32) -> Entry {
     Entry::Block(Block {
         hp,
         max_hp: hp,
-        shape: Shape::Full,
         spike: false,
     })
 }
@@ -36,16 +35,6 @@ fn at_rest_sim() -> Sim {
     sim.state = State::Ready;
     sim.magazine = 1;
     sim
-}
-
-/// A block with one corner sliced off.
-fn cut_block(hp: i32, corner: Corner) -> Entry {
-    Entry::Block(Block {
-        hp,
-        max_hp: hp,
-        shape: Shape::Cut { corner },
-        spike: false,
-    })
 }
 
 /// Hit points left in a cell, or 0 when nothing is there.

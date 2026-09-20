@@ -16,7 +16,7 @@ use super::ball_types::BallType;
 use super::devices::{scrambled_direction, Device, LaserShot, AXIS_X, AXIS_Y, AXIS_Z};
 use super::face::Face;
 use super::grid::{
-    cell_at, cell_min, crossed_face, next_plane, slice_depth, Entry, Field, Shape, SLICE_PLANE,
+    cell_at, crossed_face, next_plane, Entry, Field,
 };
 use super::rng::Rng;
 use super::tuning::*;
@@ -27,9 +27,6 @@ const EPS: f32 = 1e-4;
 const PROBE: f32 = 1e-4;
 /// A hard stop on crossings inside one step, so a corner cannot spin.
 const MAX_REFLECTIONS_PER_STEP: u32 = 512;
-/// The length of the normal of a sliced face, whose components are all one.
-const SQRT_THREE: f32 = 1.732_050_8;
-
 /// Which leg of its journey a ball is on.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Phase {
@@ -193,11 +190,6 @@ pub fn step_ball(
                 }
             }
             Phase::Inside => {
-                // A ball inside the notch a slice left behind is in the block's
-                // cell but not in the block. The first thing it meets is the
-                // flat face the slice left, which is not aligned with the grid,
-                // so it is a candidate plane alongside x, y and z.
-                let slice = slice_ahead(field, ball.pos, ball.dir);
                 let tx = next_plane(ball.pos.x, ball.dir.x, LOCAL_MIN);
                 let ty = next_plane(ball.pos.y, ball.dir.y, LOCAL_MIN);
                 let tz = next_plane(ball.pos.z, ball.dir.z, LOCAL_MIN);
@@ -211,13 +203,6 @@ pub fn step_ball(
                     t = tz;
                     axis = AXIS_Z;
                 }
-                let mut meets_slice = false;
-                if let Some((distance, _)) = slice {
-                    if distance < t {
-                        t = distance;
-                        meets_slice = true;
-                    }
-                }
                 if !t.is_finite() {
                     // Nothing left to cross: just drift.
                     ball.pos += ball.dir * remaining;
@@ -230,15 +215,6 @@ pub fn step_ball(
 
                 ball.pos += ball.dir * t;
                 remaining -= t.max(0.0);
-
-                if meets_slice {
-                    // The sliced face mirrors like any other, just not about an
-                    // axis: the ball leaves on an angle the player did not plan.
-                    let (_, normal) = slice.expect("a slice plane was chosen");
-                    reflect_off(ball, normal);
-                    ball.pos += ball.dir * PROBE;
-                    continue;
-                }
 
                 // Look one probe-length past the face: that is the cell the
                 // ball is entering, whichever direction it crossed the plane
@@ -274,26 +250,20 @@ pub fn step_ball(
 
                 match field.get(i, j, k) {
                     Entry::Empty => ball.pos = probe,
-                    Entry::Block(_) => match cut_corner(field, i, j, k) {
-                        // Threading the corner that was sliced off: the ball is
-                        // past the block's surface, not into it.
-                        Some(corner)
-                            if slice_depth(probe, cell_min(i, j, k), corner) < SLICE_PLANE => {}
-                        _ => {
-                            let block = field.get(i, j, k).block();
-                            let destroyed = field.damage(i, j, k);
-                            out.push(Event::Hit {
-                                cell: (i, j, k),
-                                destroyed,
-                                material: block
-                                    .map(|block| block.material())
-                                    .unwrap_or(super::grid::Material::Cheap),
-                                spike: block.is_some_and(|block| block.spike),
-                            });
-                            reflect(ball, axis);
-                            ball.pos += ball.dir * PROBE;
-                        }
-                    },
+                    Entry::Block(_) => {
+                        let block = field.get(i, j, k).block();
+                        let destroyed = field.damage(i, j, k);
+                        out.push(Event::Hit {
+                            cell: (i, j, k),
+                            destroyed,
+                            material: block
+                                .map(|block| block.material())
+                                .unwrap_or(super::grid::Material::Cheap),
+                            spike: block.is_some_and(|block| block.spike),
+                        });
+                        reflect(ball, axis);
+                        ball.pos += ball.dir * PROBE;
+                    }
                     Entry::Device(device) => {
                         // A device has no volume: the ball flies straight on
                         // through it, and reaching it is the whole trigger. A
@@ -372,46 +342,6 @@ fn bounce_off(ball: &mut Ball, face: Face) {
         1 => AXIS_Y,
         _ => AXIS_Z,
     });
-}
-
-/// Mirror a ball about a face with an arbitrary normal, which points into the
-/// block the face belongs to.
-fn reflect_off(ball: &mut Ball, normal: Vec3) {
-    let along = ball.dir.dot(normal);
-    if along > 0.0 {
-        ball.dir = (ball.dir - normal * (2.0 * along)).normalize_or_zero();
-    }
-}
-
-/// The corner a cut block had sliced off, if there is a cut block in this cell.
-fn cut_corner(field: &Field, i: i32, j: i32, k: i32) -> Option<super::grid::Corner> {
-    match field.get(i, j, k).block().map(|block| block.shape) {
-        Some(Shape::Cut { corner }) => Some(corner),
-        _ => None,
-    }
-}
-
-/// Where a ball travelling through a sliced-off corner meets the face the slice
-/// left behind, and the normal of that face. `None` when no such face is ahead
-/// of it inside this cell.
-fn slice_ahead(field: &Field, pos: Vec3, dir: Vec3) -> Option<(f32, Vec3)> {
-    let (i, j, k) = cell_at(pos);
-    let corner = cut_corner(field, i, j, k)?;
-    let depth = slice_depth(pos, cell_min(i, j, k), corner);
-    if depth >= SLICE_PLANE {
-        // Inside the block's own half of the cell: nothing to cross here.
-        return None;
-    }
-    let normal = corner.slant_normal();
-    let into = dir.dot(normal);
-    if into <= EPS {
-        return None;
-    }
-    // `slice_depth` falls by one cell width per meter travelled along the
-    // normal's own axis, so the distance to the face is the deficit over the
-    // rate it is being closed at.
-    let distance = (SLICE_PLANE - depth) * CELL / (into * SQRT_THREE);
-    Some((distance, normal))
 }
 
 fn trigger(

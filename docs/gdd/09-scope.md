@@ -23,7 +23,7 @@ In:
   that still has room, never as a solid wall.
 - The run ending when the field has filled the cube, and the score being final.
 - The plane-based hit point curve, including spike planes every sixth round.
-- Full cubes, and cut cubes once the design brings them in.
+- One block shape: a full cube, sized to its cell, that mirrors a shot.
 - One device besides the pickup: the laser, all three variants.
 - Scramblers as generated plane content.
 - The anti-loop scrambler intervention.
@@ -32,8 +32,6 @@ In:
 - Score, the end-of-run summary, and a restart in under three seconds.
 - A temporary HUD line standing in for the readouts that have no physical form
   yet.
-- Cut cubes: one corner sliced off, and the ball deflected at an angle when it
-  reaches the cut.
 - A laser's beam sweeping the lines it cleared, and a collected pickup flying to
   the player.
 - Either hand can aim the gun, and either hand can hold the cube.

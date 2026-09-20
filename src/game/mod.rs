@@ -16,7 +16,6 @@ pub mod laser_fx;
 pub mod meta;
 pub mod panel;
 pub mod settings;
-pub mod shape;
 pub mod spawn;
 pub mod summary;
 pub mod sync;

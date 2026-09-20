@@ -8,33 +8,17 @@ and do not settle. They stand where the generator put them and never move again.
 
 ## Blocks
 
-Blocks differ in exactly two ways: **shape** and **hit points**.
+Every block is a cube: it fills its cell, every face is flat and aligned with
+the grid, and a ball reflects off it like a mirror, off the face it struck.
 
-### Shape
+There is one block shape, and it never varies. Nothing in the field is
+irregular, so the player never has to work out what a block will do to a shot
+from its outline: a shot that meets a block comes back the way a mirror says it
+will. A block differs from another block only in **hit points**.
 
-Two shapes exist in the first phase.
-
-- **Full cube.** Every face is flat and aligned with the grid. A ball reflects
-  off it like a mirror, off the face it struck.
-- **Cut cube.** A cube with one corner sliced off by a flat plane. The cut face
-  is slanted, and a ball striking it is deflected at an angle instead of a
-  mirror angle.
-
-A cube with a single corner cut away leaves a right-angled tetrahedron: three
-faces still perpendicular to each other, and one slanted face cutting across
-them. That shape is the reason cut blocks exist — the ball arrives expecting a
-mirror and leaves on an angle the player did not plan for.
-
-Rules for shape:
-
-- Shape is a gameplay property, not decoration. A cut block makes a line
-  unreliable, and the player has to route around it.
-- Cut blocks use one cut corner to begin with. Two or more cuts multiply the
-  number of possible deflections, and the field stops being readable.
-- Every shape must be readable through the window from any angle the player can
-  see it from. A cut face that surprises the player is a bug, not difficulty.
-- Shape is visible before hit points are. The player identifies what a block will
-  do to a ball by its silhouette, then checks the number.
+The one thing that still changes how a block reads is the plane it came from: a
+spike plane's material is colder and denser. That is material, not shape, and it
+does not change how a ball leaves a block.
 
 ### Hit points
 
@@ -49,8 +33,8 @@ How the player reads hit points:
 - **Colour tier** is the first read: cheap material is warm, expensive material
   is cold.
 - **Size does not change.** Every block fills its cell whatever state it is in:
-  nothing in the cube is drawn at two sizes, so a block is read by its colour,
-  its shape and the sound it makes, and never by how big it looks.
+  nothing in the cube is drawn at two sizes, so a block is read by its colour
+  and the sound it makes, and never by how big it looks.
 - **There is no number.** The cube is read by eye and by ear: tier colour and
   the sound it makes. A precise read of one block is worth less than it costs —
   the player is choosing a line, not auditing the block it lands on — and what
@@ -87,12 +71,12 @@ Two consequences the design depends on:
 ### Reading the field
 
 The player reads a three-dimensional lattice through one open face at a time.
-Three cues have to work at a glance:
+Two cues have to work at a glance:
 
-- **Hit points** — carried by the tier colour, which warms as a block is worn.
-- **State** — high hit points read as cold and dense, damaged blocks read as
-  warm.
-- **Shape** — distinguishable before the player can read anything else.
+- **Hit points** — carried by the tier colour, which warms as a block is worn:
+  expensive material reads cold and dense, damaged blocks read warm.
+- **Spike material** — shaded down and cooled, so a spike plane reads as one
+  plane rather than as a patch of ordinary blocks.
 
 When scanning the field, the player is looking for **gaps**, not targets. Gaps
 are where a shot can travel. Blocks are what a shot has to pass through to reach
@@ -145,8 +129,8 @@ Targeting:
 - A laser aims at grid lines, not at physical geometry. Every occupied cell on
   its lines loses 1 hit point, regardless of distance and regardless of anything
   in the way.
-- It ignores shape, distance and occlusion entirely. What it hits is decided by
-  the grid.
+- It ignores distance and occlusion entirely. What it hits is decided by the
+  grid.
 
 | Variant | Lines | Effect |
 | --- | --- | --- |

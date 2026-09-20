@@ -39,7 +39,7 @@ the only scarce thing is room in the cube.
 | --- | --- |
 | [01-core-loop.md](./01-core-loop.md) | Round anatomy, the endless loop, run structure |
 | [02-gun-and-balls.md](./02-gun-and-balls.md) | The window, the gun, aiming, firing, ball flight, coming home |
-| [03-blocks-and-devices.md](./03-blocks-and-devices.md) | Block shapes, hit points, lasers, pickups, scramblers, plane generation |
+| [03-blocks-and-devices.md](./03-blocks-and-devices.md) | Blocks and hit points, lasers, pickups, scramblers, plane generation |
 | [04-room-and-grid.md](./04-room-and-grid.md) | The cube, the grid, holding and turning it |
 | [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md) | Pressure model, the hit point curve, the ending, scoring |
 | [06-feedback.md](./06-feedback.md) | Hit feedback, device payoff, sound, the loss sequence |

@@ -83,9 +83,9 @@ cube's surface, and how much of the cube it covers on the way is the shot.
 - **No gravity.** The cube has none. Balls travel in perfectly straight lines.
 - **No energy loss.** Reflections off faces and blocks cost nothing. A ball is
   exactly as fast on its twentieth bounce as on its first.
-- **Mirror reflections, normally.** A ball reflects off the face it struck,
-  using that face's normal. Blocks with slanted faces are the exception, see
-  [03-blocks-and-devices.md](./03-blocks-and-devices.md).
+- **Mirror reflections.** A ball reflects off the face it struck, using that
+  face's normal. Every face in the cube is flat and aligned with the grid, so a
+  mirror angle is the only angle there is.
 - **Balls do not collide with each other.** They pass through one another, which
   is what lets a stream share one line without destroying itself at the muzzle.
 - **Balls do not collide with the player.** The ball is inside the cube and the

@@ -11,59 +11,6 @@ use super::devices::Device;
 use super::face::Face;
 use super::tuning::*;
 
-/// Which corner of a cell a cut block has had sliced off.
-///
-/// Each axis is `-1` for the low side of the cell and `1` for the high side, so
-/// the eight corners of a cube have eight names.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub struct Corner {
-    pub x: i8,
-    pub y: i8,
-    pub z: i8,
-}
-
-impl Corner {
-    /// A corner picked at random, so a plane's cuts do not all run one way.
-    pub fn roll(rng: &mut super::rng::Rng) -> Self {
-        let pick = |rng: &mut super::rng::Rng| if rng.unit() < 0.5 { -1 } else { 1 };
-        Self {
-            x: pick(rng),
-            y: pick(rng),
-            z: pick(rng),
-        }
-    }
-
-    /// Where this corner sits in the cell, as a point in `0.0..1.0`.
-    pub fn local(self) -> Vec3 {
-        let at = |sign: i8| if sign > 0 { 1.0 } else { 0.0 };
-        Vec3::new(at(self.x), at(self.y), at(self.z))
-    }
-
-    /// The normal of the flat face the slice leaves behind, pointing into the
-    /// block.
-    pub fn slant_normal(self) -> Vec3 {
-        Vec3::new(-self.x as f32, -self.y as f32, -self.z as f32).normalize()
-    }
-}
-
-/// The shape of a block, which is a gameplay property rather than decoration: a
-/// cut block makes a line unreliable, and the player has to route around it.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub enum Shape {
-    /// Every face is flat and aligned with the grid: a mirror.
-    #[default]
-    Full,
-    /// One corner sliced off by a flat plane. A ball reaching the sliced corner
-    /// is deflected at an angle instead of being mirrored.
-    Cut { corner: Corner },
-}
-
-impl Shape {
-    pub fn is_cut(&self) -> bool {
-        matches!(self, Shape::Cut { .. })
-    }
-}
-
 /// What a block is made of, in the four bands the player learns by ear.
 ///
 /// Material is read from the hit points a block was *generated* with, so it
@@ -100,13 +47,13 @@ impl Material {
     }
 }
 
-/// One block. Blocks differ in exactly two ways: shape and hit points.
+/// One block. Every block is a cube filling its cell: what a block is, is its
+/// hit points.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Block {
     pub hp: i32,
     /// Hit points it was generated with, so the view can show how worn it is.
     pub max_hp: i32,
-    pub shape: Shape,
     /// Whether it came from a spike plane, whose material reads denser and
     /// colder than ordinary material of the same grade.
     pub spike: bool,
@@ -181,21 +128,6 @@ pub fn cell_min(i: i32, j: i32, k: i32) -> Vec3 {
 pub fn cell_center(i: i32, j: i32, k: i32) -> Vec3 {
     cell_min(i, j, k) + Vec3::splat(CELL * 0.5)
 }
-
-/// How far a point sits from a block's sliced corner, in cell widths: `0` at
-/// the corner itself and `1` on the flat face the slice left behind.
-///
-/// A block occupies the half of the cell where this is at least `1`. Below
-/// that, the corner is gone, and a ball travelling there is in the notch rather
-/// than in the block.
-pub fn slice_depth(p: Vec3, cell_min: Vec3, corner: Corner) -> f32 {
-    let local = (p - cell_min) / CELL;
-    let from_corner = |v: f32, sign: i8| if sign > 0 { 1.0 - v } else { v };
-    from_corner(local.x, corner.x) + from_corner(local.y, corner.y) + from_corner(local.z, corner.z)
-}
-
-/// The point on the flat face a slice left behind is where this depth is 1.
-pub const SLICE_PLANE: f32 = 1.0;
 
 /// Distance along `dir` to the next grid plane at or past `coord`.
 ///
@@ -377,7 +309,6 @@ impl Field {
         let Some(Block {
             hp,
             max_hp,
-            shape,
             spike,
         }) = self.get(i, j, k).block()
         else {
@@ -394,7 +325,6 @@ impl Field {
                 Entry::Block(Block {
                     hp: hp - 1,
                     max_hp,
-                    shape,
                     spike,
                 }),
             );

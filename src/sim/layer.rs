@@ -8,7 +8,7 @@
 
 use super::devices::Device;
 use super::face::Face;
-use super::grid::{is_spike_layer, layer_hit_points, Block, Corner, Entry, Field, Shape};
+use super::grid::{is_spike_layer, layer_hit_points, Block, Entry, Field};
 use super::rng::Rng;
 use super::tuning::*;
 
@@ -117,13 +117,6 @@ impl Field {
                 continue;
             }
             if noise(cell.0, cell.1, cell.2, ordinal) < LAYER_FILL {
-                let shape = if ordinal >= CUT_FROM && rng.unit() < CUT_SHARE {
-                    Shape::Cut {
-                        corner: Corner::roll(rng),
-                    }
-                } else {
-                    Shape::Full
-                };
                 self.set(
                     cell.0,
                     cell.1,
@@ -131,7 +124,6 @@ impl Field {
                     Entry::Block(Block {
                         hp,
                         max_hp: hp,
-                        shape,
                         spike,
                     }),
                 );
@@ -159,7 +151,6 @@ impl Field {
                     Entry::Block(Block {
                         hp,
                         max_hp: hp,
-                        shape: Shape::Full,
                         spike,
                     }),
                 );
@@ -216,7 +207,6 @@ impl Field {
                     Entry::Block(Block {
                         hp,
                         max_hp: hp,
-                        shape: Shape::Full,
                         spike,
                     }),
                 );
@@ -250,7 +240,6 @@ fn seed_block() -> Block {
     Block {
         hp: 1,
         max_hp: 1,
-        shape: Shape::Full,
         spike: false,
     }
 }

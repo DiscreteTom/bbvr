@@ -51,7 +51,6 @@ emergency levers.
 | --- | --- |
 | **Plane density** | The most interesting dial. A denser plane is harder not because of hit points but because fewer lines pass through it |
 | **Plane hit point curve** | The spine of the difficulty; it should not be tuned away |
-| **Cut blocks** | Swapping full cubes for cut cubes changes a plane more than adding hit points does |
 | **Run length** | Cells per edge, against the size of the seed core. This is the length of the whole run |
 | **Cell size** | Larger cells mean larger openings: a coarser, more forgiving cube |
 
@@ -76,7 +75,7 @@ double the hit points.
 | --- | --- | --- |
 | 1–4 | A solid core, generous holes | Teach that a ball in a one-window box comes back out of the window |
 | 5–8 | The guaranteed pickup, the first laser, the first spike plane | Teach that the pickup is the thing worth routing for |
-| 9–15 | Scramblers, tighter planes, cut cubes | Teach that the field contains things that are not blocks |
+| 9–15 | Scramblers, tighter planes | Teach that the field contains things that are not blocks |
 | 16+ | Everything at once, on a nearly full cube | The player has to route the whole volley rather than pick one line |
 
 ## Losing
