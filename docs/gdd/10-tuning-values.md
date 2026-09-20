@@ -8,6 +8,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | --- | --- |
 | Cells per edge | 10 |
 | Cell size | 7 cm |
+| Block size | Fixed at 96% of a cell, whatever state the block is in: damage is read by colour, never by size |
 | Cube edge | 70 cm |
 | Grid | 10 × 10 × 10 = 1000 cells |
 | Seed core | 2 × 2 × 2 cells in the middle, solid |
@@ -31,8 +32,9 @@ Every tunable number in these documents, in one place. Change the value here and
 | --- | --- |
 | Ball speed, slow / standard / fast | 1.2 / 1.8 / 3.0 m/s |
 | Ball diameter, small / standard / large | 26 / 42 / 98 mm |
-| Ball flight lifetime | 5 s, after which the ball is called home |
-| Ball fade before coming home | 1 s |
+| Ball comes home | Only by leaving through the window; never by time or by a count of bounces |
+| Ball look in flight | Fixed: no change of size, colour or brightness at any point |
+| Ball size in a run | One size for every ball: 42 mm |
 | Ball collected when | It reaches the gun outside the window |
 | Distance a shot may travel outside the cube | 1.4 m before being called home |
 | Aim line reflections shown | 6 |
@@ -117,8 +119,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Impact flash | 0.14 s on the struck block and at the impact point |
 | Impact lights | 4, one per impact, 0.7 m reach |
 | Gun pulse | One per impact, not per shot |
-| Ball trail | 8 puffs behind each ball, 0.45 of its radius |
-| Scrambled ball | Head and trail change colour for the rest of that ball's life |
+| Scrambled ball | Unchanged in size and colour: its turn and the warble are the whole read |
 | Laser beam | 12 mm thick, fades over 0.18 s after the sweep |
 | Collected pickup | Flies to the player at 1.6 m/s, shrinking over the last two thirds, and lands 0.35 m in front of the head |
 
@@ -163,7 +164,7 @@ Set from the settings panel — left controller menu button, or `O` in the deskt
 | Constant | Value |
 | --- | --- |
 | Target run length | About 24 rounds |
-| Round length | 1–10 s of flight, plus untimed aiming |
+| Round length | A second to about a dozen seconds of flight, plus untimed aiming |
 | Restart time after a loss | Under 3 s |
 | Minimum play space | About 1.5 × 1.0 m: the cube is held, not walked to |
 

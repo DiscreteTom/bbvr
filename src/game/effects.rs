@@ -4,8 +4,8 @@
 //! lands where they are not looking has to announce itself. This module owns
 //! impact feedback — the flash on a struck block, the light at the impact point
 //! and the pulse in the hand holding the gun — and hands the rest of the frame's
-//! events to the effect that plays them: a laser sweep, a collected pickup, the
-//! ball's trail.
+//! events to the effect that plays them: a laser sweep, a collected pickup, a
+//! scrambled ball.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{Color, Light3D, Mesh3D, Transform, Vec3};
@@ -187,7 +187,7 @@ pub(crate) mod test_support {
         world.insert_resource(super::Effects::default());
         world.insert_resource(crate::game::laser_fx::Lasers::default());
         world.insert_resource(crate::game::flight::Flights::default());
-        world.insert_resource(crate::game::trail::Trails::default());
+        world.insert_resource(crate::game::balls::BallViews::default());
         world.insert_resource(crate::game::settings::Settings::default());
         world.insert_resource(Game(Sim::new(seed)));
         world.insert_resource(Views::default());

@@ -16,8 +16,8 @@ hit is never missed.
 
 | Channel | Signal |
 | --- | --- |
-| Surface | The struck block flashes and shrinks |
-| Light | A flash at the impact point, and a brief brightening of the ball's trail |
+| Surface | The struck block flashes |
+| Light | A flash at the impact point |
 | Sound | A material-specific impact, pitch rising with the chain |
 | Gun | A short pulse in the hand holding the gun |
 
@@ -73,9 +73,9 @@ A laser firing is the largest event in the game and should be staged like one.
 
 ### Scrambler
 
-- The ball a scrambler takes changes colour, and keeps it for the rest of its
-  life. The player must always be able to tell that this ball is no longer
-  travelling the line they chose.
+- Nothing about a scrambled ball changes: it keeps its size and its colour,
+  because every ball in the cube is the same ball. The turn it takes and the
+  warble are what say it has been sent somewhere new.
 - When the cube has to intervene, the player should read it as the cube helping,
   not as a bug or a punishment.
 - The spawned scrambler appears with a clear effect at the place it is created,

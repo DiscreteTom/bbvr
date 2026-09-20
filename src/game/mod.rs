@@ -3,6 +3,7 @@
 
 pub mod aim;
 pub mod audio;
+pub mod balls;
 pub mod clips;
 pub mod components;
 pub mod cube;
@@ -19,7 +20,6 @@ pub mod shape;
 pub mod spawn;
 pub mod summary;
 pub mod sync;
-pub mod trail;
 pub mod tuning;
 
 use draclyn::App;
@@ -79,7 +79,7 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(Effects::default());
     app.world.insert_resource(laser_fx::Lasers::default());
     app.world.insert_resource(flight::Flights::default());
-    app.world.insert_resource(trail::Trails::default());
+    app.world.insert_resource(balls::BallViews::default());
     app.world.insert_resource(Sfx::new());
 
     // One ordered system drives everything, so the aim, the shot and the

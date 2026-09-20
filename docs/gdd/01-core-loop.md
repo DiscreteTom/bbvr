@@ -15,9 +15,9 @@
 5. **Grow** — one new plane is added to the field, on any face of the field that
    still has room. The plane has holes in it, and it carries a ball pickup.
 
-Steps 1–2 take as long as the player wants: there is no clock. Steps 3–4 take
-one to ten seconds, depending on the line and the size of the magazine. Step 5
-takes about two.
+Steps 1–2 take as long as the player wants: there is no clock. Steps 3–4 take a
+second to about a dozen seconds, depending on the line and the size of the
+magazine. Step 5 takes about two.
 
 ## One volley per round
 

@@ -27,7 +27,7 @@ pub fn drive_world(world: &mut World) {
     super::summary::update(world);
 
     super::field::sync(world);
-    super::trail::sync(world);
+    super::balls::sync(world);
     sync_faces(world);
     step_aside_for_panels(world);
     sync_gun(world, dt);

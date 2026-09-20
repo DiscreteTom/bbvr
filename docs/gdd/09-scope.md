@@ -15,8 +15,8 @@ In:
 - One trigger pull firing the whole magazine along one locked line, as a stream.
 - Ball flight with no gravity, no energy loss and mirror reflections inside and
   outside the cube, and no ball-to-ball collision.
-- Balls coming home to the gun, the ball's own flight clock, and the round
-  ending when the last one is back in the gun.
+- Balls coming home to the gun by leaving the window, and the round ending when
+  the last one is back in the gun.
 - The ball pickup: one guaranteed in every generated plane, worth one more ball
   from the next round, and flying to the player when struck.
 - The field growing out of a solid seed core, one plane per round, onto any face
@@ -34,7 +34,6 @@ In:
   yet.
 - Cut cubes: one corner sliced off, and the ball deflected at an angle when it
   reaches the cut.
-- Ball trails, and a scrambled ball that changes colour for the rest of its life.
 - A laser's beam sweeping the lines it cleared, and a collected pickup flying to
   the player.
 - Either hand can aim the gun, and either hand can hold the cube.

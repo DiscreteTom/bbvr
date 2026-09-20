@@ -48,14 +48,10 @@ pub struct Ball {
     pub pos: Vec3,
     pub dir: Vec3,
     pub speed: f32,
-    /// Seconds this ball has been in flight.
-    pub age: f32,
     /// Diameter in meters. Decides which openings the ball fits through.
     pub diameter: f32,
     /// Which leg of the journey this ball is on.
     pub phase: Phase,
-    /// Whether a scrambler has sent this ball somewhere new.
-    pub scrambled: bool,
     /// How far this ball has travelled outside the cube since it was fired.
     pub outside: f32,
 }
@@ -74,21 +70,14 @@ impl Ball {
             pos,
             dir: dir.normalize_or_zero(),
             speed,
-            age: 0.0,
             diameter,
             phase: if Face::contains_point(pos) {
                 Phase::Inside
             } else {
                 Phase::Approach
             },
-            scrambled: false,
             outside: 0.0,
         }
-    }
-
-    /// 1.0 while in its prime, falling to 0.0 over its last second of flight.
-    pub fn fading(&self) -> f32 {
-        ((BALL_LIFETIME - self.age) / BALL_FADE).clamp(0.0, 1.0)
     }
 
     /// Whether this ball is wide enough to care about the width of an opening.
@@ -450,7 +439,6 @@ fn trigger(
         Device::Scrambler { .. } => {
             super::devices::mark_scrambler_triggered(field, at);
             ball.dir = scrambled_direction(rng);
-            ball.scrambled = true;
             out.push(Event::Scrambled {
                 pos: ball.pos,
                 spawned_at: None,

@@ -230,12 +230,6 @@ impl Sim {
         let mut events = std::mem::take(&mut self.events);
         for (slot, ball) in self.balls.iter_mut().enumerate() {
             let dist = ball.speed * dt;
-            ball.age += dt;
-            if ball.age >= BALL_LIFETIME && ball.phase == Phase::Inside {
-                // Out of time: the ball gives up looking for the window and
-                // takes the short way home.
-                ball.phase = Phase::Home;
-            }
             let before = events.len();
             if let balls::StepResult::Collected = balls::step_ball(
                 &mut self.field,
@@ -295,7 +289,6 @@ impl Sim {
         }
         let pos = self.balls[0].pos;
         self.balls[0].dir = devices::scrambled_direction(&mut self.rng);
-        self.balls[0].scrambled = true;
         self.events.push(Event::Scrambled { pos, spawned_at });
     }
 

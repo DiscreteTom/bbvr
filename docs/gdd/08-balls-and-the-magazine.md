@@ -64,7 +64,7 @@ never changes how well the player does.
 
 ### Appearance
 
-Purely cosmetic: material, colour, trail, and the sound family of the impacts.
+Purely cosmetic: material, colour, and the sound family of the impacts.
 Appearance is the cheapest thing in the catalogue and the thing to give away
 first.
 

@@ -75,9 +75,10 @@ is the lowest demand a VR action game can have while still being about the body.
 
 ## Perception variants
 
-- **Colour blindness.** Hit points are carried by size and by the sound a block
-  makes as well as by colour, never by colour alone. The game must be playable
-  in monochrome.
+- **Colour blindness.** Hit points are carried by the sound a block makes as
+  well as by colour, never by colour alone. Every block is the same size
+  whatever state it is in, so size never has to be read at all. The game must
+  be playable in monochrome.
 - **Low vision.** Block tiers go by the plane a block came from rather than by
   how far away it is, and the aim line's thickness and brightness are
   adjustable.

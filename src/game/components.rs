@@ -118,10 +118,6 @@ impl CubePose {
     }
 }
 
-/// The size a node wants to be when nothing is hiding it.
-#[derive(Component)]
-pub struct BaseScale(pub f32);
-
 /// The desktop-only stand-in for a tracked head and hand.
 ///
 /// Used when no OpenXR session is running, so the game is playable and

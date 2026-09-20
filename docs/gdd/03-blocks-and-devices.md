@@ -48,12 +48,13 @@ How the player reads hit points:
 
 - **Colour tier** is the first read: cheap material is warm, expensive material
   is cold.
-- **Size** is the second: a block shrinks as it is worn down, so a nearly
-  finished block is visibly smaller than a fresh one of the same tier.
-- **There is no number.** The cube is read by eye and by ear: tier colour, size
-  and the sound it makes. A precise read of one block is worth less than it
-  costs — the player is choosing a line, not auditing the block it lands on —
-  and what matters is how the whole line behaves, which no number can say.
+- **Size does not change.** Every block fills its cell whatever state it is in:
+  nothing in the cube is drawn at two sizes, so a block is read by its colour,
+  its shape and the sound it makes, and never by how big it looks.
+- **There is no number.** The cube is read by eye and by ear: tier colour and
+  the sound it makes. A precise read of one block is worth less than it costs —
+  the player is choosing a line, not auditing the block it lands on — and what
+  matters is how the whole line behaves, which no number can say.
 - **Material** is what the impact sounds like: four families, one per band of
   generated hit points, so a shot tells the player what it is working on with no
   need to look.
@@ -88,9 +89,9 @@ Two consequences the design depends on:
 The player reads a three-dimensional lattice through one open face at a time.
 Three cues have to work at a glance:
 
-- **Hit points** — carried by the tier colour and by size.
+- **Hit points** — carried by the tier colour, which warms as a block is worn.
 - **State** — high hit points read as cold and dense, damaged blocks read as
-  bright and small.
+  warm.
 - **Shape** — distinguishable before the player can read anything else.
 
 When scanning the field, the player is looking for **gaps**, not targets. Gaps

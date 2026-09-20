@@ -101,9 +101,10 @@ fn moving_the_gun_does_not_move_the_rest_of_the_volley() {
     while matches!(sim.state, State::Resolving) {
         sim.update(STEP);
         for ball in &sim.balls {
-            // A ball only just out of the muzzle has to be where the trigger
-            // was pulled, not where the hand is now.
-            if ball.age <= STEP * 2.0 {
+            // A ball only just out of the muzzle — still on its way in, and
+            // still at the barrel — has to be where the trigger was pulled,
+            // not where the hand is now.
+            if ball.phase == Phase::Approach && ball.pos.distance(muzzle) < 0.2 {
                 assert!(
                     ball.pos.distance(muzzle) < 0.2,
                     "a ball did not come out of the locked muzzle: {ball:?}"

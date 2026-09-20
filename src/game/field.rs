@@ -7,7 +7,7 @@
 use draclyn::ecs::prelude::{Entity, World};
 use draclyn::{despawn_recursive, ChildOf, Mesh3D, Sphere3D, Transform, Vec3};
 
-use crate::game::components::{BaseScale, Game, RigRefs, Views};
+use crate::game::components::{Game, RigRefs, Views};
 use crate::game::tuning::*;
 use crate::sim::devices::{AXIS_X, AXIS_Y, AXIS_Z};
 use crate::sim::grid::{cell_center, Entry};
@@ -16,8 +16,8 @@ use crate::sim::Device;
 
 enum Op {
     Despawn(Entity),
-    /// A block that took damage: only its colour and size change.
-    Restyle(Entity, i32, i32, bool),
+    /// A block that took damage: only its colour changes.
+    Restyle(Entity, i32, bool),
     Spawn(usize, Entry),
 }
 
@@ -62,7 +62,7 @@ pub fn sync(world: &mut World) {
                 }
                 (None, _, Entry::Empty) => {}
                 (Some(e), Entry::Block(_), Entry::Block(b)) => {
-                    ops.push(Op::Restyle(e, b.hp, b.max_hp, b.spike))
+                    ops.push(Op::Restyle(e, b.hp, b.spike))
                 }
                 (Some(e), _, new) => {
                     views.cells[at] = None;
@@ -77,7 +77,7 @@ pub fn sync(world: &mut World) {
     for op in ops {
         match op {
             Op::Despawn(e) => despawn_recursive(world, e),
-            Op::Restyle(e, hp, max_hp, spike) => restyle_block(world, e, hp, max_hp, spike),
+            Op::Restyle(e, hp, spike) => restyle_block(world, e, hp, spike),
             Op::Spawn(at, entry) => {
                 let entity = spawn_cell(world, at, entry);
                 world.resource_mut::<Views>().cells[at] = Some(entity);
@@ -86,18 +86,11 @@ pub fn sync(world: &mut World) {
     }
 }
 
-/// Restyle a worn block: the colour tracks how expensive it is, the size how
-/// worn it is.
-fn restyle_block(world: &mut World, entity: Entity, hp: i32, max_hp: i32, spike: bool) {
+/// Restyle a worn block: its colour tracks the hit points it has left. Its size
+/// is its cell's size, always: a block wears by changing colour, not by shrinking.
+fn restyle_block(world: &mut World, entity: Entity, hp: i32, spike: bool) {
     if let Some(mut mesh) = world.get_mut::<Mesh3D>(entity) {
         mesh.color = block_color(hp, spike);
-    }
-    let size = block_scale(hp, max_hp);
-    if let Some(mut base) = world.get_mut::<BaseScale>(entity) {
-        base.0 = size;
-    }
-    if let Some(mut transform) = world.get_mut::<Transform>(entity) {
-        transform.scale = Vec3::splat(size);
     }
 }
 
@@ -120,10 +113,8 @@ fn spawn_cell(world: &mut World, at: usize, entry: Entry) -> Entity {
                     block_color(block.hp, block.spike),
                     block.shape,
                 ),
-                BaseScale(block_scale(block.hp, block.max_hp)),
                 Transform {
                     translation: center,
-                    scale: Vec3::splat(block_scale(block.hp, block.max_hp)),
                     ..Default::default()
                 },
             ))
@@ -159,7 +150,6 @@ fn spawn_device(world: &mut World, center: Vec3, device: Device) -> Entity {
                 translation: center,
                 ..Default::default()
             },
-            BaseScale(1.0),
         ))
         .id();
 
@@ -184,4 +174,99 @@ fn spawn_device(world: &mut World, center: Vec3, device: Device) -> Entity {
         }
     }
     entity
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game::effects::test_support::world_with;
+    use crate::sim::grid::{idx, Block, Shape};
+
+    #[test]
+    fn a_worn_block_is_drawn_the_same_size_as_a_fresh_one() {
+        let mut world = world_with(1);
+        {
+            let mut game = world.resource_mut::<Game>();
+            game.0.field.clear();
+            game.0.field.set(
+                4,
+                4,
+                4,
+                Entry::Block(Block {
+                    hp: 1,
+                    max_hp: 8,
+                    shape: Shape::Full,
+                    spike: false,
+                }),
+            );
+            game.0.field.set(
+                4,
+                4,
+                5,
+                Entry::Block(Block {
+                    hp: 8,
+                    max_hp: 8,
+                    shape: Shape::Full,
+                    spike: false,
+                }),
+            );
+            game.0.field_dirty = true;
+        }
+
+        sync(&mut world);
+
+        let (worn, fresh) = {
+            let views = world.resource::<Views>();
+            (
+                views.cells[idx(4, 4, 4)].expect("the worn block is drawn"),
+                views.cells[idx(4, 4, 5)].expect("the fresh block is drawn"),
+            )
+        };
+        fn scale(world: &World, entity: Entity) -> Vec3 {
+            world
+                .get::<Transform>(entity)
+                .expect("a drawn block has a transform")
+                .scale
+        }
+        assert_eq!(
+            scale(&world, worn),
+            scale(&world, fresh),
+            "a worn block is not drawn smaller than a fresh one"
+        );
+        assert_eq!(
+            scale(&world, fresh),
+            Vec3::ONE,
+            "every block is drawn at its own cell's size"
+        );
+
+        // Damage recolours the block where it stands, and does nothing else.
+        let before = world.get::<Mesh3D>(fresh).expect("drawn").color;
+        {
+            let mut game = world.resource_mut::<Game>();
+            game.0.field.set(
+                4,
+                4,
+                5,
+                Entry::Block(Block {
+                    hp: 2,
+                    max_hp: 8,
+                    shape: Shape::Full,
+                    spike: false,
+                }),
+            );
+            game.0.field_dirty = true;
+        }
+        sync(&mut world);
+        let after = world.get::<Mesh3D>(fresh).expect("the same block").color;
+        assert_ne!(
+            (before.r, before.g, before.b),
+            (after.r, after.g, after.b),
+            "a struck block changes colour"
+        );
+        assert_eq!(
+            scale(&world, fresh),
+            Vec3::ONE,
+            "and it is still the size of its cell"
+        );
+    }
 }

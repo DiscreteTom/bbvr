@@ -40,17 +40,6 @@ pub const LAYER_FILL_FLOOR: f32 = 0.25;
 pub const CORRIDORS_MIN: i32 = 1;
 pub const CORRIDORS_MAX: i32 = 2;
 
-/// How long a ball may stay inside before it is sent home anyway.
-///
-/// A ball only leaves through the window, and a shot that runs parallel to
-/// every opening can bounce for a long time. The ball dims over its last second
-/// so the ending is legible.
-///
-/// This is also what bounds a volley: the last ball of a large magazine is on
-/// the same clock as the first.
-pub const BALL_LIFETIME: f32 = 5.0;
-/// How long before the end a ball starts fading.
-pub const BALL_FADE: f32 = 1.0;
 /// How close a ball has to get to the muzzle to be collected.
 pub const RETURN_ARRIVAL: f32 = 0.08;
 /// How far outside the cube a shot may travel before it is called home.

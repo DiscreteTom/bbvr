@@ -148,7 +148,7 @@ fn forget_views(world: &mut World) {
     for entity in cells.into_iter().flatten() {
         despawn_recursive(world, entity);
     }
-    super::trail::forget(world);
+    super::balls::forget(world);
     world.resource_mut::<Views>().forget();
 }
 

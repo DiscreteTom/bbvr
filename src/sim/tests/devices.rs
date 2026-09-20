@@ -277,17 +277,19 @@ fn a_device_nothing_reached_is_still_there_next_round() {
 #[test]
 fn the_anti_loop_scrambler_leaves_with_its_round() {
     let mut sim = at_rest_sim();
-    // A shot that has hit nothing for the whole timeout, two steps from the end
-    // of its life: the cube intervenes once, and then the ball goes home.
+    // A shot that has hit nothing for the whole timeout: the cube intervenes on
+    // the very next step, and puts a scrambler in the ball's way.
     sim.window = Face::PosX;
     sim.muzzle = Face::PosX.normal() * (CUBE_HALF + 0.3);
     sim.since_impact = LOOP_TIMEOUT;
-    let mut probe = ball_at(cell_center(4, 4, 4), Vec3::Z, BallType::Standard);
-    probe.age = BALL_LIFETIME - 3.0 * STEP;
-    sim.balls.push(probe);
+    sim.balls.push(ball_at(
+        cell_center(4, 4, 4),
+        Vec3::Z,
+        BallType::Standard,
+    ));
     sim.state = State::Resolving;
 
-    play_round(&mut sim);
+    sim.update(STEP);
 
     let placed: Vec<(i32, i32, i32)> = sim
         .events
@@ -305,6 +307,12 @@ fn the_anti_loop_scrambler_leaves_with_its_round() {
         vec![(4, 4, 4)],
         "the cube put one scrambler on the stalled ball's path"
     );
+
+    // The volley is over: whatever the round did to the field leaves with it.
+    sim.balls.clear();
+    sim.update(STEP);
+
+    assert_eq!(sim.round, 2, "the round ended");
     assert!(
         sim.field.get(4, 4, 4).is_empty(),
         "the scrambler the cube put on the path leaves with the round"

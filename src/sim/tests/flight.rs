@@ -275,21 +275,32 @@ fn a_laser_fires_when_a_ball_reaches_it() {
 }
 
 #[test]
-fn a_ball_left_inside_too_long_gives_up_and_comes_home() {
+fn a_ball_inside_stays_inside_until_it_finds_the_window() {
     let mut sim = at_rest_sim();
-    let muzzle = Face::NegZ.normal() * (CUBE_HALF + 0.3);
-    sim.muzzle = muzzle;
-    sim.window = Face::NegZ;
-    let mut ball = ball_at(cell_center(4, 4, 4), Vec3::X, BallType::Standard);
-    ball.age = BALL_LIFETIME;
-    sim.balls.push(ball);
+    sim.muzzle = Face::NegZ.normal() * (CUBE_HALF + 0.3);
+    // A window the ball is not travelling at, and no intervention waiting on
+    // it: nothing but the window can send this ball home.
+    sim.window = Face::PosX;
+    // No intervention, however long the ball flies: this test is about what
+    // sends a ball home, and only the window does.
+    sim.since_impact = -1000.0;
+    sim.balls.push(ball_at(
+        cell_center(4, 4, 4),
+        Vec3::Z,
+        BallType::Standard,
+    ));
     sim.state = State::Resolving;
 
-    play_round(&mut sim);
+    // Well past the five seconds a ball used to be given.
+    for _ in 0..900 {
+        sim.update(STEP);
+    }
 
     assert!(
-        sim.balls.is_empty(),
-        "a ball out of time goes home rather than bouncing forever"
+        sim.balls
+            .first()
+            .is_some_and(|ball| ball.phase == Phase::Inside),
+        "a ball is not called home by a clock: the window is the only way out"
     );
 }
 

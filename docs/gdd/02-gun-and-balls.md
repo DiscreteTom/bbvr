@@ -145,15 +145,18 @@ the outside.
 - The player never has to pick anything up and never has to catch.
 - The round ends when the last ball is in the gun again.
 
-### The ball's own clock
+### No clock, and one way out
 
-- A ball may only stay in the cube for its lifetime, target 5 seconds.
-- A ball that runs out of time stops looking for the window and flies home.
-- The ball dims over its final second, so the ending is legible rather than
-  abrupt.
-
-The clock exists so that a round is bounded: a path that happens to run parallel
-to every opening must not hold the round open forever.
+- A ball inside the cube comes home when it leaves through the window, and only
+  then. It is never called home by time, by how far it has travelled, or by how
+  many times it has bounced.
+- A ball looks the same from the moment it leaves the muzzle to the moment it is
+  caught: the same size, the same colour, no dimming as its flight goes on.
+- A shot that misses the cube entirely is called home, because there is nothing
+  out there to bounce it back and no window to find.
+- A ball that is bouncing without reaching anything is what the cube's
+  intervention is for: it nudges the shot rather than ending it. See
+  [03-blocks-and-devices.md](./03-blocks-and-devices.md).
 
 ## Reading a shot
 

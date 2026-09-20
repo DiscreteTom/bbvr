@@ -88,12 +88,6 @@ pub const COLLECT_SHRINK_FROM: f32 = 0.35;
 pub const COLLECT_SHRINK: f32 = 0.85;
 pub const PICKUP_MESH_RADIUS: f32 = 0.024;
 
-/// How many trail puffs follow a ball, and how big each one is next to the ball.
-pub const TRAIL_LEN: usize = 8;
-pub const TRAIL_RADIUS: f32 = 0.45;
-/// A jump longer than this in one frame means the slot now holds a different
-/// ball, so the trail starts again instead of drawing a line across the cube.
-pub const TRAIL_MAX_STEP: f32 = 0.5;
 
 /// How long a struck block and its impact light stay lit.
 pub const IMPACT_FLASH_SECS: f32 = 0.14;
@@ -123,10 +117,9 @@ pub const WINDOW_FRAME_COLOR: Color = Color::rgb(0.35, 0.95, 1.0);
 pub const WINDOW_GLASS_COLOR: Color = Color::rgba(0.45, 0.95, 1.0, WINDOW_GLASS_ALPHA);
 
 pub const BALL_COLOR: Color = Color::rgb(0.85, 0.97, 1.0);
-pub const BALL_TRAIL_COLOR: Color = Color::rgb(0.45, 0.62, 0.80);
-/// A ball a scrambler has taken: unmistakable from the rest of the shot.
-pub const SCRAMBLED_BALL_COLOR: Color = Color::rgb(0.40, 1.0, 1.0);
-pub const SCRAMBLED_TRAIL_COLOR: Color = Color::rgb(0.20, 0.62, 0.72);
+/// The dimmer shade of a ball's colour, which its own glow is drawn in. Every
+/// ball wears it: a ball never changes colour, whatever happens to it.
+pub const BALL_GLOW_COLOR: Color = Color::rgb(0.45, 0.62, 0.80);
 pub const GUN_COLOR: Color = Color::rgb(0.09, 0.09, 0.12);
 pub const AIM_LINE_COLOR: Color = Color::rgb(0.20, 0.75, 1.0);
 pub const LASER_COLOR: Color = Color::rgb(1.0, 0.35, 0.95);
@@ -158,7 +151,7 @@ pub fn block_color(hp: i32, spike: bool) -> Color {
     }
 }
 
-/// The look of a ball type: its colour, and the colour of its trail.
+/// The look of a ball type: its colour, and the colour of its own glow.
 ///
 /// Appearance is the cheapest thing in the catalogue and the thing to give
 /// away first: it says which ball is in the air without changing anything about
@@ -174,20 +167,9 @@ pub fn ball_color(ball: crate::sim::BallType) -> Color {
     }
 }
 
-pub fn ball_trail_color(ball: crate::sim::BallType) -> Color {
+pub fn ball_glow_color(ball: crate::sim::BallType) -> Color {
     let body = ball_color(ball);
     Color::rgb(body.r * 0.55, body.g * 0.60, body.b * 0.85)
-}
-
-/// A block shrinks slightly as it is worn down, so damage is visible through
-/// the window without reading anything.
-pub fn block_scale(hp: i32, max_hp: i32) -> f32 {
-    let ratio = if max_hp <= 0 {
-        1.0
-    } else {
-        hp as f32 / max_hp as f32
-    };
-    1.0 - 0.22 * (1.0 - ratio.clamp(0.0, 1.0))
 }
 
 /// Cube side length for one grid cell.
