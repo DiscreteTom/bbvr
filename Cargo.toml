@@ -1,0 +1,36 @@
+[package]
+name = "bbvr"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.97"
+license = "MIT OR Apache-2.0"
+description = "A VR brick game for Pico / Quest, built on the Draclyn engine."
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+
+[dependencies]
+# The engine is referenced by local path. Its default features stay on; the
+# game only adds `xr` on top. The game runs its own grid simulation, so no
+# physics backend is linked.
+draclyn = { path = "../draclyn/crates/draclyn", features = ["xr"] }
+# The simulation is a plain library over `glam`, which is the same vector type
+# the engine re-exports as `draclyn::Vec3`.
+glam = "0.33"
+log = "0.4"
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+env_logger = "0.11"
+
+[[bin]]
+# Named apart from the library so the two targets do not fight over an output
+# file name (cargo warns today and may refuse later).
+name = "bbvr-desktop"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
+lto = "thin"

@@ -1,0 +1,302 @@
+//! The adjustments the player can make to how the game presents itself.
+//!
+//! None of these touch the rules: they change what the aim line shows, how
+//! thick and bright it is, how long a laser's beam takes to sweep, and how much
+//! the room's lighting moves. They live here, as plain data, so the profile can
+//! save them and so the view reads them in exactly one place.
+
+/// How much of the shot the aim line predicts.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum AimLine {
+    /// The default: the line reflects off the room, up to its reflection budget,
+    /// and stops at the first block it touches.
+    #[default]
+    Reflected,
+    /// A short fixed-length ray with no reflections, for a player who wants the
+    /// line to be a pointer rather than a prediction.
+    Short,
+}
+
+impl AimLine {
+    pub const ALL: [AimLine; 2] = [AimLine::Reflected, AimLine::Short];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            AimLine::Reflected => "REFLECTED",
+            AimLine::Short => "SHORT RAY",
+        }
+    }
+
+    /// How far the line is drawn, and how many surfaces it may bounce off.
+    pub fn reach(self, reflected_length: f32, short_length: f32, reflections: u32) -> (f32, u32) {
+        match self {
+            AimLine::Reflected => (reflected_length, reflections),
+            AimLine::Short => (short_length, 0),
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            AimLine::Reflected => "reflected",
+            AimLine::Short => "short",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        AimLine::ALL.into_iter().find(|value| value.name() == text)
+    }
+}
+
+/// How thick the aim line is drawn.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum AimWidth {
+    Thin,
+    #[default]
+    Standard,
+    Thick,
+}
+
+impl AimWidth {
+    pub const ALL: [AimWidth; 3] = [AimWidth::Thin, AimWidth::Standard, AimWidth::Thick];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            AimWidth::Thin => "THIN",
+            AimWidth::Standard => "STANDARD",
+            AimWidth::Thick => "THICK",
+        }
+    }
+
+    /// Radius of the drawn line, in meters.
+    pub fn radius(self) -> f32 {
+        match self {
+            AimWidth::Thin => 0.004,
+            AimWidth::Standard => 0.007,
+            AimWidth::Thick => 0.013,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            AimWidth::Thin => "thin",
+            AimWidth::Standard => "standard",
+            AimWidth::Thick => "thick",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        AimWidth::ALL.into_iter().find(|value| value.name() == text)
+    }
+}
+
+/// How bright the aim line is drawn.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum AimBrightness {
+    Dim,
+    #[default]
+    Standard,
+    Bright,
+}
+
+impl AimBrightness {
+    pub const ALL: [AimBrightness; 3] =
+        [AimBrightness::Dim, AimBrightness::Standard, AimBrightness::Bright];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            AimBrightness::Dim => "DIM",
+            AimBrightness::Standard => "STANDARD",
+            AimBrightness::Bright => "BRIGHT",
+        }
+    }
+
+    /// Multiplier on the line's colour, so a dim line stops competing with the
+    /// field and a bright one survives a washed-out display.
+    pub fn scale(self) -> f32 {
+        match self {
+            AimBrightness::Dim => 0.45,
+            AimBrightness::Standard => 1.0,
+            AimBrightness::Bright => 1.7,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            AimBrightness::Dim => "dim",
+            AimBrightness::Standard => "standard",
+            AimBrightness::Bright => "bright",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        AimBrightness::ALL
+            .into_iter()
+            .find(|value| value.name() == text)
+    }
+}
+
+/// How fast a laser's beam sweeps the lines it cleared.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum LaserSweep {
+    #[default]
+    Standard,
+    /// Shorter and less movement across the view, for a player who is sensitive
+    /// to it.
+    Quick,
+}
+
+impl LaserSweep {
+    pub const ALL: [LaserSweep; 2] = [LaserSweep::Standard, LaserSweep::Quick];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            LaserSweep::Standard => "STANDARD",
+            LaserSweep::Quick => "QUICK",
+        }
+    }
+
+    /// Multiplier on the beam's sweep time.
+    pub fn scale(self) -> f32 {
+        match self {
+            LaserSweep::Standard => 1.0,
+            LaserSweep::Quick => 0.4,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            LaserSweep::Standard => "standard",
+            LaserSweep::Quick => "quick",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        LaserSweep::ALL.into_iter().find(|value| value.name() == text)
+    }
+}
+
+/// How much the room's lighting moves when a laser fires or a block is struck.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum RoomLight {
+    #[default]
+    Full,
+    /// The peaks are kept, but small: the room still reports the hit without
+    /// flaring.
+    Calm,
+}
+
+impl RoomLight {
+    pub const ALL: [RoomLight; 2] = [RoomLight::Full, RoomLight::Calm];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            RoomLight::Full => "FULL",
+            RoomLight::Calm => "CALM",
+        }
+    }
+
+    /// Multiplier on every flash of light the game adds to the room.
+    pub fn scale(self) -> f32 {
+        match self {
+            RoomLight::Full => 1.0,
+            RoomLight::Calm => 0.2,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            RoomLight::Full => "full",
+            RoomLight::Calm => "calm",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        RoomLight::ALL.into_iter().find(|value| value.name() == text)
+    }
+}
+
+/// Everything the player can adjust about the presentation.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub struct Options {
+    pub aim_line: AimLine,
+    pub aim_width: AimWidth,
+    pub aim_brightness: AimBrightness,
+    pub laser_sweep: LaserSweep,
+    pub room_light: RoomLight,
+}
+
+impl Options {
+    /// The profile lines for these options.
+    pub fn to_text(&self) -> String {
+        format!(
+            "aim_line={}\naim_width={}\naim_brightness={}\nlaser_sweep={}\nroom_light={}\n",
+            self.aim_line.name(),
+            self.aim_width.name(),
+            self.aim_brightness.name(),
+            self.laser_sweep.name(),
+            self.room_light.name(),
+        )
+    }
+
+    /// Read one saved line into these options. Unknown values are left alone,
+    /// so a save from an older build still loads.
+    pub fn read(&mut self, key: &str, value: &str) {
+        match key {
+            "aim_line" => self.aim_line = AimLine::parse(value).unwrap_or(self.aim_line),
+            "aim_width" => self.aim_width = AimWidth::parse(value).unwrap_or(self.aim_width),
+            "aim_brightness" => {
+                self.aim_brightness = AimBrightness::parse(value).unwrap_or(self.aim_brightness)
+            }
+            "laser_sweep" => self.laser_sweep = LaserSweep::parse(value).unwrap_or(self.laser_sweep),
+            "room_light" => self.room_light = RoomLight::parse(value).unwrap_or(self.room_light),
+            _ => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_defaults_are_the_designs_defaults() {
+        let options = Options::default();
+        assert_eq!(options.aim_line, AimLine::Reflected);
+        assert_eq!(options.aim_width, AimWidth::Standard);
+        assert_eq!(options.aim_brightness, AimBrightness::Standard);
+        assert_eq!(options.laser_sweep, LaserSweep::Standard);
+        assert_eq!(options.room_light, RoomLight::Full);
+    }
+
+    #[test]
+    fn the_short_ray_shows_no_reflections() {
+        let (reach, reflections) = AimLine::Short.reach(40.0, 3.0, 4);
+        assert_eq!(reflections, 0, "the hardcore ray predicts nothing");
+        assert_eq!(reach, 3.0);
+    }
+
+    #[test]
+    fn every_setting_survives_a_round_trip_through_text() {
+        let options = Options {
+            aim_line: AimLine::Short,
+            aim_width: AimWidth::Thick,
+            aim_brightness: AimBrightness::Dim,
+            laser_sweep: LaserSweep::Quick,
+            room_light: RoomLight::Calm,
+        };
+        let mut restored = Options::default();
+        for line in options.to_text().lines() {
+            let (key, value) = line.split_once('=').expect("key=value");
+            restored.read(key, value);
+        }
+        assert_eq!(restored, options);
+    }
+
+    #[test]
+    fn an_unknown_value_leaves_the_option_where_it_was() {
+        let mut options = Options::default();
+        options.read("aim_line", "teleport");
+        options.read("nonsense", "1");
+        assert_eq!(options, Options::default());
+    }
+}

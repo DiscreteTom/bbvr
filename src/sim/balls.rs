@@ -1,0 +1,389 @@
+//! Ball flight: a straight line through a room of axis-aligned cells.
+//!
+//! There is no gravity and no energy loss, so a ball's path is a sequence of
+//! exact reflections. The stepper walks the grid plane by plane, which makes a
+//! hit land on the face the ball actually crossed instead of on whatever the
+//! previous frame happened to be near.
+
+use glam::Vec3;
+
+use super::ball_types::BallType;
+use super::devices::{scrambled_direction, Device, LaserShot, AXIS_X, AXIS_Y, AXIS_Z};
+use super::grid::{cell_at, cell_min, next_plane, slice_depth, Entry, Field, Shape, SLICE_PLANE};
+use super::rng::Rng;
+use super::tuning::*;
+
+const EPS: f32 = 1e-4;
+/// How far past a face the stepper looks to decide what it is entering, and how
+/// far it steps back off a face it bounced from.
+const PROBE: f32 = 1e-4;
+/// A hard stop on reflection count inside one step, so a corner cannot spin.
+const MAX_REFLECTIONS_PER_STEP: u32 = 512;
+/// The length of the normal of a sliced face, whose components are all one.
+const SQRT_THREE: f32 = 1.732_050_8;
+
+/// A ball in flight.
+#[derive(Clone, Debug)]
+pub struct Ball {
+    pub pos: Vec3,
+    pub dir: Vec3,
+    pub speed: f32,
+    /// Seconds this ball has been in flight.
+    pub age: f32,
+    /// Diameter in meters. Decides which openings the ball fits through.
+    pub diameter: f32,
+    /// Whether a scrambler has sent this ball somewhere new. The player has to
+    /// be able to tell which ball of the stream was affected.
+    pub scrambled: bool,
+}
+
+impl Ball {
+    pub fn new(pos: Vec3, dir: Vec3, speed: f32) -> Self {
+        Self::with_diameter(pos, dir, speed, BallType::Standard.diameter())
+    }
+
+    pub fn with_ball_type(pos: Vec3, dir: Vec3, ball: BallType) -> Self {
+        Self::with_diameter(pos, dir, ball.speed(), ball.diameter())
+    }
+
+    pub fn with_diameter(pos: Vec3, dir: Vec3, speed: f32, diameter: f32) -> Self {
+        Self {
+            pos,
+            dir: dir.normalize_or_zero(),
+            speed,
+            age: 0.0,
+            diameter,
+            scrambled: false,
+        }
+    }
+
+    /// 1.0 while in its prime, falling to 0.0 over its last second of flight.
+    pub fn fading(&self) -> f32 {
+        ((BALL_LIFETIME - self.age) / BALL_FADE).clamp(0.0, 1.0)
+    }
+
+    /// Whether this ball is wide enough to care about the width of an opening.
+    pub fn needs_wide_openings(&self) -> bool {
+        self.diameter > CELL
+    }
+}
+
+/// Something the simulation did, for the view to show.
+#[derive(Clone, Debug)]
+pub enum Event {
+    /// A ball took a hit point off a block.
+    Hit {
+        cell: (i32, i32, i32),
+        destroyed: bool,
+        /// What the block is made of, so its impact has the right voice.
+        material: super::grid::Material,
+        /// Spike-layer material sits at a lower register.
+        spike: bool,
+    },
+    /// A laser fired.
+    Laser { at: (i32, i32, i32), shot: LaserShot },
+    /// A ball pickup was collected.
+    BallPickup { at: (i32, i32, i32) },
+    /// A coin was collected.
+    Coin { at: (i32, i32, i32) },
+    /// A ball was sent off in a new direction.
+    Scrambled { pos: Vec3, spawned_at: Option<(i32, i32, i32)> },
+    /// A ball came home.
+    Collected,
+    /// The round ended: the field has advanced and a new layer has arrived.
+    /// `dealt_damage` is false when the round touched nothing at all.
+    RoundEnded { round: u32, dealt_damage: bool },
+    /// A type the player has not seen this run is making its solo entrance.
+    Beat {
+        element: crate::sim::Element,
+        at: (i32, i32, i32),
+    },
+}
+
+/// What a step did to the ball.
+pub enum StepResult {
+    Alive,
+    Collected,
+}
+
+/// Move one ball `dist` meters along its direction, bouncing off walls and
+/// blocks and triggering devices.
+///
+pub fn step_ball(
+    field: &mut Field,
+    ball: &mut Ball,
+    dist: f32,
+    rng: &mut Rng,
+    out: &mut Vec<Event>,
+) -> StepResult {
+    let mut remaining = dist;
+    let mut reflections = 0;
+
+    while remaining > EPS {
+        reflections += 1;
+        if reflections > MAX_REFLECTIONS_PER_STEP {
+            break;
+        }
+
+        // A ball inside the notch a slice left behind is in the block's cell
+        // but not in the block. The first thing it meets is the flat face the
+        // slice left, which is not aligned with the grid, so it is a candidate
+        // plane alongside x, y and z.
+        let slice = slice_ahead(field, ball.pos, ball.dir);
+
+        // Distance to the next plane on each axis. z runs backwards through the
+        // grid, so its plane spacing is measured in `LAUNCH_Z - z`.
+        let tx = next_plane(ball.pos.x, ball.dir.x, X_MIN);
+        let ty = next_plane(ball.pos.y, ball.dir.y, Y_MIN);
+        let tz = next_plane(LAUNCH_Z - ball.pos.z, -ball.dir.z, 0.0);
+
+        let mut t = tx;
+        let mut axis = AXIS_X;
+        if ty < t {
+            t = ty;
+            axis = AXIS_Y;
+        }
+        if tz < t {
+            t = tz;
+            axis = AXIS_Z;
+        }
+        let mut meets_slice = false;
+        if let Some((distance, _)) = slice {
+            if distance < t {
+                t = distance;
+                meets_slice = true;
+            }
+        }
+        if !t.is_finite() {
+            // No plane ahead: nothing left to cross, just drift out.
+            ball.pos += ball.dir * remaining;
+            break;
+        }
+
+        if t > remaining {
+            ball.pos += ball.dir * remaining;
+            break;
+        }
+
+        ball.pos += ball.dir * t;
+        remaining -= t.max(0.0);
+
+        if meets_slice {
+            // The sliced face mirrors like any other, just not about an axis:
+            // the ball leaves on an angle the player did not plan for.
+            let (_, normal) = slice.expect("a slice plane was chosen");
+            reflect_off(ball, normal);
+            ball.pos += ball.dir * PROBE;
+            continue;
+        }
+
+        // Look one probe-length past the face: that is the cell the ball is
+        // entering, whichever direction it crossed the plane in. Deciding on
+        // the plane itself picks the wrong side half the time.
+        let probe = ball.pos + ball.dir * PROBE;
+        let (i, j, k) = cell_at(probe);
+
+        let mut bounced = false;
+        // A ball wider than a cell can be stopped by the opening itself, before
+        // it ever reaches whatever stands behind it. Balls that fit inside one
+        // cell can pass through every opening the grid can present, so they
+        // never pay for this test.
+        let narrow = ball.needs_wide_openings()
+            && super::grid::in_bounds(i, j, k)
+            && !fits_through(field, i, j, k, axis, ball.diameter);
+        if narrow {
+            bounced = true;
+        } else {
+            match axis {
+            AXIS_X if !(0..GRID_W).contains(&i) => bounced = true,
+            AXIS_Y if !(0..GRID_H).contains(&j) => bounced = true,
+            // Coming home: the launch plane is where a ball's trip ends.
+            // Leaving: the muzzle sits behind the launch plane, so a ball on
+            // its way out has not reached the room yet and must pass through
+            // the empty planes between the two.
+            AXIS_Z if k < 0 && ball.dir.z > 0.0 => {
+                ball.pos = probe;
+                out.push(Event::Collected);
+                return StepResult::Collected;
+            }
+            AXIS_Z if k >= GRID_D => bounced = true,
+            _ => match field.get(i, j, k) {
+                Entry::Empty => {}
+                Entry::Block(_) => match cut_corner(field, i, j, k) {
+                    // Threading the corner that was sliced off: the ball is
+                    // past the block's surface, not into it.
+                    Some(corner) if slice_depth(probe, cell_min(i, j, k), corner) < SLICE_PLANE => {}
+                    _ => {
+                        let block = field.get(i, j, k).block();
+                        let destroyed = field.damage(i, j, k);
+                        out.push(Event::Hit {
+                            cell: (i, j, k),
+                            destroyed,
+                            material: block
+                                .map(|block| block.material())
+                                .unwrap_or(super::grid::Material::Cheap),
+                            spike: block.is_some_and(|block| block.spike),
+                        });
+                        bounced = true;
+                    }
+                },
+                Entry::Device(device) => {
+                    trigger(field, device, (i, j, k), ball, rng, out);
+                    bounced = true;
+                }
+            },
+            }
+        }
+
+        if bounced {
+            reflect(ball, axis);
+            // Step back off the face, into the cell the ball came from.
+            ball.pos += ball.dir * PROBE;
+        } else {
+            ball.pos = probe;
+        }
+    }
+
+    StepResult::Alive
+}
+
+/// Whether a ball of `diameter` fits through the face it is crossing into
+/// `(i, j, k)` along `axis`.
+///
+/// The opening is only as wide as the run of empty cells around it in the two
+/// directions perpendicular to the crossing, which is what makes a single-cell
+/// gap a wall to a ball wider than a cell.
+fn fits_through(field: &Field, i: i32, j: i32, k: i32, axis: u8, diameter: f32) -> bool {
+    let (a, b) = match axis {
+        AXIS_X => (1, 2),
+        AXIS_Y => (0, 2),
+        _ => (0, 1),
+    };
+    free_span(field, i, j, k, a) >= diameter && free_span(field, i, j, k, b) >= diameter
+}
+
+/// The width of the empty run through a cell along `axis`, in meters.
+fn free_span(field: &Field, i: i32, j: i32, k: i32, axis: usize) -> f32 {
+    let mut cells = 1;
+    for sign in [-1, 1] {
+        let mut step = 1;
+        loop {
+            let cell = shift(i, j, k, axis, sign * step);
+            if !super::grid::in_bounds(cell.0, cell.1, cell.2)
+                || !field.get(cell.0, cell.1, cell.2).is_empty()
+            {
+                break;
+            }
+            cells += 1;
+            step += 1;
+        }
+    }
+    cells as f32 * CELL
+}
+
+fn shift(i: i32, j: i32, k: i32, axis: usize, by: i32) -> (i32, i32, i32) {
+    match axis {
+        0 => (i + by, j, k),
+        1 => (i, j + by, k),
+        _ => (i, j, k + by),
+    }
+}
+
+fn reflect(ball: &mut Ball, axis: u8) {
+    match axis {
+        AXIS_X => ball.dir.x = -ball.dir.x,
+        AXIS_Y => ball.dir.y = -ball.dir.y,
+        _ => ball.dir.z = -ball.dir.z,
+    }
+    ball.dir = ball.dir.normalize_or_zero();
+}
+
+/// Mirror a ball about a face with an arbitrary normal, which points into the
+/// block the face belongs to.
+fn reflect_off(ball: &mut Ball, normal: Vec3) {
+    let along = ball.dir.dot(normal);
+    if along > 0.0 {
+        ball.dir = (ball.dir - normal * (2.0 * along)).normalize_or_zero();
+    }
+}
+
+/// The corner a cut block had sliced off, if there is a cut block in this cell.
+fn cut_corner(field: &Field, i: i32, j: i32, k: i32) -> Option<super::grid::Corner> {
+    match field.get(i, j, k).block().map(|block| block.shape) {
+        Some(Shape::Cut { corner }) => Some(corner),
+        _ => None,
+    }
+}
+
+/// Where a ball travelling through a sliced-off corner meets the face the slice
+/// left behind, and the normal of that face. `None` when no such face is ahead
+/// of it inside this cell.
+fn slice_ahead(field: &Field, pos: Vec3, dir: Vec3) -> Option<(f32, Vec3)> {
+    let (i, j, k) = cell_at(pos);
+    let corner = cut_corner(field, i, j, k)?;
+    let depth = slice_depth(pos, cell_min(i, j, k), corner);
+    if depth >= SLICE_PLANE {
+        // Inside the block's own half of the cell: nothing to cross here.
+        return None;
+    }
+    let normal = corner.slant_normal();
+    let into = dir.dot(normal);
+    if into <= EPS {
+        return None;
+    }
+    // `slice_depth` falls by one cell width per meter travelled along the
+    // normal's own axis, so the distance to the face is the deficit over the
+    // rate it is being closed at.
+    let distance = (SLICE_PLANE - depth) * CELL / (into * SQRT_THREE);
+    Some((distance, normal))
+}
+
+fn trigger(
+    field: &mut Field,
+    device: Device,
+    at: (i32, i32, i32),
+    ball: &mut Ball,
+    rng: &mut Rng,
+    out: &mut Vec<Event>,
+) {
+    match device {
+        Device::Laser { .. } => {
+            let Some(shot) = super::devices::trigger_laser(field, at) else {
+                return;
+            };
+            out.push(Event::Laser { at, shot });
+        }
+        Device::BallPickup => {
+            field.set(at.0, at.1, at.2, Entry::Empty);
+            out.push(Event::BallPickup { at });
+        }
+        Device::Coin => {
+            field.set(at.0, at.1, at.2, Entry::Empty);
+            out.push(Event::Coin { at });
+        }
+        Device::Scrambler => {
+            ball.dir = scrambled_direction(rng);
+            ball.scrambled = true;
+            out.push(Event::Scrambled {
+                pos: ball.pos,
+                spawned_at: None,
+            });
+        }
+    }
+}
+
+/// Find the first free cell ahead of a stalled ball, for the anti-loop
+/// intervention. Returns `None` when the whole search runs into solid cells.
+pub fn free_cell_ahead(field: &Field, ball: &Ball) -> Option<(i32, i32, i32)> {
+    for n in 0..=LOOP_SEARCH_CELLS {
+        let p = ball.pos + ball.dir * (n as f32 * CELL);
+        let (i, j, k) = cell_at(p);
+        if !super::grid::in_bounds(i, j, k) {
+            return None;
+        }
+        if field.get(i, j, k).is_empty() {
+            return Some((i, j, k));
+        }
+    }
+    None
+}
