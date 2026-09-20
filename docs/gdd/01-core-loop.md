@@ -14,12 +14,10 @@
    to the gun. The round is over when the last one is in the gun.
 5. **Grow** — one new plane is added to the field, on any face of the field that
    still has room. The plane has holes in it, and it carries a ball pickup.
-6. **Settle** — a new type making its first appearance in the run gets its solo
-   entrance. Then the next round arms.
 
 Steps 1–2 take as long as the player wants: there is no clock. Steps 3–4 take
-one to ten seconds, depending on the line and the size of the magazine. Steps
-5–6 take about two.
+one to ten seconds, depending on the line and the size of the magazine. Step 5
+takes about two.
 
 ## One volley per round
 

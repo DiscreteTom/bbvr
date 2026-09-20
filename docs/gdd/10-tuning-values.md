@@ -63,9 +63,6 @@ Every tunable number in these documents, in one place. Change the value here and
 | Spike plane | Every 6th plane, hit points doubled |
 | Cut cubes | From plane 6, 30% of a plane's blocks |
 | Slice plane | Through the three corners next to the cut one, so one corner of the cell is gone |
-| Solo entrance | 1.6 s for the first cut cube, laser or scrambler of a run |
-| Spike plane entrance | 2.4 s, and the announcement plays slower and lower |
-| Solo entrance stands | 1–2 cells in front of the field, toward the window, then joins it |
 
 ### Hit points by plane
 

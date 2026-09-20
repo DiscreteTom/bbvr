@@ -40,8 +40,6 @@ In:
 - Either hand can aim the gun, and either hand can hold the cube.
 - A settings panel for the aim line (reflected or short), its width and
   brightness, the laser sweep time, and how much light the cube's events add.
-- The solo entrance a new type gets: one of them arrives alone in front of the
-  field, stops, and joins it, with a spike plane staged at a larger scale.
 - Four material families, each with its own impact and shatter, spike material
   one register lower, and a look of its own for every ball type.
 
@@ -50,6 +48,8 @@ Out:
 - Coins and the shop. There is no currency in the game yet.
 - Balls other than the standard one.
 - Blocks that print their own hit points.
+- The solo entrance a new type used to get: a new thing now joins its plane
+  with everything else in it, and the player finds it while playing.
 
 ## Third phase
 

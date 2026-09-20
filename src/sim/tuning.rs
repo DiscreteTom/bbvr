@@ -93,14 +93,6 @@ pub const MAX_BALLS_IN_FLIGHT: usize = 48;
 pub const CUT_FROM: u32 = 6;
 pub const CUT_SHARE: f32 = 0.30;
 
-/// The solo entrance the first cut cube, laser or scrambler of a run
-/// gets, and the larger one a spike plane gets.
-pub const NEW_TYPE_BEAT_SECS: f32 = 1.6;
-pub const SPIKE_BEAT_SECS: f32 = 2.4;
-/// How far toward the window a solo unit stands while it is introduced, in
-/// cells outside the field's own bounds.
-pub const BEAT_LEAD_CELLS: i32 = 2;
-
 /// Score awards.
 pub const SCORE_PER_DAMAGE: u64 = 1;
 pub const SCORE_PER_BLOCK_DESTROYED: u64 = 5;

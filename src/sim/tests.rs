@@ -98,7 +98,7 @@ fn shot_at_point(face: Face, target: Vec3, lean: f32) -> (Vec3, Vec3) {
 /// clock, so this can never spin forever.
 fn play_round(sim: &mut Sim) {
     let mut guard = 0;
-    while matches!(sim.state, State::Resolving | State::Beat) {
+    while sim.state == State::Resolving {
         sim.update(STEP);
         guard += 1;
         assert!(guard < 40_000, "the round never finished");

@@ -12,7 +12,7 @@ use draclyn::{
 use glam::Vec3;
 
 use crate::game::components::Game;
-use crate::game::clips::{blip, chime, encode_wav, reveal, sweep, thud, warble};
+use crate::game::clips::{blip, chime, encode_wav, sweep, thud, warble};
 use crate::sim::Event;
 
 /// Most impact sounds allowed to start in one frame, so a long bounce does not
@@ -34,8 +34,6 @@ pub struct Sfx {
     loss: AudioSource,
     /// The flat tone a round that touched nothing gets in place of silence.
     quiet: AudioSource,
-    /// A type the player has not seen this run arriving.
-    reveal: AudioSource,
     /// A shot being sent somewhere else by a scrambler.
     warble: AudioSource,
     /// Impacts in the current run of hits, for the rising pitch.
@@ -69,7 +67,6 @@ impl Sfx {
             pickup: source(&chime()),
             loss: source(&sweep(420.0, 70.0, 0.90, 3.0)),
             quiet: source(&blip(150.0, 0.30, 9.0, 0.0)),
-            reveal: source(&reveal()),
             warble: source(&warble()),
             chain: 0,
             last_impact: -10.0,
@@ -148,18 +145,6 @@ pub fn play(world: &mut World, events: &[Event]) {
                     cell: *at,
                     volume: Volume::Decibels(-2.0),
                     speed: 1.0,
-                }),
-                Event::Beat { element, at } => queued.push(Play::At {
-                    clip: sfx.reveal.clone(),
-                    cell: *at,
-                    // A spike plane's entrance is staged bigger: the same
-                    // announcement, an octave down and slower.
-                    volume: Volume::Decibels(-4.0),
-                    speed: if *element == crate::sim::Element::SpikePlane {
-                        0.65
-                    } else {
-                        1.0
-                    },
                 }),
                 Event::Scrambled { pos, .. } => queued.push(Play::AtLocal {
                     clip: sfx.warble.clone(),

@@ -132,11 +132,6 @@ pub enum Event {
         round: u32,
         dealt_damage: bool,
     },
-    /// A type the player has not seen this run is making its solo entrance.
-    Beat {
-        element: crate::sim::Element,
-        at: (i32, i32, i32),
-    },
 }
 
 /// What a step did to the ball.

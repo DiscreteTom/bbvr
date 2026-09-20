@@ -46,8 +46,6 @@ pub fn text(sim: &Sim, aim: &Aim) -> String {
     }
 
     let state = match sim.state {
-        // No tutorial text: the entrance is something to look at, not to read.
-        State::Beat => "...",
         State::Ready if !aim.armed => "NO GUN",
         State::Ready => "READY",
         State::Resolving => "IN FLIGHT",

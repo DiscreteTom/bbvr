@@ -79,21 +79,6 @@ double the hit points.
 | 9–15 | Scramblers, tighter planes, cut cubes | Teach that the field contains things that are not blocks |
 | 16+ | Everything at once, on a nearly full cube | The player has to route the whole volley rather than pick one line |
 
-### Introducing something new
-
-The first time a type or device appears in a run, give it its own beat: it
-arrives alone in front of the field, stops, and plays its own signature sound
-before joining it.
-
-No tutorial text and no popup. The player hears something new, looks at it, and
-will usually spend the next volley testing it.
-
-A spike plane gets the same treatment, at a larger scale. It is the game's only
-scheduled event and should feel like one.
-
-The ball pickup never gets a beat: it arrives in every plane, so it is not a new
-type by the second round and it never will be.
-
 ## Losing
 
 The last plane there was room for arrives, every face of the field has reached

@@ -71,17 +71,6 @@ pub fn chime() -> Vec<f32> {
     out
 }
 
-/// A new type's entrance: one clean tone that steps up twice, so it reads as
-/// an announcement rather than as part of the fight.
-pub fn reveal() -> Vec<f32> {
-    let steps = [(523.25, 0.16), (659.25, 0.16), (783.99, 0.30)];
-    let mut out = Vec::new();
-    for (freq, secs) in steps {
-        out.extend(blip(freq, secs, 7.0, 0.0));
-    }
-    out
-}
-
 /// A scrambler: the sound of a shot being sent somewhere else, which nothing
 /// else in the game makes.
 pub fn warble() -> Vec<f32> {
@@ -136,7 +125,6 @@ mod tests {
             thud(),
             sweep(900.0, 200.0, 0.2, 4.0),
             chime(),
-            reveal(),
             warble(),
         ] {
             let wav = encode_wav(&samples);

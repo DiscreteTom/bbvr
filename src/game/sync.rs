@@ -50,7 +50,7 @@ fn step_aside_for_panels(world: &mut World) {
     }
 }
 
-/// Log the beats worth seeing in a console, and hand the frame's events to
+/// Log the moments worth seeing in a console, and hand the frame's events to
 /// everything that reacts to them.
 ///
 /// The queue is drained every frame; nothing else consumes it, so leaving it
@@ -94,9 +94,6 @@ fn handle_events(world: &mut World) {
                 shot.cells.len(),
                 shot.destroyed
             ),
-            crate::sim::Event::Beat { element, at } => {
-                log::info!("{} arrives alone at {at:?}", element.label())
-            }
             crate::sim::Event::BallPickup { .. } => log::info!("ball pickup collected"),
             crate::sim::Event::Scrambled { spawned_at, .. } => match spawned_at {
                 Some(cell) => log::info!("stalled shot: the cube put a scrambler at {cell:?}"),

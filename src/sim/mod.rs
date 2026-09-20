@@ -10,7 +10,6 @@
 
 pub mod ball_types;
 pub mod balls;
-pub mod beat;
 pub mod devices;
 pub mod face;
 pub mod grid;
@@ -22,7 +21,6 @@ pub mod trace;
 pub mod tuning;
 
 pub use ball_types::BallType;
-pub use beat::{Beat, Element};
 pub use balls::{Ball, Event, Phase};
 pub use devices::Device;
 pub use face::Face;
@@ -42,8 +40,6 @@ mod tests;
 /// Where a run is.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum State {
-    /// A new type is making its solo entrance before the round arms.
-    Beat,
     /// The player can aim and fire.
     Ready,
     /// The volley is out, or still leaving the muzzle.
@@ -94,10 +90,6 @@ pub struct Sim {
     pub best_round_damage: u32,
     /// Which ball the player is firing.
     pub ball_type: BallType,
-    /// The entrance currently playing, if any.
-    pub beat: Option<Beat>,
-    /// Which types the run has already introduced.
-    seen: Vec<Element>,
     /// The plane ordinal of the last plane generated. The seed core is 1.
     planes: u32,
     emit_timer: f32,
@@ -135,8 +127,6 @@ impl Sim {
             damage_this_round: 0,
             best_round_damage: 0,
             ball_type: ball,
-            beat: None,
-            seen: Vec::new(),
             planes: 1,
             emit_timer: 0.0,
             step_accumulator: 0.0,
@@ -163,7 +153,7 @@ impl Sim {
     /// when the round is fired.
     pub fn track(&mut self, muzzle: Vec3, dir: Vec3) {
         self.muzzle = muzzle;
-        if matches!(self.state, State::Ready | State::Beat) {
+        if self.state == State::Ready {
             self.window = window_for(muzzle, dir);
         }
     }
@@ -195,25 +185,16 @@ impl Sim {
 
     pub fn update(&mut self, dt: f32) {
         let dt = dt.clamp(0.0, 0.25);
-        match self.state {
-            State::Beat => {
-                self.elapsed += dt;
-                if let Some(beat) = self.beat.as_mut() {
-                    beat.elapsed += dt;
-                }
-                if self.beat.as_ref().is_some_and(Beat::finished) {
-                    self.finish_beat();
-                }
-            }
-            State::Resolving => {
-                self.elapsed += dt;
-                self.step_accumulator += dt;
-                while self.step_accumulator >= STEP && self.state == State::Resolving {
-                    self.step_accumulator -= STEP;
-                    self.step(STEP);
-                }
-            }
-            _ => {}
+        // Only a volley in flight moves the clock: aiming waits for the player,
+        // and a finished run waits for them too.
+        if self.state != State::Resolving {
+            return;
+        }
+        self.elapsed += dt;
+        self.step_accumulator += dt;
+        while self.step_accumulator >= STEP && self.state == State::Resolving {
+            self.step_accumulator -= STEP;
+            self.step(STEP);
         }
     }
 
@@ -381,7 +362,6 @@ impl Sim {
             return;
         };
 
-        let cells = self.field.plane_cells(face);
         self.planes += 1;
         let ordinal = self.planes;
         let grown = self.field.extend(face, ordinal, &mut self.rng);
@@ -397,53 +377,6 @@ impl Sim {
             self.state = State::Lost;
             return;
         }
-        self.state = State::Ready;
-        // What the new plane contains may need an entrance of its own, and that
-        // comes before the next shot.
-        self.begin_beat(ordinal, face, &cells);
-    }
-
-    /// Give the first unseen thing in a freshly generated plane its solo
-    /// entrance: it steps out in front of the field, stops, and then joins it.
-    fn begin_beat(&mut self, ordinal: u32, face: Face, cells: &[(i32, i32, i32)]) {
-        let Some((element, home)) = beat::first_unseen(&self.field, cells, ordinal, &self.seen)
-        else {
-            return;
-        };
-        let Some(lead) = beat::lead_cell(&self.field, home, face) else {
-            // No room in front of the field: the run is too far gone for
-            // staging, so the element simply joins it.
-            self.seen.push(element);
-            return;
-        };
-        let entry = self.field.get(home.0, home.1, home.2);
-        self.field.set(lead.0, lead.1, lead.2, entry);
-        self.field.set(home.0, home.1, home.2, Entry::Empty);
-        self.seen.push(element);
-        let secs = element.beat_secs();
-        self.beat = Some(Beat {
-            element,
-            lead,
-            home,
-            elapsed: 0.0,
-            secs,
-        });
-        self.state = State::Beat;
-        self.field_dirty = true;
-        self.events.push(Event::Beat { element, at: lead });
-    }
-
-    /// The entrance is over: the solo unit joins the field.
-    fn finish_beat(&mut self) {
-        let Some(beat) = self.beat.take() else {
-            return;
-        };
-        let entry = self.field.get(beat.lead.0, beat.lead.1, beat.lead.2);
-        if !entry.is_empty() {
-            self.field.set(beat.home.0, beat.home.1, beat.home.2, entry);
-            self.field.set(beat.lead.0, beat.lead.1, beat.lead.2, Entry::Empty);
-        }
-        self.field_dirty = true;
         self.state = State::Ready;
     }
 }

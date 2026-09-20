@@ -182,6 +182,35 @@ fn the_field_grows_one_plane_onto_a_face_that_has_room() {
 }
 
 #[test]
+fn one_shot_ends_one_round_and_grows_one_plane() {
+    // The player's report of a round that sometimes seems to advance twice: a
+    // shot, a whole run of them, can only ever end one round and add one plane.
+    for seed in 0..24u64 {
+        let mut sim = Sim::new(seed);
+        let mut rounds = 0;
+        while sim.state != State::Lost {
+            let before = sim.field.bounds();
+            play_at(&mut sim, Face::ALL[(rounds as usize) % Face::ALL.len()]);
+            rounds += 1;
+            let after = sim.field.bounds();
+            let moved = |a: (i32, i32, i32), b: (i32, i32, i32)| {
+                (a.0 - b.0).abs() + (a.1 - b.1).abs() + (a.2 - b.2).abs()
+            };
+            assert_eq!(
+                moved(before.min, after.min) + moved(before.max, after.max),
+                1,
+                "seed {seed}, round {rounds}: one shot grew one plane, not two"
+            );
+            assert_eq!(
+                sim.round,
+                rounds + 1,
+                "seed {seed}: one shot advanced one round"
+            );
+        }
+    }
+}
+
+#[test]
 fn growth_spreads_over_every_face_of_the_cube_a_run_has_room_for() {
     // Nothing ties the growth to the way the player shot: any face with room
     // is fair game, so over many seeds every direction gets used.
