@@ -140,24 +140,73 @@ pub const SCRAMBLER_COLOR: Color = Color::rgb(0.30, 1.0, 1.0);
 pub const IMPACT_FLASH_COLOR: Color = Color::rgb(1.0, 0.98, 0.90);
 pub const IMPACT_LIGHT_COLOR: Color = Color::rgb(1.0, 0.93, 0.80);
 
-/// Tier colour for a block with `hp` hit points left. Cold means expensive,
-/// warm means nearly gone.
+/// The hit-point colour ramp, low to high: `(hit points left, colour)`.
+///
+/// A block wears the colour of how much material it has left. Green is almost
+/// nothing, which walks up through yellow and orange to red in the middle of
+/// the range, then crimson, and deep purple at the top. The colour is the
+/// glance and the number on the face is the exact read.
+///
+/// The ramp is drawn finely at the bottom and coarsely at the top, because the
+/// bottom is where the field lives: the first ten hit points already walk from
+/// green to yellow, so the cheaper material separates into colours a player can
+/// actually tell apart, and the long haul from red to purple is walked in
+/// bigger steps.
+const HP_COLOR_RAMP: [(i32, Color); 7] = [
+    (1, Color::rgb(0.20, 0.80, 0.34)),
+    (5, Color::rgb(0.60, 0.80, 0.20)),
+    (10, Color::rgb(0.94, 0.78, 0.18)),
+    (25, Color::rgb(0.97, 0.55, 0.14)),
+    (50, Color::rgb(0.90, 0.20, 0.16)),
+    (75, Color::rgb(0.80, 0.16, 0.42)),
+    (HP_COLOR_CEILING, Color::rgb(0.44, 0.13, 0.60)),
+];
+
+/// The hit points the ramp tops out at.
+///
+/// This is the ceiling of the *colour*, not of the field: a block with more
+/// than this many hit points left wears the same deep purple as one that has
+/// exactly this many, because a colour cannot go on saying "more" forever.
+pub const HP_COLOR_CEILING: i32 = 100;
+
+/// How much darker and cooler a spike plane's material is drawn, channel by
+/// channel.
+const SPIKE_SHADE: [f32; 3] = [0.55, 0.60, 0.80];
+
+/// The colour a block with `hp` hit points left wears.
 ///
 /// A spike block is shaded down and cooled, so a spike plane reads as one
 /// through the window instead of looking like material of the same grade.
 pub fn block_color(hp: i32, spike: bool) -> Color {
-    let tier = match hp {
-        ..=1 => Color::rgb(0.98, 0.30, 0.24),
-        2..=3 => Color::rgb(0.98, 0.58, 0.20),
-        4..=6 => Color::rgb(0.72, 0.90, 0.30),
-        7..=12 => Color::rgb(0.30, 0.72, 0.95),
-        _ => Color::rgb(0.55, 0.38, 0.95),
-    };
+    let base = ramp_color(hp);
     if spike {
-        Color::rgb(tier.r * 0.55, tier.g * 0.60, tier.b * 0.80)
+        Color::rgb(
+            base.r * SPIKE_SHADE[0],
+            base.g * SPIKE_SHADE[1],
+            base.b * SPIKE_SHADE[2],
+        )
     } else {
-        tier
+        base
     }
+}
+
+/// Where `hp` falls on the ramp, mixed in the sRGB space the stops are
+/// authored in — perceptually even steps, which is the only kind of step a
+/// player can see.
+///
+/// The ends hold, so a block never wears an extrapolated colour: below the
+/// first stop is the first stop, and past the ceiling is the ceiling.
+fn ramp_color(hp: i32) -> Color {
+    let hp = hp.max(HP_COLOR_RAMP[0].0);
+    let mut low = HP_COLOR_RAMP[0];
+    for high in HP_COLOR_RAMP.iter().skip(1).copied() {
+        if hp <= high.0 {
+            let t = (hp - low.0) as f32 / (high.0 - low.0) as f32;
+            return low.1.mix(high.1, t);
+        }
+        low = high;
+    }
+    low.1
 }
 
 /// The look of a ball type: its colour, and the colour of its own glow.
@@ -185,3 +234,6 @@ pub fn ball_glow_color(ball: crate::sim::BallType) -> Color {
 pub fn block_size() -> f32 {
     CELL * BLOCK_FILL
 }
+
+#[cfg(test)]
+mod tests;

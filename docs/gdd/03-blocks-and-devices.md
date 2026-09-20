@@ -30,14 +30,19 @@ does not change how a ball leaves a block.
 
 How the player reads hit points:
 
-- **Colour tier** is the first read: cheap material is warm, expensive material
-  is cold.
+- **Colour is the first read.** A block's colour says how much material it has
+  left, along one ramp over the whole range: green when there is almost
+  nothing, through yellow and orange, to red in the middle of the range, then
+  crimson, and deep purple at the top.
+- **The ramp holds its ends.** One hit point is the bottom of it and a hundred
+  is the top: a block with more than a hundred hit points left wears the same
+  deep purple as one that has exactly a hundred.
 - **Size does not change.** Every block fills its cell whatever state it is in:
   nothing in the cube is drawn at two sizes, so a block is read by its colour
   and the sound it makes, and never by how big it looks.
 - **Every block wears its hit points as a number.** The number is exact, and it
-  is the read the tier colour cannot give: colour says what grade a block is at
-  a glance and guides the choice of line, the number says how much of it is
+  is the read the colour cannot give: the colour says how far along a block is
+  at a glance and guides the choice of line, the number says how much of it is
   left.
 - **The number is on all six faces.** Whichever face the player is looking
   through, one is facing them, and a face pointing away is behind its own block
@@ -80,9 +85,10 @@ Two consequences the design depends on:
 The player reads a three-dimensional lattice through one open face at a time.
 Two cues have to work at a glance:
 
-- **Hit points** — carried by the tier colour, which warms as a block is worn,
-  and stated exactly by the number on the face: expensive material reads cold
-  and dense, damaged blocks read warm and their number counts down.
+- **Hit points** — carried by the colour, which walks down its ramp toward
+  green as a block is worn, and stated exactly by the number on the face: heavy
+  material reads red and purple, a struck block steps back down the ramp and
+  its number counts down with it.
 - **Spike material** — shaded down and cooled, so a spike plane reads as one
   plane rather than as a patch of ordinary blocks.
 

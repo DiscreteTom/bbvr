@@ -79,8 +79,8 @@ is the lowest demand a VR action game can have while still being about the body.
   well as by its colour, and by the sound it makes, never by colour alone. Every
   block is the same size whatever state it is in, so size never has to be read
   at all. The game must be playable in monochrome.
-- **Low vision.** Block tiers go by the plane a block came from rather than by
-  how far away it is, and the aim line's thickness and brightness are
+- **Low vision.** A block's colour goes by how much material it has left rather
+  than by how far away it is, and the aim line's thickness and brightness are
   adjustable.
 - **Hearing.** Every sound that carries gameplay information has a visual
   equivalent, because sound is a primary information channel here. The growth,

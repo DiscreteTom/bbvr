@@ -117,9 +117,23 @@ Every tunable number in these documents, in one place. Change the value here and
 | Impact families | Cheap (1 hit point), mid (2–3), dense (4–6), heavy (7 and up) |
 | Family voice | A dry click, a wooden knock, a hard dull thud, a heavy low ring, each with its own shatter |
 | Spike register | 0.72× the pitch of the same material elsewhere |
-| Spike shade | The tier colour at 0.55 / 0.60 / 0.80, so a spike plane reads at a glance |
-| Block tiers | 1 red, 2–3 amber, 4–6 green, 7–12 blue, 13+ violet |
+| Spike shade | The ramp colour at 0.55 / 0.60 / 0.80, so a spike plane reads at a glance |
+| Block colour | One ramp over the hit-point range, low to high: green, yellow, amber, red, crimson, deep purple |
+| Colour ceiling | 100 hit points: every block above it wears the same deep purple, because a colour cannot keep saying "more" |
+| Colour steps | The ramp is drawn finely at the bottom and coarsely at the top, because the cheap material is what the player meets first: the first ten hit points already walk from green to yellow |
 | Ball appearance | Standard pale blue |
+
+### The hit-point colour ramp
+
+| Hit points left | Colour |
+| --- | --- |
+| 1 | Green |
+| 5 | Yellow-green |
+| 10 | Yellow |
+| 25 | Amber |
+| 50 | Red |
+| 75 | Crimson |
+| 100 and up | Deep purple |
 
 ## Feedback
 
