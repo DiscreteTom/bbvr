@@ -2,105 +2,153 @@
 
 ## The core problem
 
-The player cannot see the whole room at once. The field is up to seven metres deep, the player is looking at the near face of it, and during a shot their attention is on one part of the room at a time. Later in a run the player may also be standing inside the field, surrounded by geometry.
+The player cannot see the whole cube at once. One face is open, the field inside
+it is up to ten cells deep, and during a shot their attention is on one part of
+the cube at a time.
 
-Every feedback decision exists to answer one question: **how does the player know what just happened somewhere they were not looking?**
+Every feedback decision exists to answer one question: **how does the player
+know what just happened somewhere they were not looking?**
 
 ## Hit feedback
 
-Every impact must be perceivable through at least two independent channels, so a hit is never missed.
+Every impact must be perceivable through at least two independent channels, so a
+hit is never missed.
 
 | Channel | Signal |
 | --- | --- |
-| Hit point number | Jumps and decrements |
-| Surface | Cracks spread, the block flashes |
+| Surface | The struck block flashes and shrinks |
 | Light | A flash at the impact point, and a brief brightening of the ball's trail |
-| Sound | A shape- and material-specific impact, pitch rising with the chain |
+| Sound | A material-specific impact, pitch rising with the chain |
 | Gun | A short pulse in the hand holding the gun |
 
-- Material determines the impact sound. Four clearly different families are enough, and the player learns what a shot is doing from sound alone.
-- Impact pitch rises with each successive impact in one stream, so a long chain plays as a rising phrase. This is the cheapest way to make a good shot feel good.
-- The gun's pulse is the player's only direct physical confirmation that the stream is still alive. It should be tied to impacts, not to firing, so the player can feel whether the shot is connecting.
+- Material determines the impact sound. Four clearly different families are
+  enough, and the player learns what a shot is doing from sound alone.
+- Impact pitch rises with each successive impact in one shot, so a long chain
+  plays as a rising phrase. This is the cheapest way to make a good shot feel
+  good.
+- The gun's pulse is the player's only direct physical confirmation that the
+  shot is still connecting. It is tied to impacts, not to firing.
+- A block the player is not looking at still lights up: the impact light is in
+  the play space, not inside the cube, so it reaches the player from wherever
+  the cube is being held.
+
+## The window
+
+The window is the round's most important piece of state, and it has to be
+readable without being counted.
+
+- The window's frame goes bright and its ribs stand aside; the five closed faces
+  stay dark and ribbed.
+- The change happens the instant the shot is fired, so the player sees the cube
+  close around the shot they just took.
+- While the player is aiming, the face the shot would enter by is the lit one.
+  What the player is pointing at is what is open.
 
 ## Devices
 
-Devices are not blocks, and they must not sound or look like blocks. Each device needs a distinct, unmistakable identity: the player has to be able to hear a laser trigger from behind their own head.
+Devices are not blocks, and they must not sound or look like blocks. Each device
+needs a distinct, unmistakable identity: the player has to be able to hear a
+laser trigger from behind their own head.
 
 ### Laser
 
 A laser firing is the largest event in the game and should be staged like one.
 
-- The impact that triggers a laser produces a beat of silence before the beam fires. A short pause is what makes the player look.
-- The beam sweeps its full line rather than appearing instantly. Target: 0.3 seconds end to end.
-- Every block along the line flashes as the beam passes it, in sequence, so the player can read which line was hit.
-- The room's lighting peaks on the firing and falls back as the beam fades.
+- The impact that triggers a laser produces a beat of silence before the beam
+  fires. A short pause is what makes the player look.
+- The beam sweeps its full line rather than appearing instantly. Target: 0.24
+  seconds end to end.
+- Every block along the line flashes as the beam passes it, in sequence, so the
+  player can read which line was hit.
+- The cube's lighting peaks on the firing and falls back as the beam fades.
 
-### Ball pickup and coin
+### Ball pickup
 
-- Both should read as desirable from a distance: brighter than everything around them, and gently moving.
-- Collection sends a visible object travelling to the player, so the reward arrives rather than simply appearing in a counter.
-- The ball pickup is the loudest single sound in the game. It should feel like an event even when the player was not looking at it.
+- A pickup must read as desirable from a distance: brighter than everything
+  around it, and the only green thing in the cube.
+- A pickup is the loudest single sound in the game. It should feel like an
+  event even when the player was not looking at it.
+- Collection sends a visible object travelling to the player, so the reward
+  arrives rather than simply appearing in a counter.
 
 ### Scrambler
 
-- Its effect must be immediately visible: the affected ball changes direction with a visible distortion, and its trail changes colour for the rest of its life.
-- The player must always be able to tell which ball was affected and which were not.
+- The ball a scrambler takes changes colour, and keeps it for the rest of its
+  life. The player must always be able to tell that this ball is no longer
+  travelling the line they chose.
+- When the cube has to intervene, the player should read it as the cube helping,
+  not as a bug or a punishment.
+- The spawned scrambler appears with a clear effect at the place it is created,
+  on the ball's path.
 
-### Anti-loop scramblers
+## Spike planes
 
-When the room has to intervene, the player should read it as the room helping, not as a bug or a punishment.
+The run has one predictable event: the spike plane, generated every sixth round.
 
-- The spawned scrambler appears with a clear spawn effect at the place it is created, on the ball's path, in front of the player.
-- It plays the normal scrambler sound, so it is recognizably the same device.
-- There is no error tone, no warning text and no change to the score. The round simply continues.
+- A spike plane must be recognizable as one as soon as it lands, by the density
+  and the shade of the material in it.
+- Its impact sounds sit at a lower register than normal material, so the player
+  can hear that the shot is doing expensive work.
+- There must be no other scheduled event in the game. One rhythm that the player
+  can count is worth more than several they cannot.
 
-## Scheduled events
+## The sound of the cube
 
-The run has one predictable event: the spike layer, generated on every round divisible by ten.
+Because the player's attention is narrow, sound is a navigation tool, not
+decoration.
 
-- A spike layer must be recognizable as one from several rounds away, by the density and the shade of the material in it.
-- When it arrives, it gets the same solo entrance as a new block type, at a larger scale.
-- Its impact sounds sit at a lower register than normal material, so the player can hear that the shot is doing expensive work.
-- There must be no other scheduled event in the game. One rhythm that the player can count is worth more than several they cannot.
-
-## The sound of the room
-
-Because the player's view is narrow, sound is a navigation tool, not decoration.
-
-| Information | How sound carries it |
+| What | Why |
 | --- | --- |
-| Left and right | Standard stereo placement |
-| Near and far | Distance attenuation, with a slight low-pass on distant impacts |
-| Inside the field | Impacts the player cannot see are louder and more present than they would be visually, so they pull attention |
-| Block type | Material families |
-| Field advance | A single heavy mechanical sound, identical every round, so the player never has to look to know it happened |
+| Impact | Pitch and material say what the shot is working on, and how well it is going |
+| Closed face | A flat, dull thud, so the player can tell a bounce off the cube from a hit on a block |
+| Ball home | A short, unmistakable catch, so the player knows the round is over |
+| Growth | A single heavy mechanical sound, identical every round |
+| Laser | The beam sweep is the loudest event in the game |
+| Loss | One falling tone, and then nothing |
 
-The field advance sound is the most important single sound in the game. It is the metronome of the run, and the player should be able to feel where they are in the countdown by ear alone.
+The growth sound is the most important single sound in the game. It is the
+metronome of the run, and the player should be able to feel where they are in
+the countdown by ear alone.
 
-Sound is delivered as short synthesised clips rather than as authored assets:
-an impact, a shatter, the advance, a laser, a pickup, a coin and the loss tone.
-Every clip is generated at start-up, which keeps the game free of binary assets
-and keeps the palette small enough that each sound stays identifiable.
+The whole soundtrack is synthesised: an impact, a shatter, the growth, a laser,
+a pickup and the loss tone.
 
-- Impacts are placed at the cell that was hit and panned between the player's ears, so a hit on the left of the room arrives on the left.
-- Impact pitch rises with each successive impact in the same shot, which makes a long stream play as a rising phrase and resets after a gap.
-- Hits are budgeted per frame. A sixty-ball stream must not spawn sixty players in one frame and swamp everything else.
+## Placing the sound
 
-## Round endings
+- Impacts are placed at the cell that was hit and panned between the player's
+  ears, in the cube's own space: a hit on the left of the cube arrives on the
+  left. The cell is turned into the play space by wherever the player is holding
+  the cube, so the sound follows the object.
+- Hits are budgeted per frame. One shot can hit a dozen blocks, and they must not
+  swamp everything else in the same instant.
 
-A round ends when the last ball is collected. That moment needs to be clearly marked so the player knows the round is over rather than paused.
+## The end of a round
 
-- The return of the last ball is audible and visible as the magazine refills.
-- The field advance follows immediately after.
-- If the round dealt no damage at all, the impact silence is replaced by a single flat, dull tone. No other penalty and no other signal.
+A round ends when the ball is back in the gun. That moment needs to be clearly
+marked so the player knows the round is over rather than paused.
 
-## The loss
+- The catch is audible.
+- The growth follows immediately, with the new plane arriving on the face the
+  shot came through.
+- The new plane's sound is identical every round: the beat the run is counted
+  in.
 
-The room stops. Lights drop to the floor marking, the sound cuts to nothing, and the field freezes. Then the summary appears.
+## The end of a run
 
-The loss presentation must not read as a punishment or a joke. Nothing shakes, nothing mocks, nothing explodes. The machine simply stopped, and the summary gives the player a number to beat.
+The cube stops. The light drops, the sound cuts to nothing, and the field
+freezes. Then the summary appears.
 
-## Interface rules
+The loss presentation must not read as a punishment or a joke. Nothing shakes,
+nothing mocks, nothing explodes. The machine simply filled up, and the summary
+gives the player a number to beat.
 
-- The target is no floating panels, no HUD attached to the view, and no score visible during a round. The magazine is represented by physical balls in the gun; the aim line is the only overlay, and it disappears the moment the trigger is pulled.
-- The first playable build carries one temporary HUD line across the top of the view: round, advances remaining, magazine, score, coins, round state, balls queued and in flight, and what the aim line is pointing at. It exists because the alternatives for those last two — a physical counter for balls in flight, and the aim readout for hit points — are not built yet. The end state replaces it.
+## What the player reads
+
+- The cube is the interface: the window, the field, the ball and the gun are all
+  physical objects, and the aim line is the only overlay.
+- The aim line disappears the moment the trigger is pulled.
+- One temporary HUD line carries round, rounds left, which window is open, score,
+  balls in the magazine, the round's state and what the aim line is pointing at.
+  It exists
+  because the physical alternatives are not built yet. The end state replaces
+  it.

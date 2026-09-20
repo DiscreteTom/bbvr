@@ -8,8 +8,8 @@
 /// How much of the shot the aim line predicts.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum AimLine {
-    /// The default: the line reflects off the room, up to its reflection budget,
-    /// and stops at the first block it touches.
+    /// The default: the line reflects off the cube, inside and out, up to its
+    /// reflection budget, and stops at the first block it touches.
     #[default]
     Reflected,
     /// A short fixed-length ray with no reflections, for a player who wants the
@@ -175,12 +175,12 @@ impl LaserSweep {
     }
 }
 
-/// How much the room's lighting moves when a laser fires or a block is struck.
+/// How much the lighting moves when a laser fires or a block is struck.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum RoomLight {
     #[default]
     Full,
-    /// The peaks are kept, but small: the room still reports the hit without
+    /// The peaks are kept, but small: the cube still reports the hit without
     /// flaring.
     Calm,
 }
@@ -195,7 +195,7 @@ impl RoomLight {
         }
     }
 
-    /// Multiplier on every flash of light the game adds to the room.
+    /// Multiplier on every flash of light the game adds to the scene.
     pub fn scale(self) -> f32 {
         match self {
             RoomLight::Full => 1.0,

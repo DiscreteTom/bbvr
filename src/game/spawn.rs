@@ -1,59 +1,91 @@
-//! Building the room, the gun and the HUD.
+//! Building the cube, the gun and the HUD.
 
+use draclyn::ecs::prelude::Entity;
 use draclyn::{
     App, AudioListener2D, Camera, ChildOf, Color, ColorRectBuilder, DirectionalLight3D,
-    LabelBuilder, Light3D, Mesh3D, OmniLight3D, Quat, Sphere3D, Transform, UiNode, Vec2, Vec3,
+    LabelBuilder, Light3D, Mesh3D, OmniLight3D, Quat, Transform, UiNode, Vec2, Vec3,
     XrCamera3D, XrOrigin,
 };
-use draclyn::ecs::prelude::Entity;
 
-use crate::game::components::{GunBarrel, GunRoot, HeadCamera, HudBack, HudLabel};
-use crate::game::tuning::*;
+use crate::sim::face::Face;
+use crate::sim::tuning::CUBE_SIDE;
+
+use super::components::{
+    CubePose, CubeRoot, GunBarrel, GunRoot, HeadCamera, HudBack, HudLabel,
+};
+use super::tuning::*;
+
+/// The meshes of one face of the cube: its glass, its edge bars, and the ribs
+/// that read as a closed surface.
+#[derive(Clone, Debug)]
+pub struct FaceParts {
+    pub glass: Entity,
+    pub frame: Vec<Entity>,
+    pub ribs: Vec<Entity>,
+}
+
+/// The cube room: the root everything the simulation owns is parented to, and
+/// the six faces that say which way in is open.
+#[derive(Clone, Debug)]
+pub struct CubeParts {
+    pub root: Entity,
+    /// One entry per face, in [`Face::ALL`] order.
+    pub faces: [FaceParts; 6],
+}
 
 /// Spawn the tracked origin and the headset camera under it.
+///
+/// Everything the game places lives in the play space: the origin is where the
+/// player is standing, and the camera and the cube are both children of it, so
+/// recentring the play space moves the player and the cube together.
 pub fn spawn_xr_rig(app: &mut App) -> (Entity, Entity) {
-    let origin = app.world.spawn((XrOrigin::default(), Transform::default())).id();
-    let camera = app.world.spawn((
-        Camera::default_3d(),
-        XrCamera3D,
-        HeadCamera,
-        // Spatial audio is panned between these ears, which is how the player
-        // hears which side of the room a hit landed on.
-        AudioListener2D::new(0.18),
-        Transform {
-            translation: Vec3::new(0.0, EYE_HEIGHT, 0.0),
-            rotation: Quat::from_rotation_x(-0.10),
-            ..Default::default()
-        },
-        ChildOf(origin),
-    )).id();
+    let origin = app
+        .world
+        .spawn((XrOrigin::default(), Transform::default()))
+        .id();
+    let camera = app
+        .world
+        .spawn((
+            Camera::default_3d(),
+            XrCamera3D,
+            HeadCamera,
+            // Spatial audio is panned between these ears, which is how the
+            // player hears which corner of the cube a hit landed in.
+            AudioListener2D::new(0.18),
+            Transform {
+                translation: Vec3::new(0.0, EYE_HEIGHT, 0.0),
+                rotation: Quat::from_rotation_x(-0.22),
+                ..Default::default()
+            },
+            ChildOf(origin),
+        ))
+        .id();
     (origin, camera)
 }
 
-/// Room lighting. The XR renderers shade from the lights in the scene plus a
-/// small ambient term, so a room with no light renders almost black.
+/// Lighting. The XR renderers shade from the lights in the scene plus a small
+/// ambient term, so a scene with no light renders almost black.
 ///
-/// The key light comes back so the loss can drop the room to its floor marking.
+/// The key light comes back so the loss can drop the play space down.
 pub fn spawn_lighting(app: &mut App) -> Entity {
     app.world
         .spawn((
-        Light3D {
-            color: KEY_LIGHT_COLOR,
-            energy: KEY_LIGHT_ENERGY,
-            ..Default::default()
-        },
-        DirectionalLight3D::default(),
-        Transform {
-            // Down and toward the player's end of the room.
-            rotation: Quat::from_rotation_x(-1.05) * Quat::from_rotation_y(0.35),
-            ..Default::default()
-        },
-    ))
+            Light3D {
+                color: KEY_LIGHT_COLOR,
+                energy: KEY_LIGHT_ENERGY,
+                ..Default::default()
+            },
+            DirectionalLight3D::default(),
+            Transform {
+                // Down and toward the player's end of the play space.
+                rotation: Quat::from_rotation_x(-1.05) * Quat::from_rotation_y(0.35),
+                ..Default::default()
+            },
+        ))
         .id()
 }
 
-/// The lights the impact flashes borrow from. Four is the same budget the
-/// impact sounds use, so a wide stream cannot light up the whole room.
+/// The lights the impact flashes borrow from.
 pub fn spawn_impact_lights(app: &mut App) -> Vec<Entity> {
     (0..IMPACT_LIGHT_POOL)
         .map(|_| {
@@ -76,7 +108,7 @@ pub fn spawn_impact_lights(app: &mut App) -> Vec<Entity> {
 
 /// The beams a laser's sweep is drawn with: one per axis and direction, plus
 /// room for a second laser firing in the same round.
-pub fn spawn_laser_beams(app: &mut App) -> Vec<Entity> {
+pub fn spawn_laser_beams(app: &mut App, cube: Entity) -> Vec<Entity> {
     (0..LASER_BEAM_POOL)
         .map(|_| {
             app.world
@@ -86,51 +118,118 @@ pub fn spawn_laser_beams(app: &mut App) -> Vec<Entity> {
                         scale: Vec3::ZERO,
                         ..Default::default()
                     },
+                    // The beams are drawn in the cube's own space, so they turn
+                    // with it for free.
+                    ChildOf(cube),
                 ))
                 .id()
         })
         .collect()
 }
 
-/// The sealed room: six surfaces, plus the launch-zone marking on the floor.
-pub fn spawn_room(app: &mut App) {
-    let min = room_min();
-    let max = room_max();
-    let size = max - min;
-    let center = (min + max) * 0.5;
-    let t = WALL_T;
-
-    let floor_size = Vec3::new(size.x + 2.0 * t, t, size.z + 2.0 * t);
-    let side_x = Vec3::new(t, size.y + 2.0 * t, size.z + 2.0 * t);
-    let side_z = Vec3::new(size.x + 2.0 * t, size.y + 2.0 * t, t);
-
-    let shell = [
-        (Vec3::new(center.x, min.y - t / 2.0, center.z), floor_size, FLOOR_COLOR),
-        (Vec3::new(center.x, max.y + t / 2.0, center.z), floor_size, WALL_COLOR),
-        (Vec3::new(min.x - t / 2.0, center.y, center.z), side_x, WALL_COLOR),
-        (Vec3::new(max.x + t / 2.0, center.y, center.z), side_x, WALL_COLOR),
-        (Vec3::new(center.x, center.y, min.z - t / 2.0), side_z, WALL_COLOR),
-        (Vec3::new(center.x, center.y, max.z + t / 2.0), side_z, WALL_COLOR),
-    ];
-    for (pos, sz, color) in shell {
-        app.world.spawn((
-            Mesh3D::cuboid(sz, color),
+/// The cube room: a cage of five faces and one window.
+///
+/// Every face is drawn as glass with a frame and a few ribs, so the player can
+/// see the field inside from any angle. The window's own face is drawn bright
+/// and clear instead, and it is the one the ball can leave by — so the look of
+/// the cube *is* the rule the player is playing with.
+pub fn spawn_cube(app: &mut App, origin: Entity, pose: &CubePose) -> CubeParts {
+    let root = app
+        .world
+        .spawn((
+            CubeRoot,
             Transform {
-                translation: pos,
+                translation: pose.translation,
+                rotation: pose.rotation,
                 ..Default::default()
             },
-        ));
+            ChildOf(origin),
+        ))
+        .id();
+
+    let half = CUBE_SIDE * 0.5;
+    let bar = FACE_BAR;
+    let ribs = FACE_RIBS;
+    let mut faces = Vec::new();
+    for face in Face::ALL {
+        let rotation = Quat::from_rotation_arc(Vec3::Z, face.normal());
+        let node = app
+            .world
+            .spawn((
+                Transform {
+                    translation: face.normal() * half,
+                    rotation,
+                    ..Default::default()
+                },
+                ChildOf(root),
+            ))
+            .id();
+
+        let glass = app
+            .world
+            .spawn((
+                Mesh3D::quad(Vec2::splat(CUBE_SIDE), CAGE_GLASS_COLOR).blended(),
+                Transform::default(),
+                ChildOf(node),
+            ))
+            .id();
+
+        let mut frame = Vec::new();
+        let inset = half - bar * 0.5;
+        for (translation, size) in [
+            (Vec3::new(0.0, inset, 0.0), Vec3::new(CUBE_SIDE, bar, bar)),
+            (Vec3::new(0.0, -inset, 0.0), Vec3::new(CUBE_SIDE, bar, bar)),
+            (Vec3::new(-inset, 0.0, 0.0), Vec3::new(bar, CUBE_SIDE, bar)),
+            (Vec3::new(inset, 0.0, 0.0), Vec3::new(bar, CUBE_SIDE, bar)),
+        ] {
+            frame.push(
+                app.world
+                    .spawn((
+                        Mesh3D::cuboid(size, CUBE_FRAME_COLOR),
+                        Transform {
+                            translation,
+                            ..Default::default()
+                        },
+                        ChildOf(node),
+                    ))
+                    .id(),
+            );
+        }
+
+        let mut rib_bars = Vec::new();
+        let rib = bar * 0.6;
+        for step in 1..=ribs {
+            let at = (step as f32 / (ribs + 1) as f32 - 0.5) * CUBE_SIDE;
+            for (translation, size) in [
+                (Vec3::new(at, 0.0, 0.0), Vec3::new(rib, CUBE_SIDE, rib)),
+                (Vec3::new(0.0, at, 0.0), Vec3::new(CUBE_SIDE, rib, rib)),
+            ] {
+                rib_bars.push(
+                    app.world
+                        .spawn((
+                            Mesh3D::cuboid(size, CUBE_RIB_COLOR),
+                            Transform {
+                                translation,
+                                ..Default::default()
+                            },
+                            ChildOf(node),
+                        ))
+                        .id(),
+                );
+            }
+        }
+
+        faces.push(FaceParts {
+            glass,
+            frame,
+            ribs: rib_bars,
+        });
     }
 
-    // The launch zone: a floor plate the player learns to come back to.
-    let zone = Vec3::new(crate::sim::tuning::CELL * 4.0, 0.01, crate::sim::tuning::CELL * 4.0);
-    app.world.spawn((
-        Mesh3D::cuboid(zone, LAUNCH_ZONE_COLOR),
-        Transform {
-            translation: Vec3::new(0.0, 0.005, 0.0),
-            ..Default::default()
-        },
-    ));
+    CubeParts {
+        root,
+        faces: faces.try_into().expect("one entry per face"),
+    }
 }
 
 /// The gun and its aim line, parented to a root the aim system moves.
@@ -138,51 +237,10 @@ pub struct GunParts {
     pub root: Entity,
     pub barrel: Entity,
     pub aim_line: Vec<Entity>,
-    pub magazine: Vec<Entity>,
-}
-
-/// The physical readout for balls in flight: a row of small markers lying on
-/// the launch pad, one per ball still out.
-///
-/// The design's target is that the player never reads a number: the magazine is
-/// balls on the gun, and what is in the air is a row of lights at their feet.
-pub fn spawn_flight_marks(app: &mut App) -> Vec<Entity> {
-    (0..FLIGHT_MARKS)
-        .map(|slot| {
-            let offset = (slot as f32 - (FLIGHT_MARKS as f32 - 1.0) * 0.5) * FLIGHT_MARK_SPACING;
-            app.world
-                .spawn((
-                    Mesh3D::sphere_with(
-                        Sphere3D {
-                            radius: FLIGHT_MARK_RADIUS,
-                            height: FLIGHT_MARK_RADIUS * 2.0,
-                            radial_segments: 8,
-                            rings: 6,
-                            ..Default::default()
-                        },
-                        BALL_COLOR,
-                    )
-                    .emissive_color(BALL_COLOR),
-                    Transform {
-                        translation: Vec3::new(
-                            offset,
-                            FLIGHT_MARK_Y,
-                            crate::sim::tuning::LAUNCH_Z + FLIGHT_MARK_Z,
-                        ),
-                        scale: Vec3::ZERO,
-                        ..Default::default()
-                    },
-                ))
-                .id()
-        })
-        .collect()
 }
 
 pub fn spawn_gun(app: &mut App) -> GunParts {
-    let root = app
-        .world
-        .spawn((GunRoot, Transform::default()))
-        .id();
+    let root = app.world.spawn((GunRoot, Transform::default())).id();
 
     let barrel = app
         .world
@@ -207,8 +265,8 @@ pub fn spawn_gun(app: &mut App) -> GunParts {
     ));
 
     // One segment per run of the line between two surfaces. The line reflects
-    // off the room, so it is a chain of short beams rather than a single one;
-    // the unused ones are scaled away.
+    // off the cube, inside and out, so it is a chain of short beams rather than
+    // a single one; the unused ones are scaled away.
     let aim_line = (0..AIM_LINE_SEGMENTS)
         .map(|_| {
             app.world
@@ -227,53 +285,11 @@ pub fn spawn_gun(app: &mut App) -> GunParts {
         })
         .collect();
 
-    // The magazine, as balls standing on the gun. The player never has to read
-    // a number to know how much is left: the rack empties as the stream fires
-    // and fills again when the last ball comes home.
-    let magazine = (0..MAGAZINE_VISIBLE)
-        .map(|slot| {
-            let at = magazine_slot(slot as i32);
-            app.world
-                .spawn((
-                    Mesh3D::sphere_with(
-                        Sphere3D {
-                            radius: MAGAZINE_BALL_RADIUS,
-                            height: MAGAZINE_BALL_RADIUS * 2.0,
-                            radial_segments: 8,
-                            rings: 6,
-                            ..Default::default()
-                        },
-                        BALL_COLOR,
-                    ),
-                    Transform {
-                        translation: at,
-                        scale: Vec3::ZERO,
-                        ..Default::default()
-                    },
-                    ChildOf(root),
-                ))
-                .id()
-        })
-        .collect();
-
     GunParts {
         root,
         barrel,
         aim_line,
-        magazine,
     }
-}
-
-/// Where the ball in a magazine slot stands, in the gun's own space: a rack
-/// under and to the side of the barrel, so it reads from the hand.
-pub fn magazine_slot(slot: i32) -> Vec3 {
-    let column = slot % MAGAZINE_COLUMNS;
-    let row = slot / MAGAZINE_COLUMNS;
-    Vec3::new(
-        MAGAZINE_X,
-        MAGAZINE_Y - row as f32 * MAGAZINE_SPACING,
-        MAGAZINE_Z + column as f32 * MAGAZINE_SPACING,
-    )
 }
 
 /// A wide, low panel across the top of the view.

@@ -1,4 +1,4 @@
-//! Rewards on their way to the player.
+//! The ball pickup, on its way to the player.
 //!
 //! A pickup that simply disappears and increments a number is a counter. A
 //! pickup that flies to the player's hands is a thing the player earned, and it
@@ -7,13 +7,13 @@
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{despawn_recursive, Color, Mesh3D, Sphere3D, Transform, Vec3};
 
-use crate::game::components::Aim;
+use crate::game::components::{Aim, CubePose};
 use crate::game::effects::scaled;
 use crate::game::tuning::*;
 use crate::sim::grid::cell_center;
 use crate::sim::Event;
 
-/// One collected pickup or coin, on its way to the player.
+/// One collected ball pickup, on its way to the player.
 struct Flight {
     entity: Entity,
     from: Vec3,
@@ -21,15 +21,19 @@ struct Flight {
     secs: f32,
 }
 
-/// Every reward currently in flight.
+/// Every pickup currently in flight.
 #[derive(Resource, Default)]
 pub struct Flights {
     list: Vec<Flight>,
 }
 
-/// Send a collected pickup or coin to the player.
+/// Send a collected pickup to the player.
 pub fn start(world: &mut World, at: (i32, i32, i32), color: Color, radius: f32) {
-    let from = cell_center(at.0, at.1, at.2);
+    let local = cell_center(at.0, at.1, at.2);
+    let from = world
+        .get_resource::<CubePose>()
+        .map(|pose| pose.to_world(local))
+        .unwrap_or(local);
     let entity = world
         .spawn((
             Mesh3D::sphere_with(
@@ -59,7 +63,7 @@ pub fn start(world: &mut World, at: (i32, i32, i32), color: Color, radius: f32) 
     });
 }
 
-/// Move every reward on, and land the ones that have arrived.
+/// Move every pickup on, and land the ones that have arrived.
 pub fn update(world: &mut World, dt: f32) {
     if world.resource::<Flights>().list.is_empty() {
         return;
@@ -73,7 +77,7 @@ pub fn update(world: &mut World, dt: f32) {
         let k = 1.0 - (1.0 - t) * (1.0 - t);
         if let Some(mut transform) = world.get_mut::<Transform>(flight.entity) {
             transform.translation = flight.from.lerp(arrival, k);
-            // And it shrinks away as it closes, so a reward on its way in is
+            // And it shrinks away as it closes, so a pickup on its way in is
             // never a blob filling the room.
             let close =
                 ((t - COLLECT_SHRINK_FROM) / (1.0 - COLLECT_SHRINK_FROM)).clamp(0.0, 1.0);
@@ -90,13 +94,13 @@ pub fn update(world: &mut World, dt: f32) {
     world.resource_mut::<Flights>().list = list;
 }
 
-/// Where rewards land: in the player's hands, not on their face.
+/// Where pickups land: in the player's hands, not on their face.
 fn arrival_point(world: &World) -> Vec3 {
     let aim = world.resource::<Aim>();
     aim.head + aim.dir * COLLECT_ARRIVAL_AHEAD + Vec3::Y * COLLECT_ARRIVAL_BELOW
 }
 
-/// How many rewards are still in the air, for the tests and the HUD.
+/// How many pickups are still in the air, for the tests and the HUD.
 pub fn in_flight(world: &World) -> usize {
     world.resource::<Flights>().list.len()
 }
@@ -106,10 +110,6 @@ pub fn on_event(world: &mut World, event: &Event) -> bool {
     match event {
         Event::BallPickup { at } => {
             start(world, *at, PICKUP_COLOR, PICKUP_MESH_RADIUS);
-            true
-        }
-        Event::Coin { at } => {
-            start(world, *at, COIN_COLOR, COIN_MESH_RADIUS);
             true
         }
         _ => false,
@@ -124,7 +124,7 @@ mod tests {
     #[test]
     fn a_flight_ends_at_the_player_and_leaves_nothing_behind() {
         let mut world = world_with(1);
-        start(&mut world, (6, 5, 8), COIN_COLOR, COIN_MESH_RADIUS);
+        start(&mut world, (4, 4, 4), PICKUP_COLOR, PICKUP_MESH_RADIUS);
         let entity = world.resource::<Flights>().list[0].entity;
         assert!(world.resource::<Flights>().list[0].secs >= COLLECT_FLIGHT_MIN);
 
@@ -145,7 +145,7 @@ mod tests {
         assert_eq!(in_flight(&world), 0);
         assert!(
             world.get_entity(entity).is_err(),
-            "the coin is gone once it reaches the player"
+            "the pickup is gone once it reaches the player"
         );
         assert!(
             distance > 0.2,
@@ -161,7 +161,7 @@ mod tests {
     #[test]
     fn a_reward_never_fills_the_view_on_its_way_in() {
         let mut world = world_with(7);
-        start(&mut world, (6, 5, 18), PICKUP_COLOR, PICKUP_MESH_RADIUS);
+        start(&mut world, (8, 8, 8), PICKUP_COLOR, PICKUP_MESH_RADIUS);
         let entity = world.resource::<Flights>().list[0].entity;
         let eye = world.resource::<Aim>().head;
 

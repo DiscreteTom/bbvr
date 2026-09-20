@@ -1,0 +1,78 @@
+# 08 Balls and the Magazine
+
+## The magazine
+
+- The magazine starts at one ball.
+- Every generated plane carries one ball pickup. Striking it adds one ball.
+- The extra ball is live from the next round.
+- There is no maximum, and there is no way to lose a ball.
+- One trigger pull fires the whole magazine along one locked line.
+
+The magazine is the run's power curve and its only one. Everything the player
+gains over twenty-four rounds is more balls on the same line, which is why the
+pickup is the thing worth routing a shot for.
+
+## What a ball type is
+
+A ball type has three properties: **size**, **speed** and **appearance**.
+
+The rule that holds the whole system together: **every ball deals exactly 1 hit
+point per impact, always.** Size and speed change how a ball travels, never how
+much damage it does, and nothing changes the magazine.
+
+There is no shop and no currency: every player has the standard ball, and the
+rest of the catalogue is content for a later phase.
+
+### Size
+
+Size decides exactly one thing: **which gaps the ball can fit through.**
+
+- Size does not change speed, bounce behaviour, damage, or how the ball comes
+  home.
+- The cube is a grid with discrete openings, so a ball can only pass through a
+  gap wider than its own diameter.
+
+| Size | Fits through | Character |
+| --- | --- | --- |
+| Small | Any gap, including a single empty cell | 26 mm: threads the narrowest tunnels in the field |
+| Standard | Single-cell gaps | 42 mm: the ball every run is played with |
+| Large | Only gaps two cells wide or more | 98 mm: needs the field to have been opened up first, and sweeps more of it as it travels |
+
+This is a real trade in both directions. Small balls reach places nothing else
+can, which matters most when the field is dense. Large balls depend on gaps that
+have already been opened, so they reward a run that is going well and punish one
+that is not.
+
+### Speed
+
+Speed is a pacing property, not a power property, and this is deliberate.
+
+Because there is no gravity and no energy loss, a ball's path depends only on
+the geometry it meets, never on how fast it is travelling. Two balls of
+different speeds fired along the same line follow the same path, hit the same
+blocks in the same order, and deal the same total damage in the round. The only
+thing that changes is how long the round takes in real time.
+
+| Speed | Effect |
+| --- | --- |
+| Slow | Long, readable rounds where the player can follow one ball by eye |
+| Standard | Baseline |
+| Fast | Short rounds; the volley becomes a blur and the player reads the outcome rather than the balls |
+
+Speed therefore changes how the game feels and how long a session lasts, and it
+never changes how well the player does.
+
+### Appearance
+
+Purely cosmetic: material, colour, trail, and the sound family of the impacts.
+Appearance is the cheapest thing in the catalogue and the thing to give away
+first.
+
+## Design rules for the catalogue
+
+- No ball is strictly better than the standard ball. Every difference must carry
+  a real cost.
+- Damage per impact is never for sale and never changes.
+- The magazine is never for sale: it grows by playing, not by paying.
+- Ball size and speed must both be readable from the HUD line until a physical
+  readout exists.

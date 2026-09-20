@@ -1,7 +1,10 @@
-//! What the frame draws: the aim line's shape and dressing, and the gun's rack.
+//! What the frame draws: the aim line's shape and dressing, and which face of
+//! the cube reads as the window.
 
 use super::*;
+use crate::game::spawn::{CubeParts, FaceParts};
 use draclyn::ecs::prelude::Entity;
+use draclyn::Vec2;
 
 fn gun_at(origin: Vec3) -> Transform {
     Transform {
@@ -24,8 +27,20 @@ fn a_line_that_hits_something_is_one_segment() {
     );
 }
 
-#[test]
-fn the_line_wears_the_width_and_brightness_the_player_chose() {
+fn empty_cube(entity: Entity) -> CubeParts {
+    CubeParts {
+        root: entity,
+        faces: std::array::from_fn(|_| FaceParts {
+            glass: entity,
+            frame: Vec::new(),
+            ribs: Vec::new(),
+        }),
+    }
+}
+
+/// A world with one entity standing in for every part of the view the aim line
+/// needs, so the line can be drawn without a renderer.
+fn world_with_one_segment() -> (World, Entity, RigRefs) {
     let mut world = World::new();
     let segment = world
         .spawn((
@@ -43,12 +58,17 @@ fn the_line_wears_the_width_and_brightness_the_player_chose() {
         hud: segment,
         aim_line: vec![segment],
         barrel: segment,
-        magazine: Vec::new(),
-        flight_marks: Vec::new(),
+        cube: empty_cube(segment),
         light: segment,
         impact_lights: Vec::new(),
         laser_beams: Vec::new(),
     };
+    (world, segment, refs)
+}
+
+#[test]
+fn the_line_wears_the_width_and_brightness_the_player_chose() {
+    let (mut world, segment, refs) = world_with_one_segment();
     let root = gun_at(Vec3::ZERO);
     let path = [Vec3::new(0.0, 0.0, -0.4), Vec3::new(0.0, 0.0, -5.0)];
     let options = crate::sim::Options {
@@ -74,118 +94,6 @@ fn the_line_wears_the_width_and_brightness_the_player_chose() {
         colour.b,
         AIM_LINE_COLOR.b * dim
     );
-}
-
-#[test]
-fn the_magazine_empties_as_the_stream_fires_and_fills_again() {
-    let mut world = World::new();
-    world.insert_resource(Game(crate::sim::Sim::new(1)));
-    world.insert_resource(Aim {
-        tracked: true,
-        ..Default::default()
-    });
-    let balls: Vec<Entity> = (0..MAGAZINE_VISIBLE)
-        .map(|_| world.spawn(Transform::default()).id())
-        .collect();
-    let refs = RigRefs {
-        origin: balls[0],
-        camera: balls[0],
-        gun: balls[0],
-        hud: balls[0],
-        aim_line: Vec::new(),
-        barrel: balls[0],
-        magazine: balls.clone(),
-        flight_marks: Vec::new(),
-        light: balls[0],
-        impact_lights: Vec::new(),
-        laser_beams: Vec::new(),
-    };
-    let shown = |world: &mut World| -> usize {
-        balls
-            .iter()
-            .filter(|entity| {
-                world
-                    .get::<Transform>(**entity)
-                    .is_some_and(|transform| transform.scale.x > 0.0)
-            })
-            .count()
-    };
-
-    {
-        let mut game = world.resource_mut::<Game>();
-        game.0.field.clear();
-        game.0.magazine = 5;
-    }
-    sync_magazine(&mut world, &refs);
-    assert_eq!(shown(&mut world), 5, "five balls, five balls on the gun");
-
-    {
-        let mut game = world.resource_mut::<Game>();
-        game.0.magazine = 5;
-        assert!(game.0.fire(Vec3::new(0.0, 1.3, -0.35), Vec3::NEG_Z));
-        // Two of the five have left the muzzle already.
-        game.0.pending = 3;
-    }
-    sync_magazine(&mut world, &refs);
-    assert_eq!(shown(&mut world), 3, "the rack empties as the stream fires");
-}
-
-#[test]
-fn the_pad_lights_one_marker_per_ball_in_the_air() {
-    let mut world = World::new();
-    let mut game = crate::sim::Sim::new(1);
-    game.field.clear();
-    game.balls.push(crate::sim::balls::Ball::new(
-        Vec3::new(0.0, 1.5, -1.0),
-        Vec3::NEG_Z,
-        12.0,
-    ));
-    game.balls.push(crate::sim::balls::Ball::new(
-        Vec3::new(0.5, 1.5, -2.0),
-        Vec3::NEG_Z,
-        12.0,
-    ));
-    world.insert_resource(Game(game));
-    let marks: Vec<Entity> = (0..FLIGHT_MARKS)
-        .map(|_| {
-            world
-                .spawn(Transform {
-                    scale: Vec3::ZERO,
-                    ..Default::default()
-                })
-                .id()
-        })
-        .collect();
-    let refs = RigRefs {
-        origin: marks[0],
-        camera: marks[0],
-        gun: marks[0],
-        hud: marks[0],
-        aim_line: Vec::new(),
-        barrel: marks[0],
-        magazine: Vec::new(),
-        flight_marks: marks.clone(),
-        light: marks[0],
-        impact_lights: Vec::new(),
-        laser_beams: Vec::new(),
-    };
-    let lit = |world: &mut World| -> usize {
-        marks
-            .iter()
-            .filter(|entity| {
-                world
-                    .get::<Transform>(**entity)
-                    .is_some_and(|transform| transform.scale.x > 0.0)
-            })
-            .count()
-    };
-
-    sync_flight_marks(&mut world, &refs);
-    assert_eq!(lit(&mut world), 2, "two balls out, two markers lit");
-
-    world.resource_mut::<Game>().0.balls.clear();
-    sync_flight_marks(&mut world, &refs);
-    assert_eq!(lit(&mut world), 0, "and the row goes out when they come home");
 }
 
 #[test]
@@ -239,4 +147,82 @@ fn the_line_is_hidden_once_the_trigger_is_pulled() {
     let segments = aim_segments(&path, &root, AIM_LINE_START, true);
 
     assert!(segments.iter().all(|segment| segment.is_none()));
+}
+
+/// Build six faces of one glass and one rib each, so the window look can be
+/// checked without a renderer.
+fn world_with_faces() -> (World, Vec<(Entity, Entity)>) {
+    let mut world = World::new();
+    let mut pairs = Vec::new();
+    let mut parts = Vec::new();
+    for _ in 0..6 {
+        let glass = world
+            .spawn((Mesh3D::quad(Vec2::ONE, CAGE_GLASS_COLOR).blended(),))
+            .id();
+        let rib = world.spawn((Transform::default(),)).id();
+        let frame = world
+            .spawn((
+                Mesh3D::cuboid(Vec3::ONE, CUBE_FRAME_COLOR),
+                Transform::default(),
+            ))
+            .id();
+        pairs.push((glass, rib));
+        parts.push(FaceParts {
+            glass,
+            frame: vec![frame],
+            ribs: vec![rib],
+        });
+    }
+    let root = world.spawn(Transform::default()).id();
+    let refs = RigRefs {
+        origin: root,
+        camera: root,
+        gun: root,
+        hud: root,
+        aim_line: Vec::new(),
+        barrel: root,
+        cube: CubeParts {
+            root,
+            faces: parts.try_into().expect("six faces"),
+        },
+        light: root,
+        impact_lights: Vec::new(),
+        laser_beams: Vec::new(),
+    };
+    world.insert_resource(refs);
+    (world, pairs)
+}
+
+#[test]
+fn the_window_is_the_face_that_reads_as_open() {
+    let (mut world, pairs) = world_with_faces();
+    let mut game = crate::sim::Sim::new(1);
+    game.window = crate::sim::Face::PosY;
+    world.insert_resource(Game(game));
+
+    sync_faces(&mut world);
+
+    let window_index = crate::sim::Face::ALL
+        .iter()
+        .position(|face| *face == crate::sim::Face::PosY)
+        .expect("the face is in the list");
+    for (index, (glass, rib)) in pairs.iter().enumerate() {
+        let open = index == window_index;
+        let colour = world.get::<Mesh3D>(*glass).expect("glass").color;
+        if open {
+            assert!(
+                (colour.a - WINDOW_GLASS_ALPHA).abs() < 1e-4,
+                "the window's glass is the clear one: {colour:?}"
+            );
+            let scale = world.get::<Transform>(*rib).expect("rib").scale;
+            assert_eq!(scale, Vec3::ZERO, "and its ribs stand aside");
+        } else {
+            assert!(
+                (colour.a - CAGE_GLASS_ALPHA).abs() < 1e-4,
+                "a closed face keeps its dark glass: {colour:?}"
+            );
+            let scale = world.get::<Transform>(*rib).expect("rib").scale;
+            assert_eq!(scale, Vec3::ONE, "and its ribs are drawn");
+        }
+    }
 }

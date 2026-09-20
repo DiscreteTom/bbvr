@@ -5,16 +5,17 @@
 
 use crate::game::components::Aim;
 use crate::game::tuning::{AIM_LINE_LEN, SHORT_RAY_LEN};
-use crate::sim::trace;
 use crate::sim::tuning::AIM_LINE_REFLECTIONS;
+use crate::sim::trace;
 use crate::sim::Options;
 use crate::sim::{Entry, Sim, State};
 
 /// Longest line the aim can scan, in meters.
-pub const SCAN_RANGE: f32 = 60.0;
+pub const SCAN_RANGE: f32 = 12.0;
 
-/// The line the shot would follow: straight, then reflected, up to the tuning
-/// value's number of bounces, stopping at the first block or device.
+/// The line the shot would follow: through the window, then reflected off the
+/// closed faces, up to the tuning value's number of bounces, stopping at the
+/// first block or device.
 ///
 /// The player's own settings decide how much of that is shown: the default is
 /// the whole reflected line, and the short ray stops at a fixed distance with no
@@ -26,8 +27,9 @@ pub fn aim_path(sim: &Sim, aim: &Aim, options: &Options) -> Vec<glam::Vec3> {
             .reach(AIM_LINE_LEN, SHORT_RAY_LEN, AIM_LINE_REFLECTIONS);
     trace::trace(
         &sim.field,
-        aim.muzzle,
-        aim.dir,
+        sim.window,
+        aim.local_muzzle,
+        aim.local_dir,
         reach,
         reflections,
     )
@@ -36,13 +38,19 @@ pub fn aim_path(sim: &Sim, aim: &Aim, options: &Options) -> Vec<glam::Vec3> {
 
 /// The first thing under the aim line, and how far away it is.
 pub fn scan(sim: &Sim, aim: &Aim) -> Option<((i32, i32, i32), f32, Entry)> {
-    trace::raycast(&sim.field, aim.muzzle, aim.dir, SCAN_RANGE)
+    trace::raycast(
+        &sim.field,
+        sim.window,
+        aim.local_muzzle,
+        aim.local_dir,
+        SCAN_RANGE,
+    )
 }
 
 /// Build the HUD line from the live state.
 pub fn text(sim: &Sim, aim: &Aim, scanned: Option<((i32, i32, i32), f32, Entry)>) -> String {
     if sim.state == State::Lost {
-        // The summary lives on the shop panel, which is what the player is
+        // The summary lives on the end-of-run panel, which is what the player is
         // looking at by now. This line stays blank so the two never overlap.
         return String::new();
     }
@@ -50,9 +58,9 @@ pub fn text(sim: &Sim, aim: &Aim, scanned: Option<((i32, i32, i32), f32, Entry)>
     let state = match sim.state {
         // No tutorial text: the entrance is something to look at, not to read.
         State::Beat => "...",
-        State::Ready if !aim.in_zone => "OUT OF THE PAD - WALK BACK TO FIRE",
+        State::Ready if !aim.armed => "NO GUN",
         State::Ready => "READY",
-        State::Resolving => "FIRING",
+        State::Resolving => "IN FLIGHT",
         State::Lost => "",
     };
     let scan = match scanned {
@@ -66,15 +74,13 @@ pub fn text(sim: &Sim, aim: &Aim, scanned: Option<((i32, i32, i32), f32, Entry)>
     };
 
     format!(
-        "ROUND {}   ADVANCES {}   BALLS {}   SCORE {}   COINS {}      {}   {} queued / {} flying      {}",
+        "ROUND {}   LEFT {}   WINDOW {}   BALLS {}   SCORE {}      {}   {}",
         sim.round,
-        sim.advances_left(),
+        sim.rounds_left(),
+        sim.window.label(),
         sim.magazine,
         sim.score,
-        sim.coins,
         state,
-        sim.pending,
-        sim.balls.len(),
         scan
     )
 }
@@ -96,7 +102,7 @@ mod tests {
         assert_eq!(
             text(&sim, &aim, None),
             "",
-            "the loss summary belongs to the shop panel, not to the HUD line"
+            "the loss summary belongs to the end-of-run panel, not to the HUD line"
         );
     }
 
@@ -104,8 +110,8 @@ mod tests {
     fn the_short_ray_stops_at_its_own_length_and_never_reflects() {
         let sim = Sim::new(1);
         let aim = Aim {
-            muzzle: glam::Vec3::new(0.0, 1.6, -0.5),
-            dir: glam::Vec3::NEG_Z,
+            local_muzzle: glam::Vec3::new(0.0, 0.0, -1.5),
+            local_dir: glam::Vec3::Z,
             ..Default::default()
         };
         let options = Options {

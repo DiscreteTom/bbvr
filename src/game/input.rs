@@ -1,64 +1,79 @@
-//! Firing and restarting.
+//! Firing.
+//!
+//! A run fires one ball per round, and the player always has another one: the
+//! only question a round asks is which face of the cube to shoot into, and when.
 
 use draclyn::ecs::prelude::World;
 use draclyn::{InputState, MouseButton, XrHand, XrRuntime, XrTracker};
 
-use crate::game::components::{Aim, Game};
-use crate::sim::State;
+use crate::game::components::{Aim, Game, Recoil};
+use crate::sim::grid::cell_center;
+use crate::sim::tuning::{CUBE_SIDE, GRID_N};
+use crate::sim::{trace, Face, State};
 
 /// Whether the fire button went down this frame, on whichever platform drives.
-fn fire_pressed(world: &mut World) -> bool {
-    let hand = XrTracker::Hand(XrHand::Right);
+fn fire_pressed(world: &mut World, hand: XrHand) -> bool {
     if let Some(runtime) = world.get_resource::<XrRuntime>() {
-        if runtime.state.is_running() {
-            return runtime.trigger_just_pressed(&hand);
+        if runtime.is_running() {
+            return runtime.trigger_just_pressed(&XrTracker::Hand(hand));
         }
     }
-    let Some(input) = world.get_resource::<InputState>() else {
-        return false;
-    };
-    input.mouse_buttons.just_pressed(MouseButton::Left)
+    world
+        .get_resource::<InputState>()
+        .map(|input| input.mouse_buttons.just_pressed(MouseButton::Left))
+        .unwrap_or(false)
 }
 
-/// Fire the magazine.
+/// Fire the round's ball, if the player asked for one and the gun is in hand.
 ///
-/// Starting the next run belongs to the shop, which opens when a run ends —
-/// with the panel up, the trigger is a click, not a shot.
+/// Starting the next run belongs to the end-of-run panel, which opens when a
+/// run ends — with a panel up, the trigger is a click, not a shot.
 pub fn update_fire(world: &mut World) {
-    let auto = autoplay_enabled();
     if super::session::panels_open(world) || super::settings::is_open(world) {
-        // The trigger is a click while a panel is up, not a shot.
         return;
     }
-    if !auto && !fire_pressed(world) {
-        return;
-    }
-    let (muzzle, dir, in_zone) = {
-        let aim = world.resource::<Aim>();
-        (aim.muzzle, aim.dir, aim.in_zone)
-    };
-    if world.resource::<Game>().0.state != State::Ready {
-        return;
-    }
-    let (muzzle, dir) = if auto {
-        match nearest_shot(world) {
-            Some(shot) => shot,
-            None => return,
+    {
+        let game = world.resource::<Game>();
+        if game.0.state != State::Ready {
+            return;
         }
-    } else {
-        (muzzle, dir)
+    }
+    if autoplay_enabled() {
+        let shot = bot_shot(world);
+        if let Some((muzzle, dir)) = shot {
+            if world.resource_mut::<Game>().0.fire(muzzle, dir) {
+                world.resource_mut::<Recoil>().0 = 1.0;
+            }
+        }
+        return;
+    }
+
+    let (local_muzzle, local_dir, armed) = {
+        let aim = world.resource::<Aim>();
+        (aim.local_muzzle, aim.local_dir, aim.armed)
     };
-    if in_zone && world.resource_mut::<Game>().0.fire(muzzle, dir) {
-        world.resource_mut::<crate::game::components::Recoil>().0 = 1.0;
+    if !armed {
+        return;
+    }
+    let hand = super::aim::gun_hand(world);
+    if !fire_pressed(world, hand) {
+        return;
+    }
+    if world
+        .resource_mut::<Game>()
+        .0
+        .fire(local_muzzle, local_dir)
+    {
+        world.resource_mut::<Recoil>().0 = 1.0;
     }
 }
 
-/// `BBVR_AUTOPLAY=1` makes the game fire the moment it can, aiming at the
-/// nearest piece of field.
+/// `BBVR_AUTOPLAY=1` makes the game fire the moment it can, at whatever the
+/// shot would reach first.
 ///
 /// It exists so a whole run can be played through without a headset — reaching
-/// the loss screen and the shop is otherwise twenty minutes of clicking. It is
-/// a development switch, not a game mode.
+/// the loss screen is otherwise a long session of aiming by hand.
+/// It is a development switch, not a game mode.
 fn autoplay_enabled() -> bool {
     *AUTOPLAY.get_or_init(|| std::env::var_os("BBVR_AUTOPLAY").is_some())
 }
@@ -71,35 +86,53 @@ pub fn autoplay() -> bool {
 
 static AUTOPLAY: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
 
-/// Aim at the centre of the nearest occupied cell.
-fn nearest_shot(world: &World) -> Option<(draclyn::Vec3, draclyn::Vec3)> {
-    let muzzle = world.resource::<Aim>().muzzle;
+/// With no player to aim, shoot at the material: enter through one face at an
+/// angle and cross as much of the field on the way as possible.
+fn bot_shot(world: &World) -> Option<(draclyn::Vec3, draclyn::Vec3)> {
     let game = world.resource::<Game>();
-    let field = &game.0.field;
-    let mut best: Option<(f32, draclyn::Vec3)> = None;
-    for k in 0..crate::sim::tuning::GRID_D {
-        for j in 0..crate::sim::tuning::GRID_H {
-            for i in 0..crate::sim::tuning::GRID_W {
-                if field.get(i, j, k).is_empty() {
+    let sim = &game.0;
+    let start = sim.round as usize;
+
+    // The occupied cell nearest the middle of the cube: what a player trying to
+    // hit something would aim at.
+    let mut target = draclyn::Vec3::ZERO;
+    let mut best: Option<f32> = None;
+    for i in 0..GRID_N {
+        for j in 0..GRID_N {
+            for k in 0..GRID_N {
+                if sim.field.get(i, j, k).is_empty() {
                     continue;
                 }
-                let center = crate::sim::grid::cell_center(i, j, k);
-                let delta = center - muzzle;
-                if delta.z >= -0.2 {
-                    continue;
-                }
-                let d = delta.length_squared();
-                if best.map(|(bd, _)| d < bd).unwrap_or(true) {
-                    best = Some((d, center));
+                let at = cell_center(i, j, k);
+                let d = at.length_squared();
+                if best.map(|known| d < known).unwrap_or(true) {
+                    best = Some(d);
+                    target = at;
                 }
             }
         }
-        if best.is_some() {
-            break;
+    }
+    if best.is_none() {
+        return None;
+    }
+
+    for step in 0..Face::ALL.len() {
+        let face = Face::ALL[(start + step) % Face::ALL.len()];
+        // Aim across the cube rather than straight down the barrel of the face:
+        // a perpendicular shot bounces straight back out again.
+        let lateral = match face.axis() {
+            0 => draclyn::Vec3::Y,
+            1 => draclyn::Vec3::Z,
+            _ => draclyn::Vec3::X,
+        } * crate::sim::tuning::CUBE_HALF
+            * 0.5;
+        let muzzle = face.normal() * (crate::sim::tuning::CUBE_HALF + 0.35) + lateral;
+        let dir = (target - muzzle).normalize();
+        if trace::raycast(&sim.field, face, muzzle, dir, CUBE_SIDE * 4.0).is_some() {
+            return Some((muzzle, dir));
         }
     }
-    let (_, center) = best?;
-    Some((muzzle, (center - muzzle).normalize()))
+    None
 }
 
 /// A new run every time, but reproducible when the caller wants it.

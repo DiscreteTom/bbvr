@@ -5,7 +5,7 @@
 //! - [`sim`] — the whole rule set as plain Rust: the grid, layer generation,
 //!   ball flight, lasers and the round flow. It has no engine dependency, so it
 //!   is tested headlessly and the design rules live in exactly one place.
-//! - [`game`] — the view: the room, the blocks, the gun and the HUD, all of
+//! - [`game`] — the view: the cube, the blocks, the gun and the HUD, all of
 //!   which read from [`sim`] and write nothing back into it.
 
 pub mod game;

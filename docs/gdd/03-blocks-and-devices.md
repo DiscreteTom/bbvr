@@ -1,8 +1,10 @@
 # 03 Blocks and Devices
 
-The grid holds two kinds of things: **blocks**, which can be destroyed, and **devices**, which cannot.
+The grid holds two kinds of things: **blocks**, which can be destroyed, and
+**devices**, which cannot.
 
-Nothing on the grid has gravity. Blocks and devices do not fall, do not stack and do not settle. They stand where the generator put them and move only when the field advances.
+Nothing on the grid has gravity. Blocks and devices do not fall, do not stack
+and do not settle. They stand where the generator put them and never move again.
 
 ## Blocks
 
@@ -12,66 +14,93 @@ Blocks differ in exactly two ways: **shape** and **hit points**.
 
 Two shapes exist in the first phase.
 
-- **Full cube.** Every face is flat and aligned with the grid. A ball reflects off it like a mirror, off the face it struck.
-- **Cut cube.** A cube with one or more corners sliced off by a flat plane. The cut face is slanted, and a ball striking it is deflected at an angle instead of a mirror angle.
+- **Full cube.** Every face is flat and aligned with the grid. A ball reflects
+  off it like a mirror, off the face it struck.
+- **Cut cube.** A cube with one corner sliced off by a flat plane. The cut face
+  is slanted, and a ball striking it is deflected at an angle instead of a
+  mirror angle.
 
-A cube with a single corner cut away leaves a right-angled tetrahedron: three faces still perpendicular to each other, and one slanted face cutting across them. That shape is the reason cut blocks exist — the ball arrives expecting a mirror and leaves on an angle the player did not plan for.
+A cube with a single corner cut away leaves a right-angled tetrahedron: three
+faces still perpendicular to each other, and one slanted face cutting across
+them. That shape is the reason cut blocks exist — the ball arrives expecting a
+mirror and leaves on an angle the player did not plan for.
 
 Rules for shape:
 
-- Shape is a gameplay property, not decoration. A cut block makes a line unreliable, and the player has to route around it.
-- Cut blocks should use one cut corner to begin with. Two or more cuts multiply the number of possible deflections, and the field stops being readable.
-- Every shape must be readable from the far end of the room and from any angle the player can see it from. A cut face that surprises the player is a bug, not difficulty.
-- Shape is visible before hit points are. The player identifies what a block will do to a ball by its silhouette, then checks the number.
+- Shape is a gameplay property, not decoration. A cut block makes a line
+  unreliable, and the player has to route around it.
+- Cut blocks use one cut corner to begin with. Two or more cuts multiply the
+  number of possible deflections, and the field stops being readable.
+- Every shape must be readable through the window from any angle the player can
+  see it from. A cut face that surprises the player is a bug, not difficulty.
+- Shape is visible before hit points are. The player identifies what a block will
+  do to a ball by its silhouette, then checks the number.
 
 ### Hit points
 
 - Every block has hit points.
-- Every ball impact removes exactly 1 hit point. At zero the block shatters and its cell empties.
-- Damage is permanent. A worn block stays worn through every subsequent advance.
+- Every ball impact removes exactly 1 hit point. At zero the block shatters and
+  its cell empties.
+- Damage is permanent. A worn block stays worn for the rest of the run.
 - Hit points are set when a block is generated and never change on their own.
 
 How the player reads hit points:
 
-- **Colour tier** is the first read: cheap material is warm, expensive material is cold, in six bands.
-- **Size** is the second: a block shrinks as it is worn down, so a nearly-finished block is visibly smaller than a fresh one of the same tier.
-- **The number** is the precise read, and it is delivered by the aim readout rather than printed on every block face. Printing a legible number on several hundred cubes costs more than it gives: the player is choosing a line, and what they need to know is the cost of the block that line lands on.
-- **Material** is what the impact sounds like: four families, one per band of generated hit points, so a shot tells the player what it is working on with no need to look.
-- A spike layer's material is shaded down and cooled, so the layer reads as one from several rounds away, and its impacts sit at a lower register.
+- **Colour tier** is the first read: cheap material is warm, expensive material
+  is cold.
+- **Size** is the second: a block shrinks as it is worn down, so a nearly
+  finished block is visibly smaller than a fresh one of the same tier.
+- **The number** is the precise read, delivered by the aim readout. Printing a
+  legible number on several hundred cubes costs more than it gives: the player
+  is choosing a line, and what they need to know is the cost of the block that
+  line lands on.
+- **Material** is what the impact sounds like: four families, one per band of
+  generated hit points, so a shot tells the player what it is working on with no
+  need to look.
+- A spike plane's material is shaded down and cooled, so the plane reads as one
+  through the cube, and its impacts sit at a lower register.
 
 ### The hit point curve
 
-The layer generated on round N is given N hit points per block, with one exception:
+A block's hit points come from the ordinal of the plane it was generated in:
+`1 + (plane − 1) / 6`, with every sixth plane doubled.
 
-| Generated on round | Hit points per block |
-| --- | --- |
-| 1–9 | 1, 2, 3 … 9 |
-| 10 | 20 |
-| 11–19 | 11, 12, 13 … 19 |
-| 20 | 40 |
-| 21–29 | 21 … 29 |
-| 30 | 60 |
-
-Every round that is a multiple of ten produces a **spike layer** with double the hit points.
+| Plane | Hit points | Spike |
+| --- | --- | --- |
+| 1–5 | 1 | |
+| 6 | 2 | yes |
+| 7–11 | 2 | |
+| 12 | 4 | yes |
+| 13–17 | 3 | |
+| 18 | 6 | yes |
+| 19–21 | 4 | |
 
 Two consequences the design depends on:
 
-- Older material is always softer than new material, so the blocks nearest the player are usually the cheapest to remove. Holding the line is a matter of clearing cheap material, which is what makes it sustainable.
-- The spike layers arrive on a predictable schedule. The player can count them, and can see a spike layer coming several rounds before it arrives.
+- Material is always cheapest in the middle of the cube and most expensive at its
+  edges, so a shot that reaches deep is worth more than one that grazes the
+  outside.
+- Spike planes arrive on a predictable schedule. The player can count them, and
+  can see a spike plane through the cube as soon as it lands.
 
 ### Reading the field
 
-The player reads a three-dimensional lattice from outside it, mostly from the back. Three cues have to work at a glance:
+The player reads a three-dimensional lattice through one open face at a time.
+Three cues have to work at a glance:
 
-- **Hit points** — the number, large and legible at the far end of the room.
-- **State** — high hit points read as cold and dense, damaged blocks read as bright and cracked.
-- **Shape** — distinguishable before the player can read anything.
+- **Hit points** — carried by the tier colour and by the aim readout.
+- **State** — high hit points read as cold and dense, damaged blocks read as
+  bright and small.
+- **Shape** — distinguishable before the player can read anything else.
 
-When scanning the field, the player is looking for **gaps**, not targets. Gaps are where a shot can travel. Blocks are what a shot has to pass through to reach the next gap.
+When scanning the field, the player is looking for **gaps**, not targets. Gaps
+are where a shot can travel. Blocks are what a shot has to pass through to reach
+the next gap.
 
 ## Devices
 
-Devices are hit by balls like blocks are, but they cannot be destroyed. They ride the grid and advance with the field.
+Devices are hit by balls like blocks are, but they cannot be destroyed. They stay
+where they were generated.
 
 A device is solid: a ball reaching one bounces off it exactly as it would off a
 block, and that bounce is what triggers it. Devices are drawn as spheres so they
@@ -79,19 +108,25 @@ never read as blocks from a distance.
 
 ### Laser
 
-The payoff device. It is the reason the player studies the field instead of shooting at whatever is nearest.
+The payoff device. It is the reason the player studies the field instead of
+shooting at whatever is nearest.
 
 - Struck by a ball, a laser fires along one or more grid axes.
-- It deals **1 hit point** of damage to every block sitting on the lines it aims at.
+- It deals **1 hit point** of damage to every block sitting on the lines it aims
+  at.
 - **It does not trigger other lasers.** A laser only does what its own lines say.
-- **It fires once per round.** Struck by any ball in a round, it fires once, and then disappears when the last ball is collected at the end of that round.
-- A laser that is never struck during a round does nothing, stays where it is, and advances with the field like everything else.
-- Any ball in the stream can trigger it. With a hundred balls in the air, the first one to touch it is the one that fires it.
+- **It fires once per round.** Struck by a ball, it fires once, and then it is
+  spent and removed at the end of that round.
+- A laser that is never struck does nothing, stays where it is, and is still
+  there next round.
 
 Targeting:
 
-- A laser aims at grid lines, not at physical geometry. Every occupied cell on its lines loses 1 hit point, regardless of distance and regardless of anything in the way.
-- This means a laser ignores shape, distance and occlusion entirely. What it hits is decided by the grid.
+- A laser aims at grid lines, not at physical geometry. Every occupied cell on
+  its lines loses 1 hit point, regardless of distance and regardless of anything
+  in the way.
+- It ignores shape, distance and occlusion entirely. What it hits is decided by
+  the grid.
 
 | Variant | Lines | Effect |
 | --- | --- | --- |
@@ -101,61 +136,79 @@ Targeting:
 
 Presentation:
 
-- When a laser fires, a beam sweeps along its lines so the player can see what it hit.
+- When a laser fires, a beam sweeps along its lines so the player can see what
+  it hit.
 - The beam is presentation only. The damage was already decided by the grid.
-- The room's lighting peaks on the firing and falls back as the beam fades.
-- A laser wears a bar for each axis it fires along, so the player can read what it will do before spending a ball on it.
+- The cube's lighting peaks on the firing and falls back as the beam fades.
+- A laser wears a bar for each axis it fires along, so the player can read what
+  it will do before spending the round's ball on it.
 
 Why the player aims at lasers:
 
-A laser takes 1 hit point across an entire line. It does not clear the field by itself. It does something better — it **opens the gaps**. Every block a laser removes is a cell the rest of the stream can now fly through instead of into.
+A laser takes 1 hit point across an entire line. It does not clear the cube by
+itself. It does something better — it **opens the gaps**. Every block a laser
+removes is a cell the ball can now fly through instead of into, and a ball that
+keeps flying keeps hitting.
 
 ### Ball pickup
 
-- One appears in every generated layer, without exception.
-- Struck by a ball, it adds **one ball to the magazine permanently** for the rest of the run.
+- Exactly one appears in every generated plane, without exception.
+- It is green, and it is the only green thing in the cube.
+- Struck by a ball, it is collected, flies to the player, and adds **one ball to
+  the magazine**.
+- The extra ball is live from the next round.
 - It disappears once collected.
+- The pickup is part of the plane it was generated in and stays there: it is not
+  consumed by time, and it does not move on its own as the field grows.
 
-Because it is guaranteed, the player's power grows at a predictable rate as long as they make the effort to reach it. It is the most reliable thing on the grid and it should be treated as a real target, not as a bonus.
-
-### Coin
-
-- A coin may appear in a generated layer, at random. It is not guaranteed.
-- A coin occupies a cell, and that cell cannot hold a block.
-- Struck by a ball, it is collected and flies to the player.
-- Coins never expire. They advance with the field like everything else.
-- Coins do not affect the score of the run. They are a separate ledger, see [08-shop-and-balls.md](./08-shop-and-balls.md).
+Because it is guaranteed, the player's power grows at a predictable rate as long
+as they make the effort to reach it. It is the most reliable thing in the cube
+and it should be treated as a real target, not as a bonus.
 
 ### Scrambler
 
 - Struck by a ball, it randomises that ball's direction.
-- Only the ball that struck it is affected. The rest of the stream keeps the locked line.
-- The randomised direction is always somewhere in the forward hemisphere. A scrambler never sends a ball back toward the launch zone.
-- It is the only thing in the game that makes a shot unpredictable, and taking it is always the player's own choice.
-- Intended use: sweeping a wide area instead of drilling one line. It costs control and buys coverage.
+- It is the only thing in the game that makes a shot unpredictable, and taking
+  it is always the player's own choice.
+- The new direction is anywhere in the cube. The ball keeps its speed and its
+  window: it still has to find its way out.
+- Intended use: sweeping a wide part of the cube instead of drilling one line. It
+  costs control and buys coverage.
 
 ### Anti-loop scrambler
 
-The room has one intervention, and this is it.
+The cube has one intervention, and this is it.
 
-- If no ball has hit anything for a set period, a scrambler is placed directly on the path of a ball currently in flight, and that ball is scrambled immediately.
-- If it happens again, another one is added. The intervention repeats until the balls are moving again.
-- Spawned scramblers behave exactly like any other scrambler: forward hemisphere only, never toward the launch zone.
-- Spawned scramblers are removed at the end of the round. They exist to break a stalled shot, not to become part of the field.
+- If the ball has not hit anything for a set period, a scrambler is placed
+  directly on the ball's path and the ball is sent off in a new direction.
+- If it happens again, another one is added. The intervention repeats until the
+  ball is moving and hitting again.
+- Spawned scramblers behave exactly like any other scrambler.
+- Spawned scramblers are removed at the end of the round. They exist to break a
+  stalled shot, not to become part of the field.
 
-The intent is that the game never forces a ball back to the player. The player's shot always resolves on its own terms; the room only nudges it when it has genuinely stopped making progress.
+The intent is that the game never takes the round away from the player. The shot
+always resolves on its own terms; the cube only nudges it when it has genuinely
+stopped making progress.
 
-## Layer generation
+## Plane generation
 
-- One layer is generated per round, at the far end of the room.
-- A layer is **never a full wall**. Every layer contains gaps, and how large and how connected those gaps are is the main content of the design.
-- The plane against the far wall is never populated. The far end of the room is always clear space.
-- A layer is placed with a pattern rather than per-cell randomness, so a layer always reads as a structure rather than as noise.
-- Gaps must connect. A cavity that no line can enter is wasted content.
-- Devices are placed at the same time as the blocks. The ball pickup is guaranteed; coins, lasers and scramblers are placed according to their own rates.
+- One plane is generated per round, on any face of the field that still has
+  room. The choice is random, so the field spreads as it can rather than burying
+  one approach.
+- A plane covers the whole cross-section of the field at that face.
+- A plane is **never a full wall**. Every plane contains holes, and how large and
+  how connected those holes are is the main content of the design.
+- A plane is placed with a pattern rather than per-cell randomness, so it always
+  reads as a structure rather than as noise.
+- Holes must connect. A cavity that no line can enter is wasted content.
+- Devices are placed at the same time as the blocks. The ball pickup is
+  guaranteed; lasers and scramblers are placed according to their own rates.
+- A plane always arrives with at least one block in it.
 
-### What a good layer pattern does
+### What a good plane pattern does
 
-- Gives the player at least one line that passes through the layer without touching anything.
+- Gives the player at least one line that passes through the plane without
+  touching anything.
 - Leaves enough material in it that ignoring it has a cost.
-- Places its devices so that reaching them requires threading, not luck.
+- Places its pickup so that reaching it requires threading, not luck.

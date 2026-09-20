@@ -2,11 +2,25 @@
 
 A VR brick game for Pico and Quest, built on the [Draclyn](../draclyn) engine.
 
-You stand in a sealed, gravity-free room. Blocks and devices fill the far end
-and march toward you one cell every round. A gun appears in your hand only while
-you stand on the launch pad; aim it, pull the trigger, and the whole magazine
-streams out along the locked line. The field never retreats and there is no way
-to win — only the score you got before the blocks arrived.
+You hold a small cube room in one hand and a gun in the other. The cube is a
+closed box of gravity-free space with one face open: the face your shot goes in
+through. Aim the gun at a face, pull the trigger, and the whole magazine pours
+out along that locked line, like a machine gun. The balls fly in through that
+face, ricochet off the five closed ones, take hit points off the blocks they
+meet, and find their way back out of the window and home to the gun.
+
+Every plane carries a green pickup. Strike it and you get one more ball, live
+from the next round, so a run that keeps finding the pickups grows from one ball
+to a stream.
+
+Every round ends with the field growing one plane deeper, on any face of the
+field that still has room. When the field has filled the cube — every face of it
+against the cube's own wall — the run is over and the score is final. A run is
+about twenty-four rounds, and what changes between runs is how much material you
+took out of the cube on the way.
+
+There is no launch zone and no reload: the decision the game asks for is which
+face of the cube to open, and with which line.
 
 The design is in [`docs/gdd/`](./docs/gdd/README.md).
 
@@ -14,13 +28,15 @@ The design is in [`docs/gdd/`](./docs/gdd/README.md).
 
 | Path | Contents |
 | --- | --- |
-| `src/sim/` | The whole rule set as plain Rust: the grid, layer generation, ball flight, lasers, the round flow. No engine dependency, tested headlessly |
-| `src/game/` | The view: the room, the blocks, the balls, the gun, the HUD and the synthesised sound |
+| `src/sim/` | The whole rule set as plain Rust: the cube, plane generation, ball flight, lasers, the round flow. No engine dependency, tested headlessly |
+| `src/game/` | The view: the cube, the blocks, the balls, the gun, the grab, the HUD and the synthesised sound |
 | `docs/gdd/` | The design document |
 
 The split is deliberate. Everything that decides whether the game is any good
 lives in `src/sim`, where a test can run it thousands of times a second.
-`src/game` only reads it and draws it.
+`src/game` only reads it and draws it. The simulation works entirely in the
+cube's own space — axis-aligned and centred on the origin — and the view is what
+puts that space in the player's hands.
 
 ## Desktop
 
@@ -35,20 +51,31 @@ and the window mirrors it; without one, the window is a playable stand-in:
 | --- | --- |
 | Right mouse drag | Look |
 | Left click | Fire |
+| Middle mouse drag | Turn the cube |
+| R | Put the cube back in front of you |
 | W A S D | Walk |
-| Space | Start a new run after losing |
 
 The first frames are spent starting OpenXR, so the window may sit idle for a few
 seconds before anything moves.
 
 `BBVR_NO_PREVIEW=1` stops drawing the window while a session is running, which
 removes the third scene draw (the window plus one pass per eye) when measuring.
+`BBVR_AUTOPLAY=1` plays the run by itself and `BBVR_NO_WELCOME=1` skips the
+clear-the-area screen; together they are the quickest way to watch a whole run.
 
 Headless smoke test:
 
 ```sh
 cargo run -- --headless --frames 600
 ```
+
+## In the headset
+
+| Input | Action |
+| --- | --- |
+| Trigger | Fire. The gun is in the hand that is not holding the cube |
+| Squeeze a hand on the cube | Take hold of the cube: it moves and turns with the hand |
+| Squeeze, then open | Put the cube down where it is |
 
 ## Tests
 

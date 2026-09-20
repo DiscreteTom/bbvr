@@ -1,27 +1,26 @@
 //! Playing back a laser firing.
 //!
 //! The damage is already done by the time this runs — the grid decided it the
-//! moment a ball touched the laser. What the player needs is to be *shown*
-//! which lines were cleared, because a laser that fires out of sight is
-//! otherwise indistinguishable from nothing happening.
+//! moment a ball touched the laser. What the player needs is to be *shown* which
+//! lines were cleared, because a laser that fires out of sight is otherwise
+//! indistinguishable from nothing happening.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{Light3D, Mesh3D, Transform, Vec3};
+use draclyn::{Mesh3D, Transform, Vec3};
 
-use crate::game::components::{Game, RigRefs};
-use crate::game::effects::{flash_cell, pulse_light, scaled};
+use crate::game::components::RigRefs;
+use crate::game::effects::{flash_cell, scaled};
 use crate::game::settings::Settings;
 use crate::game::tuning::*;
 use crate::sim::devices::{AXIS_X, AXIS_Y, AXIS_Z};
 use crate::sim::grid::cell_center;
-use crate::sim::tuning::{LAUNCH_Z, X_MAX, X_MIN, Y_MAX, Y_MIN, Z_FAR};
+use crate::sim::tuning::CUBE_SIDE;
 
-/// One laser firing, played back over a third of a second.
+/// One laser firing, played back over a quarter of a second.
 struct Sweep {
-    /// Where the laser stood, in world space.
+    /// Where the laser stood, in the cube's own space.
     origin: Vec3,
-    /// The cells it damaged, with how far along the sweep each one sits, in the
-    /// order the beam reaches them.
+    /// The cells it damaged, with how far along the sweep each one sits.
     reached: Vec<((i32, i32, i32), f32)>,
     elapsed: f32,
     beams: Vec<(Entity, u8, i8)>,
@@ -83,29 +82,23 @@ pub fn update(world: &mut World, dt: f32) {
     if sweeps.is_empty() {
         return;
     }
-    let (sweep_scale, light_scale) = {
-        let settings = world.resource::<Settings>().0;
-        (settings.laser_sweep.scale(), settings.room_light.scale())
-    };
-    let mut peak = 0.0f32;
-
+    let sweep_scale = world.resource::<Settings>().0.laser_sweep.scale();
     for sweep in sweeps.iter_mut() {
         sweep.elapsed += dt;
         // How long the beam takes is one of the player's comfort settings.
         let sweep_secs = LASER_SWEEP_SECS * sweep_scale;
         let progress = (sweep.elapsed / sweep_secs).clamp(0.0, 1.0);
         let fade = 1.0 - ((sweep.elapsed - sweep_secs) / LASER_FADE_SECS).clamp(0.0, 1.0);
-        peak = peak.max(fade);
 
         for (entity, axis, direction) in sweep.beams.clone() {
-            let length = reach_to_wall(sweep.origin, axis, direction) * progress;
+            let length = reach_to_face(sweep.origin, axis, direction) * progress;
             if let Some(mut transform) = world.get_mut::<Transform>(entity) {
                 transform.translation =
                     sweep.origin + direction_axis(axis) * (direction as f32 * length * 0.5);
                 transform.scale = beam_scale(axis, length);
             }
             if let Some(mut mesh) = world.get_mut::<Mesh3D>(entity) {
-                mesh.emissive = scaled(LASER_BEAM_COLOR, fade);
+                mesh.emissive = scaled(LASER_BEAM_COLOR, fade * LASER_LIGHT_PEAK);
             }
         }
         flash_along_the_beam(world, sweep, progress);
@@ -124,50 +117,52 @@ pub fn update(world: &mut World, dt: f32) {
         !done
     });
     world.resource_mut::<Lasers>().sweeps = sweeps;
-    light_the_room(world, peak * light_scale);
 }
 
-/// Flash every damaged cell the beam has reached by now, in the order it
-/// reaches them.
+/// Flash each cell the beam has reached by now, once.
 fn flash_along_the_beam(world: &mut World, sweep: &mut Sweep, progress: f32) {
     while sweep.flashed < sweep.reached.len() {
-        let (cell, arrival) = sweep.reached[sweep.flashed];
-        if arrival > progress {
+        let (cell, at) = sweep.reached[sweep.flashed];
+        if at > progress {
             break;
         }
-        sweep.flashed += 1;
         flash_cell(world, cell);
-        pulse_light(world, cell);
+        sweep.flashed += 1;
     }
 }
 
-/// Where a cell sits along a laser's sweep, as a fraction of the beam's reach.
-fn arrival_progress(center: Vec3, at: Vec3, axes: u8) -> f32 {
-    let mut best = f32::MAX;
-    for axis in [AXIS_X, AXIS_Y, AXIS_Z] {
-        if axes & axis == 0 {
-            continue;
-        }
-        let direction = direction_axis(axis);
-        let along = (at - center).dot(direction);
-        let reach = reach_to_wall(center, axis, if along >= 0.0 { 1 } else { -1 });
-        if reach <= 1e-4 {
-            continue;
-        }
-        best = best.min(along.abs() / reach);
-    }
-    best
-}
-
-/// Distance from a point to the room's surface along one axis and direction.
-fn reach_to_wall(from: Vec3, axis: u8, direction: i8) -> f32 {
-    let (coordinate, ahead, behind) = match axis {
-        AXIS_X => (from.x, X_MAX, X_MIN),
-        AXIS_Y => (from.y, Y_MAX, Y_MIN),
-        _ => (from.z, LAUNCH_Z, Z_FAR),
+/// How far along the beam a cell sits: the distance from the laser to it,
+/// measured the way the beam travels.
+fn arrival_progress(origin: Vec3, cell: Vec3, axes: u8) -> f32 {
+    let axis = if axes & AXIS_X != 0 {
+        AXIS_X
+    } else if axes & AXIS_Y != 0 {
+        AXIS_Y
+    } else {
+        AXIS_Z
     };
-    let limit = if direction > 0 { ahead } else { behind };
-    ((limit - coordinate) * direction as f32).max(0.0)
+    let delta = (cell - origin).abs();
+    let along = match axis {
+        AXIS_X => delta.x,
+        AXIS_Y => delta.y,
+        _ => delta.z,
+    };
+    along / CUBE_SIDE
+}
+
+/// How far the beam reaches from `from` before it meets the cube's own face.
+fn reach_to_face(from: Vec3, axis: u8, direction: i8) -> f32 {
+    let half = CUBE_SIDE * 0.5;
+    let (at, low, high) = match axis {
+        AXIS_X => (from.x, -half, half),
+        AXIS_Y => (from.y, -half, half),
+        _ => (from.z, -half, half),
+    };
+    if direction > 0 {
+        high - at
+    } else {
+        at - low
+    }
 }
 
 fn direction_axis(axis: u8) -> Vec3 {
@@ -179,183 +174,43 @@ fn direction_axis(axis: u8) -> Vec3 {
 }
 
 fn beam_scale(axis: u8, length: f32) -> Vec3 {
-    let thickness = LASER_BEAM_THICKNESS;
     match axis {
-        AXIS_X => Vec3::new(length, thickness, thickness),
-        AXIS_Y => Vec3::new(thickness, length, thickness),
-        _ => Vec3::new(thickness, thickness, length),
-    }
-}
-
-/// The room brightens while a laser is firing and falls back as the beam fades.
-fn light_the_room(world: &mut World, peak: f32) {
-    if world.resource::<Game>().0.state == crate::sim::State::Lost {
-        // The run is over: the room stays dark even if a beam is still fading.
-        return;
-    }
-    let Some(light) = world.get_resource::<RigRefs>().map(|refs| refs.light) else {
-        return;
-    };
-    if let Some(mut key) = world.get_mut::<Light3D>(light) {
-        key.energy = KEY_LIGHT_ENERGY * (1.0 + LASER_LIGHT_PEAK * peak);
+        AXIS_X => Vec3::new(length, LASER_BEAM_THICKNESS, LASER_BEAM_THICKNESS),
+        AXIS_Y => Vec3::new(LASER_BEAM_THICKNESS, length, LASER_BEAM_THICKNESS),
+        _ => Vec3::new(LASER_BEAM_THICKNESS, LASER_BEAM_THICKNESS, length),
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game::components::Views;
-    use crate::game::effects::test_support::{beam_pool, world_with};
-    use crate::game::tuning::{KEY_LIGHT_ENERGY, LOSS_LIGHT_ENERGY};
-    use crate::sim::grid::idx;
-    use draclyn::ecs::prelude::{Entity, World};
-    use draclyn::{Color, Light3D};
 
-    fn refs_for(world: &mut World, beams: Vec<Entity>) -> Entity {
-        let light = world
-            .spawn((Light3D::default(), draclyn::DirectionalLight3D::default()))
-            .id();
-        world.insert_resource(RigRefs {
-            origin: light,
-            camera: light,
-            gun: light,
-            hud: light,
-            aim_line: Vec::new(),
-            barrel: light,
-            magazine: Vec::new(),
-            flight_marks: Vec::new(),
-            light,
-            impact_lights: Vec::new(),
-            laser_beams: beams,
-        });
-        light
-    }
-
-    /// A block standing in a cell, so the sweep has something to flash there.
-    fn block_in(world: &mut World, cell: (i32, i32, i32)) -> Entity {
-        let entity = world
-            .spawn((
-                Mesh3D::cube(0.3, Color::rgb(1.0, 0.9, 0.2)),
-                Transform::default(),
-            ))
-            .id();
-        {
-            let mut views = world.resource_mut::<Views>();
-            if views.cells.is_empty() {
-                views.resize(cell_count());
-            }
-            views.cells[idx(cell.0, cell.1, cell.2)] = Some(entity);
-        }
-        entity
-    }
-
-    fn cell_count() -> usize {
-        (crate::sim::tuning::GRID_W * crate::sim::tuning::GRID_H * crate::sim::tuning::GRID_D)
-            as usize
+    fn cell(n: i32) -> Vec3 {
+        cell_center(n, n, n)
     }
 
     #[test]
-    fn a_beam_reaches_the_wall_behind_every_cell_it_can_hit() {
-        let center = cell_center(6, 5, 5);
-        assert!(
-            (reach_to_wall(center, AXIS_X, -1) - (center.x - X_MIN)).abs() < 1e-4,
-            "the -x beam runs to the -x wall"
-        );
-        assert!(
-            (reach_to_wall(center, AXIS_X, 1) - (X_MAX - center.x)).abs() < 1e-4,
-            "the +x beam runs to the +x wall"
-        );
-        assert!(
-            (reach_to_wall(center, AXIS_Z, -1) - (center.z - Z_FAR)).abs() < 1e-4,
-            "the beam into the room runs to the far wall"
-        );
-        assert!(
-            (reach_to_wall(center, AXIS_Z, 1) - (LAUNCH_Z - center.z)).abs() < 1e-4,
-            "the beam toward the player stops at the launch plane"
-        );
+    fn a_beam_reaches_the_cube_s_face_from_where_it_stands() {
+        let at = cell(4);
+        let half = CUBE_SIDE * 0.5;
+        assert!((reach_to_face(at, AXIS_X, 1) - (half - at.x)).abs() < 1e-4);
+        assert!((reach_to_face(at, AXIS_X, -1) - (at.x + half)).abs() < 1e-4);
+        assert!((reach_to_face(at, AXIS_Z, 1) - (half - at.z)).abs() < 1e-4);
     }
 
     #[test]
-    fn a_cell_is_reached_when_the_beam_has_traveled_that_far() {
-        let at = cell_center(6, 5, 5);
-        let near = cell_center(6, 5, 7);
-        let far = cell_center(6, 5, 20);
-        assert!(arrival_progress(at, near, AXIS_Z) < arrival_progress(at, far, AXIS_Z));
-        assert!(
-            arrival_progress(at, at, AXIS_Z) <= 1e-4,
-            "the laser's own cell is reached instantly"
-        );
+    fn the_beam_arm_is_scaled_along_the_axis_it_fires_on() {
+        let scale = beam_scale(AXIS_Y, 0.5);
+        assert!((scale.y - 0.5).abs() < 1e-6);
+        assert!((scale.x - LASER_BEAM_THICKNESS).abs() < 1e-6);
     }
 
     #[test]
-    fn a_laser_sweeps_its_lines_flashing_what_it_hit_and_then_cleans_up() {
-        let mut world = world_with(2);
-        let near = block_in(&mut world, (6, 5, 8));
-        let far = block_in(&mut world, (6, 5, 18));
-        let beams = beam_pool(&mut world, 4);
-        let light = refs_for(&mut world, beams.clone());
-
-        start(&mut world, (6, 5, 5), AXIS_Z, &[(6, 5, 8), (6, 5, 18)]);
-        assert_eq!(world.resource::<Lasers>().sweeps.len(), 1);
-
-        // Play the sweep back frame by frame: the near cell has to light up
-        // before the far one, which is the whole point of showing the beam.
-        let cells = [near, far];
-        let mut first_lit: [Option<u32>; 2] = [None, None];
-        for frame in 0..40u32 {
-            // The whole frame's effects, because the flash is applied to the
-            // mesh by the impact feedback rather than by the sweep itself.
-            crate::game::effects::update(&mut world, 1.0 / 60.0);
-            if frame == 2 {
-                assert!(
-                    world.get::<Mesh3D>(far).expect("far block").emissive.b <= 1e-3,
-                    "the far cell has not been reached yet"
-                );
-                assert!(
-                    world.get::<Light3D>(light).expect("key light").energy > KEY_LIGHT_ENERGY,
-                    "the room brightens while the beam is out"
-                );
-            }
-            for (slot, entity) in cells.iter().enumerate() {
-                if first_lit[slot].is_none()
-                    && world.get::<Mesh3D>(*entity).expect("block").emissive.b > 0.5
-                {
-                    first_lit[slot] = Some(frame);
-                }
-            }
-        }
-        let near_frame = first_lit[0].expect("the beam flashes the near cell");
-        let far_frame = first_lit[1].expect("the beam reaches the far cell too");
-        assert!(
-            near_frame < far_frame,
-            "the beam flashes the cells in the order it reaches them: \
-             near at frame {near_frame}, far at frame {far_frame}"
-        );
-        assert!(world.resource::<Lasers>().sweeps.is_empty());
-        assert_eq!(
-            world.get::<Transform>(beams[0]).expect("beam").scale,
-            Vec3::ZERO,
-            "the beam is put away"
-        );
-    }
-
-    #[test]
-    fn a_laser_fading_does_not_light_the_room_back_up_after_the_loss() {
-        let mut world = world_with(11);
-        let beams = beam_pool(&mut world, 2);
-        let light = refs_for(&mut world, beams);
-        start(&mut world, (6, 5, 5), AXIS_X, &[]);
-        world.resource_mut::<Game>().0.state = crate::sim::State::Lost;
-        if let Some(mut key) = world.get_mut::<Light3D>(light) {
-            key.energy = LOSS_LIGHT_ENERGY;
-        }
-
-        crate::game::effects::update(&mut world, 1.0 / 60.0);
-
-        assert_eq!(
-            world.get::<Light3D>(light).expect("key light").energy,
-            LOSS_LIGHT_ENERGY,
-            "the loss presentation owns the room's light"
-        );
+    fn a_cell_further_down_the_beam_is_reached_later() {
+        let origin = cell(0);
+        let near = arrival_progress(origin, cell(2), AXIS_X);
+        let far = arrival_progress(origin, cell(crate::sim::tuning::GRID_N - 1), AXIS_X);
+        assert!(near < far);
+        assert!((0.0..=1.0).contains(&far));
     }
 }

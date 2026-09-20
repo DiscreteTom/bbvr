@@ -46,13 +46,13 @@ pub fn open_welcome(world: &mut World) {
     let lines = [
         ("CLEAR THE AREA", 64.0, Color::WHITE, 110.0),
         (
-            "YOU NEED ABOUT 2.5 x 2.0 M OF FLOOR",
+            "YOU NEED ABOUT 2.0 x 1.5 M OF FLOOR",
             34.0,
             Color::rgb(0.90, 0.93, 1.0),
             220.0,
         ),
         (
-            "NOTHING IN THE GAME MOVES YOU: YOU DO THE WALKING",
+            "THE CUBE IS HELD, NOT WALKED TO: YOU STAY WHERE YOU STAND",
             26.0,
             Color::rgb(0.66, 0.72, 0.84),
             285.0,
@@ -131,7 +131,7 @@ pub fn update(world: &mut World) {
 
 /// Whether a session panel is standing in front of the player.
 ///
-/// The trigger is a click while one is up, exactly as it is while the shop is
+/// The trigger is a click while one is up, exactly as it is while a summary is
 /// open: a panel that says "clear the area" must not also fire the gun.
 pub fn panels_open(world: &World) -> bool {
     world.resource::<Session>().welcome.is_some()

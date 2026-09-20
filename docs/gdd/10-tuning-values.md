@@ -1,71 +1,92 @@
 # 10 Tuning Values
 
-Every tunable number in these documents, in one place. Change the value here and in the document that explains it.
+Every tunable number in these documents, in one place. Change the value here and in the document that explains it. The simulation's own copy of these lives in `src/sim/tuning.rs`.
 
-## Room
-
-| Constant | Value |
-| --- | --- |
-| Room width | 3.6 m |
-| Room height | 3.0 m |
-| Room depth | 7.2 m |
-| Cell size | 30 cm |
-| Grid | 12 wide × 10 high × 24 deep |
-| Far plane always empty | 1 cell |
-
-## Launch zone
+## The cube
 
 | Constant | Value |
 | --- | --- |
-| Launch zone size | 1.2 × 1.2 m |
-| Launch plane distance from back wall | 1.2 m |
-| Advances before loss if nothing is destroyed | ~16 |
+| Cells per edge | 10 |
+| Cell size | 7 cm |
+| Cube edge | 70 cm |
+| Grid | 10 × 10 × 10 = 1000 cells |
+| Seed core | 2 × 2 × 2 cells in the middle, solid |
+| Planes a run can grow | 3 × (10 − 2) = 24 |
+
+## The magazine and the volley
+
+| Constant | Value |
+| --- | --- |
+| Starting magazine | 1 ball |
+| Ball pickup bonus | +1 ball, live from the next round |
+| Ball pickups per generated plane | 1, guaranteed |
+| Maximum magazine | None |
+| Balls in flight | 48, so a huge magazine still resolves in bounded time |
+| Stream interval | 0.12 s between balls |
+| Damage per impact | 1, never changes |
 
 ## Balls
 
 | Constant | Value |
 | --- | --- |
-| Starting magazine | 1 |
-| Magazine growth per round | +1 |
-| Ball pickup bonus | +1, permanent |
-| Ball pickups per generated layer | 1, guaranteed |
-| Maximum magazine | None |
-| Damage per impact | 1, never changes |
-| Stream interval | 0.15 s between balls |
-| Ball flight lifetime | 12 s, after which the ball is collected anyway |
-| Ball fade before collection | 1 s |
-| Aim line reflections shown | 4 |
-| Aim line thickness | 7 mm |
-| Aim line starts | 25 cm in front of the muzzle |
-| Magazine on the gun | Up to 12 balls on a 3-wide rack, one mesh each, drained as the stream fires |
-| Balls in flight | Up to 16 markers in a row on the launch pad, 7.5 cm apart, one lit per ball still out |
-| Ball diameter, small / standard / large | 12 / 18 / 26 cm |
-| Ball speed, slow / standard / fast | 8 / 12 / 18 m/s |
+| Ball speed, slow / standard / fast | 1.2 / 1.8 / 3.0 m/s |
+| Ball diameter, small / standard / large | 26 / 42 / 98 mm |
+| Ball flight lifetime | 5 s, after which the ball is called home |
+| Ball fade before coming home | 1 s |
+| Ball collected when | It reaches the gun outside the window |
+| Distance a shot may travel outside the cube | 1.4 m before being called home |
+| Aim line reflections shown | 6 |
+| Aim line thickness | 3.5 mm |
+| Aim line starts | 8 cm in front of the muzzle |
+
+## The window and the faces
+
+| Constant | Value |
+| --- | --- |
+| Faces | 6: one window, five closed |
+| Window chosen when | The volley is fired: it is the face the volley goes in through |
+| Window during the round | Fixed, even if the gun moves or the cube is turned |
+| Closed faces | Mirrors, from inside and from outside |
+| Balls leave the cube | Only by crossing the window travelling outward |
 
 ## Field
 
 | Constant | Value |
 | --- | --- |
-| Field depth | 6 layers |
-| Hit points per block | The round number |
-| Spike layer | Every 10th round, hit points doubled |
-| Layers generated per round | 1 |
-| Advance per round | 1 cell |
-| Cut cubes | From layer 21, 30% of a layer's blocks |
+| Planes generated per round | 1 |
+| Growth direction | Any face of the field that still has room, picked at random |
+| Plane fill before carving | 38% of the cross-section |
+| Least of a plane that is filled | 25% of the cross-section, so a small plane is still a plane |
+| Corridors carved per plane | 1–2, straight across the plane |
+| Minimum blocks in a plane | 1: a plane never arrives empty |
+| Hit points per block | `1 + (plane − 1) / 6`, rounded down |
+| Spike plane | Every 6th plane, hit points doubled |
+| Cut cubes | From plane 6, 30% of a plane's blocks |
 | Slice plane | Through the three corners next to the cut one, so one corner of the cell is gone |
-| Solo entrance | 1.6 s for the first cut cube, laser, coin or scrambler of a run |
-| Spike layer entrance | 2.4 s, and the announcement plays slower and lower |
-| Solo entrance stands | 2 cells in front of the field, in its own column, then joins it |
+| Solo entrance | 1.6 s for the first cut cube, laser or scrambler of a run |
+| Spike plane entrance | 2.4 s, and the announcement plays slower and lower |
+| Solo entrance stands | 1–2 cells in front of the field, toward the window, then joins it |
+
+### Hit points by plane
+
+| Plane | Hit points | Spike |
+| --- | --- | --- |
+| 1–5 | 1 | |
+| 6 | 2 | yes |
+| 7–11 | 2 | |
+| 12 | 4 | yes |
+| 13–17 | 3 | |
+| 18 | 6 | yes |
+| 19–24 | 4 | |
 
 ## Devices
 
 | Constant | Value |
 | --- | --- |
-| Laser rate | Roughly 1 every 3–5 layers |
-| Scrambler rate | Roughly 1 every 8–10 layers |
-| Coin rate | Roughly 1 every 2 layers, at random |
-| Laser beam sweep time | 0.3 s |
-| Coin cells | A coin occupies a cell, so no block spawns there |
+| Ball pickup | Exactly one per generated plane |
+| Laser rate | Every 3rd plane |
+| Scrambler rate | Every 7th plane |
+| Laser beam sweep time | 0.24 s |
 
 ## Sound
 
@@ -74,29 +95,43 @@ Every tunable number in these documents, in one place. Change the value here and
 | Impact sounds started per frame | 4 |
 | Rising phrase step | +4.5% pitch per successive impact |
 | Phrase resets after | 0.35 s without an impact |
-| Clips | Impact, shatter, advance, laser, pickup, coin, loss, a flat tone for a round that dealt no damage |
+| Clips | Impact, shatter, growth, laser, pickup, loss, a flat tone for a round that dealt no damage |
 
 ## Material
 
 | Constant | Value |
 | --- | --- |
-| Impact families | Cheap (1–7 hit points), mid (8–15), dense (16–30), heavy (31 and up) |
+| Impact families | Cheap (1 hit point), mid (2–3), dense (4–6), heavy (7 and up) |
 | Family voice | A dry click, a wooden knock, a hard dull thud, a heavy low ring, each with its own shatter |
 | Spike register | 0.72× the pitch of the same material elsewhere |
-| Spike shade | The tier colour at 0.55 / 0.60 / 0.80, so a spike band reads from rounds away |
-| Ball appearances | Standard pale blue, Pebble mint, Drift amber, Dart violet, Cannon steel |
+| Spike shade | The tier colour at 0.55 / 0.60 / 0.80, so a spike plane reads at a glance |
+| Block tiers | 1 red, 2–3 amber, 4–6 green, 7–12 blue, 13+ violet |
+| Ball appearance | Standard pale blue |
 
 ## Feedback
 
 | Constant | Value |
 | --- | --- |
 | Impact flash | 0.14 s on the struck block and at the impact point |
-| Impact lights | 4, one per impact, 1.6 m reach |
+| Impact lights | 4, one per impact, 0.7 m reach |
 | Gun pulse | One per impact, not per shot |
 | Ball trail | 8 puffs behind each ball, 0.45 of its radius |
-| Scrambled ball | Head and trail change colour for the rest of the ball's life |
-| Laser beam | 0.05 m thick, fades over 0.2 s after the sweep |
-| Collected pickup / coin | Flies to the player at 7 m/s, shrinking over the last two thirds, and lands 0.35 m in front of the head |
+| Scrambled ball | Head and trail change colour for the rest of that ball's life |
+| Laser beam | 12 mm thick, fades over 0.18 s after the sweep |
+| Collected pickup | Flies to the player at 1.6 m/s, shrinking over the last two thirds, and lands 0.35 m in front of the head |
+
+## The cube as an object
+
+| Constant | Value |
+| --- | --- |
+| Where it sits | 0.92 m in front of the player, 1.22 m above the floor |
+| How it is held | Squeeze a hand on it; the cube follows that hand rigidly |
+| Reach to take hold | 0.16 m outside its surface |
+| Face bars | 12 mm square |
+| Face ribs | 2 each way on a closed face; the window's stand aside |
+| Glass alpha | 0.30 on a closed face, 0.08 on the window |
+| Window frame | Bright cyan, lit; closed faces dark steel |
+| Desktop stand-in | Middle mouse drag turns it, `R` recentres it |
 
 ## Player options
 
@@ -104,36 +139,35 @@ Set from the settings panel — left controller menu button, or `O` in the deskt
 
 | Option | Values |
 | --- | --- |
-| Aim line | Reflected (the default) or a short 3 m ray with no reflections |
+| Aim line | Reflected (the default) or a short 0.8 m ray with no reflections |
 | Line width | 4 mm / 7 mm / 13 mm |
 | Line brightness | 0.45× / 1.0× / 1.7× on the line's colour |
-| Laser sweep | Standard 0.3 s, or 0.4× that for a calmer sweep |
-| Room light | The light a laser and an impact add, at 1.0× or 0.2× |
+| Laser sweep | Standard 0.24 s, or 0.4× that for a calmer sweep |
+| Light | The light a laser and an impact add, at 1.0× or 0.2× |
 
 ## Anti-loop intervention
 
 | Constant | Value |
 | --- | --- |
-| Trigger | No ball has hit anything for 5 s |
-| Response | Spawn one scrambler on the path of a ball in flight |
+| Trigger | No ball has hit anything for 2.5 s |
+| Response | Spawn one scrambler on the path of a ball in flight, and send that ball somewhere new |
 | Repeat | Spawn another if it happens again |
 | Spawned scrambler lifetime | Until the end of the round |
-| Randomised direction | Forward hemisphere only, never toward the launch plane |
-
-## Player
-
-| Constant | Value |
-| --- | --- |
-| Minimum walkable area | 2.0 × 1.5 m |
-| Recommended standing area | 2.5 × 2.0 m |
-| Head fade radius | 0.5 m |
+| Randomised direction | Anywhere: the cube has no "forward" |
 
 ## Session
 
 | Constant | Value |
 | --- | --- |
-| Target run length | 20–40 rounds |
+| Target run length | About 24 rounds |
+| Round length | 1–10 s of flight, plus untimed aiming |
 | Restart time after a loss | Under 3 s |
-| Round length | 10–20 s of shot, plus untimed aiming |
-| Coin payout per round survived | 1 |
 | Space check | One clear-the-area screen before the first round of a sitting, answered once |
+| Minimum play space | About 1.5 × 1.0 m: the cube is held, not walked to |
+
+## Not in the build
+
+| Constant | Note |
+| --- | --- |
+| Coins | Removed: there is no currency or shop |
+| Ball ownership | Removed: every run is played with the standard ball |

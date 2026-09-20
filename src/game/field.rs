@@ -1,13 +1,17 @@
-//! Drawing the grid: one mesh per cell, and one pass to keep them in step.
+//! Drawing the field: one mesh per cell, and one pass to keep them in step.
+//!
+//! Every cell mesh is a child of the cube's root, so the whole field moves and
+//! turns with the room for free — the simulation never has to know the room was
+//! turned at all.
 
 use draclyn::ecs::prelude::{Entity, World};
 use draclyn::{despawn_recursive, ChildOf, Mesh3D, Sphere3D, Transform, Vec3};
 
-use crate::game::components::{BaseScale, Game, Views};
+use crate::game::components::{BaseScale, Game, RigRefs, Views};
 use crate::game::tuning::*;
 use crate::sim::devices::{AXIS_X, AXIS_Y, AXIS_Z};
 use crate::sim::grid::{cell_center, Entry};
-use crate::sim::tuning::{CELL, GRID_H, GRID_W};
+use crate::sim::tuning::{CELL, GRID_N};
 use crate::sim::Device;
 
 enum Op {
@@ -20,10 +24,10 @@ enum Op {
 /// One linear pass over the grid.
 ///
 /// Because the snapshot holds what was drawn last time, this covers damage,
-/// destruction, devices being consumed and the whole field advancing one cell,
-/// without any of those needing a case of its own.
+/// destruction, devices being consumed and a whole new plane arriving without
+/// any of those needing a case of its own.
 pub fn sync(world: &mut World) {
-    let len = (GRID_W * GRID_H * crate::sim::tuning::GRID_D) as usize;
+    let len = (GRID_N * GRID_N * GRID_N) as usize;
     {
         let mut views = world.resource_mut::<Views>();
         if !views.initialized {
@@ -98,12 +102,14 @@ fn restyle_block(world: &mut World, entity: Entity, hp: i32, max_hp: i32, spike:
 }
 
 fn spawn_cell(world: &mut World, at: usize, entry: Entry) -> Entity {
-    let i = (at % GRID_W as usize) as i32;
-    let j = ((at / GRID_W as usize) % GRID_H as usize) as i32;
-    let k = (at / (GRID_W * GRID_H) as usize) as i32;
+    let n = GRID_N as usize;
+    let i = (at % n) as i32;
+    let j = ((at / n) % n) as i32;
+    let k = (at / (n * n)) as i32;
     let center = cell_center(i, j, k);
+    let parent = world.get_resource::<RigRefs>().map(|refs| refs.cube.root);
 
-    match entry {
+    let entity = match entry {
         Entry::Block(block) => world
             .spawn((
                 // The shape is the block's own: a full cube mirrors a shot, a
@@ -124,15 +130,18 @@ fn spawn_cell(world: &mut World, at: usize, entry: Entry) -> Entity {
             .id(),
         Entry::Device(device) => spawn_device(world, center, device),
         Entry::Empty => world.spawn(Transform::default()).id(),
+    };
+    if let Some(parent) = parent {
+        world.entity_mut(entity).insert(ChildOf(parent));
     }
+    entity
 }
 
 fn spawn_device(world: &mut World, center: Vec3, device: Device) -> Entity {
     let (radius, color) = match device {
-        Device::Laser { .. } => (0.115, LASER_COLOR),
-        Device::BallPickup => (0.105, PICKUP_COLOR),
-        Device::Coin => (0.070, COIN_COLOR),
-        Device::Scrambler => (0.100, SCRAMBLER_COLOR),
+        Device::Laser { .. } => (CELL * 0.30, LASER_COLOR),
+        Device::BallPickup => (CELL * 0.28, PICKUP_COLOR),
+        Device::Scrambler => (CELL * 0.26, SCRAMBLER_COLOR),
     };
     let entity = world
         .spawn((
@@ -155,9 +164,9 @@ fn spawn_device(world: &mut World, center: Vec3, device: Device) -> Entity {
         .id();
 
     // A laser wears a bar for each axis it fires along, so the player can read
-    // what it will do before spending a ball on it.
+    // what it will do before spending the round's ball on it.
     if let Device::Laser { axes, .. } = device {
-        let bar = 0.05;
+        let bar = CELL * 0.12;
         let length = CELL * 1.9;
         for (bit, size) in [
             (AXIS_X, Vec3::new(length, bar, bar)),

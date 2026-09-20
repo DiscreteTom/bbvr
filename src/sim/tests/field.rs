@@ -1,236 +1,152 @@
-//! The grid, the layers that fill it, and how the field advances.
+//! The cube, the seed core, and the planes that grow the field.
 
-use super::super::grid::{cell_min, slice_depth, Corner, Material, Shape};
+use super::super::face::Face;
+use super::super::grid::{self, in_bounds, Entry, Field, Material};
+use super::super::Device;
+use super::super::tuning::*;
 use super::*;
 
 #[test]
-fn material_is_read_from_the_hit_points_a_block_was_generated_with() {
-    use super::super::grid::Material;
-    assert_eq!(Material::of(1), Material::Cheap);
-    assert_eq!(Material::of(7), Material::Cheap);
-    assert_eq!(Material::of(8), Material::Mid);
-    assert_eq!(Material::of(15), Material::Mid);
-    assert_eq!(Material::of(16), Material::Dense);
-    assert_eq!(Material::of(30), Material::Dense);
-    assert_eq!(Material::of(31), Material::Heavy);
-    assert_eq!(Material::of(60), Material::Heavy);
+fn every_axis_of_the_room_is_the_same_length() {
+    assert!((CUBE_SIDE - GRID_N as f32 * CELL).abs() < 1e-6);
+    let field = Field::new();
+    assert_eq!(field.entries().len(), (GRID_N * GRID_N * GRID_N) as usize);
+    let x = grid::cell_center(GRID_N - 1, 0, 0).x;
+    assert!((grid::cell_center(0, GRID_N - 1, 0).y - x).abs() < 1e-6);
+    assert!((grid::cell_center(0, 0, GRID_N - 1).z - x).abs() < 1e-6);
 }
 
 #[test]
-fn a_block_from_a_spike_layer_stays_spike_material_as_it_is_worn_down() {
+fn the_seed_core_is_a_small_cluster_in_the_middle_of_the_cube() {
     let mut field = Field::new();
-    field.generate_layer(10, &mut super::super::Rng::new(2));
-    let k = Field::spawn_layer_index();
-    let (i, j) = (0..GRID_W)
-        .flat_map(|i| (0..GRID_H).map(move |j| (i, j)))
-        .find(|(i, j)| field.get(*i, *j, k).block().is_some())
-        .expect("a spike layer has blocks");
+    let mut rng = Rng::new(3);
+    field.seed_core(&mut rng);
 
-    let block = field.get(i, j, k).block().expect("it is a block");
-    assert!(block.spike, "the layer is a spike layer");
-    assert_eq!(block.material(), Material::Dense, "20 hit points is dense");
-
-    assert!(!field.damage(i, j, k));
-
-    let worn = field.get(i, j, k).block().expect("it survived");
-    assert!(worn.spike, "and it is still spike material");
-    assert_eq!(worn.material(), Material::Dense);
-}
-
-#[test]
-fn cell_indices_round_trip_through_world_space() {
-    for k in 0..GRID_D {
-        for j in 0..GRID_H {
-            for i in 0..GRID_W {
-                let c = grid::cell_center(i, j, k);
-                assert_eq!(grid::cell_at(c), (i, j, k), "center of ({i},{j},{k})");
+    assert!(field.count_blocks() > 0, "the run starts with something to shoot");
+    let bounds = field.bounds();
+    assert_eq!(bounds.max.0 - bounds.min.0 + 1, SEED_SIDE);
+    for k in 0..GRID_N {
+        for j in 0..GRID_N {
+            for i in 0..GRID_N {
+                if !bounds.contains((i, j, k)) {
+                    assert!(
+                        field.get(i, j, k).is_empty(),
+                        "nothing stands outside the seed core"
+                    );
+                }
             }
         }
     }
 }
 
 #[test]
-fn a_cell_face_resolves_to_the_cell_further_from_the_player() {
-    // Layer 1's face toward the player is layer 0's far face. The index at the
-    // plane itself must be stable so the stepper never flip-flops across it.
-    let face = grid::cell_center(3, 4, 1).z + CELL * 0.5;
-    assert_eq!(grid::cell_at(Vec3::new(0.0, 0.0, face)).2, 1);
-    assert_eq!(grid::cell_at(Vec3::new(0.0, 0.0, face - 1e-3)).2, 1);
-    assert_eq!(grid::cell_at(Vec3::new(0.0, 0.0, face + 1e-3)).2, 0);
-}
-
-#[test]
-fn hit_points_follow_the_layer_ordinal_and_double_every_tenth() {
-    for n in 1..=9 {
-        assert_eq!(grid::layer_hit_points(n), n as i32);
-    }
-    assert_eq!(grid::layer_hit_points(10), 20);
-    assert_eq!(grid::layer_hit_points(11), 11);
-    assert_eq!(grid::layer_hit_points(19), 19);
-    assert_eq!(grid::layer_hit_points(20), 40);
-    assert_eq!(grid::layer_hit_points(30), 60);
-    assert!(grid::is_spike_layer(10));
-    assert!(!grid::is_spike_layer(11));
-}
-
-#[test]
-fn advance_moves_everything_one_cell_toward_the_player() {
+fn a_generated_plane_is_a_wall_with_holes_and_never_a_full_wall() {
     let mut field = Field::new();
-    field.set(1, 2, 5, block(3));
-    assert!(!field.advance());
-    assert_eq!(field.get(1, 2, 4), block(3));
-    assert_eq!(field.get(1, 2, 5), Entry::Empty);
-}
-
-#[test]
-fn advance_reports_content_crossing_the_launch_plane() {
-    let mut field = Field::new();
-    assert!(!field.advance());
-    field.set(0, 0, 0, block(9));
-    assert!(field.advance(), "content in the front layer must end the run");
-}
-
-#[test]
-fn a_generated_layer_always_has_gaps_and_an_empty_far_plane() {
-    let mut rng = super::super::Rng::new(5);
-    let mut field = Field::new();
-    for ordinal in 1..40 {
-        let stats = field.generate_layer(ordinal, &mut rng);
-        assert!(
-            stats.blocks > 0,
-            "layer {ordinal} has no blocks, so it is not content"
-        );
-        assert!(
-            stats.blocks < GRID_W * GRID_H,
-            "layer {ordinal} is a solid wall"
-        );
-        assert_eq!(stats.pickups, 1, "every layer has one ball pickup");
-        for j in 0..GRID_H {
-            for i in 0..GRID_W {
-                assert!(
-                    field.get(i, j, GRID_D - 1).is_empty(),
-                    "the plane against the far wall must stay empty"
-                );
-            }
-        }
-        field.clear();
-    }
-}
-
-#[test]
-fn every_generated_layer_below_the_room_has_at_least_one_open_corridor() {
-    let mut rng = super::super::Rng::new(17);
-    let mut field = Field::new();
-    for ordinal in 1..30 {
-        field.generate_layer(ordinal, &mut rng);
-        let mut best_run = 0;
-        for j in 0..GRID_H {
-            let mut run = 0;
-            for i in 0..GRID_W {
-                let k = Field::spawn_layer_index();
-                run = if field.get(i, j, k).is_empty() { run + 1 } else { 0 };
-                best_run = best_run.max(run);
-            }
-        }
-        assert!(best_run >= 1, "layer {ordinal} has no open row");
-        field.clear();
-    }
-}
-
-#[test]
-fn the_opening_field_is_the_configured_depth() {
-    let sim = Sim::new(1);
-    let mut layers = 0;
-    for k in 0..GRID_D {
-        let mut occupied = false;
-        for j in 0..GRID_H {
-            for i in 0..GRID_W {
-                occupied |= !sim.field.get(i, j, k).is_empty();
-            }
-        }
-        if occupied {
-            layers += 1;
-        }
-    }
-    assert_eq!(layers, FIELD_DEPTH as i32);
-}
-
-#[test]
-fn the_same_seed_builds_the_same_field() {
-    let a = Sim::new(99);
-    let b = Sim::new(99);
-    for k in 0..GRID_D {
-        for j in 0..GRID_H {
-            for i in 0..GRID_W {
-                assert_eq!(a.field.get(i, j, k), b.field.get(i, j, k));
-            }
-        }
-    }
-}
-#[test]
-fn a_slice_takes_one_corner_of_a_cell_and_leaves_the_rest_of_it() {
-    let corner = Corner { x: -1, y: -1, z: 1 };
-    let min = cell_min(6, 5, 5);
-
-    let at_corner = min + CELL * corner.local();
-    assert!(
-        slice_depth(at_corner, min, corner).abs() < 1e-4,
-        "the corner itself is the deepest point of the slice"
-    );
-
-    let opposite = min + CELL * Vec3::ONE - CELL * corner.local();
-    assert!(
-        (slice_depth(opposite, min, corner) - 3.0).abs() < 1e-4,
-        "and the corner across the cell is untouched"
-    );
-
-    let cell_center = min + Vec3::splat(CELL * 0.5);
-    assert!(
-        (slice_depth(cell_center, min, corner) - 1.5).abs() < 1e-4,
-        "the middle of the cell is well inside the block"
-    );
-}
-
-#[test]
-fn cut_blocks_arrive_when_the_design_says_they_do() {
-    let mut rng = super::super::Rng::new(31);
-    let mut field = Field::new();
-    let mut early_cuts = 0;
-    let mut late_cuts = 0;
-
-    for ordinal in 1..=CUT_CUBE_FROM + 8 {
-        field.clear();
-        field.generate_layer(ordinal, &mut rng);
-        let k = Field::spawn_layer_index();
-        let cuts = (0..GRID_W)
-            .flat_map(|i| (0..GRID_H).map(move |j| (i, j)))
-            .filter(|(i, j)| field.get(*i, *j, k).block().is_some_and(|b| b.shape.is_cut()))
+    let mut rng = Rng::new(11);
+    field.seed_core(&mut rng);
+    for (n, face) in Face::ALL.into_iter().enumerate() {
+        let cells = field.plane_cells(face);
+        let stats = field.extend(face, n as u32 + 2, &mut rng);
+        let standing = cells
+            .iter()
+            .filter(|cell| matches!(field.get(cell.0, cell.1, cell.2), Entry::Block(_)))
             .count();
-        if ordinal < CUT_CUBE_FROM {
-            early_cuts += cuts;
-        } else {
-            late_cuts += cuts;
-        }
+        assert_eq!(
+            stats.blocks as usize, standing,
+            "the count is what is really standing there"
+        );
+        assert!(
+            stats.blocks as usize > 0,
+            "a plane arrives with something in it"
+        );
+        assert!(
+            (stats.blocks as usize) < cells.len(),
+            "a plane is a wall with holes, never a solid wall"
+        );
     }
-
-    assert_eq!(
-        early_cuts, 0,
-        "layers before round {CUT_CUBE_FROM} must be plain cubes"
-    );
-    assert!(
-        late_cuts > 0,
-        "layers from round {CUT_CUBE_FROM} on have to contain some cut blocks"
-    );
 }
 
 #[test]
-fn every_cut_block_keeps_its_shape_when_it_is_worn_down() {
+fn every_generated_plane_carries_exactly_one_ball_pickup() {
     let mut field = Field::new();
-    let corner = Corner { x: 1, y: -1, z: -1 };
-    field.set(6, 5, 5, cut_block(4, corner));
-    assert!(!field.damage(6, 5, 5));
-    assert_eq!(
-        field.get(6, 5, 5).block().map(|b| b.shape),
-        Some(Shape::Cut { corner })
+    let mut rng = Rng::new(17);
+    field.seed_core(&mut rng);
+    for (n, face) in Face::ALL.into_iter().enumerate() {
+        let cells = field.plane_cells(face);
+        let stats = field.extend(face, n as u32 + 2, &mut rng);
+        assert_eq!(stats.pickups, 1, "plane {} has one pickup", n + 2);
+        let pickups = cells
+            .iter()
+            .filter(|cell| {
+                matches!(
+                    field.get(cell.0, cell.1, cell.2),
+                    Entry::Device(Device::BallPickup)
+                )
+            })
+            .count();
+        assert_eq!(pickups, 1, "and it is really standing in the plane");
+    }
+}
+
+#[test]
+fn growing_a_plane_moves_the_fields_bounds_one_cell() {
+    let mut field = Field::new();
+    let mut rng = Rng::new(7);
+    field.seed_core(&mut rng);
+    let before = field.bounds();
+
+    let cells = field.plane_cells(Face::PosX);
+    assert!(
+        cells
+            .iter()
+            .all(|cell| !in_bounds(cell.0, cell.1, cell.2) || cell.0 > before.max.0),
+        "the new plane stands outside the field"
     );
+    field.extend(Face::PosX, 2, &mut rng);
+
+    let after = field.bounds();
+    assert_eq!(after.max.0, before.max.0 + 1);
+    assert_eq!(after.min, before.min);
+    assert_eq!(after.max.1, before.max.1);
+    assert_eq!(after.max.2, before.max.2);
+}
+
+#[test]
+fn the_field_grows_until_every_face_of_the_cube_is_reached() {
+    let mut field = Field::new();
+    let mut rng = Rng::new(5);
+    field.seed_core(&mut rng);
+
+    let mut grown = 0;
+    while !field.is_full() {
+        let face = Face::ALL
+            .into_iter()
+            .find(|face| field.can_extend(*face))
+            .expect("a field that is not full has a face left");
+        field.extend(face, grown + 2, &mut rng);
+        grown += 1;
+        assert!(grown < 100, "the field never fills the cube");
+    }
+    assert_eq!(grown, RUN_ROUNDS, "a run lasts one round per plane it can grow");
+    assert!(!Face::ALL.iter().any(|face| field.can_extend(*face)));
+}
+
+#[test]
+fn hit_points_climb_with_the_plane_and_spike_material_is_twice_as_tough() {
+    assert_eq!(grid::layer_hit_points(1), 1);
+    assert_eq!(grid::layer_hit_points(5), 1);
+    assert_eq!(grid::layer_hit_points(6), 2, "spike material is doubled");
+    assert_eq!(grid::layer_hit_points(7), 2);
+    assert_eq!(grid::layer_hit_points(12), 4, "every sixth plane doubles");
+    assert_eq!(grid::layer_hit_points(13), 3);
+    assert!(grid::is_spike_layer(6));
+    assert!(!grid::is_spike_layer(7));
+}
+
+#[test]
+fn material_is_read_from_the_hit_points_a_block_was_generated_with() {
+    assert_eq!(Material::of(1), Material::Cheap);
+    assert_eq!(Material::of(2), Material::Mid);
+    assert_eq!(Material::of(4), Material::Dense);
+    assert_eq!(Material::of(8), Material::Heavy);
 }

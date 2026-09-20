@@ -1,7 +1,7 @@
 //! Components and resources the view layer owns.
 
 use draclyn::ecs::prelude::{Component, Entity, Resource};
-use draclyn::{Vec3};
+use draclyn::{Quat, Vec3, XrHand};
 
 use crate::sim::{Entry, Sim};
 
@@ -11,9 +11,8 @@ pub struct Game(pub Sim);
 
 /// Which entity draws which cell, and what that cell held last time we looked.
 ///
-/// Keeping the previous contents means one linear pass re-syncs the whole room,
-/// which also covers the field advancing (content simply appears one cell
-/// nearer) without any special case.
+/// Keeping the previous contents means one linear pass re-syncs the whole cube,
+/// which also covers a whole new plane arriving without any special case.
 #[derive(Resource, Default)]
 pub struct Views {
     pub cells: Vec<Option<Entity>>,
@@ -26,9 +25,7 @@ impl Views {
         self.cells = vec![None; len];
         self.snapshot = vec![Entry::Empty; len];
     }
-}
 
-impl Views {
     /// Forget every tracked entity. The caller despawns them.
     pub fn forget(&mut self) {
         self.cells.clear();
@@ -37,37 +34,91 @@ impl Views {
     }
 }
 
-/// Where the player is aiming, and whether they are allowed to fire.
+/// Where the gun is and what it is pointing at, in both spaces.
+///
+/// The gun lives in the player's hand, so its pose is a world one; the
+/// simulation only ever thinks in the cube's own space, so the same shot is
+/// kept here twice.
 #[derive(Resource)]
 pub struct Aim {
-    /// World position the stream leaves from.
+    /// World position the ball leaves from.
     pub muzzle: Vec3,
-    /// Locked-in direction, normalized.
+    /// World direction the gun is pointing, normalized.
     pub dir: Vec3,
-    /// True while the player stands in the launch zone.
-    pub in_zone: bool,
+    /// The same muzzle in the cube's own space.
+    pub local_muzzle: Vec3,
+    /// The same direction in the cube's own space.
+    pub local_dir: Vec3,
     /// True when a real headset or controller is driving the view.
     pub tracked: bool,
+    /// True when the gun is in the player's hand and can fire.
+    pub armed: bool,
     /// Where the player's head is this frame, in world space.
     pub head: Vec3,
 }
 
 impl Default for Aim {
     fn default() -> Self {
+        let muzzle = Vec3::new(0.0, 1.50, -0.35);
         Self {
-            muzzle: Vec3::new(0.0, 1.30, -0.20),
+            muzzle,
             dir: Vec3::NEG_Z,
-            in_zone: true,
+            local_muzzle: muzzle - super::tuning::CUBE_HOME,
+            local_dir: Vec3::NEG_Z,
             tracked: false,
+            armed: true,
             head: Vec3::new(0.0, super::tuning::EYE_HEIGHT, 0.0),
         }
     }
 }
 
+/// Where the cube room is, and whether a hand is holding it.
+#[derive(Resource, Clone, Copy)]
+pub struct CubePose {
+    /// Where the cube's centre is, in play space.
+    pub translation: Vec3,
+    /// How the cube is turned. The grid inside stays axis-aligned: this is the
+    /// whole of "the player can turn the room".
+    pub rotation: Quat,
+    /// Where the cube goes back to when it is put down and recentred.
+    pub home: Vec3,
+    /// The hand holding the cube, if one is.
+    pub grab: Option<Grab>,
+}
+
+/// A hand's hold on the cube: where the cube was, expressed in the hand's own
+/// frame, so the cube turns and moves exactly as the hand does.
+#[derive(Clone, Copy, Debug)]
+pub struct Grab {
+    pub hand: XrHand,
+    pub offset_translation: Vec3,
+    pub offset_rotation: Quat,
+}
+
+impl Default for CubePose {
+    fn default() -> Self {
+        Self {
+            translation: super::tuning::CUBE_HOME,
+            rotation: Quat::from_rotation_y(0.35),
+            home: super::tuning::CUBE_HOME,
+            grab: None,
+        }
+    }
+}
+
+impl CubePose {
+    /// A point in the cube's own space, in the player's play space.
+    pub fn to_world(&self, local: Vec3) -> Vec3 {
+        self.translation + self.rotation * local
+    }
+
+    /// A point in the play space, in the cube's own space.
+    pub fn to_local(&self, world: Vec3) -> Vec3 {
+        self.rotation.inverse() * (world - self.translation)
+    }
+}
+
 /// The size a node wants to be when nothing is hiding it.
-///
-/// Blocks shrink as they are worn down and everything near the player's head
-/// fades to nothing, so the two effects have to be kept apart.
 #[derive(Component)]
 pub struct BaseScale(pub f32);
 
@@ -86,7 +137,7 @@ impl Default for DesktopRig {
     fn default() -> Self {
         Self {
             yaw: 0.0,
-            pitch: -0.10,
+            pitch: -0.22,
             pos: Vec3::new(0.0, super::tuning::EYE_HEIGHT, 0.0),
         }
     }
@@ -96,11 +147,15 @@ impl Default for DesktopRig {
 #[derive(Component)]
 pub struct HeadCamera;
 
+/// Root of the cube room: everything the simulation owns is parented to it.
+#[derive(Component)]
+pub struct CubeRoot;
+
 /// Root of the gun, positioned from [`Aim`] every frame.
 #[derive(Component)]
 pub struct GunRoot;
 
-/// The barrel that recoils a little each time the stream fires.
+/// The barrel that recoils a little each time the ball connects.
 #[derive(Component)]
 pub struct GunBarrel;
 
@@ -116,21 +171,6 @@ pub struct HudBack;
 #[derive(Resource, Default)]
 pub struct Recoil(pub f32);
 
-/// Blocks currently flashing from an impact, and how long each has left.
-///
-/// An impact has to be visible in a part of the room the player is not looking
-/// at, so the block itself lights up for a moment rather than only changing the
-/// number the HUD is showing.
-#[derive(Resource, Default)]
-pub struct Impacts {
-    /// Block entities mid-flash, and the seconds each has left.
-    pub flashes: Vec<(Entity, f32)>,
-    /// Impact lights in use, and the seconds each has left.
-    pub lights: Vec<(Entity, f32)>,
-    /// Which light of the pool the next impact takes.
-    pub next_light: usize,
-}
-
 /// Everything the view spawns once and then drives by entity.
 #[derive(Resource, Clone)]
 pub struct RigRefs {
@@ -141,12 +181,9 @@ pub struct RigRefs {
     /// The aim line's drawn segments, in order from the muzzle out.
     pub aim_line: Vec<Entity>,
     pub barrel: Entity,
-    /// The balls standing on the gun, one mesh each, drained as the stream
-    /// fires and filled again when the round ends.
-    pub magazine: Vec<Entity>,
-    /// The markers on the launch pad, one per ball in flight.
-    pub flight_marks: Vec<Entity>,
-    /// The room's key light, dimmed when the run ends.
+    /// The cube room: its root, and the parts of each of its six faces.
+    pub cube: super::spawn::CubeParts,
+    /// The cube's key light, dimmed when the run ends.
     pub light: Entity,
     /// A small pool of lights the impact flashes borrow from.
     pub impact_lights: Vec<Entity>,

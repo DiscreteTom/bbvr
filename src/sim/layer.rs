@@ -1,126 +1,244 @@
-//! Building a layer: what stands in the new plane at the far end of the room.
+//! Building the field: the seed core it starts from, and the plane every round
+//! adds to one of its faces.
 //!
-//! A layer is placed with a pattern rather than per-cell randomness, so it
+//! A plane is placed with a pattern rather than per-cell randomness, so it
 //! reads as a structure and not as noise, and it is never a wall: corridors are
-//! carved through it after the blocks are down, because a layer with no line
-//! through it is a dead layer.
+//! carved through it after the blocks are down, because a plane with no line
+//! through it is a dead plane.
 
 use super::devices::Device;
+use super::face::Face;
 use super::grid::{is_spike_layer, layer_hit_points, Block, Corner, Entry, Field, Shape};
 use super::rng::Rng;
 use super::tuning::*;
 
-/// What one generated layer contained, for the view and for tests.
+/// What one generated plane contained, for the view and for tests.
 #[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
 pub struct LayerGen {
     pub blocks: i32,
     pub pickups: i32,
-    pub coins: i32,
     pub lasers: i32,
     pub scramblers: i32,
 }
 
+/// How much of the seed core is solid.
+///
+/// The core is the first thing the player can see through the window and the
+/// first thing a shot can reach, so it starts solid: a first shot that misses
+/// everything teaches the wrong lesson.
+const SEED_FILL: f32 = 1.0;
+
 impl Field {
-    /// Seed the opening field: `FIELD_DEPTH` layers stacked at the far end.
-    pub fn seed_opening_field(&mut self, rng: &mut Rng) {
-        let first = Self::spawn_layer_index() - FIELD_DEPTH as i32 + 1;
-        for n in 0..FIELD_DEPTH {
-            let k = first + n as i32;
-            let mut scratch = LayerGen::default();
-            self.fill_layer(k, n + 1, rng, &mut scratch);
+    /// Fill the seed core: the small block of material in the middle of the
+    /// cube that the whole field grows from.
+    pub fn seed_core(&mut self, rng: &mut Rng) {
+        let bounds = self.bounds();
+        let mut placed = 0;
+        for k in bounds.min.2..=bounds.max.2 {
+            for j in bounds.min.1..=bounds.max.1 {
+                for i in bounds.min.0..=bounds.max.0 {
+                    if noise(i, j, k, 0) < SEED_FILL {
+                        self.set(i, j, k, Entry::Block(seed_block()));
+                        placed += 1;
+                    }
+                }
+            }
         }
+        if placed == 0 {
+            // A run with nothing to shoot at is not a run.
+            let (i, j, k) = (bounds.min.0, bounds.min.1, bounds.min.2);
+            self.set(i, j, k, Entry::Block(seed_block()));
+        }
+        let _ = rng;
     }
 
-    /// Generate the layer for `ordinal` at the far end of the room.
-    pub fn generate_layer(&mut self, ordinal: u32, rng: &mut Rng) -> LayerGen {
-        let k = Self::spawn_layer_index();
+    /// The cells the next plane would occupy on `face`.
+    pub fn plane_cells(&self, face: Face) -> Vec<(i32, i32, i32)> {
+        let at = self.next_plane_on(face);
+        let bounds = self.bounds();
+        // Only the two axes across the plane: the axis the plane lies on is
+        // fixed by `at`.
+        let (across, along) = match face.axis() {
+            0 => (1, 2),
+            1 => (0, 2),
+            _ => (0, 1),
+        };
+        let span = |axis: usize| match axis {
+            0 => bounds.min.0..=bounds.max.0,
+            1 => bounds.min.1..=bounds.max.1,
+            _ => bounds.min.2..=bounds.max.2,
+        };
+        let mut out = Vec::new();
+        for u in span(across) {
+            for v in span(along) {
+                let mut cell = [at.0, at.1, at.2];
+                cell[across] = u;
+                cell[along] = v;
+                out.push((cell[0], cell[1], cell[2]));
+            }
+        }
+        out
+    }
+
+    /// Generate the plane for `ordinal` on `face`, and grow the field onto it.
+    pub fn extend(&mut self, face: Face, ordinal: u32, rng: &mut Rng) -> LayerGen {
         let mut stats = LayerGen::default();
-        self.fill_layer(k, ordinal, rng, &mut stats);
+        self.fill_plane(face, ordinal, rng, &mut stats);
+        self.grow_onto(face);
         stats
     }
 
-    fn fill_layer(&mut self, k: i32, ordinal: u32, rng: &mut Rng, stats: &mut LayerGen) {
+    fn fill_plane(&mut self, face: Face, ordinal: u32, rng: &mut Rng, stats: &mut LayerGen) {
         let hp = layer_hit_points(ordinal);
-        for j in 0..GRID_H {
-            for i in 0..GRID_W {
-                self.set(i, j, k, Entry::Empty);
-            }
+        let spike = is_spike_layer(ordinal);
+        let cells = self.plane_cells(face);
+        for cell in &cells {
+            self.set(cell.0, cell.1, cell.2, Entry::Empty);
         }
 
         // Devices first: a device occupies a cell, so no block may take it.
-        if ordinal % LASER_EVERY == 0 {
-            let laser = Device::laser(rng);
-            if self.place_device(k, rng, laser) {
-                stats.lasers += 1;
-            }
+        let laser = Device::laser(rng);
+        if ordinal % LASER_EVERY == 0 && self.place_device(&cells, rng, laser) {
+            stats.lasers += 1;
         }
-        if ordinal % SCRAMBLER_EVERY == 0 && self.place_device(k, rng, Device::Scrambler) {
+        if ordinal % SCRAMBLER_EVERY == 0
+            && self.place_device(&cells, rng, Device::Scrambler)
+        {
             stats.scramblers += 1;
         }
-        if rng.bool_with(COIN_CHANCE) && self.place_device(k, rng, Device::Coin) {
-            stats.coins += 1;
-        }
-        // The ball pickup is guaranteed: it is the player's power curve.
-        if self.place_device(k, rng, Device::BallPickup) {
+        // The ball pickup is guaranteed: it is the player's power curve, and
+        // every plane has to carry one.
+        if self.place_device(&cells, rng, Device::BallPickup) {
             stats.pickups += 1;
         }
 
-        for j in 0..GRID_H {
-            for i in 0..GRID_W {
-                if self.get(i, j, k).is_empty() && noise(i, j, ordinal) < LAYER_FILL {
-                    let shape = if ordinal >= CUT_CUBE_FROM && rng.unit() < CUT_CUBE_SHARE {
-                        Shape::Cut {
-                            corner: Corner::roll(rng),
-                        }
-                    } else {
-                        Shape::Full
-                    };
-                    self.set(
-                        i,
-                        j,
-                        k,
-                        Entry::Block(Block {
-                            hp,
-                            max_hp: hp,
-                            shape,
-                            spike: is_spike_layer(ordinal),
-                        }),
-                    );
-                    stats.blocks += 1;
+        for cell in &cells {
+            if !self.get(cell.0, cell.1, cell.2).is_empty() {
+                continue;
+            }
+            if noise(cell.0, cell.1, cell.2, ordinal) < LAYER_FILL {
+                let shape = if ordinal >= CUT_FROM && rng.unit() < CUT_SHARE {
+                    Shape::Cut {
+                        corner: Corner::roll(rng),
+                    }
+                } else {
+                    Shape::Full
+                };
+                self.set(
+                    cell.0,
+                    cell.1,
+                    cell.2,
+                    Entry::Block(Block {
+                        hp,
+                        max_hp: hp,
+                        shape,
+                        spike,
+                    }),
+                );
+                stats.blocks += 1;
+            }
+        }
+
+        // However thin the noise left it, a plane is filled to a floor, so even
+        // the first few planes read as structure rather than as a stray block.
+        let floor = ((cells.len() as f32) * LAYER_FILL_FLOOR).ceil() as i32;
+        if stats.blocks < floor && floor > 0 {
+            let wanted = (floor - stats.blocks) as usize;
+            let stride = (cells.len() / wanted.max(1)).max(1);
+            for cell in cells.iter().step_by(stride) {
+                if stats.blocks >= floor {
+                    break;
+                }
+                if !self.get(cell.0, cell.1, cell.2).is_empty() {
+                    continue;
+                }
+                self.set(
+                    cell.0,
+                    cell.1,
+                    cell.2,
+                    Entry::Block(Block {
+                        hp,
+                        max_hp: hp,
+                        shape: Shape::Full,
+                        spike,
+                    }),
+                );
+                stats.blocks += 1;
+            }
+        }
+
+        // Carve corridors: a plane with no guaranteed opening is a dead plane.
+        // Both corridor axes run across the plane, so an opening always reaches
+        // from one edge of the plane to the other.
+        let (across, along) = match face.axis() {
+            0 => (1, 2),
+            1 => (0, 2),
+            _ => (0, 1),
+        };
+        let corridors = if cells.len() >= 6 {
+            rng.range(CORRIDORS_MIN, CORRIDORS_MAX)
+        } else {
+            // A plane this small is mostly holes already.
+            0
+        };
+        for corridor in 0..corridors {
+            // The lane has to fall inside this plane's own cross-section, which
+            // is only as wide as the field has grown so far.
+            let line = if corridor % 2 == 0 { across } else { along };
+            let (lo, hi) = cells.iter().map(|cell| cell_of(*cell, line)).fold(
+                (i32::MAX, i32::MIN),
+                |(lo, hi), value| (lo.min(value), hi.max(value)),
+            );
+            let lane = rng.range(lo, hi);
+            for cell in &cells {
+                if cell_of(*cell, line) != lane {
+                    continue;
+                }
+                if matches!(self.get(cell.0, cell.1, cell.2), Entry::Block(_)) {
+                    self.set(cell.0, cell.1, cell.2, Entry::Empty);
+                    stats.blocks -= 1;
                 }
             }
         }
 
-        // Carve corridors: a layer with no guaranteed opening is a dead layer.
-        let corridors = rng.range(CORRIDORS_MIN, CORRIDORS_MAX);
-        for c in 0..corridors {
-            if c % 2 == 0 {
-                let j = rng.range(0, GRID_H - 1);
-                for i in 0..GRID_W {
-                    if matches!(self.get(i, j, k), Entry::Block(_)) {
-                        self.set(i, j, k, Entry::Empty);
-                        stats.blocks -= 1;
-                    }
-                }
-            } else {
-                let i = rng.range(0, GRID_W - 1);
-                for j in 0..GRID_H {
-                    if matches!(self.get(i, j, k), Entry::Block(_)) {
-                        self.set(i, j, k, Entry::Empty);
-                        stats.blocks -= 1;
-                    }
-                }
+        // A plane that the noise and the corridors between them left empty is
+        // not a plane at all: the field is a structure, so it always arrives
+        // with at least something in it.
+        if stats.blocks == 0 {
+            if let Some(cell) = cells
+                .iter()
+                .find(|cell| self.get(cell.0, cell.1, cell.2).is_empty())
+            {
+                self.set(
+                    cell.0,
+                    cell.1,
+                    cell.2,
+                    Entry::Block(Block {
+                        hp,
+                        max_hp: hp,
+                        shape: Shape::Full,
+                        spike,
+                    }),
+                );
+                stats.blocks = 1;
             }
         }
     }
 
-    /// Put a device somewhere free in layer `k`. Returns whether it landed.
-    fn place_device(&mut self, k: i32, rng: &mut Rng, device: Device) -> bool {
+    /// Put a device somewhere free in this plane. Returns whether it landed.
+    fn place_device(
+        &mut self,
+        cells: &[(i32, i32, i32)],
+        rng: &mut Rng,
+        device: Device,
+    ) -> bool {
+        if cells.is_empty() {
+            return false;
+        }
         for _ in 0..24 {
-            let i = rng.range(0, GRID_W - 1);
-            let j = rng.range(0, GRID_H - 1);
-            if self.get(i, j, k).is_empty() {
-                self.set(i, j, k, Entry::Device(device));
+            let cell = cells[rng.range(0, cells.len() as i32 - 1) as usize];
+            if self.get(cell.0, cell.1, cell.2).is_empty() {
+                self.set(cell.0, cell.1, cell.2, Entry::Device(device));
                 return true;
             }
         }
@@ -128,11 +246,28 @@ impl Field {
     }
 }
 
+fn seed_block() -> Block {
+    Block {
+        hp: 1,
+        max_hp: 1,
+        shape: Shape::Full,
+        spike: false,
+    }
+}
+
+fn cell_of(cell: (i32, i32, i32), axis: usize) -> i32 {
+    match axis {
+        0 => cell.0,
+        1 => cell.1,
+        _ => cell.2,
+    }
+}
+
 /// Smoothed value noise in `0.0..1.0`: low frequency blobs plus fine detail, so
-/// a layer reads as clusters with tunnels rather than as per-cell speckle.
-pub fn noise(i: i32, j: i32, seed: u32) -> f32 {
-    let coarse = hash01((i >> 1) * 7 + (j >> 1) * 13, seed);
-    let fine = hash01(i * 31 + j * 17, seed);
+/// a plane reads as clusters with tunnels rather than as per-cell speckle.
+pub fn noise(i: i32, j: i32, k: i32, seed: u32) -> f32 {
+    let coarse = hash01((i >> 1) * 7 + (j >> 1) * 13 + (k >> 1) * 19, seed);
+    let fine = hash01(i * 31 + j * 17 + k * 43, seed);
     coarse * 0.62 + fine * 0.38
 }
 

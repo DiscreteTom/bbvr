@@ -2,57 +2,103 @@
 
 ## Round anatomy
 
-1. **Advance** — every surviving block and device moves one cell toward the player. The whole field moves as a rigid body, so the shape of it is preserved.
-2. **Generate** — a new layer is created at the far end of the room. It is not a full wall: it always contains gaps, and the plane against the far wall is never populated.
-3. **Arm** — the magazine refills. If the player is standing in the launch zone, the gun appears in their hand.
-4. **Recon** — optional and untimed. The player walks out of the launch zone, and into the field if it is close enough, to study it. The gun disappears while they are outside.
-5. **Fire** — the player returns to the launch zone, aims, and pulls the trigger once. The whole magazine streams out along the locked line.
-6. **Resolve** — balls fly, bounce, damage blocks and trigger devices until the last ball has found its way back to the launch zone.
-7. **Settle** — pickups and coins are banked, and the next round begins.
+1. **Read** — the player looks into the cube through whichever face they are
+   about to use, and turns the cube to a face that gives a better line.
+2. **Fire** — one trigger pull. The muzzle and the direction lock, and the whole
+   magazine pours out along that line like a machine gun. The balls leave the
+   gun outside the cube and fly at the face it is aimed at, which becomes the
+   window for the rest of the round.
+3. **Flight** — the balls enter, bounce off the five closed faces, the blocks
+   and the devices, and take a hit point off each block they meet.
+4. **Home** — each ball finds the window again, leaves the cube, and flies back
+   to the gun. The round is over when the last one is in the gun.
+5. **Grow** — one new plane is added to the field, on any face of the field that
+   still has room. The plane has holes in it, and it carries a ball pickup.
+6. **Settle** — a new type making its first appearance in the run gets its solo
+   entrance. Then the next round arms.
 
-Steps 1–3 take about two seconds. Step 4 takes as long as the player wants. Steps 5–6 take ten to twenty seconds.
+Steps 1–2 take as long as the player wants: there is no clock. Steps 3–4 take
+one to ten seconds, depending on the line and the size of the magazine. Steps
+5–6 take about two.
 
-## One decision per round
+## One volley per round
 
-This is the core design commitment. A round contains exactly one action decision — where to aim — and one preparation decision — whether it is worth walking out to look at the field first.
+This is the core design commitment. A round contains exactly one action
+decision — which face to open, and with which line — and one consequence: a new
+plane arrives somewhere in the cube, and the field gets one plane closer to full.
 
-Everything else is automatic. There is no reloading, no ammo management, no mid-round re-aiming, no abilities, no second shot.
+Everything else is automatic. There is no reloading, no ammo management, no
+mid-round re-aiming, no abilities and no second volley.
 
-All depth has to come from the quality of that one aiming decision. See [02-gun-and-balls.md](./02-gun-and-balls.md) for the shot itself and [03-blocks-and-devices.md](./03-blocks-and-devices.md) for what the player is reading when they choose it.
+All depth has to come from the quality of that one decision. See
+[02-gun-and-balls.md](./02-gun-and-balls.md) for the shot itself and
+[03-blocks-and-devices.md](./03-blocks-and-devices.md) for what the player is
+reading when they choose it.
 
 ## No clock
 
-A round has no timer. The player can study the field for as long as they like before firing.
+A round has no timer. The player can study the cube for as long as they like
+before firing.
 
-Pressure is spatial, not temporal. The distance between the nearest surviving block and the launch plane is the only countdown in the game, and the player can see it at all times.
+Pressure is spatial and structural, not temporal. The cube has a finite number
+of cells in it, and every round fills some of them: the run is a budget of
+volleys, and the player can see how much of it is left by looking at the field.
+
+The magazine is the other half of that. It starts at one ball and grows by one
+every time a ball pickup is struck, so the run's second half is played with a
+stream rather than a single shot.
 
 ## The endless engine
 
-There is no win condition and no retreat. Nothing ever moves away from the player.
+There is no win condition and no retreat. The field never shrinks and nothing
+ever moves away.
 
-The run stays alive because of how layers are built:
+The run stays alive because of how planes are built:
 
-- Every generated layer is full of gaps, so a single well-placed shot can pass through several layers and destroy material a long way back.
-- The plane against the far wall is never populated, so the far end of the room is always clear space for balls to travel through.
-- Destroying the blocks nearest to the player is the only thing that increases the distance to the launch plane. Because everything else keeps advancing, a round in which the near material is not destroyed is a round the player is buried by.
+- Every generated plane has holes carved through it, so a single well-placed
+  shot can pass through several planes and destroy material deep inside.
+- The field only grows onto a face that still has room, and one cell at a time,
+  so the cube fills gradually and predictably.
+- The player's line and magazine are what decide how much material comes out
+  per round. Two players take the same twenty-four volleys and finish with very
+  different cubes.
 
-So the run has no fixed length. A player who keeps the near region clear survives indefinitely, and the run is ended by the layers getting harder rather than by the room running out. See [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md) for the curve that eventually does it.
+So the run has no fixed number of *interesting* rounds. A player who keeps
+finding lines through the newest planes scores; a player who shoots at whatever
+is closest watches the cube fill up with their own missed damage.
 
 ## Run structure
 
-- A run starts with one ball in the magazine and the field at the far end of the room.
-- The magazine grows by one ball per round, plus one more for every ball pickup collected. Ball pickups are guaranteed to appear in every generated layer.
-- There is no maximum magazine size. The run continues until the player loses.
-- The run ends when a block crosses the launch plane.
-- Target run length for a competent player: 20–40 rounds.
+- A run starts with a 2 × 2 × 2 solid core of blocks in the middle of the cube,
+  one ball in the magazine, and a gun in the player's hand.
+- Every generated plane carries one ball pickup. Striking it adds one ball to
+  the magazine, live from the next round.
+- There is no cap on the magazine.
+- The run ends when the field has filled the cube: every face of the field is
+  against the cube's own wall, and there is nowhere left to grow.
+- Target run length: about 24 rounds.
 
 ## What the player is doing minute to minute
 
 | Phase of the run | Player's main activity |
 | --- | --- |
-| Learning | Finding out how a straight ball behaves in a closed room |
-| Reading | Working out which lines thread through the gaps and how deep they go |
-| Hunting | Routing shots at lasers and pickups rather than at the nearest blocks |
-| Holding | Keeping the near region clear every round so the line does not move |
+| Learning | Finding out how a straight ball behaves inside a box with one open face |
+| Reading | Working out which face has the thinnest material in front of it |
+| Hunting | Routing shots at the guaranteed pickup and at lasers rather than at the nearest blocks |
+| Holding | Turning the cube so the newest planes are not always the ones in the way |
 
-The transition from Reading to Hunting is the real skill curve of the game. A player who is still shooting at whatever is closest has not started playing it yet.
+The transition from Reading to Hunting is the real skill curve of the game. A
+player who is still shooting at whatever is closest has not started playing it
+yet.
+
+## Why the growth is not tied to the shot
+
+The new plane goes wherever there is room, chosen at random. That is one rule
+doing three jobs:
+
+- It keeps the cube from becoming a single wall in front of the face the player
+  likes best: every approach fills up at its own pace.
+- It makes reading the cube, rather than remembering a rule, the way the player
+  finds the thinnest line.
+- It means the run cannot be steered into a shape the generator does not want,
+  so the pressure stays on the field's own terms.

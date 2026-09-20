@@ -2,14 +2,13 @@
 //!
 //! The rules live in `src/sim`, so the whole game can be played thousands of
 //! times a second without a renderer. These tests are how the design's numbers
-//! are checked: the grid and its layers in [`field`], ball flight and devices in
-//! [`flight`], the aim line in [`aim`], and whole runs in [`run`].
+//! are checked: the cube and the planes it grows in [`field`], ball flight and
+//! devices in [`flight`], the aim line in [`aim`], and whole runs in [`run`].
 
-use super::balls::{self, Ball};
-use super::devices::{self, Device, AXIS_X, AXIS_Z};
-use super::grid::{self, Block, Corner, Entry, Field, Shape};
+use super::face::Face;
+use super::grid::{Block, Corner, Entry, Field, Shape};
 use super::tuning::*;
-use super::{BallType, Element, Event, Sim, State};
+use super::{balls, BallType, Event, Phase, Rng, Sim, State};
 use glam::Vec3;
 
 mod aim;
@@ -41,46 +40,85 @@ fn hp_at(field: &Field, i: i32, j: i32, k: i32) -> i32 {
     field.get(i, j, k).block().map(|b| b.hp).unwrap_or(0)
 }
 
-/// A full layer with one hole punched in it, at `(i, j, k)`.
-fn wall_with_hole(field: &mut Field, k: i32, hole: &[(i32, i32)]) {
-    field.clear();
-    for j in 0..GRID_H {
-        for i in 0..GRID_W {
-            if hole.contains(&(i, j)) {
-                continue;
+/// A firing position outside `face`, aimed at the cube's centre, in the cube's
+/// own space.
+fn shot_at(face: Face) -> (Vec3, Vec3) {
+    let muzzle = face.normal() * (CUBE_HALF + 0.4);
+    (muzzle, -face.normal())
+}
+
+/// The centre of the occupied cell nearest the middle of the cube: what a
+/// player trying to hit something would aim at.
+fn nearest_material(sim: &Sim) -> Vec3 {
+    let mut best: Option<(f32, Vec3)> = None;
+    for i in 0..GRID_N {
+        for j in 0..GRID_N {
+            for k in 0..GRID_N {
+                if sim.field.get(i, j, k).is_empty() {
+                    continue;
+                }
+                let at = super::grid::cell_center(i, j, k);
+                let d = at.length_squared();
+                if best.map(|(known, _)| d < known).unwrap_or(true) {
+                    best = Some((d, at));
+                }
             }
-            field.set(i, j, k, block(50));
         }
     }
+    best.map(|(_, at)| at).unwrap_or(Vec3::ZERO)
 }
 
-/// Put a wall with a one-cell hole at layer `k`, fire along -z from layer
-/// `start_k`, and report the layer the ball has reached after `steps`.
-fn fly_through(k: i32, i: i32, j: i32, start_k: i32, ball: BallType, steps: i32) -> i32 {
-    let mut field = Field::new();
-    let mut rng = super::Rng::new(3);
-    wall_with_hole(&mut field, k, &[(i, j)]);
-    let mut probe = Ball::with_ball_type(grid::cell_center(i, j, start_k), Vec3::NEG_Z, ball);
-    let mut events = Vec::new();
-    for _ in 0..steps {
-        balls::step_ball(
-            &mut field,
-            &mut probe,
-            ball.speed() * STEP,
-            &mut rng,
-            &mut events,
-        );
-    }
-    grid::cell_at(probe.pos).2
+/// A firing position outside `face`, aimed at `target` through the cube.
+fn shot_at_point(face: Face, target: Vec3, lean: f32) -> (Vec3, Vec3) {
+    let lateral = match face.axis() {
+        0 => Vec3::Y,
+        1 => Vec3::Z,
+        _ => Vec3::X,
+    } * lean;
+    let muzzle = face.normal() * (CUBE_HALF + 0.4) + lateral;
+    (muzzle, (target - muzzle).normalize())
 }
 
-/// Let a round finish: the balls resolve, and any solo entrance the new layer
-/// brought plays out, leaving the run ready for the next shot.
-fn settle(sim: &mut Sim) {
+/// Step a simulation until the round is over, or fail.
+///
+/// A round is one ball: it flies, bounces, and comes home. Every ball is on a
+/// clock, so this can never spin forever.
+fn play_round(sim: &mut Sim) {
     let mut guard = 0;
     while matches!(sim.state, State::Resolving | State::Beat) {
         sim.update(STEP);
         guard += 1;
-        assert!(guard < 400_000, "the round never finished");
+        assert!(guard < 40_000, "the round never finished");
+    }
+}
+
+/// A ball in flight, placed directly, for tests that are about one bounce
+/// rather than about a whole round.
+fn ball_at(pos: Vec3, dir: Vec3, ball: BallType) -> balls::Ball {
+    balls::Ball::with_ball_type(pos, dir, ball)
+}
+
+fn step_ball_once(
+    field: &mut Field,
+    ball: &mut balls::Ball,
+    window: Face,
+    muzzle: Vec3,
+    rng: &mut Rng,
+    events: &mut Vec<Event>,
+) -> balls::StepResult {
+    balls::step_ball(field, ball, ball.speed * STEP, window, muzzle, rng, events)
+}
+
+/// A field holding one full wall across the cube at layer `k`, with a single
+/// hole punched in it.
+fn wall_with_hole(field: &mut Field, k: i32, hole: (i32, i32)) {
+    field.clear();
+    for j in 0..crate::sim::tuning::GRID_N {
+        for i in 0..crate::sim::tuning::GRID_N {
+            if (i, j) == hole {
+                continue;
+            }
+            field.set(i, j, k, block(50));
+        }
     }
 }

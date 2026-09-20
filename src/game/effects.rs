@@ -1,16 +1,16 @@
-//! The frame's events, and what the room does about them.
+//! The frame's events, and what the cube does about them.
 //!
-//! The player cannot watch the whole room at once, so an event that lands where
-//! they are not looking has to announce itself. This module owns impact
-//! feedback — the flash on a struck block, the light at the impact point, and
-//! the pulse in the hand holding the gun — and hands the rest of the frame's
-//! events to the effect that plays them: a laser sweep, a collected reward, a
+//! The player cannot watch every corner of the cube at once, so an event that
+//! lands where they are not looking has to announce itself. This module owns
+//! impact feedback — the flash on a struck block, the light at the impact point
+//! and the pulse in the hand holding the gun — and hands the rest of the frame's
+//! events to the effect that plays them: a laser sweep, a collected pickup, the
 //! ball's trail.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{Color, Light3D, Mesh3D, Transform};
+use draclyn::{Color, Light3D, Mesh3D, Transform, Vec3};
 
-use crate::game::components::{Recoil, RigRefs, Views};
+use crate::game::components::{CubePose, Recoil, RigRefs, Views};
 use crate::game::tuning::*;
 use crate::sim::grid::{cell_center, idx};
 use crate::sim::Event;
@@ -42,11 +42,8 @@ pub fn on_events(world: &mut World, events: &[Event]) {
             Event::BallPickup { at } => {
                 super::flight::start(world, *at, PICKUP_COLOR, PICKUP_MESH_RADIUS)
             }
-            Event::Coin { at } => {
-                super::flight::start(world, *at, COIN_COLOR, COIN_MESH_RADIUS)
-            }
-            // The room helping a stalled shot: the spawned scrambler gets the
-            // same light every other event gets, so it reads as a thing that
+            // A scrambler arriving in front of a stalled ball gets the same
+            // light every other event gets, so it reads as a thing that
             // happened rather than as the ball glitching.
             Event::Scrambled {
                 spawned_at: Some(cell),
@@ -67,6 +64,16 @@ pub fn update(world: &mut World, dt: f32) {
     super::flight::update(world, dt);
 }
 
+/// A point of the cube in the play space, for things that cannot be parented to
+/// it — lights, and sounds.
+pub fn world_at(world: &World, cell: (i32, i32, i32)) -> Vec3 {
+    let local = cell_center(cell.0, cell.1, cell.2);
+    world
+        .get_resource::<CubePose>()
+        .map(|pose| pose.to_world(local))
+        .unwrap_or(local)
+}
+
 /// Light the struck cell: the player may well be looking somewhere else, and a
 /// hit has to be perceivable through more than the number on the HUD.
 pub(super) fn flash_cell(world: &mut World, cell: (i32, i32, i32)) {
@@ -79,7 +86,7 @@ pub(super) fn flash_cell(world: &mut World, cell: (i32, i32, i32)) {
     }
 }
 
-/// A short light at the impact point, so a hit reads from across the room.
+/// A short light at the impact point, so a hit reads from outside the cube.
 pub(super) fn pulse_light(world: &mut World, cell: (i32, i32, i32)) {
     let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
         return;
@@ -88,7 +95,7 @@ pub(super) fn pulse_light(world: &mut World, cell: (i32, i32, i32)) {
     if pool == 0 {
         return;
     }
-    let at = cell_center(cell.0, cell.1, cell.2);
+    let at = world_at(world, cell);
     let scale = world.resource::<crate::game::settings::Settings>().0.room_light.scale();
     let entity = {
         let mut effects = world.resource_mut::<Effects>();
@@ -104,7 +111,7 @@ pub(super) fn pulse_light(world: &mut World, cell: (i32, i32, i32)) {
 }
 
 /// A short kick in the hand holding the gun: the player's only physical
-/// confirmation that the stream is still connecting. Tied to impacts, never to
+/// confirmation that the shot is still connecting. Tied to impacts, never to
 /// the trigger, so it says whether the shot is doing anything.
 fn pulse_the_gun(world: &mut World) {
     if let Some(mut recoil) = world.get_resource_mut::<Recoil>() {
@@ -167,11 +174,10 @@ pub(super) fn scaled(color: Color, k: f32) -> Color {
 
 #[cfg(test)]
 pub(crate) mod test_support {
-    use draclyn::ecs::prelude::{Entity, World};
-    use draclyn::{Mesh3D, Transform, Vec3};
+    use draclyn::ecs::prelude::World;
+    use draclyn::Vec3;
 
-    use crate::game::components::{Aim, Game, Recoil, Views};
-    use crate::game::tuning::LASER_COLOR;
+    use crate::game::components::{Aim, CubePose, Game, Recoil, Views};
     use crate::sim::Sim;
 
     /// A world with only what the view's effects need, so each effect can be
@@ -185,29 +191,13 @@ pub(crate) mod test_support {
         world.insert_resource(crate::game::settings::Settings::default());
         world.insert_resource(Game(Sim::new(seed)));
         world.insert_resource(Views::default());
+        world.insert_resource(CubePose::default());
         world.insert_resource(Aim {
             head: Vec3::new(0.0, 1.6, 0.0),
             ..Default::default()
         });
         world.insert_resource(Recoil::default());
         world
-    }
-
-    /// A pool of beam meshes, standing in for the ones the game spawns once.
-    pub fn beam_pool(world: &mut World, count: usize) -> Vec<Entity> {
-        (0..count)
-            .map(|_| {
-                world
-                    .spawn((
-                        Mesh3D::cube(0.05, LASER_COLOR),
-                        Transform {
-                            scale: Vec3::ZERO,
-                            ..Default::default()
-                        },
-                    ))
-                    .id()
-            })
-            .collect()
     }
 }
 
@@ -222,7 +212,7 @@ mod tests {
         world.insert_resource(Effects::default());
         let block = world
             .spawn((
-                Mesh3D::cube(0.3, Color::rgb(1.0, 0.30, 0.24)),
+                Mesh3D::cube(0.07, Color::rgb(0.98, 0.30, 0.24)),
                 Transform::default(),
             ))
             .id();
@@ -266,13 +256,13 @@ mod tests {
     #[test]
     fn a_flash_lands_on_the_block_in_the_cell_that_was_hit() {
         let mut world = test_support::world_with(3);
-        let cell = (6, 5, 8);
+        let cell = (4, 4, 4);
         let block = world
-            .spawn((Mesh3D::cube(0.3, Color::WHITE), Transform::default()))
+            .spawn((Mesh3D::cube(0.07, Color::WHITE), Transform::default()))
             .id();
         {
             let mut views = world.resource_mut::<Views>();
-            views.resize(crate::game::effects::tests::cell_count());
+            views.resize(cell_count());
             views.cells[idx(cell.0, cell.1, cell.2)] = Some(block);
         }
 
@@ -292,7 +282,7 @@ mod tests {
     }
 
     fn cell_count() -> usize {
-        (crate::sim::tuning::GRID_W * crate::sim::tuning::GRID_H * crate::sim::tuning::GRID_D)
-            as usize
+        let n = crate::sim::tuning::GRID_N;
+        (n * n * n) as usize
     }
 }

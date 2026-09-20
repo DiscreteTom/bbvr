@@ -5,7 +5,7 @@
 
 use super::grid::{Entry, Field};
 use super::rng::Rng;
-use super::tuning::{GRID_D, GRID_H, GRID_W};
+use super::tuning::GRID_N;
 
 /// Axis bit for the x (left–right) grid lines.
 pub const AXIS_X: u8 = 0b001;
@@ -19,10 +19,8 @@ pub const AXIS_Z: u8 = 0b100;
 pub enum Device {
     /// Fires along its axes when struck, once per round.
     Laser { axes: u8, fired: bool },
-    /// Adds a ball to the magazine, permanently.
+    /// Adds a ball to the magazine for the next round.
     BallPickup,
-    /// Meta currency, banked at the end of the run.
-    Coin,
     /// Randomises the direction of the ball that struck it.
     Scrambler,
 }
@@ -55,7 +53,6 @@ impl Device {
         match self {
             Device::Laser { .. } => "laser",
             Device::BallPickup => "ball",
-            Device::Coin => "coin",
             Device::Scrambler => "scrambler",
         }
     }
@@ -84,7 +81,7 @@ pub fn fire_laser(field: &mut Field, at: (i32, i32, i32), axes: u8) -> LaserShot
     };
 
     let hit = |field: &mut Field, i: i32, j: i32, k: i32, shot: &mut LaserShot| {
-        if !(0..GRID_W).contains(&i) || !(0..GRID_H).contains(&j) || !(0..GRID_D).contains(&k) {
+        if !(0..GRID_N).contains(&i) || !(0..GRID_N).contains(&j) || !(0..GRID_N).contains(&k) {
             return;
         }
         if matches!(field.get(i, j, k), super::grid::Entry::Block(_)) {
@@ -96,17 +93,17 @@ pub fn fire_laser(field: &mut Field, at: (i32, i32, i32), axes: u8) -> LaserShot
     };
 
     if axes & AXIS_X != 0 {
-        for x in 0..GRID_W {
+        for x in 0..GRID_N {
             hit(field, x, j, k, &mut shot);
         }
     }
     if axes & AXIS_Y != 0 {
-        for y in 0..GRID_H {
+        for y in 0..GRID_N {
             hit(field, i, y, k, &mut shot);
         }
     }
     if axes & AXIS_Z != 0 {
-        for z in 0..GRID_D {
+        for z in 0..GRID_N {
             hit(field, i, j, z, &mut shot);
         }
     }
@@ -132,13 +129,13 @@ pub fn trigger_laser(field: &mut Field, at: (i32, i32, i32)) -> Option<LaserShot
     Some(fire_laser(field, at, axes))
 }
 
-/// Directions a scrambler may send a ball: always forward, never back toward
-/// the launch zone.
+/// Directions a scrambler may send a ball: anywhere, because the cube has no
+/// "forward" any more.
 pub fn scrambled_direction(rng: &mut Rng) -> glam::Vec3 {
     loop {
         let x = rng.unit() * 2.0 - 1.0;
         let y = rng.unit() * 2.0 - 1.0;
-        let z = -(0.25 + rng.unit() * 0.75);
+        let z = rng.unit() * 2.0 - 1.0;
         let v = glam::Vec3::new(x, y, z);
         if v.length_squared() > 1e-4 {
             return v.normalize();

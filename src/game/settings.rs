@@ -1,4 +1,4 @@
-//! The adjustments panel: the aim line, and how much the room moves.
+//! The adjustments panel: the aim line, and how much light the events add.
 //!
 //! These are accessibility and comfort settings, not gameplay ones — nothing
 //! here changes a rule — so they are a panel the player can open whenever they

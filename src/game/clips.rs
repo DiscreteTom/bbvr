@@ -1,7 +1,7 @@
 //! The sound effects, synthesised in memory.
 //!
 //! The design leans on sound as a navigation aid — the player is looking at one
-//! part of the room while hits land in another — so the clips are generated
+//! part of the cube while hits land in another — so the clips are generated
 //! rather than shipped as assets. A one-shot WAV in memory is enough for the
 //! short percussive sounds this game needs, and it keeps the repository free of
 //! binary files.
@@ -26,7 +26,7 @@ pub fn blip(freq: f32, secs: f32, decay: f32, noise: f32) -> Vec<f32> {
     out
 }
 
-/// The field advance: a low, heavy knock that is the same every round.
+/// The field growing: a low, heavy knock that is the same every round.
 pub fn thud() -> Vec<f32> {
     let n = (RATE as f32 * 0.38) as usize;
     let mut out = Vec::with_capacity(n);
@@ -55,7 +55,7 @@ pub fn sweep(from: f32, to: f32, secs: f32, decay: f32) -> Vec<f32> {
     out
 }
 
-/// A ball pickup: two rising tones, so it is unmistakable from an impact.
+/// A collected pickup: two rising tones, so it is unmistakable from an impact.
 pub fn chime() -> Vec<f32> {
     let a = blip(880.0, 0.22, 15.0, 0.0);
     let b = blip(1320.0, 0.30, 12.0, 0.0);

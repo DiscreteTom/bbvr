@@ -3,17 +3,20 @@
 use draclyn::ecs::prelude::World;
 use draclyn::{Light3D, Mesh3D, Quat, Transform, UiText, Vec3};
 
-use crate::game::components::{Aim, BaseScale, Game, Recoil, RigRefs};
+use crate::game::components::{Aim, CubePose, Game, Recoil, RigRefs};
 use crate::game::tuning::*;
-use crate::sim::State;
+use crate::sim::{Face, State};
 
-/// One frame of the game: aim, fire, step the rules, then draw the result.
+/// One frame of the game: place the cube, aim, fire, step the rules, then draw
+/// the result.
 pub fn drive_world(world: &mut World) {
     let dt = world
         .get_resource::<draclyn::Time>()
         .map(|time| time.delta_secs)
         .unwrap_or(0.0);
 
+    // The cube first: where it is decides which face the shot will enter by.
+    super::cube::update(world);
     super::aim::update_aim(world);
     super::input::update_fire(world);
     world.resource_mut::<Game>().0.update(dt);
@@ -22,13 +25,32 @@ pub fn drive_world(world: &mut World) {
     super::session::update(world);
     super::settings::toggle(world);
     super::settings::update(world);
-    super::shop::update(world);
+    super::summary::update(world);
 
     super::field::sync(world);
     super::trail::sync(world);
-    fade_near_head(world);
+    sync_faces(world);
+    step_aside_for_panels(world);
     sync_gun(world, dt);
     update_hud(world);
+}
+
+/// Take the cube out of the way while a panel is up.
+///
+/// The summary, settings and welcome panels are placed in front of the player,
+/// which is where the cube is held. The panel is the interface while it is
+/// open, so the cube steps aside rather than sitting between the player and the
+/// text.
+fn step_aside_for_panels(world: &mut World) {
+    let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
+        return;
+    };
+    let hidden = super::session::panels_open(world)
+        || super::settings::is_open(world)
+        || world.resource::<super::summary::Summary>().is_open();
+    if let Some(mut transform) = world.get_mut::<Transform>(refs.cube.root) {
+        transform.scale = if hidden { Vec3::ZERO } else { Vec3::ONE };
+    }
 }
 
 /// Log the beats worth seeing in a console, and hand the frame's events to
@@ -48,48 +70,48 @@ fn handle_events(world: &mut World) {
             crate::sim::Event::RoundEnded { round, .. } => {
                 let game = world.resource::<Game>();
                 log::info!(
-                    "round {round} done in {:.1}s: score {} coins {} magazine {} advances {} {}",
+                    "round {round} done in {:.1}s: score {} balls {} {}",
                     game.0.last_round_secs,
                     game.0.score,
-                    game.0.coins,
                     game.0.magazine,
-                    game.0.advances_left(),
                     if game.0.state == State::Lost {
-                        "RUN OVER"
+                        "CUBE FULL - RUN OVER"
                     } else {
                         ""
                     }
                 );
                 if game.0.state == State::Lost {
-                    super::shop::on_run_lost(world);
+                    super::summary::on_run_lost(world);
                     dim_the_room(world);
                 }
             }
-            crate::sim::Event::Laser { at, shot } => {
-                log::info!(
-                    "laser at {at:?} hit {} cells and destroyed {}",
-                    shot.cells.len(),
-                    shot.destroyed
-                );
-            }
+            crate::sim::Event::Grown { face, layer } => log::info!(
+                "the field grew onto {}: {} blocks, {} pickups, {} lasers",
+                face.label(),
+                layer.blocks,
+                layer.pickups,
+                layer.lasers
+            ),
+            crate::sim::Event::Laser { at, shot } => log::info!(
+                "laser at {at:?} hit {} cells and destroyed {}",
+                shot.cells.len(),
+                shot.destroyed
+            ),
             crate::sim::Event::Beat { element, at } => {
                 log::info!("{} arrives alone at {at:?}", element.label())
             }
             crate::sim::Event::BallPickup { .. } => log::info!("ball pickup collected"),
-            crate::sim::Event::Coin { .. } => log::info!("coin collected"),
-            crate::sim::Event::Scrambled { spawned_at, .. } => {
-                match spawned_at {
-                    Some(cell) => log::info!("stalled shot: the room put a scrambler at {cell:?}"),
-                    None => log::info!("a scrambler sent a ball somewhere new"),
-                }
-            }
+            crate::sim::Event::Scrambled { spawned_at, .. } => match spawned_at {
+                Some(cell) => log::info!("stalled shot: the cube put a scrambler at {cell:?}"),
+                None => log::info!("a scrambler sent a ball somewhere new"),
+            },
             _ => {}
         }
     }
 }
 
 /// The run is over: the room stops. The camera never moves, so the ending is
-/// the light dropping to the floor marking rather than the view changing.
+/// the light dropping rather than the view changing.
 fn dim_the_room(world: &mut World) {
     let Some(light) = world.get_resource::<RigRefs>().map(|refs| refs.light) else {
         return;
@@ -100,7 +122,7 @@ fn dim_the_room(world: &mut World) {
     }
 }
 
-/// Put the room back the way it was before the run ended.
+/// Put the light back the way it was before the run ended.
 pub(super) fn restore_the_room(world: &mut World) {
     let Some(light) = world.get_resource::<RigRefs>().map(|refs| refs.light) else {
         return;
@@ -108,6 +130,49 @@ pub(super) fn restore_the_room(world: &mut World) {
     if let Some(mut key) = world.get_mut::<Light3D>(light) {
         key.energy = KEY_LIGHT_ENERGY;
         key.color = KEY_LIGHT_COLOR;
+    }
+}
+
+/// Show which face of the cube is the window.
+///
+/// The window's frame goes bright and its ribs stand aside; the five closed
+/// faces keep their ribs and their dark glass. The player reads the rule — one
+/// way in, five ways to bounce — off the cube itself, from any angle.
+fn sync_faces(world: &mut World) {
+    let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
+        return;
+    };
+    let window = world.resource::<Game>().0.window;
+    for (index, face) in Face::ALL.into_iter().enumerate() {
+        let open = face == window;
+        let parts = &refs.cube.faces[index];
+        if let Some(mut glass) = world.get_mut::<Mesh3D>(parts.glass) {
+            glass.color = if open {
+                WINDOW_GLASS_COLOR
+            } else {
+                CAGE_GLASS_COLOR
+            };
+        }
+        let frame_colour = if open {
+            WINDOW_FRAME_COLOR
+        } else {
+            CUBE_FRAME_COLOR
+        };
+        for entity in &parts.frame {
+            if let Some(mut mesh) = world.get_mut::<Mesh3D>(*entity) {
+                mesh.color = frame_colour;
+                mesh.emissive = if open {
+                    scaled(WINDOW_FRAME_COLOR, 0.55)
+                } else {
+                    draclyn::Color::rgb(0.0, 0.0, 0.0)
+                };
+            }
+        }
+        for entity in &parts.ribs {
+            if let Some(mut transform) = world.get_mut::<Transform>(*entity) {
+                transform.scale = if open { Vec3::ZERO } else { Vec3::ONE };
+            }
+        }
     }
 }
 
@@ -120,14 +185,16 @@ fn sync_gun(world: &mut World, dt: f32) {
     let (path, root, shooting, options) = {
         let game = world.resource::<Game>();
         let aim = world.resource::<Aim>();
+        let pose = *world.resource::<CubePose>();
         let options = world.resource::<super::settings::Settings>().0;
         let root = world.get::<Transform>(refs.gun).copied().unwrap_or_default();
-        (
-            super::hud::aim_path(&game.0, aim, &options),
-            root,
-            game.0.state != State::Ready,
-            options,
-        )
+        // The line is worked out inside the cube and drawn in the play space,
+        // so it follows the room around when the player turns it.
+        let path: Vec<Vec3> = super::hud::aim_path(&game.0, aim, &options)
+            .into_iter()
+            .map(|point| pose.to_world(point))
+            .collect();
+        (path, root, game.0.state != State::Ready, options)
     };
     draw_aim_line(world, &refs, &root, &path, shooting, &options);
 
@@ -137,64 +204,14 @@ fn sync_gun(world: &mut World, dt: f32) {
     if let Some(mut transform) = world.get_mut::<Transform>(refs.barrel) {
         transform.translation.z = -BARREL_LEN * 0.5 + kick * 0.05;
     }
-    sync_magazine(world, &refs);
-    sync_flight_marks(world, &refs);
-}
-
-/// Light one marker on the pad per ball still in the air.
-fn sync_flight_marks(world: &mut World, refs: &RigRefs) {
-    let in_flight = world.resource::<Game>().0.balls.len();
-    for (slot, entity) in refs.flight_marks.iter().enumerate() {
-        if let Some(mut transform) = world.get_mut::<Transform>(*entity) {
-            transform.scale = if slot < in_flight {
-                Vec3::ONE
-            } else {
-                Vec3::ZERO
-            };
-        }
-    }
-}
-
-/// Stand one ball on the gun per ball the magazine still holds, and take them
-/// down as the stream fires.
-///
-/// The count is the magazine itself while the player is aiming, and what is
-/// left of it while the stream is in the air, so the rack empties shot by shot
-/// and fills again when the last ball comes home.
-fn sync_magazine(world: &mut World, refs: &RigRefs) {
-    let (showing, offset) = {
-        let game = world.resource::<Game>();
-        let in_gun = match game.0.state {
-            State::Resolving => game.0.pending,
-            _ => game.0.magazine,
-        };
-        // The desktop stand-in holds its gun down and to the side of the eye,
-        // so the rack follows the art it belongs to.
-        let offset = if world.resource::<Aim>().tracked {
-            Vec3::ZERO
-        } else {
-            DESKTOP_GUN_OFFSET
-        };
-        ((in_gun as usize).min(refs.magazine.len()), offset)
-    };
-    for (slot, entity) in refs.magazine.iter().enumerate() {
-        if let Some(mut transform) = world.get_mut::<Transform>(*entity) {
-            transform.translation = offset + super::spawn::magazine_slot(slot as i32);
-            transform.scale = if slot < showing {
-                Vec3::splat(MAGAZINE_BALL_SCALE)
-            } else {
-                Vec3::ZERO
-            };
-        }
-    }
 }
 
 /// Draw the reflected line the shot would follow, in the gun's own space.
 ///
 /// The segments are children of the gun, so the whole line follows the hand for
 /// free; only their length and direction are computed here. The line is hidden
-/// while a round is resolving: once the trigger is pulled, the shot is locked
-/// and the line has nothing left to say.
+/// while the shot is out: once the trigger is pulled, the shot is locked and the
+/// line has nothing left to say.
 fn draw_aim_line(
     world: &mut World,
     refs: &RigRefs,
@@ -234,10 +251,6 @@ fn scaled(color: draclyn::Color, k: f32) -> draclyn::Color {
 
 /// Where each drawn segment of the aim line goes, in the gun's own space:
 /// midpoint, rotation and length, or `None` when the segment is not used.
-///
-/// The line is a chain of `AIM_LINE_SEGMENTS` beams because it reflects off the
-/// room's surfaces. Its first quarter of a meter is left undrawn so the near end
-/// never sits in the player's face.
 fn aim_segments(
     path: &[Vec3],
     root: &Transform,
@@ -315,27 +328,6 @@ fn update_hud(world: &mut World) {
     };
     if let Some(mut text) = world.get_mut::<UiText>(refs.hud) {
         text.content = line;
-    }
-}
-
-/// Fade out whatever the player is standing inside.
-///
-/// The design lets the player walk forward into the field to watch a shot from
-/// the inside, so geometry has to get out of the way of their head rather than
-/// the other way round.
-fn fade_near_head(world: &mut World) {
-    let head = world
-        .get_resource::<Aim>()
-        .map(|aim| aim.head)
-        .unwrap_or(Vec3::new(0.0, EYE_HEIGHT, 0.0));
-    let radius_sq = HEAD_FADE_RADIUS * HEAD_FADE_RADIUS;
-    let mut query = world.query::<(&mut Transform, &BaseScale)>();
-    for (mut transform, base) in query.iter_mut(world) {
-        let hidden = transform.translation.distance_squared(head) < radius_sq;
-        let wanted = if hidden { 0.0 } else { base.0 };
-        if (transform.scale.x - wanted).abs() > 1e-4 {
-            transform.scale = Vec3::splat(wanted);
-        }
     }
 }
 

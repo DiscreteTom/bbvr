@@ -23,7 +23,7 @@ pub enum BallType {
 }
 
 impl BallType {
-    /// Every ball, in shop order.
+    /// Every ball, cheapest first.
     pub const ALL: [BallType; 5] = [
         BallType::Standard,
         BallType::Pebble,
@@ -45,44 +45,22 @@ impl BallType {
     /// Diameter in meters.
     pub fn diameter(self) -> f32 {
         match self {
-            BallType::Pebble => 0.11,
-            BallType::Standard => 0.18,
-            BallType::Dart => 0.15,
-            BallType::Drift => 0.22,
-            BallType::Cannon => 0.34,
+            BallType::Pebble => 0.026,
+            BallType::Standard => 0.042,
+            BallType::Dart => 0.034,
+            BallType::Drift => 0.050,
+            BallType::Cannon => 0.098,
         }
     }
 
     /// Flight speed in meters per second.
     pub fn speed(self) -> f32 {
         match self {
-            BallType::Drift => 7.0,
-            BallType::Standard => 12.0,
-            BallType::Pebble => 12.0,
-            BallType::Cannon => 11.0,
-            BallType::Dart => 20.0,
-        }
-    }
-
-    /// What it costs in the shop. Zero is owned from the start.
-    pub fn price(self) -> u32 {
-        match self {
-            BallType::Standard => 0,
-            BallType::Drift => 30,
-            BallType::Pebble => 45,
-            BallType::Dart => 70,
-            BallType::Cannon => 120,
-        }
-    }
-
-    /// One line for the shop.
-    pub fn blurb(self) -> &'static str {
-        match self {
-            BallType::Standard => "18 CM - 12 M/S - THE ONE YOU START WITH",
-            BallType::Pebble => "11 CM - FITS THROUGH ANY GAP",
-            BallType::Drift => "22 CM - 7 M/S - SLOW, AND EASY TO WATCH",
-            BallType::Dart => "15 CM - 20 M/S - ROUNDS FLY PAST",
-            BallType::Cannon => "34 CM - NEEDS AN OPENING TWO CELLS WIDE",
+            BallType::Drift => 1.2,
+            BallType::Standard => 1.8,
+            BallType::Pebble => 1.8,
+            BallType::Cannon => 1.6,
+            BallType::Dart => 3.0,
         }
     }
 
@@ -117,16 +95,6 @@ mod tests {
                 "{ball:?} is {} m wide, which does not fit a {CELL} m cell",
                 ball.diameter()
             );
-        }
-    }
-
-    #[test]
-    fn the_starting_ball_is_free_and_everything_else_costs() {
-        assert_eq!(BallType::Standard.price(), 0);
-        for ball in BallType::ALL {
-            if ball != BallType::Standard {
-                assert!(ball.price() > 0, "{ball:?} is free");
-            }
         }
     }
 

@@ -1,99 +1,178 @@
 # 02 Gun and Balls
 
-## The launch zone and the gun
+## The gun
 
-- The launch zone is a marked area on the floor at the back of the room.
-- The gun exists in the player's hand **only** while the player is standing inside the launch zone.
-- Leaving the zone makes the gun disappear from the hand. This is the entire firing restriction: there is nothing to switch off, block or warn about, because the tool is simply not there.
-- Re-entering the zone brings the gun back immediately, with no delay and no cost.
-- The front face of the launch zone is the launch plane. Blocks that reach it end the run. Balls that cross it on the way back are collected.
+- The gun is in the player's hand for the whole run. There is no zone to stand
+  in and nothing that takes it away.
+- The gun is held in whichever hand is not holding the cube.
+- At the start of a run the gun is in the right hand; taking the cube in the
+  right hand passes the gun to the left, and vice versa.
+- The gun can be pointed anywhere the arm can point. Nothing about the cube
+  restricts the aim.
 
-The launch zone is deliberately small. It is a place the player has to return to, not a place they live in.
+The gun exists to make the shot physical, not to be a resource. It is always
+there, always loaded, and never the reason a round fails.
 
 ## Aiming
 
-- The ball's direction is taken from the gun's orientation at the moment the trigger is pulled.
-- The direction is then **locked**. It cannot be adjusted after the trigger is pulled.
-- The gun can only be aimed into the room's forward hemisphere. Pointing it back into the player's own space is not possible.
-- Two-handed aiming is steadier and therefore better. This is a deliberate reward for a stable stance, not a required input.
+- The ball's direction is taken from the gun's orientation at the moment the
+  trigger is pulled.
+- The direction is then **locked**. It is not re-read for the rest of the
+  volley, however the hand moves.
+- Two-handed aiming is steadier and therefore better. This is a deliberate
+  reward for a stable stance, not a required input.
 
 ### Aim line
 
 The gun projects a thin line along the shot direction.
 
-- Default: the line runs straight from the muzzle, reflecting off any surfaces it meets, and stops at the first block it touches. It shows a limited number of reflections.
+- Default: the line runs from the muzzle, through the window, reflecting off the
+  cube's closed faces inside and outside it, and stops at the first block or
+  device it touches. It shows a limited number of reflections.
 - Hardcore option: a short fixed-length ray with no reflections shown.
-- The line never predicts past the first block impact, because everything beyond that point depends on blocks that are about to be destroyed.
+- The line never predicts past the first impact, because everything beyond that
+  point depends on blocks that are about to be destroyed.
 
-The aim line exists so the game is about choosing a line rather than about wrestling with the input. Deciding *which* line is still entirely the player's problem.
+The aim line exists so the game is about choosing a line rather than about
+wrestling with the input. Deciding *which* line is still entirely the player's
+problem.
+
+## The window
+
+This is the rule the whole game turns on.
+
+- Firing at the cube opens the face the shot goes in through. That face is the
+  **window** for the round.
+- The window is the only way into the cube and the only way out of it.
+- The other five faces are closed. A ball bounces off them from inside and from
+  outside alike.
+- The window stays where it is for the whole round, even if the player moves the
+  gun or turns the cube afterwards. A ball already in flight is playing by the
+  rules it started under.
+- The next round opens whichever face the next shot is aimed at.
+
+Consequence: a ball can never leave the cube except through the face the volley
+came in by. Every shot is a path that starts and ends at the same square of the
+cube's surface, and how much of the cube it covers on the way is the shot.
+
+## The cube from outside
+
+- The cube is a physical object in the play space, and the ball is fired at it
+  from outside.
+- A ball that misses the cube entirely is called home: it flies back to the gun
+  instead of being lost. A shot can be wasted by geometry, never by arithmetic.
+- A ball bounces off the outside of the closed faces, which means the outside of
+  the cube is a mirror too. Banking a shot off the outside into the window is
+  allowed and occasionally useful.
 
 ## Firing
 
-- One trigger pull fires the **entire magazine**. The player cannot fire a partial magazine.
-- Balls leave the muzzle in a stream, one every fraction of a second.
-- The muzzle position and the direction are fixed for the whole stream. Every ball starts from the same point and travels the same initial line.
-- The muzzle sits in front of the player's hand and therefore behind the launch plane. A ball on its way out has not entered the room yet and passes through the empty space in between; only a ball travelling the other way is collected at the plane.
+- One trigger pull fires the **whole magazine**.
+- The muzzle and the direction are locked at the moment of the pull, and every
+  ball of the volley starts from the same point along the same line.
+- The balls leave in a stream: one every 0.12 seconds, so a full magazine reads
+  as a burst rather than as a wall arriving at once.
+- The trigger does nothing until the volley is over. There is no partial
+  magazine and no second trigger pull in a round.
 - Firing is uninterruptible. Once committed, the round plays out.
-
-These rules are the whole shooting mechanic, and they are why a single aiming decision can carry an entire round.
 
 ## Ball flight
 
-- **No gravity.** The room has none. Balls travel in perfectly straight lines.
-- **No energy loss.** Reflections off surfaces and off blocks cost nothing. A ball is exactly as fast on its twentieth bounce as on its first.
-- **Mirror reflections, normally.** A ball reflects off the face it struck, using that face's normal. Blocks with slanted faces are the exception, see [03-blocks-and-devices.md](./03-blocks-and-devices.md).
-- **Balls do not collide with each other.** Balls pass through each other without interacting.
-- **Balls do not collide with the player.** The player has no physical presence in the room, and a ball passing through them has no effect on either.
+- **No gravity.** The cube has none. Balls travel in perfectly straight lines.
+- **No energy loss.** Reflections off faces, blocks and devices cost nothing. A
+  ball is exactly as fast on its twentieth bounce as on its first.
+- **Mirror reflections, normally.** A ball reflects off the face it struck,
+  using that face's normal. Blocks with slanted faces are the exception, see
+  [03-blocks-and-devices.md](./03-blocks-and-devices.md).
+- **Balls do not collide with each other.** They pass through one another, which
+  is what lets a stream share one line without destroying itself at the muzzle.
+- **Balls do not collide with the player.** The ball is inside the cube and the
+  player is outside it.
 
-The last two rules are requirements, not simplifications. If balls collided with each other, a stream would destroy itself at the muzzle. If balls collided with the player, the player would have to dodge.
+### Why the closed box matters
 
-### Why the sealed room matters
+Because five of the six faces mirror and the sixth is the way home, a ball
+inside the cube cannot be lost. Every shot resolves: the ball either finds the
+window or runs out of time and comes home anyway.
 
-Because the room is closed and the ball never loses energy, **a ball cannot be wasted by a clean miss.** A ball that misses everything keeps travelling and will eventually strike something.
+That is what makes a bad aim merely inefficient rather than fatal. The player is
+never punished with a dead round, only with a thin one.
 
-Bad aim therefore costs efficiency, not the round. The player is never punished with a dead shot, only with a poor one.
+### The straight shot is the boring shot
+
+A ball fired perpendicular into a face bounces off the far wall and comes
+straight back out of the window: one hit, and home. A ball fired across the cube
+at an angle keeps its path for much longer and crosses far more of the field.
+
+Nothing in the game punishes the perpendicular shot, and nothing has to: it is
+its own punishment.
 
 ## Hitting a block
 
-- Each ball takes exactly **1 hit point** off a block per impact. Damage never scales with anything.
+- Each impact takes exactly **1 hit point** off a block. Damage never scales with
+  anything.
 - The ball reflects off the block and keeps going.
-- A single ball can damage the same block many times if its path returns to it. A ball fired perpendicular into a block with a parallel wall behind it will ping-pong and grind that block down repeatedly. This is intended: grinding one hard block flat is a legitimate strategy that costs the player the rest of the field.
+- A single ball can damage the same block many times if its path returns to it.
+  A ball trapped between a block and a closed face will grind that block down.
+  This is intended: it costs the ball the rest of the field.
 - The ball does not stop, slow or vanish on impact.
 
-## Ball collection
-
-- A ball is collected when it returns to the launch zone: that is, when it crosses the launch plane travelling back toward the player.
-- The ball fades out at the plane and returns to the magazine. The player never has to pick anything up.
-- The round ends when the last ball has been collected.
-- A ball is also collected once it has been in flight for its full lifetime, target 12 seconds, whether or not it found its way home.
-- The ball dims over its final second, so the end of its flight is legible rather than abrupt.
-
-The lifetime covers the case the anti-loop rule cannot: a ball ricocheting
-inside a dense field is hitting things constantly, so the anti-loop timer never
-fires, and without a lifetime the round would only end when that ball happened
-to find its way home. The anti-loop rule in
-[03-blocks-and-devices.md](./03-blocks-and-devices.md) covers the other stall — a
-ball that is not hitting anything at all.
-
-## Magazine
+## The magazine
 
 - The magazine starts at one ball.
-- It grows by one ball every round.
-- It grows by one more for every ball pickup collected.
-- Ball pickups are guaranteed to appear in every generated layer.
-- There is no maximum. The magazine grows for as long as the run lasts.
+- Every generated plane carries exactly one **ball pickup**, and every one of
+  them is reachable: it sits in the plane's open structure, not sealed behind
+  blocks.
+- A ball that strikes a pickup collects it. The pickup is worth one more ball in
+  the magazine.
+- It takes effect from the next round. A pickup struck by the third ball of a
+  volley does not extend that volley; the follower fires next round.
+- There is no maximum. A run that finds a pickup in most rounds ends up firing a
+  stream.
+
+The pickup is the only thing in the game that makes the player stronger, and it
+is the reason a shot deep into the cube is worth more than a shot that grazes
+the outside.
+
+## Coming home
+
+- A ball leaves the cube by crossing the window from inside, travelling out.
+  Nothing else lets it out.
+- Once outside, the ball flies to the gun, wherever the player is holding it.
+  The last stretch of the flight is not physics: the ball is caught.
+- The player never has to pick anything up and never has to catch.
+- The round ends when the last ball is in the gun again.
+
+### The ball's own clock
+
+- A ball may only stay in the cube for its lifetime, target 5 seconds.
+- A ball that runs out of time stops looking for the window and flies home.
+- The ball dims over its final second, so the ending is legible rather than
+  abrupt.
+
+The clock exists so that a round is bounded: a path that happens to run parallel
+to every opening must not hold the round open forever.
 
 ## Reading a shot
 
-These are the intended shapes of high-skill play. Generation and device design should make all of them available.
+These are the intended shapes of high-skill play. Plane generation and device
+design should make all of them available.
 
-1. **Threading** — hitting a gap so the stream passes through several layers before it first touches anything.
-2. **Priming** — striking a laser first, so the damage it deals opens the gaps the rest of the stream then uses.
-3. **Grinding** — pinning the stream against one high-value block to strip it down in a single round.
-4. **Sweeping** — letting a scrambler fan the stream across a wide part of the field instead of drilling one line.
+1. **Threading** — finding the line that passes through several planes' holes in
+   a row, so the ball reaches the far side of the cube.
+2. **Banking** — using the closed faces to reach a part of the field that has no
+   straight line to it.
+3. **Priming** — striking a laser early, so the damage it deals opens the gaps
+   the rest of the volley then uses.
+4. **Grinding** — pinning the volley against one expensive block to strip it
+   down in a single round.
 
 ## The gun as an object
 
-- The gun should read as a tool the player owns, not a floating interface element. It moves with the hand, has weight in its animation, and recoils slightly on each shot in the stream.
-- The magazine is visible on the gun and drains as the stream fires.
-- The gun has no other controls. There is no safety, no secondary fire and no mode switch.
+- The gun should read as a tool the player owns, not a floating interface
+  element. It moves with the hand, has weight in its animation, and kicks back
+  when the ball connects.
+- The gun has no other controls. There is no safety, no secondary fire and no
+  mode switch.
+- The gun carries no readout of its own: how many balls are left is the number
+  the HUD line carries until a physical counter replaces it.

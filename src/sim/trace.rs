@@ -1,14 +1,15 @@
 //! The aim line: where a shot would go, and what it would land on.
 //!
-//! The line is the player's only read of the room before spending the magazine,
-//! so it follows the same reflections a ball will and stops at the first block
-//! or device it reaches: everything past that point depends on blocks that are
-//! about to be destroyed.
+//! The line is the player's only read of the cube before spending the round's
+//! ball, so it follows the same reflections a ball will — off the outside of the
+//! closed faces, through the window, off the inside of the closed faces — and
+//! stops at the first block or device it reaches.
 
 use glam::Vec3;
 
 use super::devices::{AXIS_X, AXIS_Y, AXIS_Z};
-use super::grid::{cell_at, next_plane, Entry, Field};
+use super::face::Face;
+use super::grid::{cell_at, crossed_face, next_plane, Entry, Field};
 use super::tuning::*;
 
 const PROBE: f32 = 1e-4;
@@ -35,23 +36,24 @@ impl Trace {
 /// The first occupied cell along a line, with how far away it is.
 ///
 /// Used for the readout of whatever the gun is pointed at. The line reflects
-/// off the room's surfaces exactly as a ball does, up to
-/// [`AIM_LINE_REFLECTIONS`] times, so the readout matches the line the player is
-/// looking at.
+/// off the cube exactly as a ball does, up to [`AIM_LINE_REFLECTIONS`] times, so
+/// the readout matches the line the player is looking at.
 pub fn raycast(
     field: &Field,
+    window: Face,
     origin: Vec3,
     dir: Vec3,
     max_dist: f32,
 ) -> Option<((i32, i32, i32), f32, Entry)> {
-    trace(field, origin, dir, max_dist, AIM_LINE_REFLECTIONS).hit
+    trace(field, window, origin, dir, max_dist, AIM_LINE_REFLECTIONS).hit
 }
 
-/// Walk a line through the room: a straight run, a reflection off whatever
+/// Walk a line through the cube: a straight run, a reflection off whatever
 /// surface it meets, and so on, stopping at the first occupied cell or once
 /// `max_reflections` surfaces have been used.
 pub fn trace(
     field: &Field,
+    window: Face,
     origin: Vec3,
     dir: Vec3,
     max_dist: f32,
@@ -66,19 +68,48 @@ pub fn trace(
     if dir == Vec3::ZERO {
         return out;
     }
+    let mut inside = Face::contains_point(pos);
     let mut travelled = 0.0;
     let mut reflections = 0;
     // Every crossing costs a real distance and the reflections are bounded, so
     // this only catches a pathological zero-length face crossing.
     let mut guard = 0u32;
+
     while travelled < max_dist {
         guard += 1;
         if guard > 100_000 {
             break;
         }
-        let tx = next_plane(pos.x, dir.x, X_MIN);
-        let ty = next_plane(pos.y, dir.y, Y_MIN);
-        let tz = next_plane(LAUNCH_Z - pos.z, -dir.z, 0.0);
+
+        if !inside {
+            let Some((face, t)) = Face::entered_by(pos, dir) else {
+                // Nothing ahead: the line runs its budget out in open space.
+                out.points.push(pos + dir * (max_dist - travelled));
+                break;
+            };
+            if t > max_dist - travelled {
+                out.points.push(pos + dir * (max_dist - travelled));
+                break;
+            }
+            pos += dir * t;
+            travelled += t;
+            out.points.push(pos);
+            if reflections >= max_reflections {
+                return out;
+            }
+            reflections += 1;
+            if face == window {
+                inside = true;
+            } else {
+                dir = mirrored(dir, face.axis());
+            }
+            pos += dir * PROBE;
+            continue;
+        }
+
+        let tx = next_plane(pos.x, dir.x, LOCAL_MIN);
+        let ty = next_plane(pos.y, dir.y, LOCAL_MIN);
+        let tz = next_plane(pos.z, dir.z, LOCAL_MIN);
         let mut t = tx;
         let mut axis = AXIS_X;
         if ty < t {
@@ -97,57 +128,40 @@ pub fn trace(
             out.points.push(pos + dir * (max_dist - travelled));
             break;
         }
+
         let probe = pos + dir * (t + PROBE);
         let (i, j, k) = cell_at(probe);
         pos += dir * t;
         travelled += t;
 
-        // Which surfaces the line can meet. The side walls, the floor, the
-        // ceiling and the far wall reflect; the launch plane collects a line
-        // heading home, and there is nothing beyond it for a line heading out.
-        let wall = match axis {
-            AXIS_X => !(0..GRID_W).contains(&i),
-            AXIS_Y => !(0..GRID_H).contains(&j),
-            _ => k >= GRID_D,
-        };
-        if axis == AXIS_Z && k < 0 {
+        if let Some(face) = crossed_face(i, j, k, axis) {
             out.points.push(pos);
-            return out;
-        }
-        if !wall {
-            if !(0..GRID_D).contains(&k) {
-                // The muzzle's own space, behind the launch plane and running
-                // parallel to it: there is no surface to bounce off, and none
-                // of the grid is out here to hit.
-                if dir.z >= 0.0 {
-                    out.points.push(pos);
-                    return out;
-                }
-            } else {
-                let entry = field.get(i, j, k);
-                if !entry.is_empty() {
-                    out.points.push(pos);
-                    out.hit = Some(((i, j, k), travelled, entry));
-                    return out;
-                }
+            if reflections >= max_reflections {
+                return out;
             }
-            pos = probe;
+            reflections += 1;
+            if face == window {
+                inside = false;
+            } else {
+                dir = mirrored(dir, face.axis());
+            }
+            pos += dir * PROBE;
             continue;
         }
 
-        out.points.push(pos);
-        if reflections >= max_reflections {
+        let entry = field.get(i, j, k);
+        if !entry.is_empty() {
+            out.points.push(pos);
+            out.hit = Some(((i, j, k), travelled, entry));
             return out;
         }
-        reflections += 1;
-        if axis == AXIS_Z {
-            dir.z = -dir.z;
-        } else if axis == AXIS_X {
-            dir.x = -dir.x;
-        } else {
-            dir.y = -dir.y;
-        }
-        pos += dir * PROBE;
+        pos = probe;
     }
     out
+}
+
+fn mirrored(dir: Vec3, axis: usize) -> Vec3 {
+    let mut dir = dir;
+    dir[axis] = -dir[axis];
+    dir
 }

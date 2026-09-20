@@ -1,263 +1,289 @@
-//! Whole runs: what a shot does to the run's books, and how long a round lasts.
+//! Whole runs: the round loop, the window, the growth and the ending.
 
+use super::super::face::Face;
+use super::super::grid::Bounds;
+use super::super::{trace, tuning::CUBE_SIDE};
 use super::*;
 
-#[test]
-fn a_run_fires_the_ball_it_was_given() {
-    let mut sim = Sim::with_ball(9, BallType::Dart);
-    sim.field.clear();
-    assert!(sim.fire(Vec3::new(0.0, 1.3, -0.35), Vec3::NEG_Z));
-    sim.update(STEP);
-    assert_eq!(sim.balls.len(), 1);
-    assert_eq!(sim.balls[0].speed, BallType::Dart.speed());
-    assert_eq!(sim.balls[0].diameter, BallType::Dart.diameter());
+/// Fire one shot at `face` and play the round out.
+fn play_at(sim: &mut Sim, face: Face) {
+    let (muzzle, dir) = shot_at(face);
+    sim.track(muzzle, dir);
+    assert!(sim.fire(muzzle, dir), "the round armed");
+    play_round(sim);
+}
+
+/// Fire across the cube at `face` and play the round out.
+fn play_across(sim: &mut Sim, face: Face) {
+    // Aim at the material, from an angle: a player who is trying.
+    let target = nearest_material(sim);
+    let (muzzle, dir) = shot_at_point(face, target, CUBE_HALF * 0.5);
+    sim.track(muzzle, dir);
+    assert!(sim.fire(muzzle, dir), "the round armed");
+    play_round(sim);
 }
 
 #[test]
-fn a_round_tallies_its_damage_and_the_run_counts_its_finished_rounds() {
+fn the_window_is_the_face_the_gun_is_in_front_of() {
+    let mut sim = Sim::new(4);
+    for face in Face::ALL {
+        let (muzzle, dir) = shot_at(face);
+        sim.track(muzzle, dir);
+        assert_eq!(sim.window, face, "the gun in front of {face:?} aims at it");
+    }
+}
+
+#[test]
+fn a_round_is_one_ball_which_damages_the_field_and_comes_home() {
+    let mut sim = Sim::new(4);
+    assert_eq!(sim.state, State::Ready);
+    assert!(sim.balls.is_empty());
+
+    let (muzzle, dir) = shot_at(Face::NegZ);
+    assert!(sim.fire(muzzle, dir));
+    assert_eq!(sim.state, State::Resolving);
+    assert!(sim.pending > 0, "the volley is still leaving the muzzle");
+    assert!(!sim.fire(muzzle, dir), "and there is no second shot");
+
+    play_round(&mut sim);
+
+    assert_eq!(sim.state, State::Ready);
+    assert!(sim.balls.is_empty(), "every ball of the volley came home");
+    assert_eq!(sim.round, 2);
+    assert!(sim.score > 0, "the round scored something");
+}
+
+#[test]
+fn the_bot_s_first_shot_of_a_run_reaches_material() {
+    // Whatever the seed, a player who aims at the nearest material and shoots
+    // across the cube has to hit something: a first volley that misses teaches
+    // the wrong lesson.
+    for seed in 0..8u64 {
+        let mut sim = Sim::new(seed);
+        let target = nearest_material(&sim);
+        let start = sim.round as usize;
+        let shot = Face::ALL
+            .into_iter()
+            .cycle()
+            .skip(start)
+            .take(Face::ALL.len())
+            .find_map(|face| {
+                let (muzzle, dir) = shot_at_point(face, target, CUBE_HALF * 0.5);
+                (trace::raycast(&sim.field, face, muzzle, dir, CUBE_SIDE * 4.0).is_some())
+                    .then_some((face, muzzle, dir))
+            });
+        let (face, muzzle, dir) = shot.expect("the bot finds a shot into the cube");
+        assert!(sim.fire(muzzle, dir));
+        assert_eq!(sim.window, face, "the window is the face the shot aimed at");
+        play_round(&mut sim);
+        assert!(
+            sim.best_round_damage > 0,
+            "seed {seed}: the first shot of the run hit nothing at all"
+        );
+    }
+}
+
+#[test]
+fn moving_the_gun_does_not_move_the_rest_of_the_volley() {
+    // The muzzle and the direction lock when the trigger is pulled. A player
+    // who swings the gun while the volley is still leaving must not spray balls
+    // out of wherever their hand has got to.
     let mut sim = Sim::new(4);
     sim.field.clear();
-    sim.field.set(6, 5, 4, block(30));
-    let muzzle = Vec3::new(grid::cell_center(6, 5, 0).x, 1.65, -0.35);
-    assert!(sim.fire(muzzle, Vec3::NEG_Z));
-    settle(&mut sim);
-    assert_eq!(sim.state, State::Ready, "the round resolved");
-    assert!(
-        sim.best_round_damage > 0,
-        "the round's damage is what the summary reports"
-    );
-    assert_eq!(
-        sim.damage_this_round, 0,
-        "the tally belongs to the round that is being played"
-    );
-    assert_eq!(sim.round, 2);
-    assert_eq!(sim.rounds_survived(), 1);
-}
+    sim.magazine = 4;
+    let (muzzle, dir) = shot_at(Face::NegZ);
+    assert!(sim.fire(muzzle, dir));
 
-#[test]
-fn a_new_type_arrives_alone_and_then_joins_its_layer() {
-    let mut sim = Sim::new(11);
-    // Clear the field, so the first layer generated carries something new
-    // without any older material in the way.
-    sim.field.clear();
-    sim.field.set(6, 5, 4, block(2));
-    let muzzle = Vec3::new(grid::cell_center(6, 5, 0).x, 1.65, -0.35);
-    assert!(sim.fire(muzzle, Vec3::NEG_Z));
-    settle(&mut sim);
+    let elsewhere = Vec3::new(0.0, 0.0, 2.0);
+    sim.track(elsewhere, Vec3::NEG_Z);
 
-    // The entrance is over by now, but the run has been told what it contains.
-    assert_eq!(sim.state, State::Ready, "the gun arms after the entrance");
-    assert!(sim.beat.is_none());
-    assert_eq!(sim.round, 2);
-}
-
-#[test]
-fn the_gun_stays_holstered_while_something_is_being_introduced() {
-    let mut sim = Sim::new(13);
-    // A cut cube in the next layer: the first one always gets an entrance.
-    sim.field.clear();
-    sim.field.set(6, 5, 4, cut_block(2, Corner { x: -1, y: 1, z: 1 }));
-    let muzzle = Vec3::new(grid::cell_center(6, 5, 0).x, 1.65, -0.35);
-    assert!(sim.fire(muzzle, Vec3::NEG_Z));
-
-    // Run the round out, stopping the moment the entrance starts.
     let mut guard = 0;
-    while sim.state == State::Resolving && guard < 40_000 {
+    while matches!(sim.state, State::Resolving) {
         sim.update(STEP);
-        guard += 1;
-    }
-
-    // Whether this round introduced something depends on the layer the seed
-    // produced; if it did, the gun is holstered and the unit stands alone in
-    // front of the field until the beat is over.
-    if let Some(beat) = sim.beat {
-        assert_eq!(sim.state, State::Beat);
-        assert!(
-            !sim.fire(muzzle, Vec3::NEG_Z),
-            "the magazine arms after the entrance, not during it"
-        );
-        assert!(
-            beat.lead.2 < beat.home.2,
-            "the solo unit stands in front of its own layer: {:?} against {:?}",
-            beat.lead,
-            beat.home
-        );
-        assert_eq!(
-            sim.field.get(beat.home.0, beat.home.1, beat.home.2),
-            Entry::Empty,
-            "and its place in the layer is empty while it is out front"
-        );
-
-        settle(&mut sim);
-        assert_eq!(sim.state, State::Ready);
-        assert!(
-            sim.field.get(beat.lead.0, beat.lead.1, beat.lead.2).is_empty(),
-            "and it is no longer standing out front"
-        );
-        let joined = sim.field.get(beat.home.0, beat.home.1, beat.home.2);
-        assert!(!joined.is_empty(), "after the beat it joins its layer");
-        if beat.element != Element::SpikeLayer {
-            assert_eq!(
-                crate::sim::beat::element_at(joined),
-                Some(beat.element),
-                "and it is the same kind of thing that came out front"
-            );
+        for ball in &sim.balls {
+            // A ball only just out of the muzzle has to be where the trigger
+            // was pulled, not where the hand is now.
+            if ball.age <= STEP * 2.0 {
+                assert!(
+                    ball.pos.distance(muzzle) < 0.2,
+                    "a ball did not come out of the locked muzzle: {ball:?}"
+                );
+                assert!(
+                    ball.pos.distance(elsewhere) > 0.5,
+                    "a ball came out of the gun's new position: {ball:?}"
+                );
+            }
         }
+        guard += 1;
+        assert!(guard < 40_000, "the volley never finished");
     }
+    assert_eq!(sim.pending, 0);
 }
 
 #[test]
-fn a_run_introduces_each_new_type_exactly_once() {
-    let mut sim = Sim::new(20240920);
-    let muzzle = Vec3::new(0.0, 1.30, -0.20);
-    let mut introduced: Vec<Element> = Vec::new();
-    let mut rounds = 0;
+fn one_trigger_pull_fires_the_whole_magazine() {
+    let mut sim = Sim::new(4);
+    sim.field.clear();
+    sim.magazine = 5;
+    let (muzzle, dir) = shot_at(Face::NegZ);
+    sim.track(muzzle, dir);
+    assert!(sim.fire(muzzle, dir));
+    assert_eq!(sim.pending, 5, "the whole magazine is queued at once");
 
-    while sim.state != State::Lost && rounds < 24 {
-        let Some(target) = nearest_target(&sim, muzzle) else {
-            break;
-        };
-        let dir = (target - muzzle).normalize();
-        assert!(sim.fire(muzzle, dir));
-        rounds += 1;
-        let mut guard = 0;
-        while matches!(sim.state, State::Resolving | State::Beat) {
-            if let Some(beat) = sim.beat {
-                if !introduced.contains(&beat.element) {
-                    introduced.push(beat.element);
+    let mut most_out = 0;
+    let mut guard = 0;
+    while matches!(sim.state, State::Resolving) {
+        sim.update(STEP);
+        most_out = most_out.max(sim.balls.len());
+        guard += 1;
+        assert!(guard < 40_000, "the volley never finished");
+    }
+    assert_eq!(most_out, 5, "all five balls of the volley were out at once");
+    assert!(sim.balls.is_empty(), "and every one of them came home");
+    assert_eq!(sim.pending, 0);
+}
+
+#[test]
+fn a_collected_pickup_adds_a_ball_for_the_next_round() {
+    let mut sim = Sim::new(4);
+    sim.field.clear();
+    // Straight down the middle of the cube, where the shot goes.
+    sim.field
+        .set(5, 5, 5, Entry::Device(crate::sim::Device::BallPickup));
+    sim.magazine = 2;
+    let (muzzle, dir) = shot_at(Face::NegZ);
+    sim.track(muzzle, dir);
+    assert!(sim.fire(muzzle, dir));
+    assert_eq!(sim.pending, 2, "the bonus is not live until next round");
+
+    play_round(&mut sim);
+
+    assert_eq!(sim.magazine, 3, "the pickup is worth one more ball");
+    assert!(
+        sim.field.get(5, 5, 5).is_empty(),
+        "and it is gone once it has been collected"
+    );
+}
+
+#[test]
+fn the_field_grows_one_plane_onto_a_face_that_has_room() {
+    let mut sim = Sim::new(4);
+    play_at(&mut sim, Face::PosX);
+    let bounds = sim.field.bounds();
+    let seed = Bounds::seed();
+    let moved = |a: (i32, i32, i32), b: (i32, i32, i32)| {
+        (a.0 - b.0).abs() + (a.1 - b.1).abs() + (a.2 - b.2).abs()
+    };
+    assert_eq!(
+        moved(seed.min, bounds.min) + moved(seed.max, bounds.max),
+        1,
+        "exactly one face of the field grew, by exactly one plane"
+    );
+}
+
+#[test]
+fn growth_spreads_over_every_face_of_the_cube_a_run_has_room_for() {
+    // Nothing ties the growth to the way the player shot: any face with room
+    // is fair game, so over many seeds every direction gets used.
+    let mut seen: Vec<Face> = Vec::new();
+    for seed in 0..12u64 {
+        let mut sim = Sim::new(seed);
+        while sim.state != State::Lost {
+            play_at(&mut sim, Face::ALL[(seed as usize) % Face::ALL.len()]);
+            let grew = sim.events.iter().rev().find_map(|event| match event {
+                crate::sim::Event::Grown { face, .. } => Some(*face),
+                _ => None,
+            });
+            if let Some(face) = grew {
+                if !seen.contains(&face) {
+                    seen.push(face);
                 }
             }
-            sim.update(STEP);
-            guard += 1;
-            assert!(guard < 400_000, "round {rounds} never finished");
         }
     }
-
-    // Whatever it was, no type is introduced twice in one run.
-    let mut unique = introduced.clone();
-    unique.sort_by_key(|element| format!("{element:?}"));
-    unique.dedup();
-    assert_eq!(unique.len(), introduced.len(), "{introduced:?}");
     assert!(
-        !introduced.is_empty(),
-        "a {rounds}-round run must have shown the player something"
+        seen.len() >= 5,
+        "growth should use almost every face, not just one: {seen:?}"
     );
 }
 
 #[test]
-fn a_field_of_sliced_blocks_still_resolves_a_round() {
-    // A dense field of cut cubes, every slice rolled a different way. The ball
-    // stepper has to resolve a whole stream through it without stalling, and
-    // the sliced blocks have to take damage like any others.
-    let mut sim = Sim::new(20240920);
-    sim.field.clear();
-    for k in 6..11 {
-        for j in 1..GRID_H - 1 {
-            for i in 1..GRID_W - 1 {
-                let corner = Corner {
-                    x: if (i + j) % 2 == 0 { -1 } else { 1 },
-                    y: if (j + k) % 2 == 0 { -1 } else { 1 },
-                    z: if (i + k) % 2 == 0 { -1 } else { 1 },
-                };
-                sim.field.set(i, j, k, cut_block(6, corner));
-            }
-        }
+fn a_run_ends_when_the_field_fills_the_cube() {
+    let mut sim = Sim::new(21);
+    let mut rounds = 0;
+    while sim.state != State::Lost {
+        // Shoot from a different face every round, the way a player who is
+        // spreading the growth around would.
+        let face = Face::ALL[(rounds as usize) % Face::ALL.len()];
+        play_at(&mut sim, face);
+        rounds += 1;
+        assert!(rounds <= RUN_ROUNDS, "the run went past its own length");
     }
-    sim.magazine = 6;
-    let muzzle = Vec3::new(0.0, 1.35, -0.35);
-    assert!(sim.fire(muzzle, Vec3::NEG_Z));
 
-    settle(&mut sim);
+    assert_eq!(rounds, RUN_ROUNDS);
+    assert_eq!(sim.field.bounds().min, (0, 0, 0));
+    assert_eq!(sim.field.bounds().max, (GRID_N - 1, GRID_N - 1, GRID_N - 1));
+    assert!(sim.score > 0);
+    assert_eq!(sim.rounds_survived(), RUN_ROUNDS);
+}
 
-    assert_eq!(sim.state, State::Ready, "the round resolved");
-    assert!(sim.balls.is_empty(), "and every ball came home");
+#[test]
+fn every_round_finishes_in_a_time_a_player_would_sit_through() {
+    let mut sim = Sim::new(77);
+    let mut longest: f32 = 0.0;
+    while sim.state != State::Lost {
+        let face = Face::ALL[(sim.round as usize) % Face::ALL.len()];
+        play_across(&mut sim, face);
+        longest = longest.max(sim.last_round_secs);
+    }
     assert!(
-        sim.best_round_damage > 0,
-        "the sliced blocks were hit like any other block"
+        longest < 12.0,
+        "a round took {longest:.1}s, which is longer than a player waits"
     );
 }
 
-/// How long one round takes, played by a bot that always shoots at the nearest
-/// piece of field. This is the number that decides whether the round length is
-/// acceptable, so it is measured rather than guessed.
 #[test]
 fn a_bot_run_reports_round_lengths() {
-    let mute = std::env::var("BBVR_BOT_REPORT").is_err();
-    let mut sim = Sim::new(20240920);
-    let muzzle = Vec3::new(0.0, 1.30, -0.20);
-    let mut worst = 0.0f32;
-    let mut total = 0.0f32;
-    let mut rounds = 0;
-
-    while sim.state != State::Lost && rounds < 60 {
-        let target = nearest_target(&sim, muzzle);
-        let Some(target) = target else { break };
-        let dir = (target - muzzle).normalize();
-        assert!(sim.fire(muzzle, dir), "round {rounds} would not start");
-        settle(&mut sim);
-        worst = worst.max(sim.last_round_secs);
+    let mut sim = Sim::new(5);
+    let report = std::env::var_os("BBVR_BOT_REPORT").is_some();
+    let mut total = 0.0;
+    while sim.state != State::Lost {
+        let face = Face::ALL[(sim.round as usize * 5) % Face::ALL.len()];
+        play_across(&mut sim, face);
         total += sim.last_round_secs;
-        rounds += 1;
-        if !mute && (rounds <= 12 || rounds % 5 == 0) {
+        if report {
             println!(
-                "  round {:>2}: {:>4.1}s  magazine {:>2}  advances {:>2}  blocks {:>4}  score {:>6}",
-                rounds,
+                "round {:>2} on {:?}: {:.1}s, best damage {}, {} blocks left, score {}",
+                sim.round - 1,
+                sim.window,
                 sim.last_round_secs,
-                sim.magazine,
-                sim.advances_left(),
+                sim.best_round_damage,
                 sim.field.count_blocks(),
                 sim.score
             );
         }
     }
-
-    if !mute {
+    if report {
         println!(
-            "bot: {rounds} rounds, worst {worst:.1}s, mean {:.1}s, score {}, magazine {}, coins {}",
-            total / rounds.max(1) as f32,
-            sim.score,
-            sim.magazine,
-            sim.coins
+            "run over after {} rounds, {total:.1}s, score {}",
+            sim.rounds_survived(),
+            sim.score
         );
     }
-    assert!(rounds >= 6, "the bot only survived {rounds} rounds");
-    assert!(
-        worst < 30.0,
-        "a round took {worst:.1}s of simulated time, which is far too long to sit through"
-    );
+    assert_eq!(sim.state, State::Lost);
+    assert!(total < 300.0, "a whole run should not take five minutes");
 }
 
-/// Aim at the centre of the nearest occupied cell.
-fn nearest_target(sim: &Sim, muzzle: Vec3) -> Option<Vec3> {
-    for k in 0..GRID_D {
-        let mut best: Option<Vec3> = None;
-        let mut best_d = f32::MAX;
-        for j in 0..GRID_H {
-            for i in 0..GRID_W {
-                if sim.field.get(i, j, k).is_empty() {
-                    continue;
-                }
-                let center = grid::cell_center(i, j, k);
-                let d = center.distance_squared(muzzle) + steering_penalty(center, muzzle);
-                if d < best_d {
-                    best_d = d;
-                    best = Some(center);
-                }
-            }
-        }
-        if best.is_some() {
-            return best;
-        }
-    }
-    None
-}
-
-/// Prefer targets the muzzle can actually line up on: a bot that aims at
-/// something behind itself never fires.
-fn steering_penalty(center: Vec3, muzzle: Vec3) -> f32 {
-    if (center - muzzle).z < -0.2 {
-        0.0
-    } else {
-        1.0e6
-    }
+#[test]
+fn restarting_clears_everything_the_last_run_left_behind() {
+    let mut sim = Sim::new(4);
+    play_at(&mut sim, Face::NegZ);
+    play_at(&mut sim, Face::NegZ);
+    assert!(sim.score > 0);
+    sim.restart(8);
+    assert_eq!(sim.round, 1);
+    assert_eq!(sim.score, 0);
+    assert_eq!(sim.magazine, 1);
+    assert!(sim.balls.is_empty());
+    assert_eq!(sim.field.bounds(), Bounds::seed());
 }

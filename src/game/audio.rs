@@ -1,8 +1,8 @@
-//! Playing the sound the room makes.
+//! Playing the sound the cube makes.
 //!
 //! The clips themselves are synthesised in [`clips`](crate::game::clips); this
-//! is what decides *when* each one plays, where in the room it is heard from,
-//! and how the stream of a long shot turns into one rising phrase.
+//! is what decides *when* each one plays, where in the play space it is heard
+//! from, and how a shot's run of impacts turns into one rising phrase.
 
 use draclyn::ecs::prelude::{Resource, World};
 use draclyn::{
@@ -13,11 +13,10 @@ use glam::Vec3;
 
 use crate::game::components::Game;
 use crate::game::clips::{blip, chime, encode_wav, reveal, sweep, thud, warble};
-use crate::sim::grid::cell_center;
 use crate::sim::Event;
 
-/// Most impact sounds allowed to start in one frame, so a 60-ball stream does
-/// not spawn hundreds of players a second.
+/// Most impact sounds allowed to start in one frame, so a long bounce does not
+/// spawn hundreds of players a second.
 const IMPACT_BUDGET: u32 = 4;
 /// A gap longer than this ends the rising phrase.
 const CHAIN_GAP: f32 = 0.35;
@@ -32,7 +31,6 @@ pub struct Sfx {
     advance: AudioSource,
     laser: AudioSource,
     pickup: AudioSource,
-    coin: AudioSource,
     loss: AudioSource,
     /// The flat tone a round that touched nothing gets in place of silence.
     quiet: AudioSource,
@@ -69,7 +67,6 @@ impl Sfx {
             advance: source(&thud()),
             laser: source(&sweep(1900.0, 280.0, 0.40, 5.0)),
             pickup: source(&chime()),
-            coin: source(&blip(1720.0, 0.14, 26.0, 0.15)),
             loss: source(&sweep(420.0, 70.0, 0.90, 3.0)),
             quiet: source(&blip(150.0, 0.30, 9.0, 0.0)),
             reveal: source(&reveal()),
@@ -135,47 +132,52 @@ pub fn play(world: &mut World, events: &[Event]) {
                     };
                     queued.push(Play::At {
                         clip,
-                        at: cell_center(cell.0, cell.1, cell.2),
+                        cell: *cell,
                         volume: Volume::Decibels(-7.0),
                         speed,
                     });
                 }
                 Event::Laser { at, .. } => queued.push(Play::At {
                     clip: sfx.laser.clone(),
-                    at: cell_center(at.0, at.1, at.2),
+                    cell: *at,
                     volume: Volume::Decibels(-3.0),
                     speed: 1.0,
                 }),
                 Event::BallPickup { at } => queued.push(Play::At {
                     clip: sfx.pickup.clone(),
-                    at: cell_center(at.0, at.1, at.2),
+                    cell: *at,
                     volume: Volume::Decibels(-2.0),
-                    speed: 1.0,
-                }),
-                Event::Coin { at } => queued.push(Play::At {
-                    clip: sfx.coin.clone(),
-                    at: cell_center(at.0, at.1, at.2),
-                    volume: Volume::Decibels(-6.0),
                     speed: 1.0,
                 }),
                 Event::Beat { element, at } => queued.push(Play::At {
                     clip: sfx.reveal.clone(),
-                    at: cell_center(at.0, at.1, at.2),
-                    // A spike layer's entrance is staged bigger: the same
+                    cell: *at,
+                    // A spike plane's entrance is staged bigger: the same
                     // announcement, an octave down and slower.
                     volume: Volume::Decibels(-4.0),
-                    speed: if *element == crate::sim::Element::SpikeLayer {
+                    speed: if *element == crate::sim::Element::SpikePlane {
                         0.65
                     } else {
                         1.0
                     },
                 }),
-                Event::Scrambled { pos, .. } => queued.push(Play::At {
+                Event::Scrambled { pos, .. } => queued.push(Play::AtLocal {
                     clip: sfx.warble.clone(),
                     at: *pos,
                     volume: Volume::Decibels(-5.0),
                     speed: 1.0,
                 }),
+                Event::Grown { .. } => {
+                    // The field growing is the metronome of the run: one
+                    // identical sound every round, so the player never has to
+                    // look to know it happened.
+                    sfx.chain = 0;
+                    queued.push(Play::Flat {
+                        clip: sfx.advance.clone(),
+                        volume: Volume::Decibels(-5.0),
+                        speed: 1.0,
+                    });
+                }
                 Event::RoundEnded { dealt_damage, .. } => {
                     sfx.chain = 0;
                     if lost {
@@ -184,21 +186,11 @@ pub fn play(world: &mut World, events: &[Event]) {
                             volume: Volume::Decibels(-4.0),
                             speed: 1.0,
                         });
-                    } else {
-                        // The advance is the metronome of the run: one
-                        // identical sound every round, so the player never has
-                        // to look to know it happened.
-                        queued.push(Play::Flat {
-                            clip: sfx.advance.clone(),
-                            volume: Volume::Decibels(-5.0),
-                            speed: 1.0,
-                        });
-                    }
-                    if !dealt_damage {
+                    } else if !dealt_damage {
                         // A round that touched nothing has no impact sounds at
-                        // all, so it gets one flat tone instead. No penalty
-                        // and no other signal: the player reads it as a misfire
-                        // of the aim, not as a punishment.
+                        // all, so it gets one flat tone instead. No penalty and
+                        // no other signal: the player reads it as a misfire of
+                        // the aim, not as a punishment.
                         queued.push(Play::Flat {
                             clip: sfx.quiet.clone(),
                             volume: Volume::Decibels(-8.0),
@@ -215,10 +207,30 @@ pub fn play(world: &mut World, events: &[Event]) {
         match play {
             Play::At {
                 clip,
+                cell,
+                volume,
+                speed,
+            } => {
+                let at = super::effects::world_at(world, cell);
+                world.spawn((
+                    AudioStreamPlayer2D::new(clip),
+                    settings(volume, speed),
+                    Transform {
+                        translation: at,
+                        ..Default::default()
+                    },
+                ));
+            }
+            Play::AtLocal {
+                clip,
                 at,
                 volume,
                 speed,
             } => {
+                let at = world
+                    .get_resource::<crate::game::components::CubePose>()
+                    .map(|pose| pose.to_world(at))
+                    .unwrap_or(at);
                 world.spawn((
                     AudioStreamPlayer2D::new(clip),
                     settings(volume, speed),
@@ -241,6 +253,12 @@ pub fn play(world: &mut World, events: &[Event]) {
 
 enum Play {
     At {
+        clip: AudioSource,
+        cell: (i32, i32, i32),
+        volume: Volume,
+        speed: f32,
+    },
+    AtLocal {
         clip: AudioSource,
         at: Vec3,
         volume: Volume,

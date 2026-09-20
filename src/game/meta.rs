@@ -1,4 +1,4 @@
-//! The profile on disk: coins, owned balls and records.
+//! The profile on disk: the player's settings and their records.
 
 use draclyn::ecs::prelude::{Resource, World};
 use draclyn::Fs;
@@ -6,7 +6,7 @@ use draclyn::Fs;
 use crate::sim::profile::PROFILE_KEY;
 use crate::sim::Profile;
 
-/// The saved profile, and whether the shop has changed it since it was loaded.
+/// The saved profile, and whether anything has changed it since it was loaded.
 #[derive(Resource, Default)]
 pub struct Meta {
     pub profile: Profile,
@@ -39,12 +39,17 @@ pub fn save(world: &World, profile: &Profile) {
         return;
     }
     match fs.write_user(PROFILE_KEY, profile.to_text()) {
-        Ok(()) => log::info!("profile saved: {} coins", profile.coins),
+        Ok(()) => log::info!(
+            "profile saved: best score {}, best round {} damage",
+            profile.best_score,
+            profile.best_round_damage
+        ),
         Err(err) => log::warn!("could not save the profile: {err}"),
     }
 }
 
-/// Write the profile if anything has changed it — the shop, or the settings.
+/// Write the profile if anything has changed it — a finished run, or the
+/// settings.
 pub fn flush(world: &mut World) {
     let pending = {
         let meta = world.resource::<Meta>();

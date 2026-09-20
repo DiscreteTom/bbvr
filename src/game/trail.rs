@@ -1,13 +1,15 @@
-//! The balls in flight, and the trail that makes a shot readable after the fact.
+//! The balls in flight, and the trail that makes a volley readable after the
+//! fact.
 //!
-//! A trail is also the only thing that shows which ball a scrambler took: that
-//! ball changes colour, and keeps it for the rest of its life, so the player can
-//! tell the affected ball from the rest of the stream.
+//! The balls live in the cube's own space and are parented to the cube, so they
+//! follow the room around when the player turns it. A trail is also the only
+//! thing that shows a scrambler took one ball: it changes colour and keeps it
+//! for the rest of that ball's life.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{despawn_recursive, Mesh3D, Sphere3D, Transform, Vec3};
+use draclyn::{despawn_recursive, ChildOf, Mesh3D, Sphere3D, Transform, Vec3};
 
-use crate::game::components::Game;
+use crate::game::components::{Game, RigRefs};
 use crate::game::tuning::*;
 
 /// One ball's meshes: the head, and the puffs behind it.
@@ -44,7 +46,7 @@ impl Trails {
 
 /// Keep one mesh, and its trail, per ball in flight.
 pub fn sync(world: &mut World) {
-    let wanted = world.resource::<Game>().0.ball.diameter() * 0.5;
+    let wanted = world.resource::<Game>().0.ball_type.diameter() * 0.5;
     if (world.resource::<Trails>().radius - wanted).abs() > 1e-6 {
         let stale: Vec<BallView> = world.resource_mut::<Trails>().views.drain(..).collect();
         for view in stale {
@@ -62,7 +64,7 @@ pub fn sync(world: &mut World) {
         .collect();
 
     while world.resource::<Trails>().views.len() < balls.len() {
-        let ball = world.resource::<Game>().0.ball;
+        let ball = world.resource::<Game>().0.ball_type;
         let view = spawn_view(world, wanted, ball);
         world.resource_mut::<Trails>().views.push(view);
     }
@@ -89,22 +91,24 @@ pub fn forget(world: &mut World) {
 }
 
 fn spawn_view(world: &mut World, radius: f32, ball: crate::sim::BallType) -> BallView {
+    let parent = world.get_resource::<RigRefs>().map(|refs| refs.cube.root);
     let head = world
         .spawn((
             Mesh3D::sphere_with(
                 Sphere3D {
                     radius,
                     height: radius * 2.0,
-                    radial_segments: 8,
-                    rings: 6,
+                    radial_segments: 10,
+                    rings: 8,
                     ..Default::default()
                 },
                 super::tuning::ball_color(ball),
-            ),
+            )
+            .emissive_color(super::tuning::ball_trail_color(ball)),
             Transform::default(),
         ))
         .id();
-    let trail = (0..TRAIL_LEN)
+    let trail: Vec<Entity> = (0..TRAIL_LEN)
         .map(|_| {
             let puff = radius * TRAIL_RADIUS;
             world
@@ -127,6 +131,11 @@ fn spawn_view(world: &mut World, radius: f32, ball: crate::sim::BallType) -> Bal
                 .id()
         })
         .collect();
+    if let Some(parent) = parent {
+        for entity in std::iter::once(head).chain(trail.iter().copied()) {
+            world.entity_mut(entity).insert(ChildOf(parent));
+        }
+    }
     BallView {
         head,
         trail,
@@ -143,7 +152,7 @@ fn place(world: &mut World, slot: usize, position: Vec3, scrambled: bool, fade: 
         view.scrambled = scrambled;
         // Balls are removed from the middle of the list, so the view in a slot
         // is not always the ball that was in it a frame ago. A trail drawn
-        // across that change would be a line through the room, so the history
+        // across that change would be a line through the cube, so the history
         // starts again when the ball jumps.
         if view
             .history
@@ -158,7 +167,7 @@ fn place(world: &mut World, slot: usize, position: Vec3, scrambled: bool, fade: 
     };
 
     // The equipped ball's own look, unless a scrambler has taken this one.
-    let ball = world.resource::<Game>().0.ball;
+    let ball = world.resource::<Game>().0.ball_type;
     if let Some(mut mesh) = world.get_mut::<Mesh3D>(head) {
         mesh.color = if scrambled {
             SCRAMBLED_BALL_COLOR
@@ -203,7 +212,8 @@ mod tests {
         let mut game = world.resource_mut::<Game>();
         game.0.field.clear();
         game.0.magazine = magazine;
-        assert!(game.0.fire(Vec3::new(0.0, 1.5, -0.35), Vec3::NEG_Z));
+        game.0.muzzle = Vec3::new(0.0, 0.0, -1.0);
+        assert!(game.0.fire(Vec3::new(0.0, 0.0, -1.0), Vec3::Z));
     }
 
     #[test]
@@ -223,7 +233,7 @@ mod tests {
         assert_eq!(trail_len, TRAIL_LEN);
         assert!(history > 1, "the trail has something to draw");
         let head_at = world.get::<Transform>(head).expect("head").translation;
-        assert!(head_at.z < -0.35, "the ball has left the muzzle");
+        assert!(head_at.z > -1.0, "the ball has left the muzzle");
 
         world.resource_mut::<Game>().0.balls[0].scrambled = true;
         sync(&mut world);
@@ -235,7 +245,7 @@ mod tests {
                 SCRAMBLED_BALL_COLOR.g,
                 SCRAMBLED_BALL_COLOR.b
             ),
-            "a scrambled ball reads differently from the rest of the stream"
+            "a scrambled ball reads differently from the rest of the volley"
         );
     }
 
@@ -254,9 +264,12 @@ mod tests {
         };
         assert!(filled > 1, "the first ball drew a trail");
 
-        // A ball home from the field is taken out of the middle of the list, so
-        // the last ball of the stream moves into its slot.
+        // A ball home from the cube is taken out of the middle of the list, so
+        // the last ball of the volley moves into its slot.
         world.resource_mut::<Game>().0.balls.swap_remove(0);
+        // Put the ball that moved somewhere else entirely, which is what a
+        // swap really looks like: a different ball is now in this slot.
+        world.resource_mut::<Game>().0.balls[0].pos = Vec3::new(3.0, 3.0, 3.0);
         sync(&mut world);
 
         let (new_head, history) = {
