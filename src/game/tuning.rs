@@ -25,10 +25,21 @@ pub const GRAB_MARGIN: f32 = 0.16;
 /// How far the desktop stand-in may take the camera from the cube's centre.
 pub const DESKTOP_REACH: f32 = 3.5;
 
-/// Length of the gun barrel in front of the hand.
+/// Length of the gun barrel, and how far in front of the hand it reaches.
+///
+/// The gun's root stands at the muzzle (0.30 m out: see [`MUZZLE_OFFSET`]), and
+/// the barrel's tip is at that root: the art hangs back from the muzzle so the
+/// barrel runs from it into the hand, rather than floating out in front.
 pub const BARREL_LEN: f32 = 0.26;
 /// How far in front of the hand the ball leaves the muzzle.
 pub const MUZZLE_OFFSET: f32 = 0.30;
+/// Where the barrel's centre sits along the gun's own axis, in meters behind the
+/// muzzle.
+///
+/// The gun points along -Z of its own root, so this is a positive z: half a
+/// barrel back from the muzzle puts the barrel's tip on the muzzle and its
+/// breech against the hand that holds it.
+pub const BARREL_Z: f32 = BARREL_LEN * 0.5;
 /// Where the gun art sits below and right of the muzzle in the desktop
 /// stand-in, so it reads as a held weapon instead of a wall in front of the eye.
 pub const DESKTOP_GUN_OFFSET: Vec3 = Vec3::new(0.16, -0.20, 0.0);

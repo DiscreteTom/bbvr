@@ -248,17 +248,20 @@ pub fn spawn_gun(app: &mut App) -> GunParts {
             GunBarrel,
             Mesh3D::cuboid(Vec3::new(0.045, 0.045, BARREL_LEN), GUN_COLOR),
             Transform {
-                translation: Vec3::new(0.0, 0.0, -BARREL_LEN * 0.5),
+                translation: Vec3::new(0.0, 0.0, BARREL_Z),
                 ..Default::default()
             },
             ChildOf(root),
         ))
         .id();
 
+    // The grip hangs under the breech, which is where the hand is: the barrel
+    // is a child of the root at the muzzle, so its centre is BARREL_Z back from
+    // the muzzle and the hand is MUZZLE_OFFSET back from it.
     app.world.spawn((
         Mesh3D::cuboid(Vec3::new(0.055, 0.13, 0.06), Color::rgb(0.15, 0.15, 0.19)),
         Transform {
-            translation: Vec3::new(0.0, -0.08, -0.02),
+            translation: Vec3::new(0.0, -0.08, MUZZLE_OFFSET - BARREL_Z),
             ..Default::default()
         },
         ChildOf(barrel),
@@ -308,4 +311,43 @@ pub fn spawn_hud(app: &mut App) -> Entity {
         .spawn(&mut app.world, rect, None);
     app.world.entity_mut(label).insert(HudLabel);
     label
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The gun's root stands at the muzzle, and -Z is the way it points, so the
+    /// barrel has to hang back from it: a positive z is the way to the hand.
+    #[test]
+    fn the_gun_art_runs_from_the_muzzle_into_the_hand() {
+        let mut app = App::new_frame_loop();
+        let gun = spawn_gun(&mut app);
+        let barrel = app
+            .world
+            .get::<Transform>(gun.barrel)
+            .copied()
+            .expect("the gun has a barrel");
+
+        assert!(
+            barrel.translation.z > 0.0,
+            "the art hangs back from the muzzle, not out in front of it: {}",
+            barrel.translation.z
+        );
+        let tip = barrel.translation.z - BARREL_LEN * 0.5;
+        assert!(
+            tip.abs() < 1e-6,
+            "the barrel's tip sits on the muzzle, where the ball leaves: {tip}"
+        );
+        let breech = barrel.translation.z + BARREL_LEN * 0.5;
+        assert!(
+            breech <= MUZZLE_OFFSET + 1e-6,
+            "and its breech is no further back than the hand: {breech}"
+        );
+        assert!(
+            MUZZLE_OFFSET - breech < 0.10,
+            "the hand holds the breech, not a gun floating in mid air: {} m of gap",
+            MUZZLE_OFFSET - breech
+        );
+    }
 }

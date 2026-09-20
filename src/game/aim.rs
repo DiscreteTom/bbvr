@@ -45,7 +45,13 @@ pub fn update_aim(world: &mut World) {
     } else {
         aim_from_desktop(world, &refs)
     };
-    let Some((muzzle, dir, head)) = placed else {
+    let Some(Placed {
+        muzzle,
+        dir,
+        head,
+        rotation,
+    }) = placed
+    else {
         // A running session with no controller pose yet: hold fire rather than
         // falling back to the mouse, which would be a phantom gun.
         let mut aim = world.resource_mut::<Aim>();
@@ -77,22 +83,44 @@ pub fn update_aim(world: &mut World) {
     }
     if let Some(mut transform) = world.get_mut::<Transform>(refs.gun) {
         transform.translation = muzzle;
-        transform.rotation = Quat::from_rotation_arc(Vec3::NEG_Z, dir);
+        transform.rotation = rotation;
         transform.scale = Vec3::ONE;
     }
     place_gun_art(world, !tracked);
     set_gun_visible(world, true);
 }
 
+/// Where a shot comes from, once the aiming hand has been read.
+struct Placed {
+    /// The point the ball leaves from.
+    muzzle: Vec3,
+    /// The direction it goes, which is the gun's own -Z.
+    dir: Vec3,
+    /// Where the player's head is.
+    head: Vec3,
+    /// The rotation the gun's art wears.
+    rotation: Quat,
+}
+
+/// The muzzle, direction and gun rotation an aiming hand at `rotation` gives.
+///
+/// The gun wears the hand's **whole** rotation, not one rebuilt from the aim
+/// direction: a rotation built from a direction alone has no roll in it, so the
+/// gun would stay upright however far the player turned their wrist.
+fn gun_from_hand(pos: Vec3, rotation: Quat) -> (Vec3, Vec3, Quat) {
+    let dir = (rotation * Vec3::NEG_Z).normalize_or_zero();
+    (pos + dir * MUZZLE_OFFSET, dir, rotation)
+}
+
 /// Read the aiming controller's pose. `None` when there is nothing to aim with
 /// yet.
-fn aim_from_headset(world: &World, refs: &RigRefs) -> Option<(Vec3, Vec3, Vec3)> {
+fn aim_from_headset(world: &World, refs: &RigRefs) -> Option<Placed> {
     let hand = gun_hand(world);
     let frame = world
         .get_resource::<XrRuntime>()
         .and_then(|runtime| runtime.frame())?;
     let pose = *frame.controller_aim.get(&XrTracker::Hand(hand))?;
-    let dir = (pose.rotation * Vec3::NEG_Z).normalize_or_zero();
+    let (muzzle, dir, rotation) = gun_from_hand(pose.translation, pose.rotation);
     let head = if frame.head_pose_valid {
         frame.head_pose.translation
     } else {
@@ -101,11 +129,16 @@ fn aim_from_headset(world: &World, refs: &RigRefs) -> Option<(Vec3, Vec3, Vec3)>
             .map(|transform| transform.translation)
             .unwrap_or(Vec3::new(0.0, EYE_HEIGHT, 0.0))
     };
-    Some((pose.translation + dir * MUZZLE_OFFSET, dir, head))
+    Some(Placed {
+        muzzle,
+        dir,
+        head,
+        rotation,
+    })
 }
 
 /// Drive the stand-in head and hand from the mouse and keyboard.
-fn aim_from_desktop(world: &mut World, refs: &RigRefs) -> Option<(Vec3, Vec3, Vec3)> {
+fn aim_from_desktop(world: &mut World, refs: &RigRefs) -> Option<Placed> {
     // Read the raw input first: holding an `InputState` borrow blocks the
     // mutable borrow of the rig below.
     let (motion, looking, keys) = match world.get_resource::<InputState>() {
@@ -160,14 +193,18 @@ fn aim_from_desktop(world: &mut World, refs: &RigRefs) -> Option<(Vec3, Vec3, Ve
     };
 
     let rotation = Quat::from_rotation_y(yaw) * Quat::from_rotation_x(pitch);
-    let dir = (rotation * Vec3::NEG_Z).normalize_or_zero();
-    let muzzle = pos + dir * MUZZLE_OFFSET;
+    let (muzzle, dir, rotation) = gun_from_hand(pos, rotation);
 
     if let Some(mut transform) = world.get_mut::<Transform>(refs.camera) {
         transform.translation = pos;
         transform.rotation = rotation;
     }
-    Some((muzzle, dir, pos))
+    Some(Placed {
+        muzzle,
+        dir,
+        head: pos,
+        rotation,
+    })
 }
 
 fn set_gun_visible(world: &mut World, visible: bool) {
@@ -179,9 +216,10 @@ fn set_gun_visible(world: &mut World, visible: bool) {
     }
 }
 
-/// Sit the gun's art under the muzzle. In VR the barrel is at the muzzle; in
-/// the desktop stand-in it moves down and to the right so it reads as a held
-/// weapon instead of a wall in front of the eye.
+/// Hang the gun's art off the muzzle, so the barrel runs from it back into the
+/// hand holding it. In VR the art sits on the muzzle's own axis; in the desktop
+/// stand-in it moves down and to the right so it reads as a held weapon instead
+/// of a wall in front of the eye.
 fn place_gun_art(world: &mut World, desktop: bool) {
     let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
         return;
@@ -192,7 +230,7 @@ fn place_gun_art(world: &mut World, desktop: bool) {
         Vec3::ZERO
     };
     if let Some(mut transform) = world.get_mut::<Transform>(refs.barrel) {
-        transform.translation = offset + Vec3::new(0.0, 0.0, -BARREL_LEN * 0.5);
+        transform.translation = offset + Vec3::new(0.0, 0.0, BARREL_Z);
     }
 }
 
@@ -200,4 +238,35 @@ fn place_gun_art(world: &mut World, desktop: bool) {
 /// cube's own space, or `None` when it would miss the cube.
 pub fn aimed_face(local_muzzle: Vec3, local_dir: Vec3) -> Option<Face> {
     Face::entered_by(local_muzzle, local_dir).map(|(face, _)| face)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_gun_rolls_with_the_hand_that_holds_it() {
+        // A hand that is aimed and turned over on its own axis.
+        let hand = Quat::from_rotation_z(0.9) * Quat::from_rotation_y(0.4);
+
+        let (muzzle, dir, rotation) = gun_from_hand(Vec3::ZERO, hand);
+
+        assert!(
+            (muzzle - dir * MUZZLE_OFFSET).length() < 1e-4,
+            "the muzzle is MUZZLE_OFFSET along the way the gun points"
+        );
+        assert!(
+            (rotation * Vec3::NEG_Z - dir).length() < 1e-4,
+            "the gun points where the hand points"
+        );
+
+        // The roll is what a rotation built from the direction alone loses: it
+        // would hold the gun upright however far the wrist was turned.
+        let from_direction = Quat::from_rotation_arc(Vec3::NEG_Z, dir);
+        let up = (rotation * Vec3::Y).dot(from_direction * Vec3::Y);
+        assert!(
+            up < 0.99,
+            "the gun carries the hand's roll, not only its direction: up dot {up}"
+        );
+    }
 }

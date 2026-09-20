@@ -174,6 +174,11 @@ design should make all of them available.
 - The gun should read as a tool the player owns, not a floating interface
   element. It moves with the hand, has weight in its animation, and kicks back
   when the ball connects.
+- The gun's body is in the hand: the grip sits where the controller is, and the
+  barrel runs from the hand out to the muzzle, which is where the ball leaves.
+  Nothing about the gun floats out in front of the hand it is held in.
+- The gun wears the hand's whole orientation, roll included. Turning the wrist
+  turns the gun; only its aim direction matters to the shot.
 - The gun has no other controls. There is no safety, no secondary fire and no
   mode switch.
 - The gun carries no readout of its own: how many balls are left is the number

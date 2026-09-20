@@ -199,7 +199,8 @@ fn sync_gun(world: &mut World, dt: f32) {
     recoil.0 = (recoil.0 - dt * 1.6).max(0.0);
     let kick = recoil.0;
     if let Some(mut transform) = world.get_mut::<Transform>(refs.barrel) {
-        transform.translation.z = -BARREL_LEN * 0.5 + kick * 0.05;
+        // The kick pushes the barrel back along its own axis, toward the hand.
+        transform.translation.z = BARREL_Z + kick * 0.05;
     }
 }
 
