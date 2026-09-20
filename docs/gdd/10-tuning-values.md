@@ -86,6 +86,11 @@ Every tunable number in these documents, in one place. Change the value here and
 | Ball pickup | Exactly one per generated plane |
 | Laser rate | Every 3rd plane |
 | Scrambler rate | Every 7th plane |
+| Device volume | None: a ball flies through a device exactly as it does through an empty cell |
+| Laser and scrambler trigger | Once per ball that reaches them, so a volley triggers them as often as it crosses them |
+| Ball pickup trigger | Once, settled on the spot: it is collected and gone |
+| Triggered laser or scrambler lifetime | Removed at the end of the round that triggered it |
+| Untriggered device lifetime | Indefinite: it waits for the round that reaches it |
 | Laser beam sweep time | 0.24 s |
 
 ## Sound
@@ -152,7 +157,8 @@ Set from the settings panel — left controller menu button, or `O` in the deskt
 | Trigger | No ball has hit anything for 2.5 s |
 | Response | Spawn one scrambler on the path of a ball in flight, and send that ball somewhere new |
 | Repeat | Spawn another if it happens again |
-| Spawned scrambler lifetime | Until the end of the round |
+| Spawned scrambler behaviour | Exactly like a scrambler the planes placed: it scrambles every ball that reaches it |
+| Spawned scrambler lifetime | Until the end of the round, whether or not it was reached |
 | Randomised direction | Anywhere: the cube has no "forward" |
 
 ## Session

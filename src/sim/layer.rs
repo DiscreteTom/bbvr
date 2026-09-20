@@ -102,7 +102,7 @@ impl Field {
             stats.lasers += 1;
         }
         if ordinal % SCRAMBLER_EVERY == 0
-            && self.place_device(&cells, rng, Device::Scrambler)
+            && self.place_device(&cells, rng, Device::scrambler())
         {
             stats.scramblers += 1;
         }

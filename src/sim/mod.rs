@@ -308,7 +308,7 @@ impl Sim {
         let probe = self.balls[0].clone();
         if let Some(cell) = balls::free_cell_ahead(&self.field, &probe) {
             self.field
-                .set(cell.0, cell.1, cell.2, Entry::Device(Device::Scrambler));
+                .set(cell.0, cell.1, cell.2, Entry::Device(Device::triggered_scrambler()));
             self.field_dirty = true;
             spawned_at = Some(cell);
         }
@@ -359,6 +359,13 @@ impl Sim {
         self.since_impact = 0.0;
         self.step_accumulator = 0.0;
         self.emit_timer = 0.0;
+        // A device that was reached this round does not carry into the next
+        // one: the laser that fired and the scrambler that scrambled leave with
+        // the round that used them, and the anti-loop's own scrambler goes with
+        // them too. A device nobody reached stays where it is.
+        if devices::sweep_triggered(&mut self.field) > 0 {
+            self.field_dirty = true;
+        }
         // What the round won is live from the next one.
         self.magazine += self.bonus;
         self.bonus = 0;

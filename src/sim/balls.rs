@@ -311,9 +311,12 @@ pub fn step_ball(
                         }
                     },
                     Entry::Device(device) => {
+                        // A device has no volume: the ball flies straight on
+                        // through it, and reaching it is the whole trigger. A
+                        // scrambler may still change where the ball goes from
+                        // here, but nothing in the field turns it around.
                         trigger(field, device, (i, j, k), ball, rng, out);
-                        reflect(ball, axis);
-                        ball.pos += ball.dir * PROBE;
+                        ball.pos = probe;
                     }
                 }
             }
@@ -339,6 +342,10 @@ fn fits_through(field: &Field, i: i32, j: i32, k: i32, axis: u8, diameter: f32) 
 }
 
 /// The width of the empty run through a cell along `axis`, in meters.
+///
+/// A device leaves the run open: it has no volume, so a ball wide enough to
+/// care about the width of an opening can still pass through a cell that holds
+/// one. Blocks are what make an opening narrow.
 fn free_span(field: &Field, i: i32, j: i32, k: i32, axis: usize) -> f32 {
     let mut cells = 1;
     for sign in [-1, 1] {
@@ -346,7 +353,7 @@ fn free_span(field: &Field, i: i32, j: i32, k: i32, axis: usize) -> f32 {
         loop {
             let cell = shift(i, j, k, axis, sign * step);
             if !super::grid::in_bounds(cell.0, cell.1, cell.2)
-                || !field.get(cell.0, cell.1, cell.2).is_empty()
+                || field.get(cell.0, cell.1, cell.2).block().is_some()
             {
                 break;
             }
@@ -442,7 +449,11 @@ fn trigger(
             field.set(at.0, at.1, at.2, Entry::Empty);
             out.push(Event::BallPickup { at });
         }
-        Device::Scrambler => {
+        // Every ball that reaches a scrambler is sent somewhere new. The device
+        // is what the round spends, not the effect: one scrambler can scatter a
+        // whole volley, and then it leaves with the round.
+        Device::Scrambler { .. } => {
+            super::devices::mark_scrambler_triggered(field, at);
             ball.dir = scrambled_direction(rng);
             ball.scrambled = true;
             out.push(Event::Scrambled {

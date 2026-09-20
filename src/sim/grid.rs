@@ -139,6 +139,13 @@ impl Entry {
             _ => None,
         }
     }
+
+    pub fn device(&self) -> Option<Device> {
+        match self {
+            Entry::Device(device) => Some(*device),
+            _ => None,
+        }
+    }
 }
 
 /// Hit points a block gets when it is generated as plane `ordinal`.

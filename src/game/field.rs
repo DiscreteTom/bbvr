@@ -141,7 +141,7 @@ fn spawn_device(world: &mut World, center: Vec3, device: Device) -> Entity {
     let (radius, color) = match device {
         Device::Laser { .. } => (CELL * 0.30, LASER_COLOR),
         Device::BallPickup => (CELL * 0.28, PICKUP_COLOR),
-        Device::Scrambler => (CELL * 0.26, SCRAMBLER_COLOR),
+        Device::Scrambler { .. } => (CELL * 0.26, SCRAMBLER_COLOR),
     };
     let entity = world
         .spawn((

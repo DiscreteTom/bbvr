@@ -8,14 +8,15 @@ use crate::game::tuning::{AIM_LINE_LEN, SHORT_RAY_LEN};
 use crate::sim::tuning::AIM_LINE_REFLECTIONS;
 use crate::sim::trace;
 use crate::sim::Options;
-use crate::sim::{Entry, Sim, State};
-
-/// Longest line the aim can scan, in meters.
-pub const SCAN_RANGE: f32 = 12.0;
+use crate::sim::{Sim, State};
 
 /// The line the shot would follow: through the window, then reflected off the
 /// closed faces, up to the tuning value's number of bounces, stopping at the
-/// first block or device.
+/// first block.
+///
+/// A device does not stop the line, exactly as it does not stop a ball: the
+/// shot passes through it, so the line does too and carries on to the first
+/// thing that will actually turn the ball around.
 ///
 /// The player's own settings decide how much of that is shown: the default is
 /// the whole reflected line, and the short ray stops at a fixed distance with no
@@ -36,19 +37,8 @@ pub fn aim_path(sim: &Sim, aim: &Aim, options: &Options) -> Vec<glam::Vec3> {
     .points
 }
 
-/// The first thing under the aim line, and how far away it is.
-pub fn scan(sim: &Sim, aim: &Aim) -> Option<((i32, i32, i32), f32, Entry)> {
-    trace::raycast(
-        &sim.field,
-        sim.window,
-        aim.local_muzzle,
-        aim.local_dir,
-        SCAN_RANGE,
-    )
-}
-
 /// Build the HUD line from the live state.
-pub fn text(sim: &Sim, aim: &Aim, scanned: Option<((i32, i32, i32), f32, Entry)>) -> String {
+pub fn text(sim: &Sim, aim: &Aim) -> String {
     if sim.state == State::Lost {
         // The summary lives on the end-of-run panel, which is what the player is
         // looking at by now. This line stays blank so the two never overlap.
@@ -63,25 +53,15 @@ pub fn text(sim: &Sim, aim: &Aim, scanned: Option<((i32, i32, i32), f32, Entry)>
         State::Resolving => "IN FLIGHT",
         State::Lost => "",
     };
-    let scan = match scanned {
-        Some((_, _, Entry::Block(block))) => format!(
-            "AIM {} HP{}",
-            block.hp,
-            if block.shape.is_cut() { " CUT" } else { "" }
-        ),
-        Some((_, _, Entry::Device(device))) => device.label().to_uppercase(),
-        _ => "AIM -".to_string(),
-    };
 
     format!(
-        "ROUND {}   LEFT {}   WINDOW {}   BALLS {}   SCORE {}      {}   {}",
+        "ROUND {}   LEFT {}   WINDOW {}   BALLS {}   SCORE {}      {}",
         sim.round,
         sim.rounds_left(),
         sim.window.label(),
         sim.magazine,
         sim.score,
-        state,
-        scan
+        state
     )
 }
 
@@ -91,16 +71,32 @@ mod tests {
     use crate::game::components::Aim;
 
     #[test]
+    fn the_hud_line_carries_the_run_and_says_nothing_about_aiming() {
+        let sim = Sim::new(1);
+        let aim = Aim::default();
+
+        let line = text(&sim, &aim);
+
+        for field in ["ROUND 1", "WINDOW", "BALLS", "SCORE"] {
+            assert!(line.contains(field), "{line}");
+        }
+        assert!(
+            !line.contains("AIM"),
+            "the HUD carries the run, not a readout of what the gun points at: {line}"
+        );
+    }
+
+    #[test]
     fn the_hud_says_nothing_once_the_run_is_over() {
         let mut sim = Sim::new(1);
         let aim = Aim::default();
-        let playing = text(&sim, &aim, None);
+        let playing = text(&sim, &aim);
         assert!(playing.contains("ROUND 1"), "{playing}");
 
         sim.state = State::Lost;
 
         assert_eq!(
-            text(&sim, &aim, None),
+            text(&sim, &aim),
             "",
             "the loss summary belongs to the end-of-run panel, not to the HUD line"
         );

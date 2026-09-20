@@ -6,15 +6,6 @@ use super::super::grid::{cell_at, cell_center, in_bounds};
 use super::super::grid::Corner;
 use super::*;
 
-fn at_rest_sim() -> Sim {
-    let mut sim = Sim::new(9);
-    sim.field.clear();
-    sim.balls.clear();
-    sim.state = State::Ready;
-    sim.magazine = 1;
-    sim
-}
-
 /// The ball the round has out, if any.
 fn ball(sim: &Sim) -> Option<&balls::Ball> {
     sim.balls.first()

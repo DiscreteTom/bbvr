@@ -1,0 +1,319 @@
+//! Devices: things a shot passes through, and what one round does with them.
+//!
+//! A device has no volume. A ball flies straight on through it, and crossing
+//! into its cell is the whole trigger — so a laser fires for every ball that
+//! reaches it, a scrambler sends every ball somewhere new, and the guaranteed
+//! pickup is the one that is settled on the spot. A laser or a scrambler the
+//! round was used on leaves the field when that round ends; one that nothing
+//! reached waits where it is.
+
+use super::super::devices::Device;
+use super::super::grid::{cell_at, cell_center, cell_min, Entry};
+use super::*;
+
+/// A firing point outside the -z face, on the line through `cell`.
+fn muzzle_for(cell: (i32, i32, i32)) -> Vec3 {
+    let center = cell_center(cell.0, cell.1, cell.2);
+    Vec3::new(center.x, center.y, -CUBE_HALF - 0.3)
+}
+
+/// A ball standing at the near face of `cell`, one step short of crossing it.
+///
+/// One step from here crosses into the cell and stops, whatever the ball does
+/// next, so a test can ask where the ball ended up rather than when.
+fn ball_at_the_cell_door(cell: (i32, i32, i32)) -> balls::Ball {
+    let step = BallType::Standard.speed() * STEP;
+    let mut probe = ball_at(cell_center(cell.0, cell.1, 0), Vec3::Z, BallType::Standard);
+    probe.pos.z = cell_min(cell.0, cell.1, cell.2).z - (step - 1e-5);
+    probe
+}
+
+#[test]
+fn a_ball_passes_through_every_kind_of_device() {
+    for device in [
+        Device::laser(&mut Rng::new(1)),
+        Device::BallPickup,
+        Device::scrambler(),
+    ] {
+        let mut field = Field::new();
+        field.clear();
+        field.set(4, 4, 4, Entry::Device(device));
+        let mut rng = Rng::new(2);
+        let mut events = Vec::new();
+        let mut probe = ball_at_the_cell_door((4, 4, 4));
+
+        step_ball_once(
+            &mut field,
+            &mut probe,
+            Face::NegZ,
+            muzzle_for((4, 4, 4)),
+            &mut rng,
+            &mut events,
+        );
+
+        assert!(!events.is_empty(), "{device:?} was triggered");
+        assert_eq!(
+            cell_at(probe.pos),
+            (4, 4, 4),
+            "the ball is standing inside {device:?}: a shot passes through, it does not bounce"
+        );
+        if !matches!(device, Device::Scrambler { .. }) {
+            // Nothing to bounce off, so the ball is still on the line it was
+            // fired along.
+            assert!(
+                probe.dir.z > 0.0,
+                "the ball was turned around by {device:?}: {:?}",
+                probe.dir
+            );
+        }
+    }
+}
+
+#[test]
+fn a_device_never_narrows_an_opening_for_a_ball_wider_than_a_cell() {
+    // The cannon is wider than one cell, so it only fits through a run of two
+    // cells. The device beside the hole has no volume, so it is part of that
+    // run rather than a wall through it.
+    let (k, hole) = (5, (4, 4));
+    let mut field = Field::new();
+    field.clear();
+    for j in 0..GRID_N {
+        for i in 0..GRID_N {
+            field.set(i, j, k, block(50));
+        }
+    }
+    field.set(hole.0, hole.1, k, Entry::Empty);
+    field.set(hole.0, hole.1 + 1, k, Entry::Empty);
+    field.set(
+        hole.0 + 1,
+        hole.1,
+        k,
+        Entry::Device(Device::scrambler()),
+    );
+
+    let mut rng = Rng::new(2);
+    let muzzle = muzzle_for((hole.0, hole.1, 0));
+    let mut probe = ball_at(cell_center(hole.0, hole.1, 0), Vec3::Z, BallType::Cannon);
+    let mut events = Vec::new();
+    for _ in 0..600 {
+        step_ball_once(&mut field, &mut probe, Face::NegZ, muzzle, &mut rng, &mut events);
+        if cell_at(probe.pos).2 > k {
+            return;
+        }
+    }
+    panic!(
+        "a device with no volume stopped the cannon at {:?}",
+        cell_at(probe.pos)
+    );
+}
+
+#[test]
+fn a_laser_fires_for_every_ball_that_reaches_it() {
+    let mut field = Field::new();
+    field.clear();
+    field.set(4, 4, 4, Entry::Device(Device::laser(&mut Rng::new(1))));
+    let mut rng = Rng::new(2);
+    let mut events = Vec::new();
+
+    for ball in 1..=4 {
+        let mut probe = ball_at_the_cell_door((4, 4, 4));
+        step_ball_once(
+            &mut field,
+            &mut probe,
+            Face::NegZ,
+            muzzle_for((4, 4, 4)),
+            &mut rng,
+            &mut events,
+        );
+        assert_eq!(cell_at(probe.pos), (4, 4, 4), "ball {ball} reached the laser");
+        assert!(
+            probe.dir.z > 0.0,
+            "ball {ball} went through the laser and carried on"
+        );
+    }
+
+    let fired = events
+        .iter()
+        .filter(|event| matches!(event, Event::Laser { .. }))
+        .count();
+    assert_eq!(fired, 4, "every ball that reaches a laser fires it");
+}
+
+#[test]
+fn a_scrambler_sends_every_ball_that_reaches_it_somewhere_new() {
+    let mut field = Field::new();
+    field.clear();
+    field.set(4, 4, 4, Entry::Device(Device::scrambler()));
+    let mut rng = Rng::new(2);
+    let mut events = Vec::new();
+
+    for _ in 1..=4 {
+        let mut probe = ball_at_the_cell_door((4, 4, 4));
+        step_ball_once(
+            &mut field,
+            &mut probe,
+            Face::NegZ,
+            muzzle_for((4, 4, 4)),
+            &mut rng,
+            &mut events,
+        );
+    }
+
+    let scrambled = events
+        .iter()
+        .filter(|event| matches!(event, Event::Scrambled { spawned_at: None, .. }))
+        .count();
+    assert_eq!(
+        scrambled, 4,
+        "every ball that reaches a scrambler is sent somewhere new"
+    );
+}
+
+#[test]
+fn a_pickup_is_settled_once_and_the_next_ball_flies_through_nothing() {
+    let mut field = Field::new();
+    field.clear();
+    field.set(4, 4, 4, Entry::Device(Device::BallPickup));
+    let mut rng = Rng::new(2);
+    let mut events = Vec::new();
+    let muzzle = muzzle_for((4, 4, 4));
+
+    let mut probe = ball_at_the_cell_door((4, 4, 4));
+    step_ball_once(&mut field, &mut probe, Face::NegZ, muzzle, &mut rng, &mut events);
+    assert!(
+        events
+            .iter()
+            .any(|event| matches!(event, Event::BallPickup { .. })),
+        "the first ball collected the pickup"
+    );
+    assert!(
+        field.get(4, 4, 4).is_empty(),
+        "and the pickup is settled on the spot"
+    );
+    assert_eq!(
+        cell_at(probe.pos),
+        (4, 4, 4),
+        "the ball that collected it flew straight on through"
+    );
+
+    let before = events.len();
+    let mut probe = ball_at_the_cell_door((4, 4, 4));
+    step_ball_once(&mut field, &mut probe, Face::NegZ, muzzle, &mut rng, &mut events);
+
+    assert_eq!(events.len(), before, "the pickup is worth one ball, once");
+    assert!(
+        probe.dir.z > 0.0,
+        "the next ball flies straight through the empty cell: {:?}",
+        probe.dir
+    );
+}
+
+#[test]
+fn a_laser_that_fired_is_gone_by_the_next_round() {
+    let mut sim = at_rest_sim();
+    sim.field.set(4, 4, 4, Entry::Device(Device::laser(&mut Rng::new(1))));
+    assert!(sim.fire(muzzle_for((4, 4, 4)), Vec3::Z));
+
+    play_round(&mut sim);
+
+    assert!(
+        sim.events
+            .iter()
+            .any(|event| matches!(event, Event::Laser { .. })),
+        "the shot reached the laser"
+    );
+    assert!(
+        sim.field.get(4, 4, 4).is_empty(),
+        "the laser that fired leaves with the round that fired it"
+    );
+    assert!(
+        !sim.field
+            .entries()
+            .iter()
+            .any(|entry| entry.device().is_some_and(|device| device.is_triggered())),
+        "no triggered device survives into the next round"
+    );
+}
+
+#[test]
+fn a_scrambler_that_scrambled_is_gone_by_the_next_round() {
+    let mut sim = at_rest_sim();
+    sim.field.set(4, 4, 4, Entry::Device(Device::scrambler()));
+    assert!(sim.fire(muzzle_for((4, 4, 4)), Vec3::Z));
+
+    play_round(&mut sim);
+
+    assert!(
+        sim.events
+            .iter()
+            .any(|event| matches!(event, Event::Scrambled { spawned_at: None, .. })),
+        "the shot reached the scrambler"
+    );
+    assert!(
+        sim.field.get(4, 4, 4).is_empty(),
+        "and it leaves with the round"
+    );
+}
+
+#[test]
+fn a_device_nothing_reached_is_still_there_next_round() {
+    let mut sim = at_rest_sim();
+    sim.field.set(4, 4, 4, Entry::Device(Device::laser(&mut Rng::new(1))));
+    // A shot down the (0, 0) column: it never comes near the laser.
+    assert!(sim.fire(muzzle_for((0, 0, 0)), Vec3::Z));
+
+    play_round(&mut sim);
+
+    assert!(
+        matches!(
+            sim.field.get(4, 4, 4),
+            Entry::Device(Device::Laser { triggered: false, .. })
+        ),
+        "a device nothing reached waits where it is: {:?}",
+        sim.field.get(4, 4, 4)
+    );
+}
+
+#[test]
+fn the_anti_loop_scrambler_leaves_with_its_round() {
+    let mut sim = at_rest_sim();
+    // A shot that has hit nothing for the whole timeout, two steps from the end
+    // of its life: the cube intervenes once, and then the ball goes home.
+    sim.window = Face::PosX;
+    sim.muzzle = Face::PosX.normal() * (CUBE_HALF + 0.3);
+    sim.since_impact = LOOP_TIMEOUT;
+    let mut probe = ball_at(cell_center(4, 4, 4), Vec3::Z, BallType::Standard);
+    probe.age = BALL_LIFETIME - 3.0 * STEP;
+    sim.balls.push(probe);
+    sim.state = State::Resolving;
+
+    play_round(&mut sim);
+
+    let placed: Vec<(i32, i32, i32)> = sim
+        .events
+        .iter()
+        .filter_map(|event| match event {
+            Event::Scrambled {
+                spawned_at: Some(cell),
+                ..
+            } => Some(*cell),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        placed,
+        vec![(4, 4, 4)],
+        "the cube put one scrambler on the stalled ball's path"
+    );
+    assert!(
+        sim.field.get(4, 4, 4).is_empty(),
+        "the scrambler the cube put on the path leaves with the round"
+    );
+    assert!(
+        !sim.field
+            .entries()
+            .iter()
+            .any(|entry| entry.device().is_some_and(|device| device.is_triggered())),
+        "and nothing else triggered is left behind either"
+    );
+}

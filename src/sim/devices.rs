@@ -1,7 +1,16 @@
 //! Devices: things on the grid that are not blocks.
 //!
-//! Devices cannot be destroyed. A ball that reaches one triggers it and
-//! bounces off it.
+//! Devices cannot be destroyed, and they take up no space: a ball that reaches
+//! one flies straight on through it. Crossing into the device's cell is the
+//! whole trigger, so a device is something the player routes a shot *through*,
+//! not around.
+//!
+//! A laser and a scrambler trigger for **every ball** that reaches them: a
+//! volley crossing one of them gets the effect as many times as it crosses it.
+//! Both of them leave the field when the round they were triggered in ends, and
+//! one that was never reached waits where it is for a later round. The ball
+//! pickup is the one that is settled on the spot: it is collected once, and it
+//! is gone.
 
 use super::grid::{Entry, Field};
 use super::rng::Rng;
@@ -17,12 +26,12 @@ pub const AXIS_Z: u8 = 0b100;
 /// A grid object that is not a block.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Device {
-    /// Fires along its axes when struck, once per round.
-    Laser { axes: u8, fired: bool },
-    /// Adds a ball to the magazine for the next round.
+    /// Fires along its axes every time a ball reaches it.
+    Laser { axes: u8, triggered: bool },
+    /// Adds a ball to the magazine the one time it is reached.
     BallPickup,
-    /// Randomises the direction of the ball that struck it.
-    Scrambler,
+    /// Randomises the direction of every ball that reaches it.
+    Scrambler { triggered: bool },
 }
 
 impl Device {
@@ -41,19 +50,41 @@ impl Device {
             // Full: every line through the laser.
             _ => 0b111,
         };
-        Device::Laser { axes, fired: false }
+        Device::Laser {
+            axes,
+            triggered: false,
+        }
     }
 
-    /// A device that has done its job and is removed at the end of the round.
-    pub fn is_spent(&self) -> bool {
-        matches!(self, Device::Laser { fired: true, .. })
+    /// A scrambler, ready to send every ball that reaches it somewhere new.
+    pub fn scrambler() -> Self {
+        Device::Scrambler { triggered: false }
+    }
+
+    /// A scrambler that already counts as triggered this round.
+    ///
+    /// The anti-loop intervention places one of these: it has already sent the
+    /// stalled ball off in a new direction, so it is a device the round made
+    /// and it leaves with that round like any other triggered device. Until
+    /// then it behaves exactly like a scrambler the planes placed.
+    pub fn triggered_scrambler() -> Self {
+        Device::Scrambler { triggered: true }
+    }
+
+    /// A device that was reached during this round, and so is cleared at the
+    /// end of it.
+    pub fn is_triggered(&self) -> bool {
+        matches!(
+            self,
+            Device::Laser { triggered: true, .. } | Device::Scrambler { triggered: true }
+        )
     }
 
     pub fn label(&self) -> &'static str {
         match self {
             Device::Laser { .. } => "laser",
             Device::BallPickup => "ball",
-            Device::Scrambler => "scrambler",
+            Device::Scrambler { .. } => "scrambler",
         }
     }
 }
@@ -110,23 +141,63 @@ pub fn fire_laser(field: &mut Field, at: (i32, i32, i32), axes: u8) -> LaserShot
     shot
 }
 
-/// Trigger the laser standing at `at`, if there is an unspent one there.
+/// Fire the laser standing at `at`.
 ///
-/// Marking it spent here is what makes a laser fire once per round: the device
-/// is cleared at the end of the round, and a second ball reaching it does
-/// nothing.
+/// A laser fires for every ball that reaches it, so nothing here stops a second
+/// ball from firing it again. What the flag records is that it has fired at
+/// all, which is what makes it leave with the round.
 pub fn trigger_laser(field: &mut Field, at: (i32, i32, i32)) -> Option<LaserShot> {
     let (i, j, k) = at;
-    let Entry::Device(Device::Laser { axes, fired: false }) = field.get(i, j, k) else {
+    let Entry::Device(Device::Laser { axes, .. }) = field.get(i, j, k) else {
         return None;
     };
     field.set(
         i,
         j,
         k,
-        Entry::Device(Device::Laser { axes, fired: true }),
+        Entry::Device(Device::Laser {
+            axes,
+            triggered: true,
+        }),
     );
     Some(fire_laser(field, at, axes))
+}
+
+/// Record that the scrambler standing at `at` has sent a ball somewhere new.
+///
+/// Nothing here stops a second ball from being scrambled: a scrambler does its
+/// job for every ball that reaches it. What the flag records is that it was
+/// reached, which is what makes it leave with the round.
+pub fn mark_scrambler_triggered(field: &mut Field, at: (i32, i32, i32)) {
+    let (i, j, k) = at;
+    if matches!(field.get(i, j, k), Entry::Device(Device::Scrambler { .. })) {
+        field.set(i, j, k, Entry::Device(Device::triggered_scrambler()));
+    }
+}
+
+/// Clear every device that was reached this round. Called when a round ends, so
+/// a laser that fired and a scrambler that scrambled leave with it: a device
+/// that did work for the round is gone when that round is over, and one nobody
+/// reached waits for a later round.
+///
+/// Returns how many were cleared.
+pub fn sweep_triggered(field: &mut Field) -> u32 {
+    let mut cleared = 0;
+    for k in 0..GRID_N {
+        for j in 0..GRID_N {
+            for i in 0..GRID_N {
+                if field
+                    .get(i, j, k)
+                    .device()
+                    .is_some_and(|it| it.is_triggered())
+                {
+                    field.set(i, j, k, Entry::Empty);
+                    cleared += 1;
+                }
+            }
+        }
+    }
+    cleared
 }
 
 /// Directions a scrambler may send a ball: anywhere, because the cube has no

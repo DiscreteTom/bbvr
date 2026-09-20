@@ -322,8 +322,7 @@ fn update_hud(world: &mut World) {
             // be read through a line of HUD numbers.
             String::new()
         } else {
-            let scanned = super::hud::scan(&game.0, aim);
-            super::hud::text(&game.0, aim, scanned)
+            super::hud::text(&game.0, aim)
         }
     };
     if let Some(mut text) = world.get_mut::<UiText>(refs.hud) {

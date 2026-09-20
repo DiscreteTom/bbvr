@@ -27,6 +27,25 @@ fn the_line_stops_at_the_first_block_it_reaches() {
 }
 
 #[test]
+fn the_line_passes_through_a_device_to_the_block_behind_it() {
+    let mut field = Field::new();
+    field.clear();
+    field.set(
+        5,
+        5,
+        5,
+        Entry::Device(crate::sim::Device::laser(&mut Rng::new(1))),
+    );
+    field.set(5, 5, 7, block(3));
+    let origin = Face::NegZ.normal() * (CUBE_HALF + 0.3);
+    let line = trace::trace(&field, Face::NegZ, origin, Vec3::Z, 10.0, 6);
+
+    let (cell, _, entry) = line.hit.expect("the line found the block behind the laser");
+    assert_eq!(cell, (5, 5, 7), "the device did not stop the line");
+    assert!(entry.block().is_some());
+}
+
+#[test]
 fn the_line_bounces_off_the_closed_faces_inside_the_cube() {
     let mut field = Field::new();
     field.clear();
@@ -57,7 +76,7 @@ fn a_line_that_misses_the_cube_runs_its_budget_out_in_open_space() {
 }
 
 #[test]
-fn the_raycast_reads_the_thing_the_gun_is_pointed_at() {
+fn the_raycast_finds_the_first_block_the_line_reaches() {
     let mut field = Field::new();
     field.clear();
     field.set(5, 5, 5, block(2));

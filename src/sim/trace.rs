@@ -3,7 +3,8 @@
 //! The line is the player's only read of the cube before spending the round's
 //! ball, so it follows the same reflections a ball will — off the outside of the
 //! closed faces, through the window, off the inside of the closed faces — and
-//! stops at the first block or device it reaches.
+//! stops at the first block it reaches. Devices do not stop it: a shot passes
+//! through a device, so the line runs through it to whatever stands behind.
 
 use glam::Vec3;
 
@@ -19,7 +20,8 @@ const PROBE: f32 = 1e-4;
 pub struct Trace {
     /// Points along the line, starting at `origin`.
     pub points: Vec<Vec3>,
-    /// The first occupied cell, how far along the line it sits, and what it is.
+    /// The first block on the line, how far along it sits, and what it is. A
+    /// device never appears here: the line passes through one.
     pub hit: Option<((i32, i32, i32), f32, Entry)>,
 }
 
@@ -33,11 +35,12 @@ impl Trace {
     }
 }
 
-/// The first occupied cell along a line, with how far away it is.
+/// The first block along a line, with how far away it is.
 ///
-/// Used for the readout of whatever the gun is pointed at. The line reflects
-/// off the cube exactly as a ball does, up to [`AIM_LINE_REFLECTIONS`] times, so
-/// the readout matches the line the player is looking at.
+/// A device is not a hit: a ball passes through one, so the line does too. The
+/// line reflects off the cube exactly as a ball does, up to
+/// [`AIM_LINE_REFLECTIONS`] times, which is what makes it readable as the line
+/// the shot will take.
 pub fn raycast(
     field: &Field,
     window: Face,
@@ -150,7 +153,7 @@ pub fn trace(
         }
 
         let entry = field.get(i, j, k);
-        if !entry.is_empty() {
+        if entry.block().is_some() {
             out.points.push(pos);
             out.hit = Some(((i, j, k), travelled, entry));
             return out;

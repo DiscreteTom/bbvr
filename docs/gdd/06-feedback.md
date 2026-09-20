@@ -148,7 +148,5 @@ gives the player a number to beat.
   physical objects, and the aim line is the only overlay.
 - The aim line disappears the moment the trigger is pulled.
 - One temporary HUD line carries round, rounds left, which window is open, score,
-  balls in the magazine, the round's state and what the aim line is pointing at.
-  It exists
-  because the physical alternatives are not built yet. The end state replaces
-  it.
+  balls in the magazine and the round's state. It exists because the physical
+  alternatives are not built yet. The end state replaces it.

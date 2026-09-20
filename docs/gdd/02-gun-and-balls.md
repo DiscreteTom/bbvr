@@ -27,8 +27,10 @@ there, always loaded, and never the reason a round fails.
 The gun projects a thin line along the shot direction.
 
 - Default: the line runs from the muzzle, through the window, reflecting off the
-  cube's closed faces inside and outside it, and stops at the first block or
-  device it touches. It shows a limited number of reflections.
+  cube's closed faces inside and outside it, and stops at the first block it
+  reaches. It shows a limited number of reflections.
+- A device does not stop the line, exactly as it does not stop a ball: the line
+  runs through it and carries on to whatever stands behind.
 - Hardcore option: a short fixed-length ray with no reflections shown.
 - The line never predicts past the first impact, because everything beyond that
   point depends on blocks that are about to be destroyed.
@@ -79,8 +81,8 @@ cube's surface, and how much of the cube it covers on the way is the shot.
 ## Ball flight
 
 - **No gravity.** The cube has none. Balls travel in perfectly straight lines.
-- **No energy loss.** Reflections off faces, blocks and devices cost nothing. A
-  ball is exactly as fast on its twentieth bounce as on its first.
+- **No energy loss.** Reflections off faces and blocks cost nothing. A ball is
+  exactly as fast on its twentieth bounce as on its first.
 - **Mirror reflections, normally.** A ball reflects off the face it struck,
   using that face's normal. Blocks with slanted faces are the exception, see
   [03-blocks-and-devices.md](./03-blocks-and-devices.md).

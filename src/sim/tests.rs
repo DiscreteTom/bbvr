@@ -3,7 +3,8 @@
 //! The rules live in `src/sim`, so the whole game can be played thousands of
 //! times a second without a renderer. These tests are how the design's numbers
 //! are checked: the cube and the planes it grows in [`field`], ball flight and
-//! devices in [`flight`], the aim line in [`aim`], and whole runs in [`run`].
+//! the faces a ball bounces off in [`flight`], the devices it meets in
+//! [`devices`], the aim line in [`aim`], and whole runs in [`run`].
 
 use super::face::Face;
 use super::grid::{Block, Corner, Entry, Field, Shape};
@@ -12,6 +13,7 @@ use super::{balls, BallType, Event, Phase, Rng, Sim, State};
 use glam::Vec3;
 
 mod aim;
+mod devices;
 mod field;
 mod flight;
 mod run;
@@ -23,6 +25,17 @@ fn block(hp: i32) -> Entry {
         shape: Shape::Full,
         spike: false,
     })
+}
+
+/// A cube with nothing in it, ready for a test to place one thing in it and
+/// fire at it.
+fn at_rest_sim() -> Sim {
+    let mut sim = Sim::new(9);
+    sim.field.clear();
+    sim.balls.clear();
+    sim.state = State::Ready;
+    sim.magazine = 1;
+    sim
 }
 
 /// A block with one corner sliced off.

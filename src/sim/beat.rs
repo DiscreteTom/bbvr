@@ -76,7 +76,7 @@ pub fn element_at(entry: Entry) -> Option<Element> {
     match entry {
         Entry::Block(block) if block.shape.is_cut() => Some(Element::CutBlock),
         Entry::Device(Device::Laser { .. }) => Some(Element::Laser),
-        Entry::Device(Device::Scrambler) => Some(Element::Scrambler),
+        Entry::Device(Device::Scrambler { .. }) => Some(Element::Scrambler),
         _ => None,
     }
 }
