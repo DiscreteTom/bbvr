@@ -146,6 +146,9 @@ gives the player a number to beat.
 
 - The cube is the interface: the window, the field, the ball and the gun are all
   physical objects, and the aim line is the only overlay.
+- A block wears its hit points on its faces, so what a shot left behind is read
+  off the block itself, wherever the player is looking from, rather than off a
+  counter.
 - The aim line disappears the moment the trigger is pulled.
 - One temporary HUD line carries round, rounds left, which window is open, score,
   balls in the magazine and the round's state. It exists because the physical

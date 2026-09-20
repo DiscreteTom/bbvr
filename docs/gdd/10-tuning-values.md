@@ -8,7 +8,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | --- | --- |
 | Cells per edge | 10 |
 | Cell size | 7 cm |
-| Block size | Fixed at 96% of a cell, whatever state the block is in: damage is read by colour, never by size |
+| Block size | Fixed at 96% of a cell, whatever state the block is in: damage is read by colour and by its number, never by size |
 | Cube edge | 70 cm |
 | Grid | 10 × 10 × 10 = 1000 cells |
 | Seed core | 2 × 2 × 2 cells in the middle, solid |
@@ -63,6 +63,17 @@ Every tunable number in these documents, in one place. Change the value here and
 | Minimum blocks in a plane | 1: a plane never arrives empty |
 | Hit points per block | `1 + (plane − 1) / 6`, rounded down |
 | Spike plane | Every 6th plane, hit points doubled |
+
+### Hit point numbers
+
+| Constant | Value |
+| --- | --- |
+| Where a number is worn | On all six faces of a block, just off its own surface |
+| Number height | 38 mm of a 67 mm face |
+| Number lift off the face | 1.2 mm |
+| Number look | White seven-segment digits with a dark edge, unlit, so they read on any material |
+| Number upright | Rolled about its own face's normal until its up is the player's up, whatever the room is turned to |
+| Faces drawn | Only those pointing at the player: a face on the far side of a block is behind the block |
 
 ### Hit points by plane
 

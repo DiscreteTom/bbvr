@@ -23,6 +23,8 @@ In:
   that still has room, never as a solid wall.
 - The run ending when the field has filled the cube, and the score being final.
 - The plane-based hit point curve, including spike planes every sixth round.
+- Every block wearing its hit points as a number on all six of its faces, kept
+  upright to the player's own up however the room is turned.
 - One block shape: a full cube, sized to its cell, that mirrors a shot.
 - One device besides the pickup: the laser, all three variants.
 - Scramblers as generated plane content.

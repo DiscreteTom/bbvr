@@ -109,6 +109,16 @@ pub const KEY_LIGHT_COLOR: Color = Color::rgb(1.0, 0.97, 0.92);
 pub const LOSS_LIGHT_ENERGY: f32 = 0.25;
 pub const LOSS_LIGHT_COLOR: Color = Color::rgb(0.35, 0.45, 0.65);
 
+/// The hit-point number a block wears on each of its faces: how tall the quad
+/// is drawn, how far off the block's own surface it floats, and the colour its
+/// ink is tinted with.
+///
+/// Numbers are drawn unlit, so this colour is what the player reads whatever
+/// the room's light is doing.
+pub const HP_NUMBER_HEIGHT: f32 = 0.038;
+pub const HP_NUMBER_LIFT: f32 = 0.0012;
+pub const HP_NUMBER_COLOR: Color = Color::rgb(1.0, 1.0, 1.0);
+
 /// The cube: the five closed faces are a dark cage, the window is bright.
 pub const CUBE_FRAME_COLOR: Color = Color::rgb(0.42, 0.48, 0.60);
 pub const CUBE_RIB_COLOR: Color = Color::rgb(0.30, 0.35, 0.45);

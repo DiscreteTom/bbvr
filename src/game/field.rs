@@ -92,6 +92,8 @@ fn restyle_block(world: &mut World, entity: Entity, hp: i32, spike: bool) {
     if let Some(mut mesh) = world.get_mut::<Mesh3D>(entity) {
         mesh.color = block_color(hp, spike);
     }
+    // The number the block wears says the same thing, exactly.
+    super::hp_text::renumber(world, entity, hp);
 }
 
 fn spawn_cell(world: &mut World, at: usize, entry: Entry) -> Entity {
@@ -103,15 +105,20 @@ fn spawn_cell(world: &mut World, at: usize, entry: Entry) -> Entity {
     let parent = world.get_resource::<RigRefs>().map(|refs| refs.cube.root);
 
     let entity = match entry {
-        Entry::Block(block) => world
-            .spawn((
-                Mesh3D::cube(block_size(), block_color(block.hp, block.spike)),
-                Transform {
-                    translation: center,
-                    ..Default::default()
-                },
-            ))
-            .id(),
+        Entry::Block(block) => {
+            let entity = world
+                .spawn((
+                    Mesh3D::cube(block_size(), block_color(block.hp, block.spike)),
+                    Transform {
+                        translation: center,
+                        ..Default::default()
+                    },
+                ))
+                .id();
+            // Every block wears its hit points on all six of its faces.
+            super::hp_text::dress(world, entity, center, block.hp);
+            entity
+        }
         Entry::Device(device) => spawn_device(world, center, device),
         Entry::Empty => world.spawn(Transform::default()).id(),
     };

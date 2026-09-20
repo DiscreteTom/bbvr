@@ -35,10 +35,17 @@ How the player reads hit points:
 - **Size does not change.** Every block fills its cell whatever state it is in:
   nothing in the cube is drawn at two sizes, so a block is read by its colour
   and the sound it makes, and never by how big it looks.
-- **There is no number.** The cube is read by eye and by ear: tier colour and
-  the sound it makes. A precise read of one block is worth less than it costs —
-  the player is choosing a line, not auditing the block it lands on — and what
-  matters is how the whole line behaves, which no number can say.
+- **Every block wears its hit points as a number.** The number is exact, and it
+  is the read the tier colour cannot give: colour says what grade a block is at
+  a glance and guides the choice of line, the number says how much of it is
+  left.
+- **The number is on all six faces.** Whichever face the player is looking
+  through, one is facing them, and a face pointing away is behind its own block
+  and is not drawn.
+- **A number never lies on its side.** The room is turned in the player's hands,
+  so a number cannot simply be pasted into the room's own frame: it is set in
+  the face it belongs to and rolled about that face's normal until its up is
+  the player's up, whatever the room is doing.
 - **Material** is what the impact sounds like: four families, one per band of
   generated hit points, so a shot tells the player what it is working on with no
   need to look.
@@ -73,8 +80,9 @@ Two consequences the design depends on:
 The player reads a three-dimensional lattice through one open face at a time.
 Two cues have to work at a glance:
 
-- **Hit points** — carried by the tier colour, which warms as a block is worn:
-  expensive material reads cold and dense, damaged blocks read warm.
+- **Hit points** — carried by the tier colour, which warms as a block is worn,
+  and stated exactly by the number on the face: expensive material reads cold
+  and dense, damaged blocks read warm and their number counts down.
 - **Spike material** — shaded down and cooled, so a spike plane reads as one
   plane rather than as a patch of ordinary blocks.
 
