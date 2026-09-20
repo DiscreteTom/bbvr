@@ -88,7 +88,6 @@ pub const COLLECT_SHRINK_FROM: f32 = 0.35;
 pub const COLLECT_SHRINK: f32 = 0.85;
 pub const PICKUP_MESH_RADIUS: f32 = 0.024;
 
-
 /// How long a struck block and its impact light stay lit.
 pub const IMPACT_FLASH_SECS: f32 = 0.14;
 /// How much one impact kicks the gun back. The pulse is the player's physical

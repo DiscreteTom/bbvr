@@ -11,8 +11,8 @@ use draclyn::{
 };
 use glam::Vec3;
 
-use crate::game::components::Game;
 use crate::game::clips::{blip, chime, encode_wav, sweep, thud, warble};
+use crate::game::components::Game;
 use crate::sim::Event;
 
 /// Most impact sounds allowed to start in one frame, so a long bounce does not
@@ -46,7 +46,9 @@ impl Sfx {
         // Four clearly different families, cheapest first: a dry click, a
         // wooden knock, a hard dull thud, and a heavy low ring.
         let voices = [
-            (760.0f32, 0.10f32, 44.0f32, 0.35f32, 1180.0, 0.16, 22.0, 0.55),
+            (
+                760.0f32, 0.10f32, 44.0f32, 0.35f32, 1180.0, 0.16, 22.0, 0.55,
+            ),
             (520.0, 0.14, 30.0, 0.28, 880.0, 0.20, 18.0, 0.50),
             (320.0, 0.18, 22.0, 0.22, 620.0, 0.26, 14.0, 0.45),
             (190.0, 0.26, 13.0, 0.16, 380.0, 0.34, 9.0, 0.40),

@@ -142,7 +142,10 @@ mod tests {
         let clip = blip(700.0, 0.10, 40.0, 0.2);
         let head: f32 = clip[..64].iter().map(|s| s.abs()).sum();
         let tail: f32 = clip[clip.len() - 64..].iter().map(|s| s.abs()).sum();
-        assert!(tail < head * 0.2, "the clip does not fade: {head} vs {tail}");
+        assert!(
+            tail < head * 0.2,
+            "the clip does not fade: {head} vs {tail}"
+        );
     }
 
     #[test]

@@ -101,9 +101,7 @@ impl Field {
         if ordinal % LASER_EVERY == 0 && self.place_device(&cells, rng, laser) {
             stats.lasers += 1;
         }
-        if ordinal % SCRAMBLER_EVERY == 0
-            && self.place_device(&cells, rng, Device::scrambler())
-        {
+        if ordinal % SCRAMBLER_EVERY == 0 && self.place_device(&cells, rng, Device::scrambler()) {
             stats.scramblers += 1;
         }
         // The ball pickup is guaranteed: it is the player's power curve, and
@@ -176,10 +174,12 @@ impl Field {
             // The lane has to fall inside this plane's own cross-section, which
             // is only as wide as the field has grown so far.
             let line = if corridor % 2 == 0 { across } else { along };
-            let (lo, hi) = cells.iter().map(|cell| cell_of(*cell, line)).fold(
-                (i32::MAX, i32::MIN),
-                |(lo, hi), value| (lo.min(value), hi.max(value)),
-            );
+            let (lo, hi) = cells
+                .iter()
+                .map(|cell| cell_of(*cell, line))
+                .fold((i32::MAX, i32::MIN), |(lo, hi), value| {
+                    (lo.min(value), hi.max(value))
+                });
             let lane = rng.range(lo, hi);
             for cell in &cells {
                 if cell_of(*cell, line) != lane {
@@ -216,12 +216,7 @@ impl Field {
     }
 
     /// Put a device somewhere free in this plane. Returns whether it landed.
-    fn place_device(
-        &mut self,
-        cells: &[(i32, i32, i32)],
-        rng: &mut Rng,
-        device: Device,
-    ) -> bool {
+    fn place_device(&mut self, cells: &[(i32, i32, i32)], rng: &mut Rng, device: Device) -> bool {
         if cells.is_empty() {
             return false;
         }

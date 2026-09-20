@@ -15,7 +15,11 @@ fn a_ball_fired_at_the_window_enters_the_cube() {
     let mut sim = at_rest_sim();
     let (muzzle, dir) = shot_at(Face::NegZ);
     assert!(sim.fire(muzzle, dir));
-    assert_eq!(sim.window, Face::NegZ, "the window is the face the gun is at");
+    assert_eq!(
+        sim.window,
+        Face::NegZ,
+        "the window is the face the gun is at"
+    );
 
     let mut entered = false;
     for _ in 0..400 {
@@ -200,7 +204,10 @@ fn a_ball_wider_than_a_cell_needs_a_wider_opening_than_a_pebble_does() {
         }
         false
     };
-    assert!(through(BallType::Pebble), "the pebble fits through one cell");
+    assert!(
+        through(BallType::Pebble),
+        "the pebble fits through one cell"
+    );
     assert!(!through(BallType::Cannon), "the cannon does not");
 }
 
@@ -245,11 +252,8 @@ fn a_ball_inside_stays_inside_until_it_finds_the_window() {
     // No intervention, however long the ball flies: this test is about what
     // sends a ball home, and only the window does.
     sim.since_impact = -1000.0;
-    sim.balls.push(ball_at(
-        cell_center(4, 4, 4),
-        Vec3::Z,
-        BallType::Standard,
-    ));
+    sim.balls
+        .push(ball_at(cell_center(4, 4, 4), Vec3::Z, BallType::Standard));
     sim.state = State::Resolving;
 
     // Well past the five seconds a ball used to be given.

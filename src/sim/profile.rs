@@ -52,9 +52,7 @@ impl Profile {
             let value = value.trim();
             match key.trim() {
                 "best_score" => profile.best_score = value.parse().unwrap_or(0),
-                "best_round_damage" => {
-                    profile.best_round_damage = value.parse().unwrap_or(0)
-                }
+                "best_round_damage" => profile.best_round_damage = value.parse().unwrap_or(0),
                 other => profile.options.read(other, value),
             }
         }

@@ -59,11 +59,7 @@ pub fn update_fire(world: &mut World) {
     if !fire_pressed(world, hand) {
         return;
     }
-    if world
-        .resource_mut::<Game>()
-        .0
-        .fire(local_muzzle, local_dir)
-    {
+    if world.resource_mut::<Game>().0.fire(local_muzzle, local_dir) {
         world.resource_mut::<Recoil>().0 = 1.0;
     }
 }

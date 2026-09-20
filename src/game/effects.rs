@@ -36,9 +36,7 @@ pub fn on_events(world: &mut World, events: &[Event]) {
                 pulse_light(world, *cell);
                 pulse_the_gun(world);
             }
-            Event::Laser { at, shot } => {
-                super::laser_fx::start(world, *at, shot.axes, &shot.cells)
-            }
+            Event::Laser { at, shot } => super::laser_fx::start(world, *at, shot.axes, &shot.cells),
             Event::BallPickup { at } => {
                 super::flight::start(world, *at, PICKUP_COLOR, PICKUP_MESH_RADIUS)
             }
@@ -96,13 +94,19 @@ pub(super) fn pulse_light(world: &mut World, cell: (i32, i32, i32)) {
         return;
     }
     let at = world_at(world, cell);
-    let scale = world.resource::<crate::game::settings::Settings>().0.room_light.scale();
+    let scale = world
+        .resource::<crate::game::settings::Settings>()
+        .0
+        .room_light
+        .scale();
     let entity = {
         let mut effects = world.resource_mut::<Effects>();
         let entity = refs.impact_lights[effects.next_light % pool];
         effects.next_light = effects.next_light.wrapping_add(1);
         effects.lights.retain(|(known, _, _)| *known != entity);
-        effects.lights.push((entity, IMPACT_FLASH_SECS, IMPACT_LIGHT_ENERGY * scale));
+        effects
+            .lights
+            .push((entity, IMPACT_FLASH_SECS, IMPACT_LIGHT_ENERGY * scale));
         entity
     };
     if let Some(mut transform) = world.get_mut::<Transform>(entity) {
@@ -121,7 +125,11 @@ fn pulse_the_gun(world: &mut World) {
 
 fn block_entity(world: &World, cell: (i32, i32, i32)) -> Option<Entity> {
     let views = world.resource::<Views>();
-    views.cells.get(idx(cell.0, cell.1, cell.2)).copied().flatten()
+    views
+        .cells
+        .get(idx(cell.0, cell.1, cell.2))
+        .copied()
+        .flatten()
 }
 
 /// Fade the impact flashes out, and put out the lights that have finished.

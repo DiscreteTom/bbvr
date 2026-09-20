@@ -100,7 +100,10 @@ mod tests {
     #[test]
     fn a_ray_straight_at_the_panel_lands_in_the_middle() {
         let panel = panel_at(Vec3::new(0.0, 1.5, -1.4), Quat::IDENTITY);
-        assert_eq!(hit(panel, Vec3::new(0.0, 1.5, 0.0), Vec3::NEG_Z), Some(Vec3::ZERO));
+        assert_eq!(
+            hit(panel, Vec3::new(0.0, 1.5, 0.0), Vec3::NEG_Z),
+            Some(Vec3::ZERO)
+        );
     }
 
     #[test]

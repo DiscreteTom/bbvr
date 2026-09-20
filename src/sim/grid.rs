@@ -205,7 +205,11 @@ impl Bounds {
         let low = (GRID_N - SEED_SIDE) / 2;
         Self {
             min: (low, low, low),
-            max: (low + SEED_SIDE - 1, low + SEED_SIDE - 1, low + SEED_SIDE - 1),
+            max: (
+                low + SEED_SIDE - 1,
+                low + SEED_SIDE - 1,
+                low + SEED_SIDE - 1,
+            ),
         }
     }
 
@@ -306,12 +310,7 @@ impl Field {
 
     /// Damage a block in place. Returns `true` when it shattered.
     pub fn damage(&mut self, i: i32, j: i32, k: i32) -> bool {
-        let Some(Block {
-            hp,
-            max_hp,
-            spike,
-        }) = self.get(i, j, k).block()
-        else {
+        let Some(Block { hp, max_hp, spike }) = self.get(i, j, k).block() else {
             return false;
         };
         if hp <= 1 {
@@ -358,7 +357,10 @@ mod tests {
 
     #[test]
     fn the_room_is_a_cube() {
-        assert_eq!(GRID_N * GRID_N * GRID_N, (Field::new().entries().len()) as i32);
+        assert_eq!(
+            GRID_N * GRID_N * GRID_N,
+            (Field::new().entries().len()) as i32
+        );
         assert!((CUBE_SIDE - GRID_N as f32 * CELL).abs() < 1e-6);
         assert!((CUBE_HALF * 2.0 - CUBE_SIDE).abs() < 1e-6);
     }
@@ -430,6 +432,9 @@ mod tests {
             grew += 1;
             assert!(grew < 200, "the field never fills");
         }
-        assert_eq!(grew, RUN_ROUNDS, "a run lasts as many rounds as it has cells");
+        assert_eq!(
+            grew, RUN_ROUNDS,
+            "a run lasts as many rounds as it has cells"
+        );
     }
 }

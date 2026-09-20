@@ -88,12 +88,20 @@ fn open(world: &mut World) {
         .font_size(52.0)
         .colored(Color::WHITE)
         .aligned(TextAlign::Center)
-        .spawn(world, UiNode::bar(Vec2::new(CANVAS.x, 60.0), 40.0), Some(root));
+        .spawn(
+            world,
+            UiNode::bar(Vec2::new(CANVAS.x, 60.0), 40.0),
+            Some(root),
+        );
     LabelBuilder::new("NOTHING HERE CHANGES THE RULES")
         .font_size(22.0)
         .colored(Color::rgb(0.55, 0.60, 0.72))
         .aligned(TextAlign::Center)
-        .spawn(world, UiNode::bar(Vec2::new(CANVAS.x, 30.0), 104.0), Some(root));
+        .spawn(
+            world,
+            UiNode::bar(Vec2::new(CANVAS.x, 30.0), 104.0),
+            Some(root),
+        );
 
     let settings = *world.resource::<Settings>();
     let mut buttons = Vec::new();
@@ -156,11 +164,7 @@ fn open(world: &mut World) {
             buttons.push((button, choice));
         }
     }
-    let close_button = choice_button(
-        world,
-        root,
-        UiNode::bar(Vec2::new(520.0, 84.0), 780.0),
-    );
+    let close_button = choice_button(world, root, UiNode::bar(Vec2::new(520.0, 84.0), 780.0));
     if let Some(mut text) = world.get_mut::<UiText>(close_button) {
         text.content = "BACK TO THE ROOM".to_string();
     }

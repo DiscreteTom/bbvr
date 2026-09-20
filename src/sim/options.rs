@@ -99,8 +99,11 @@ pub enum AimBrightness {
 }
 
 impl AimBrightness {
-    pub const ALL: [AimBrightness; 3] =
-        [AimBrightness::Dim, AimBrightness::Standard, AimBrightness::Bright];
+    pub const ALL: [AimBrightness; 3] = [
+        AimBrightness::Dim,
+        AimBrightness::Standard,
+        AimBrightness::Bright,
+    ];
 
     pub fn label(self) -> &'static str {
         match self {
@@ -171,7 +174,9 @@ impl LaserSweep {
     }
 
     pub fn parse(text: &str) -> Option<Self> {
-        LaserSweep::ALL.into_iter().find(|value| value.name() == text)
+        LaserSweep::ALL
+            .into_iter()
+            .find(|value| value.name() == text)
     }
 }
 
@@ -211,7 +216,9 @@ impl RoomLight {
     }
 
     pub fn parse(text: &str) -> Option<Self> {
-        RoomLight::ALL.into_iter().find(|value| value.name() == text)
+        RoomLight::ALL
+            .into_iter()
+            .find(|value| value.name() == text)
     }
 }
 
@@ -247,7 +254,9 @@ impl Options {
             "aim_brightness" => {
                 self.aim_brightness = AimBrightness::parse(value).unwrap_or(self.aim_brightness)
             }
-            "laser_sweep" => self.laser_sweep = LaserSweep::parse(value).unwrap_or(self.laser_sweep),
+            "laser_sweep" => {
+                self.laser_sweep = LaserSweep::parse(value).unwrap_or(self.laser_sweep)
+            }
             "room_light" => self.room_light = RoomLight::parse(value).unwrap_or(self.room_light),
             _ => {}
         }

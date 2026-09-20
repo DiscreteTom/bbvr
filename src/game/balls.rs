@@ -153,7 +153,10 @@ mod tests {
         assert!(heads.len() > 1, "a volley is out");
         let look = |entity| {
             let mesh = world.get::<Mesh3D>(entity).expect("a ball mesh");
-            let scale = world.get::<Transform>(entity).expect("a ball transform").scale;
+            let scale = world
+                .get::<Transform>(entity)
+                .expect("a ball transform")
+                .scale;
             ((mesh.color.r, mesh.color.g, mesh.color.b), scale)
         };
         let first = look(heads[0]);

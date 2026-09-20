@@ -2,8 +2,8 @@
 
 use super::super::face::Face;
 use super::super::grid::{self, in_bounds, Entry, Field, Material};
-use super::super::Device;
 use super::super::tuning::*;
+use super::super::Device;
 use super::*;
 
 #[test]
@@ -22,7 +22,10 @@ fn the_seed_core_is_a_small_cluster_in_the_middle_of_the_cube() {
     let mut rng = Rng::new(3);
     field.seed_core(&mut rng);
 
-    assert!(field.count_blocks() > 0, "the run starts with something to shoot");
+    assert!(
+        field.count_blocks() > 0,
+        "the run starts with something to shoot"
+    );
     let bounds = field.bounds();
     assert_eq!(bounds.max.0 - bounds.min.0 + 1, SEED_SIDE);
     for k in 0..GRID_N {
@@ -127,7 +130,10 @@ fn the_field_grows_until_every_face_of_the_cube_is_reached() {
         grown += 1;
         assert!(grown < 100, "the field never fills the cube");
     }
-    assert_eq!(grown, RUN_ROUNDS, "a run lasts one round per plane it can grow");
+    assert_eq!(
+        grown, RUN_ROUNDS,
+        "a run lasts one round per plane it can grow"
+    );
     assert!(!Face::ALL.iter().any(|face| field.can_extend(*face)));
 }
 

@@ -79,8 +79,7 @@ pub fn update(world: &mut World, dt: f32) {
             transform.translation = flight.from.lerp(arrival, k);
             // And it shrinks away as it closes, so a pickup on its way in is
             // never a blob filling the room.
-            let close =
-                ((t - COLLECT_SHRINK_FROM) / (1.0 - COLLECT_SHRINK_FROM)).clamp(0.0, 1.0);
+            let close = ((t - COLLECT_SHRINK_FROM) / (1.0 - COLLECT_SHRINK_FROM)).clamp(0.0, 1.0);
             transform.scale = Vec3::splat(1.0 - COLLECT_SHRINK * close);
         }
     }

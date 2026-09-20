@@ -66,8 +66,10 @@ pub fn build_game(app: &mut App) {
     );
     app.world
         .insert_resource(Game(Sim::new(input::fresh_seed())));
-    app.world.insert_resource(settings::Settings(profile.options));
-    app.world.insert_resource(settings::SettingsPanel::default());
+    app.world
+        .insert_resource(settings::Settings(profile.options));
+    app.world
+        .insert_resource(settings::SettingsPanel::default());
     app.world.insert_resource(Meta {
         profile,
         dirty: false,

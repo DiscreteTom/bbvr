@@ -22,7 +22,8 @@ fn settings_app() -> App {
     app.world.insert_resource(Settings::default());
     app.world.insert_resource(SettingsPanel::default());
     app.world.insert_resource(Meta::default());
-    app.world.insert_resource(crate::game::components::Aim::default());
+    app.world
+        .insert_resource(crate::game::components::Aim::default());
     app
 }
 

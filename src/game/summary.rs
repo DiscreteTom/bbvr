@@ -67,7 +67,11 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
         .font_size(52.0)
         .colored(Color::WHITE)
         .aligned(TextAlign::Center)
-        .spawn(world, UiNode::bar(Vec2::new(CANVAS.x, 64.0), 70.0), Some(root));
+        .spawn(
+            world,
+            UiNode::bar(Vec2::new(CANVAS.x, 64.0), 70.0),
+            Some(root),
+        );
     LabelBuilder::new(format!(
         "{rounds} ROUNDS      BEST ROUND {best_round} DAMAGE"
     ))

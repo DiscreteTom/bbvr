@@ -76,7 +76,10 @@ impl Device {
     pub fn is_triggered(&self) -> bool {
         matches!(
             self,
-            Device::Laser { triggered: true, .. } | Device::Scrambler { triggered: true }
+            Device::Laser {
+                triggered: true,
+                ..
+            } | Device::Scrambler { triggered: true }
         )
     }
 

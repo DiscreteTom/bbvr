@@ -15,9 +15,7 @@ use glam::Vec3;
 use super::ball_types::BallType;
 use super::devices::{scrambled_direction, Device, LaserShot, AXIS_X, AXIS_Y, AXIS_Z};
 use super::face::Face;
-use super::grid::{
-    cell_at, crossed_face, next_plane, Entry, Field,
-};
+use super::grid::{cell_at, crossed_face, next_plane, Entry, Field};
 use super::rng::Rng;
 use super::tuning::*;
 
@@ -101,7 +99,10 @@ pub enum Event {
         spike: bool,
     },
     /// A laser fired.
-    Laser { at: (i32, i32, i32), shot: LaserShot },
+    Laser {
+        at: (i32, i32, i32),
+        shot: LaserShot,
+    },
     /// A ball pickup was collected: one more ball next round.
     BallPickup { at: (i32, i32, i32) },
     /// A ball was sent off in a new direction.
@@ -112,12 +113,12 @@ pub enum Event {
     /// A ball came home to the gun.
     Collected,
     /// The round ended and the field grew onto a new face.
-    Grown { face: Face, layer: super::layer::LayerGen },
-    /// The round ended with nowhere left to grow: the cube is full.
-    RoundEnded {
-        round: u32,
-        dealt_damage: bool,
+    Grown {
+        face: Face,
+        layer: super::layer::LayerGen,
     },
+    /// The round ended with nowhere left to grow: the cube is full.
+    RoundEnded { round: u32, dealt_damage: bool },
 }
 
 /// What a step did to the ball.
@@ -337,11 +338,14 @@ fn reflect(ball: &mut Ball, axis: u8) {
 
 /// Bounce a ball off a face of the cube, from either side of it.
 fn bounce_off(ball: &mut Ball, face: Face) {
-    reflect(ball, match face.axis() {
-        0 => AXIS_X,
-        1 => AXIS_Y,
-        _ => AXIS_Z,
-    });
+    reflect(
+        ball,
+        match face.axis() {
+            0 => AXIS_X,
+            1 => AXIS_Y,
+            _ => AXIS_Z,
+        },
+    );
 }
 
 fn trigger(

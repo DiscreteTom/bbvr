@@ -242,7 +242,10 @@ impl Sim {
             ) {
                 collected.push(slot);
             }
-            if events[before..].iter().any(|e| !matches!(e, Event::Collected)) {
+            if events[before..]
+                .iter()
+                .any(|e| !matches!(e, Event::Collected))
+            {
                 self.since_impact = 0.0;
                 self.field_dirty = true;
             }
@@ -282,8 +285,12 @@ impl Sim {
         let mut spawned_at = None;
         let probe = self.balls[0].clone();
         if let Some(cell) = balls::free_cell_ahead(&self.field, &probe) {
-            self.field
-                .set(cell.0, cell.1, cell.2, Entry::Device(Device::triggered_scrambler()));
+            self.field.set(
+                cell.0,
+                cell.1,
+                cell.2,
+                Entry::Device(Device::triggered_scrambler()),
+            );
             self.field_dirty = true;
             spawned_at = Some(cell);
         }

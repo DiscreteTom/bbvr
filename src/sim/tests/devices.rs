@@ -84,19 +84,21 @@ fn a_device_never_narrows_an_opening_for_a_ball_wider_than_a_cell() {
     }
     field.set(hole.0, hole.1, k, Entry::Empty);
     field.set(hole.0, hole.1 + 1, k, Entry::Empty);
-    field.set(
-        hole.0 + 1,
-        hole.1,
-        k,
-        Entry::Device(Device::scrambler()),
-    );
+    field.set(hole.0 + 1, hole.1, k, Entry::Device(Device::scrambler()));
 
     let mut rng = Rng::new(2);
     let muzzle = muzzle_for((hole.0, hole.1, 0));
     let mut probe = ball_at(cell_center(hole.0, hole.1, 0), Vec3::Z, BallType::Cannon);
     let mut events = Vec::new();
     for _ in 0..600 {
-        step_ball_once(&mut field, &mut probe, Face::NegZ, muzzle, &mut rng, &mut events);
+        step_ball_once(
+            &mut field,
+            &mut probe,
+            Face::NegZ,
+            muzzle,
+            &mut rng,
+            &mut events,
+        );
         if cell_at(probe.pos).2 > k {
             return;
         }
@@ -125,7 +127,11 @@ fn a_laser_fires_for_every_ball_that_reaches_it() {
             &mut rng,
             &mut events,
         );
-        assert_eq!(cell_at(probe.pos), (4, 4, 4), "ball {ball} reached the laser");
+        assert_eq!(
+            cell_at(probe.pos),
+            (4, 4, 4),
+            "ball {ball} reached the laser"
+        );
         assert!(
             probe.dir.z > 0.0,
             "ball {ball} went through the laser and carried on"
@@ -161,7 +167,15 @@ fn a_scrambler_sends_every_ball_that_reaches_it_somewhere_new() {
 
     let scrambled = events
         .iter()
-        .filter(|event| matches!(event, Event::Scrambled { spawned_at: None, .. }))
+        .filter(|event| {
+            matches!(
+                event,
+                Event::Scrambled {
+                    spawned_at: None,
+                    ..
+                }
+            )
+        })
         .count();
     assert_eq!(
         scrambled, 4,
@@ -179,7 +193,14 @@ fn a_pickup_is_settled_once_and_the_next_ball_flies_through_nothing() {
     let muzzle = muzzle_for((4, 4, 4));
 
     let mut probe = ball_at_the_cell_door((4, 4, 4));
-    step_ball_once(&mut field, &mut probe, Face::NegZ, muzzle, &mut rng, &mut events);
+    step_ball_once(
+        &mut field,
+        &mut probe,
+        Face::NegZ,
+        muzzle,
+        &mut rng,
+        &mut events,
+    );
     assert!(
         events
             .iter()
@@ -198,7 +219,14 @@ fn a_pickup_is_settled_once_and_the_next_ball_flies_through_nothing() {
 
     let before = events.len();
     let mut probe = ball_at_the_cell_door((4, 4, 4));
-    step_ball_once(&mut field, &mut probe, Face::NegZ, muzzle, &mut rng, &mut events);
+    step_ball_once(
+        &mut field,
+        &mut probe,
+        Face::NegZ,
+        muzzle,
+        &mut rng,
+        &mut events,
+    );
 
     assert_eq!(events.len(), before, "the pickup is worth one ball, once");
     assert!(
@@ -211,7 +239,8 @@ fn a_pickup_is_settled_once_and_the_next_ball_flies_through_nothing() {
 #[test]
 fn a_laser_that_fired_is_gone_by_the_next_round() {
     let mut sim = at_rest_sim();
-    sim.field.set(4, 4, 4, Entry::Device(Device::laser(&mut Rng::new(1))));
+    sim.field
+        .set(4, 4, 4, Entry::Device(Device::laser(&mut Rng::new(1))));
     assert!(sim.fire(muzzle_for((4, 4, 4)), Vec3::Z));
 
     play_round(&mut sim);
@@ -244,9 +273,13 @@ fn a_scrambler_that_scrambled_is_gone_by_the_next_round() {
     play_round(&mut sim);
 
     assert!(
-        sim.events
-            .iter()
-            .any(|event| matches!(event, Event::Scrambled { spawned_at: None, .. })),
+        sim.events.iter().any(|event| matches!(
+            event,
+            Event::Scrambled {
+                spawned_at: None,
+                ..
+            }
+        )),
         "the shot reached the scrambler"
     );
     assert!(
@@ -258,7 +291,8 @@ fn a_scrambler_that_scrambled_is_gone_by_the_next_round() {
 #[test]
 fn a_device_nothing_reached_is_still_there_next_round() {
     let mut sim = at_rest_sim();
-    sim.field.set(4, 4, 4, Entry::Device(Device::laser(&mut Rng::new(1))));
+    sim.field
+        .set(4, 4, 4, Entry::Device(Device::laser(&mut Rng::new(1))));
     // A shot down the (0, 0) column: it never comes near the laser.
     assert!(sim.fire(muzzle_for((0, 0, 0)), Vec3::Z));
 
@@ -267,7 +301,10 @@ fn a_device_nothing_reached_is_still_there_next_round() {
     assert!(
         matches!(
             sim.field.get(4, 4, 4),
-            Entry::Device(Device::Laser { triggered: false, .. })
+            Entry::Device(Device::Laser {
+                triggered: false,
+                ..
+            })
         ),
         "a device nothing reached waits where it is: {:?}",
         sim.field.get(4, 4, 4)
@@ -282,11 +319,8 @@ fn the_anti_loop_scrambler_leaves_with_its_round() {
     sim.window = Face::PosX;
     sim.muzzle = Face::PosX.normal() * (CUBE_HALF + 0.3);
     sim.since_impact = LOOP_TIMEOUT;
-    sim.balls.push(ball_at(
-        cell_center(4, 4, 4),
-        Vec3::Z,
-        BallType::Standard,
-    ));
+    sim.balls
+        .push(ball_at(cell_center(4, 4, 4), Vec3::Z, BallType::Standard));
     sim.state = State::Resolving;
 
     sim.update(STEP);

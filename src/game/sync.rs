@@ -44,8 +44,8 @@ fn step_aside_for_panels(world: &mut World) {
     let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
         return;
     };
-    let hidden = super::settings::is_open(world)
-        || world.resource::<super::summary::Summary>().is_open();
+    let hidden =
+        super::settings::is_open(world) || world.resource::<super::summary::Summary>().is_open();
     if let Some(mut transform) = world.get_mut::<Transform>(refs.cube.root) {
         transform.scale = if hidden { Vec3::ZERO } else { Vec3::ONE };
     }
@@ -182,7 +182,10 @@ fn sync_gun(world: &mut World, dt: f32) {
         let aim = world.resource::<Aim>();
         let pose = *world.resource::<CubePose>();
         let options = world.resource::<super::settings::Settings>().0;
-        let root = world.get::<Transform>(refs.gun).copied().unwrap_or_default();
+        let root = world
+            .get::<Transform>(refs.gun)
+            .copied()
+            .unwrap_or_default();
         // The line is worked out inside the cube and drawn in the play space,
         // so it follows the room around when the player turns it.
         let path: Vec<Vec3> = super::hud::aim_path(&game.0, aim, &options)

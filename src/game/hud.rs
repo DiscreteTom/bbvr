@@ -5,8 +5,8 @@
 
 use crate::game::components::Aim;
 use crate::game::tuning::{AIM_LINE_LEN, SHORT_RAY_LEN};
-use crate::sim::tuning::AIM_LINE_REFLECTIONS;
 use crate::sim::trace;
+use crate::sim::tuning::AIM_LINE_REFLECTIONS;
 use crate::sim::Options;
 use crate::sim::{Sim, State};
 

@@ -3,16 +3,14 @@
 use draclyn::ecs::prelude::Entity;
 use draclyn::{
     App, AudioListener2D, Camera, ChildOf, Color, ColorRectBuilder, DirectionalLight3D,
-    LabelBuilder, Light3D, Mesh3D, OmniLight3D, Quat, Transform, UiNode, Vec2, Vec3,
-    XrCamera3D, XrOrigin,
+    LabelBuilder, Light3D, Mesh3D, OmniLight3D, Quat, Transform, UiNode, Vec2, Vec3, XrCamera3D,
+    XrOrigin,
 };
 
 use crate::sim::face::Face;
 use crate::sim::tuning::CUBE_SIDE;
 
-use super::components::{
-    CubePose, CubeRoot, GunBarrel, GunRoot, HeadCamera, HudBack, HudLabel,
-};
+use super::components::{CubePose, CubeRoot, GunBarrel, GunRoot, HeadCamera, HudBack, HudLabel};
 use super::tuning::*;
 
 /// The meshes of one face of the cube: its glass, its edge bars, and the ribs
@@ -301,8 +299,11 @@ pub fn spawn_gun(app: &mut App) -> GunParts {
 /// what the player reads both in the preview window and in VR.
 pub fn spawn_hud(app: &mut App) -> Entity {
     let rect = UiNode::bar(Vec2::new(980.0, 34.0), 150.0);
-    let back = ColorRectBuilder::new(Color::rgba(0.02, 0.03, 0.05, 0.55))
-        .spawn(&mut app.world, rect, None);
+    let back = ColorRectBuilder::new(Color::rgba(0.02, 0.03, 0.05, 0.55)).spawn(
+        &mut app.world,
+        rect,
+        None,
+    );
     app.world.entity_mut(back).insert(HudBack);
 
     let label = LabelBuilder::new("BBVR")
