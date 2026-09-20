@@ -75,11 +75,6 @@ fn requested(world: &World) -> bool {
 }
 
 fn open(world: &mut World) {
-    // The clear-the-area screen comes first: there is no point tuning a game
-    // that has not started.
-    if world.resource::<crate::game::session::Session>().is_open() {
-        return;
-    }
     let root = world
         .spawn((UiPresenter::panel(CANVAS, METERS), Transform::default()))
         .id();

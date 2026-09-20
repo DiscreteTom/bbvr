@@ -29,7 +29,7 @@ fn fire_pressed(world: &mut World, hand: XrHand) -> bool {
 /// Starting the next run belongs to the end-of-run panel, which opens when a
 /// run ends — with a panel up, the trigger is a click, not a shot.
 pub fn update_fire(world: &mut World) {
-    if super::session::panels_open(world) || super::settings::is_open(world) {
+    if super::settings::is_open(world) {
         return;
     }
     {

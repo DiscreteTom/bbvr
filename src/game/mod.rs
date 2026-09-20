@@ -14,7 +14,6 @@ pub mod input;
 pub mod laser_fx;
 pub mod meta;
 pub mod panel;
-pub mod session;
 pub mod settings;
 pub mod shape;
 pub mod spawn;
@@ -77,7 +76,6 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(Aim::default());
     app.world.insert_resource(DesktopRig::default());
     app.world.insert_resource(Recoil::default());
-    app.world.insert_resource(session::Session::default());
     app.world.insert_resource(Effects::default());
     app.world.insert_resource(laser_fx::Lasers::default());
     app.world.insert_resource(flight::Flights::default());
@@ -94,8 +92,5 @@ pub fn build_game(app: &mut App) {
         summary::debug_open(app);
     } else if std::env::var_os("BBVR_OPEN_SETTINGS").is_some() {
         settings::debug_open(app);
-    } else if std::env::var_os("BBVR_NO_WELCOME").is_none() {
-        // The space check comes before the first round of a sitting.
-        session::open_welcome(&mut app.world);
     }
 }

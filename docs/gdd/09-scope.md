@@ -37,7 +37,6 @@ In:
 - Ball trails, and a scrambled ball that changes colour for the rest of its life.
 - A laser's beam sweeping the lines it cleared, and a collected pickup flying to
   the player.
-- A clear-the-area screen before the first round of a sitting.
 - Either hand can aim the gun, and either hand can hold the cube.
 - A settings panel for the aim line (reflected or short), its width and
   brightness, the laser sweep time, and how much light the cube's events add.

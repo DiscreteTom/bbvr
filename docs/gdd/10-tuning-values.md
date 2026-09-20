@@ -168,7 +168,6 @@ Set from the settings panel — left controller menu button, or `O` in the deskt
 | Target run length | About 24 rounds |
 | Round length | 1–10 s of flight, plus untimed aiming |
 | Restart time after a loss | Under 3 s |
-| Space check | One clear-the-area screen before the first round of a sitting, answered once |
 | Minimum play space | About 1.5 × 1.0 m: the cube is held, not walked to |
 
 ## Not in the build

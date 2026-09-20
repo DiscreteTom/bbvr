@@ -60,10 +60,10 @@ is the lowest demand a VR action game can have while still being about the body.
 
 - The play space only has to fit an arm's reach in front of the player, because
   everything the game needs is held rather than walked to.
-- Space setup should be confirmed before the first round of a session, not
-  buried in a settings menu.
-- Clear-the-area guidance should be one short screen, not a list the player will
-  click through.
+- The game asks nothing about the play space and puts nothing in front of the
+  player before the first round: what it needs is an arm's reach, which the
+  player already has. A standing-space warning belongs to the platform's own
+  setup, not to a game whose board is held.
 
 ## Input variants
 

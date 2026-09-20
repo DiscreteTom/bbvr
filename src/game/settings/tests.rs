@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::game::meta::Meta;
-use crate::game::session::Session;
+
 use crate::sim::options::{AimLine, AimWidth, RoomLight};
 use draclyn::ecs::prelude::World;
 use draclyn::{App, Camera, Fs, InputModule, SceneModule, UiEvents, UiModule, Vec3};
@@ -21,7 +21,6 @@ fn settings_app() -> App {
     ));
     app.world.insert_resource(Settings::default());
     app.world.insert_resource(SettingsPanel::default());
-    app.world.insert_resource(Session::default());
     app.world.insert_resource(Meta::default());
     app.world.insert_resource(crate::game::components::Aim::default());
     app

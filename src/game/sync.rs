@@ -22,7 +22,6 @@ pub fn drive_world(world: &mut World) {
     world.resource_mut::<Game>().0.update(dt);
     handle_events(world);
     super::effects::update(world, dt);
-    super::session::update(world);
     super::settings::toggle(world);
     super::settings::update(world);
     super::summary::update(world);
@@ -37,16 +36,14 @@ pub fn drive_world(world: &mut World) {
 
 /// Take the cube out of the way while a panel is up.
 ///
-/// The summary, settings and welcome panels are placed in front of the player,
-/// which is where the cube is held. The panel is the interface while it is
-/// open, so the cube steps aside rather than sitting between the player and the
-/// text.
+/// The summary and settings panels are placed in front of the player, which is
+/// where the cube is held. The panel is the interface while it is open, so the
+/// cube steps aside rather than sitting between the player and the text.
 fn step_aside_for_panels(world: &mut World) {
     let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
         return;
     };
-    let hidden = super::session::panels_open(world)
-        || super::settings::is_open(world)
+    let hidden = super::settings::is_open(world)
         || world.resource::<super::summary::Summary>().is_open();
     if let Some(mut transform) = world.get_mut::<Transform>(refs.cube.root) {
         transform.scale = if hidden { Vec3::ZERO } else { Vec3::ONE };
@@ -317,7 +314,7 @@ fn update_hud(world: &mut World) {
     let line = {
         let game = world.resource::<Game>();
         let aim = world.resource::<Aim>();
-        if super::session::panels_open(world) || super::settings::is_open(world) {
+        if super::settings::is_open(world) {
             // A panel is the interface while it is up, and its own text must not
             // be read through a line of HUD numbers.
             String::new()

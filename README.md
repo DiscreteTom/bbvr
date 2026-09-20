@@ -60,8 +60,8 @@ seconds before anything moves.
 
 `BBVR_NO_PREVIEW=1` stops drawing the window while a session is running, which
 removes the third scene draw (the window plus one pass per eye) when measuring.
-`BBVR_AUTOPLAY=1` plays the run by itself and `BBVR_NO_WELCOME=1` skips the
-clear-the-area screen; together they are the quickest way to watch a whole run.
+`BBVR_AUTOPLAY=1` plays the run by itself, which is the quickest way to watch a
+whole run.
 
 Headless smoke test:
 
