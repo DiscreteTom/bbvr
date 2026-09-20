@@ -32,6 +32,7 @@ The aim line exists so the game is about choosing a line rather than about wrest
 - One trigger pull fires the **entire magazine**. The player cannot fire a partial magazine.
 - Balls leave the muzzle in a stream, one every fraction of a second.
 - The muzzle position and the direction are fixed for the whole stream. Every ball starts from the same point and travels the same initial line.
+- The muzzle sits in front of the player's hand and therefore behind the launch plane. A ball on its way out has not entered the room yet and passes through the empty space in between; only a ball travelling the other way is collected at the plane.
 - Firing is uninterruptible. Once committed, the round plays out.
 
 These rules are the whole shooting mechanic, and they are why a single aiming decision can carry an entire round.
@@ -64,8 +65,15 @@ Bad aim therefore costs efficiency, not the round. The player is never punished 
 - A ball is collected when it returns to the launch zone: that is, when it crosses the launch plane travelling back toward the player.
 - The ball fades out at the plane and returns to the magazine. The player never has to pick anything up.
 - The round ends when the last ball has been collected.
+- A ball is also collected once it has been in flight for its full lifetime, target 12 seconds, whether or not it found its way home.
+- The ball dims over its final second, so the end of its flight is legible rather than abrupt.
 
-There is no collection timeout. A ball stays in the room until it comes back on its own, and the game does not force it back. If the balls stop making progress, the room intervenes instead: see the anti-loop rule in [03-blocks-and-devices.md](./03-blocks-and-devices.md).
+The lifetime covers the case the anti-loop rule cannot: a ball ricocheting
+inside a dense field is hitting things constantly, so the anti-loop timer never
+fires, and without a lifetime the round would only end when that ball happened
+to find its way home. The anti-loop rule in
+[03-blocks-and-devices.md](./03-blocks-and-devices.md) covers the other stall — a
+ball that is not hitting anything at all.
 
 ## Magazine
 

@@ -23,8 +23,7 @@ The intent is that the player can stand still, hold a pose and keep their attent
 
 A ball passing through the player is expected and allowed. It is a strong sensation and it is one of the reasons the room is worth standing in.
 
-- There is no reaction from the game beyond a short directional whoosh, and that is a later polish item.
-- There must be no screen shake, no blur, no hit flinch and no sound that implies the player was struck.
+- There is no reaction from the game at all: no screen shake, no blur, no hit flinch and no sound that implies the player was struck.
 - The game must never suggest, mechanically or through feedback, that the player should get out of the way.
 
 ## Aiming safety
@@ -59,7 +58,6 @@ The game therefore has no arm fatigue budget and no fitness ceiling. The physica
 | --- | --- |
 | Left or right handed | The gun, the magazine rack and the room's markings mirror |
 | One-handed | The gun is aimed with one hand. Two-handed aiming is steadier but never required |
-| Alternative aiming input | Aiming by gaze or pointer with the trigger firing, for players who cannot hold a steady pose. It preserves the full game and its difficulty; it only replaces the way the line is chosen |
 
 ## Perception variants
 
@@ -74,4 +72,3 @@ The game therefore has no arm fatigue budget and no fitness ceiling. The physica
 - There are no forced breaks, no timers and no interruptions between rounds.
 - A run can be left between rounds and resumed later. Leaving mid-run does not cost the player anything except the round in progress.
 - Coins already collected are banked even if the player quits before losing.
-- A single low-key reminder after 30 minutes of continuous play, dismissible, not repeated for the rest of the session.

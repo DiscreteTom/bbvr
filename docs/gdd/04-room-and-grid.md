@@ -76,5 +76,3 @@ The launch plane is the single most important line in the room. It is the finish
 ## Cameras
 
 There is no camera control for the player. The room is seen from wherever the player's head is, and that is the only view of it in the game.
-
-An external spectator view exists only as an optional second-screen presentation of the same room.

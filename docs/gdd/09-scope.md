@@ -9,39 +9,35 @@ In:
 - The room, the launch zone, the gun, and the gun appearing only inside the zone.
 - Aiming, the aim line, one trigger pull firing the whole magazine, and the locked direction.
 - Ball flight with no gravity, no energy loss and no ball-to-ball collision.
-- Ball collection at the launch plane, and the round ending when the last ball returns.
+- Ball collection at the launch plane or at the end of the ball's flight lifetime, and the round ending when the last ball returns.
 - The endless field: everything advances one cell per round, one generated layer per round, gaps in every layer, an always-empty far plane.
 - The round-based hit point curve, including spike layers.
-- Full cube blocks only.
+- Full cubes, and cut cubes once the design brings them in.
 - One device: the laser, all three variants.
+- Coins and scramblers as generated field content, and the guaranteed ball pickup in every layer.
 - The anti-loop scrambler intervention.
+- Synthesised sound: impacts with a rising phrase, the advance thud, lasers, pickups, coins and the loss tone, panned by position.
 - Score, the loss, and a restart in under three seconds.
-- The advance sound and basic impact feedback.
+- A temporary HUD line standing in for the readouts that have no physical form yet.
+- Cut cubes: one corner sliced off, and the ball deflected at an angle when it reaches the cut.
+- The shop, ball sizes and speeds, and the coins that pay for them.
+- Ball trails, and a scrambled ball that changes colour for the rest of its life.
+- A laser's beam sweeping the lines it cleared, and a collected pickup or coin flying to the player.
+- A clear-the-area screen before the first round of a sitting.
+- Either hand can aim the gun.
+- A settings panel for the aim line (reflected or short), its width and brightness, the laser sweep time, and how much light the room's events add.
+- The solo entrance a new type gets: one of them arrives alone ahead of its layer, stops, and joins the field, with a spike layer staged at a larger scale.
+- Four material families, each with its own impact and shatter, spike material one register lower, and a look of its own for every ball type.
+- A physical readout for balls in flight: a row of markers on the launch pad, one per ball still out.
 
 Out:
 
-- Cut cubes.
-- Coins, the shop and ball types; the first build uses one standard ball.
-- Scramblers as field content, and ball pickups beyond the guaranteed one per layer.
-- Balls passing the player, and the whoosh.
-- The solo entrance beat for new block types.
-- Anything that carries between runs.
-
-## Second phase
-
-- Cut cubes, and the readability rules that go with them.
-- Coins and coin devices.
-- Scramblers as generated field content.
-- The shop: coins, the end-of-run payout, and buying and equipping balls.
-- Ball size and speed variants, and the first set of appearances.
-- The solo entrance beat for new block types.
+- Blocks that print their own hit points.
 
 ## Third phase
 
-- Balls passing the player, with the directional whoosh.
-- A larger catalogue of ball appearances and impact sound families.
 - Additional device types.
-- An optional spectator view of the room for a second screen.
+- More ball appearances and impact sound families beyond the first catalogue.
 
 ## Constraints that apply to every phase
 

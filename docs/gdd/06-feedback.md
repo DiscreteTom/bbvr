@@ -77,17 +77,14 @@ Because the player's view is narrow, sound is a navigation tool, not decoration.
 
 The field advance sound is the most important single sound in the game. It is the metronome of the run, and the player should be able to feel where they are in the countdown by ear alone.
 
-## Balls passing the player
+Sound is delivered as short synthesised clips rather than as authored assets:
+an impact, a shatter, the advance, a laser, a pickup, a coin and the loss tone.
+Every clip is generated at start-up, which keeps the game free of binary assets
+and keeps the palette small enough that each sound stays identifiable.
 
-The player can stand inside the field, and balls pass through them. A ball passing close to the head is the most intense sensation the game can produce.
-
-Design intent, for later:
-
-- A short, sharp whoosh with a strong directional component as a ball passes close to the head.
-- Intensity scaled by how close it came.
-- No other reaction: no shake, no blur, no flinch feedback that would encourage the player to move out of the way.
-
-This is a polish item, not part of the first playable build. See [09-scope.md](./09-scope.md).
+- Impacts are placed at the cell that was hit and panned between the player's ears, so a hit on the left of the room arrives on the left.
+- Impact pitch rises with each successive impact in the same shot, which makes a long stream play as a rising phrase and resets after a gap.
+- Hits are budgeted per frame. A sixty-ball stream must not spawn sixty players in one frame and swamp everything else.
 
 ## Round endings
 
@@ -105,7 +102,5 @@ The loss presentation must not read as a punishment or a joke. Nothing shakes, n
 
 ## Interface rules
 
-- No floating panels, no HUD attached to the view, and no score visible during a round.
-- The magazine is represented by physical balls: in the gun, and in the rack beside the launch zone.
-- The aim line is the only overlay in the game. It is thin, dim, and disappears the moment the trigger is pulled.
-- Almost all information is delivered in the room itself or through sound. The player should be able to play without ever reading a number that is not printed on a block.
+- The target is no floating panels, no HUD attached to the view, and no score visible during a round. The magazine is represented by physical balls in the gun; the aim line is the only overlay, and it disappears the moment the trigger is pulled.
+- The first playable build carries one temporary HUD line across the top of the view: round, advances remaining, magazine, score, coins, round state, balls queued and in flight, and what the aim line is pointing at. It exists because the alternatives for those last two — a physical counter for balls in flight, and the aim readout for hit points — are not built yet. The end state replaces it.

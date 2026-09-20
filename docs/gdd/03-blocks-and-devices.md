@@ -26,10 +26,18 @@ Rules for shape:
 
 ### Hit points
 
-- Every block has hit points, shown as a number on its faces.
+- Every block has hit points.
 - Every ball impact removes exactly 1 hit point. At zero the block shatters and its cell empties.
 - Damage is permanent. A worn block stays worn through every subsequent advance.
 - Hit points are set when a block is generated and never change on their own.
+
+How the player reads hit points:
+
+- **Colour tier** is the first read: cheap material is warm, expensive material is cold, in six bands.
+- **Size** is the second: a block shrinks as it is worn down, so a nearly-finished block is visibly smaller than a fresh one of the same tier.
+- **The number** is the precise read, and it is delivered by the aim readout rather than printed on every block face. Printing a legible number on several hundred cubes costs more than it gives: the player is choosing a line, and what they need to know is the cost of the block that line lands on.
+- **Material** is what the impact sounds like: four families, one per band of generated hit points, so a shot tells the player what it is working on with no need to look.
+- A spike layer's material is shaded down and cooled, so the layer reads as one from several rounds away, and its impacts sit at a lower register.
 
 ### The hit point curve
 
@@ -65,6 +73,10 @@ When scanning the field, the player is looking for **gaps**, not targets. Gaps a
 
 Devices are hit by balls like blocks are, but they cannot be destroyed. They ride the grid and advance with the field.
 
+A device is solid: a ball reaching one bounces off it exactly as it would off a
+block, and that bounce is what triggers it. Devices are drawn as spheres so they
+never read as blocks from a distance.
+
 ### Laser
 
 The payoff device. It is the reason the player studies the field instead of shooting at whatever is nearest.
@@ -92,6 +104,7 @@ Presentation:
 - When a laser fires, a beam sweeps along its lines so the player can see what it hit.
 - The beam is presentation only. The damage was already decided by the grid.
 - The room's lighting peaks on the firing and falls back as the beam fades.
+- A laser wears a bar for each axis it fires along, so the player can read what it will do before spending a ball on it.
 
 Why the player aims at lasers:
 
