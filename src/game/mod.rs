@@ -15,6 +15,7 @@ pub mod hp_text;
 pub mod i18n;
 pub mod input;
 pub mod laser_fx;
+pub mod magazine;
 pub mod meta;
 pub mod panel;
 pub mod readout;
@@ -49,6 +50,7 @@ pub fn build_game(app: &mut App) {
     let cube = spawn::spawn_cube(app, origin, &pose);
     let laser_beams = spawn::spawn_laser_beams(app, cube.root);
     let gun = spawn::spawn_gun(app);
+    let magazine = magazine::spawn(&mut app.world, gun.root);
     let readout = readout::spawn(&mut app.world);
 
     app.world.insert_resource(RigRefs {
@@ -85,6 +87,7 @@ pub fn build_game(app: &mut App) {
         dirty: false,
     });
     app.world.insert_resource(summary::Summary::default());
+    app.world.insert_resource(magazine);
     app.world.insert_resource(readout);
     app.world.insert_resource(Views::default());
     app.world.insert_resource(hp_text::HpText::new());

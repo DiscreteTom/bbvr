@@ -188,6 +188,8 @@ design should make all of them available.
   turns the gun; only its aim direction matters to the shot.
 - The gun has no other controls. There is no safety, no secondary fire and no
   mode switch.
-- The gun carries no readout of its own, and neither does the panel on the other
-  hand: how many balls are left is read off the volley, and off how much the
-  magazine has grown over the run.
+- The gun carries exactly one number, worn above the barrel and tipped up toward
+  the eye, where it is read while aiming rather than looked away from: how many
+  balls the player has. Everything else about the gun is body.
+- That number is the magazine, not a countdown of the volley. The balls come
+  home, so what the player needs to know is how many they have grown to.

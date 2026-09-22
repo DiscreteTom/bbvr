@@ -33,6 +33,7 @@ pub fn drive_world(world: &mut World) {
     sync_faces(world);
     step_aside_for_panels(world);
     sync_gun(world, dt);
+    super::magazine::update(world);
     // The readout last: it shows the frame everything else has already settled.
     super::readout::update(world);
 }

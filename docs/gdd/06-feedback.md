@@ -150,6 +150,9 @@ gives the player a number to beat.
   off the block itself, wherever the player is looking from, rather than off a
   counter.
 - The aim line disappears the moment the trigger is pulled.
+- How many balls the player has is worn on the gun, above the barrel: the one
+  number that is read while aiming, and the one the run's whole power curve is
+  about.
 - The run's numbers — the round, and the score — are on a panel riding the hand
   the gun is not in. The player raises that hand to read them and lowers it to
   put them away.

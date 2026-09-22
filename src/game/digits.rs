@@ -90,7 +90,15 @@ impl NumberPage {
     /// Paint the page: one cell per value a block can be generated with, or
     /// worn down to on its way there.
     pub fn build() -> Self {
-        let highest = highest_hp();
+        Self::up_to(highest_hp())
+    }
+
+    /// Paint a page holding every value from zero to `highest`.
+    ///
+    /// The hit-point numbers want the page a block's whole life can need; a
+    /// counter wants the page its own range can need. Both are the same page.
+    pub fn up_to(highest: i32) -> Self {
+        let highest = highest.max(0);
         let cells = (highest + 1) as u32;
         let columns = (cells as f32).sqrt().ceil().max(1.0) as u32;
         let rows = cells.div_ceil(columns);

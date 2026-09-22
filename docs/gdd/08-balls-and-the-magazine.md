@@ -7,6 +7,8 @@
 - The extra ball is live from the next round.
 - There is no maximum, and there is no way to lose a ball.
 - One trigger pull fires the whole magazine along one locked line.
+- The count is worn on the gun, not on the panel on the other hand: it is the
+  one number the player wants while they are aiming.
 
 The magazine is the run's power curve and its only one. Everything the player
 gains over twenty-four rounds is more balls on the same line, which is why the

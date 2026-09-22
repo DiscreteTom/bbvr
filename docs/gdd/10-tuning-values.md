@@ -146,6 +146,17 @@ Every tunable number in these documents, in one place. Change the value here and
 | Laser beam | 12 mm thick, fades over 0.18 s after the sweep |
 | Collected pickup | Flies to the player at 1.6 m/s, shrinking over the last two thirds, and lands 0.35 m in front of the head |
 
+## The counter on the gun
+
+| Constant | Value |
+| --- | --- |
+| What it shows | The magazine: the balls the player has, not a countdown of the volley |
+| Where it is | Above the barrel, 5.5 cm off the gun's axis and 7.5 cm back toward the hand |
+| How it is turned | Tipped 0.6 rad up toward the eye looking along the gun |
+| Height | 30 mm of a number, seven-segment, unlit, in the ball's own pale blue |
+| Numbers it holds | 0 to 99; a longer run than that reads as 99 rather than as nothing |
+| Desktop stand-in | Moved 13 cm out and 11 cm down, because that stand-in holds the gun at the eye and the counter would otherwise sit in the middle of the view |
+
 ## The cube as an object
 
 | Constant | Value |
