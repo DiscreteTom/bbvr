@@ -73,7 +73,7 @@ pub fn world_at(world: &World, cell: (i32, i32, i32)) -> Vec3 {
 }
 
 /// Light the struck cell: the player may well be looking somewhere else, and a
-/// hit has to be perceivable through more than the number on the HUD.
+/// hit has to be perceivable through more than the number in the readout.
 pub(super) fn flash_cell(world: &mut World, cell: (i32, i32, i32)) {
     let Some(entity) = block_entity(world, cell) else {
         return;

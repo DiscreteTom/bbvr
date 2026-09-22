@@ -32,8 +32,8 @@ In:
 - Synthesised sound: impacts with a rising phrase, the growth thud, lasers,
   pickups and the loss tone, placed in the cube's own space.
 - Score, the end-of-run summary, and a restart in under three seconds.
-- A temporary HUD line standing in for the readouts that have no physical form
-  yet.
+- A readout panel riding the left hand, standing in for the readouts that have
+  no physical form yet.
 - A laser's beam sweeping the lines it cleared, and a collected pickup flying to
   the player.
 - Either hand can aim the gun, and either hand can hold the cube.
@@ -55,7 +55,7 @@ Out:
 - A shop and a currency, if the game needs a meta layer.
 - Additional device types.
 - More ball appearances and impact sound families beyond the first catalogue.
-- A physical alternative to the HUD line.
+- A readout built out of objects in the room rather than a panel on the hand.
 
 ## Constraints that apply to every phase
 

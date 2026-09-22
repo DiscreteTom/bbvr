@@ -155,14 +155,6 @@ pub struct GunRoot;
 #[derive(Component)]
 pub struct GunBarrel;
 
-/// The screen-space HUD label.
-#[derive(Component)]
-pub struct HudLabel;
-
-/// The HUD's backdrop.
-#[derive(Component)]
-pub struct HudBack;
-
 /// How much time the barrel spends pushed back after a shot.
 #[derive(Resource, Default)]
 pub struct Recoil(pub f32);
@@ -173,7 +165,6 @@ pub struct RigRefs {
     pub origin: Entity,
     pub camera: Entity,
     pub gun: Entity,
-    pub hud: Entity,
     /// The aim line's drawn segments, in order from the muzzle out.
     pub aim_line: Vec<Entity>,
     pub barrel: Entity,

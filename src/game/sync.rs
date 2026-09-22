@@ -1,7 +1,7 @@
 //! The frame: drive the simulation, then project it onto meshes.
 
 use draclyn::ecs::prelude::World;
-use draclyn::{Light3D, Mesh3D, Quat, Transform, UiText, Vec3};
+use draclyn::{Light3D, Mesh3D, Quat, Transform, Vec3};
 
 use crate::game::components::{Aim, CubePose, Game, Recoil, RigRefs};
 use crate::game::tuning::*;
@@ -32,7 +32,8 @@ pub fn drive_world(world: &mut World) {
     sync_faces(world);
     step_aside_for_panels(world);
     sync_gun(world, dt);
-    update_hud(world);
+    // The readout last: it shows the frame everything else has already settled.
+    super::readout::update(world);
 }
 
 /// Take the cube out of the way while a panel is up.
@@ -188,7 +189,7 @@ fn sync_gun(world: &mut World, dt: f32) {
             .unwrap_or_default();
         // The line is worked out inside the cube and drawn in the play space,
         // so it follows the room around when the player turns it.
-        let path: Vec<Vec3> = super::hud::aim_path(&game.0, aim, &options)
+        let path: Vec<Vec3> = super::aim::path(&game.0, aim, &options)
             .into_iter()
             .map(|point| pose.to_world(point))
             .collect();
@@ -307,26 +308,6 @@ fn trim_path(points: &[Vec3], skip: f32) -> Vec<Vec3> {
         remaining = 0.0;
     }
     out
-}
-
-fn update_hud(world: &mut World) {
-    let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
-        return;
-    };
-    let line = {
-        let game = world.resource::<Game>();
-        let aim = world.resource::<Aim>();
-        if super::settings::is_open(world) {
-            // A panel is the interface while it is up, and its own text must not
-            // be read through a line of HUD numbers.
-            String::new()
-        } else {
-            super::hud::text(&game.0, aim)
-        }
-    };
-    if let Some(mut text) = world.get_mut::<UiText>(refs.hud) {
-        text.content = line;
-    }
 }
 
 #[cfg(test)]

@@ -29,7 +29,7 @@ The design is in [`docs/gdd/`](./docs/gdd/README.md).
 | Path | Contents |
 | --- | --- |
 | `src/sim/` | The whole rule set as plain Rust: the cube, plane generation, ball flight, lasers, the round flow. No engine dependency, tested headlessly |
-| `src/game/` | The view: the cube, the blocks, the balls, the gun, the grab, the HUD and the synthesised sound |
+| `src/game/` | The view: the cube, the blocks, the balls, the gun, the grab, the readout on the player's hand, and the synthesised sound |
 | `docs/gdd/` | The design document |
 
 The split is deliberate. Everything that decides whether the game is any good
@@ -115,8 +115,9 @@ adb install -r target/xr-apk/com.discretetom.bbvr.apk
 The desktop preview draws through the host (wgpu) pass, so it cannot tell you
 whether the headset's own pass draws: the two share the scene but not a line of
 rendering code. Check the world in the headset whenever the engine's XR renderer
-changes — a HUD on top of a flat grey world means the world pass submitted its
-draws and the driver rejected every one of them. A device run reads back like:
+changes — the readout and the menus drawing over a flat grey world means the
+world pass submitted its draws and the driver rejected every one of them. A
+device run reads back like:
 
 ```sh
 adb logcat -c && adb shell am start -n com.discretetom.bbvr/android.app.NativeActivity

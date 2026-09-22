@@ -1,6 +1,9 @@
 //! Where the player is looking, where the gun is, and which face of the cube is
 //! the window.
 //!
+//! The line the shot would follow is worked out here as well: it is the gun's
+//! own aim, reflected off the faces it meets inside the cube.
+//!
 //! One system covers both platforms. With a headset running, the gun pose comes
 //! from a controller and the head from the tracked camera; with no session, a
 //! mouse-and-keyboard stand-in drives the same values. Either way the shot is
@@ -14,7 +17,35 @@ use draclyn::{
 
 use crate::game::components::{Aim, CubePose, DesktopRig, Game, RigRefs};
 use crate::game::tuning::*;
-use crate::sim::Face;
+use crate::sim::tuning::AIM_LINE_REFLECTIONS;
+use crate::sim::{trace, Face, Options, Sim};
+
+/// The line the shot would follow: through the window, then reflected off the
+/// closed faces, up to the tuning value's number of bounces, stopping at the
+/// first block.
+///
+/// A device does not stop the line, exactly as it does not stop a ball: the shot
+/// passes through it, so the line does too and carries on to the first thing
+/// that will actually turn the ball around.
+///
+/// The player's own settings decide how much of that is shown: the default is
+/// the whole reflected line, and the short ray stops at a fixed distance with no
+/// reflections at all.
+pub fn path(sim: &Sim, aim: &Aim, options: &Options) -> Vec<Vec3> {
+    let (reach, reflections) =
+        options
+            .aim_line
+            .reach(AIM_LINE_LEN, SHORT_RAY_LEN, AIM_LINE_REFLECTIONS);
+    trace::trace(
+        &sim.field,
+        sim.window,
+        aim.local_muzzle,
+        aim.local_dir,
+        reach,
+        reflections,
+    )
+    .points
+}
 
 /// Which hand is holding the gun: the right one, unless it is busy holding the
 /// cube.
@@ -243,6 +274,29 @@ pub fn aimed_face(local_muzzle: Vec3, local_dir: Vec3) -> Option<Face> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_short_ray_stops_at_its_own_length_and_never_reflects() {
+        let sim = Sim::new(1);
+        let aim = Aim {
+            local_muzzle: Vec3::new(0.0, 0.0, -1.5),
+            local_dir: Vec3::Z,
+            ..Default::default()
+        };
+        let options = Options {
+            aim_line: crate::sim::options::AimLine::Short,
+            ..Default::default()
+        };
+
+        let drawn = path(&sim, &aim, &options);
+
+        assert_eq!(drawn.len(), 2, "a straight run, with no bends: {drawn:?}");
+        let travelled = drawn[0].distance(drawn[1]);
+        assert!(
+            (travelled - SHORT_RAY_LEN).abs() < 1e-3,
+            "and it stops at the short ray's own length, not at {travelled}"
+        );
+    }
 
     #[test]
     fn the_gun_rolls_with_the_hand_that_holds_it() {

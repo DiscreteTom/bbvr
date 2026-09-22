@@ -20,6 +20,8 @@ space: the cube is held in front of the player, not walked to.
 
 - The cube floats at chest height in front of the player, within reach.
 - The gun is in the other hand.
+- The run's numbers ride the left hand, on a panel that moves and turns with it:
+  they are read by raising the hand and put away by lowering it.
 - Taking hold of the cube is a squeeze and a rigid attachment: the cube follows
   the hand exactly, with no spring, no drift and no rubber banding.
 - Letting go leaves the cube where it is. It never flies away, never falls and
@@ -81,7 +83,8 @@ is the lowest demand a VR action game can have while still being about the body.
   at all. The game must be playable in monochrome.
 - **Low vision.** A block's colour goes by how much material it has left rather
   than by how far away it is, and the aim line's thickness and brightness are
-  adjustable.
+  adjustable. The readout is held rather than fixed to the view, so the player
+  can bring it as close as their own eyes want it.
 - **Hearing.** Every sound that carries gameplay information has a visual
   equivalent, because sound is a primary information channel here. The growth,
   the laser trigger, the pickup and the loss all have visible signals.

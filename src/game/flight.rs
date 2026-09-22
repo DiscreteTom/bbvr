@@ -99,7 +99,7 @@ fn arrival_point(world: &World) -> Vec3 {
     aim.head + aim.dir * COLLECT_ARRIVAL_AHEAD + Vec3::Y * COLLECT_ARRIVAL_BELOW
 }
 
-/// How many pickups are still in the air, for the tests and the HUD.
+/// How many pickups are still in the air, for the tests and the readout.
 pub fn in_flight(world: &World) -> usize {
     world.resource::<Flights>().list.len()
 }

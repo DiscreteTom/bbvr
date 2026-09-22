@@ -185,4 +185,4 @@ design should make all of them available.
 - The gun has no other controls. There is no safety, no secondary fire and no
   mode switch.
 - The gun carries no readout of its own: how many balls are left is the number
-  the HUD line carries until a physical counter replaces it.
+  the panel on the left hand carries until a physical counter replaces it.

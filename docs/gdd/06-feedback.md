@@ -145,11 +145,16 @@ gives the player a number to beat.
 ## What the player reads
 
 - The cube is the interface: the window, the field, the ball and the gun are all
-  physical objects, and the aim line is the only overlay.
+  physical objects. Nothing is fastened to the player's view.
 - A block wears its hit points on its faces, so what a shot left behind is read
   off the block itself, wherever the player is looking from, rather than off a
   counter.
 - The aim line disappears the moment the trigger is pulled.
-- One temporary HUD line carries round, rounds left, which window is open, score,
-  balls in the magazine and the round's state. It exists because the physical
-  alternatives are not built yet. The end state replaces it.
+- The run's numbers — round, rounds left, which window is open, balls in the
+  magazine, score and the round's state — are on a panel riding the left hand.
+  The player raises that hand to read them and lowers it to put them away.
+- The panel moves and turns with the hand: it is an object with a place in the
+  room, not a label on the player's face. Nothing the player has to read ever
+  follows their head.
+- The numbers are written there because the physical alternatives are not built
+  yet. The end state replaces the panel with objects in the room.

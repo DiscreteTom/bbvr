@@ -55,7 +55,6 @@ fn world_with_one_segment() -> (World, Entity, RigRefs) {
         origin: segment,
         camera: segment,
         gun: segment,
-        hud: segment,
         aim_line: vec![segment],
         barrel: segment,
         cube: empty_cube(segment),
@@ -178,7 +177,6 @@ fn world_with_faces() -> (World, Vec<(Entity, Entity)>) {
         origin: root,
         camera: root,
         gun: root,
-        hud: root,
         aim_line: Vec::new(),
         barrel: root,
         cube: CubeParts {

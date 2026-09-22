@@ -12,11 +12,11 @@ pub mod effects;
 pub mod field;
 pub mod flight;
 pub mod hp_text;
-pub mod hud;
 pub mod input;
 pub mod laser_fx;
 pub mod meta;
 pub mod panel;
+pub mod readout;
 pub mod settings;
 pub mod spawn;
 pub mod summary;
@@ -43,13 +43,12 @@ pub fn build_game(app: &mut App) {
     let cube = spawn::spawn_cube(app, origin, &pose);
     let laser_beams = spawn::spawn_laser_beams(app, cube.root);
     let gun = spawn::spawn_gun(app);
-    let hud = spawn::spawn_hud(app);
+    let readout = readout::spawn(&mut app.world);
 
     app.world.insert_resource(RigRefs {
         origin,
         camera,
         gun: gun.root,
-        hud,
         aim_line: gun.aim_line,
         barrel: gun.barrel,
         cube,
@@ -75,6 +74,7 @@ pub fn build_game(app: &mut App) {
         dirty: false,
     });
     app.world.insert_resource(summary::Summary::default());
+    app.world.insert_resource(readout);
     app.world.insert_resource(Views::default());
     app.world.insert_resource(hp_text::HpText::new());
     app.world.insert_resource(Aim::default());
