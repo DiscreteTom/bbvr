@@ -247,14 +247,17 @@ fn a_run_ends_when_the_field_fills_the_cube() {
         let face = Face::ALL[(rounds as usize) % Face::ALL.len()];
         play_at(&mut sim, face);
         rounds += 1;
-        assert!(rounds <= RUN_ROUNDS, "the run went past its own length");
+        assert!(
+            rounds <= GROWABLE_PLANES,
+            "the field grew more planes than the cube had room for"
+        );
     }
 
-    assert_eq!(rounds, RUN_ROUNDS);
+    assert_eq!(rounds, GROWABLE_PLANES);
     assert_eq!(sim.field.bounds().min, (0, 0, 0));
     assert_eq!(sim.field.bounds().max, (GRID_N - 1, GRID_N - 1, GRID_N - 1));
     assert!(sim.score > 0);
-    assert_eq!(sim.rounds_survived(), RUN_ROUNDS);
+    assert_eq!(sim.rounds_survived(), GROWABLE_PLANES);
 }
 
 #[test]

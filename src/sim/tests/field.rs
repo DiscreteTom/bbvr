@@ -131,8 +131,8 @@ fn the_field_grows_until_every_face_of_the_cube_is_reached() {
         assert!(grown < 100, "the field never fills the cube");
     }
     assert_eq!(
-        grown, RUN_ROUNDS,
-        "a run lasts one round per plane it can grow"
+        grown, GROWABLE_PLANES,
+        "the cube has room for exactly this many planes"
     );
     assert!(!Face::ALL.iter().any(|face| field.can_extend(*face)));
 }

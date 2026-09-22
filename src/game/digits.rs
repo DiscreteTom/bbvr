@@ -16,7 +16,7 @@ use std::sync::Arc;
 use draclyn::{RuntimeImage, RuntimeTile, SpriteTexture, Vec2};
 
 use crate::sim::grid::layer_hit_points;
-use crate::sim::tuning::RUN_ROUNDS;
+use crate::sim::tuning::GROWABLE_PLANES;
 
 /// A digit's box, in font units, with the origin at its top-left corner.
 const DIGIT: Vec2 = Vec2::new(7.0, 12.0);
@@ -150,7 +150,7 @@ impl NumberPage {
 /// the last plane of a run is the worst case there is. One ordinal of slack
 /// covers the seed core having an ordinal of its own.
 fn highest_hp() -> i32 {
-    (1..=RUN_ROUNDS + 1)
+    (1..=GROWABLE_PLANES + 1)
         .map(layer_hit_points)
         .max()
         .unwrap_or(1)
@@ -259,7 +259,7 @@ mod tests {
     #[test]
     fn the_page_holds_a_cell_for_every_value_a_block_can_wear() {
         let page = NumberPage::build();
-        let worn = (1..=RUN_ROUNDS + 1).map(layer_hit_points);
+        let worn = (1..=GROWABLE_PLANES + 1).map(layer_hit_points);
         for hp in worn {
             assert!(
                 hp <= page.highest(),

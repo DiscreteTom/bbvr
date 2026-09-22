@@ -11,9 +11,9 @@ how much the player got out of the cube before that happened.
 Three things decide a run, and all three are visible in the cube.
 
 **Room.** The cube holds a fixed number of cells. Every round adds one plane to
-it, and there is no way to make it smaller. The run is a budget of volleys and
-the player can see how much of the budget is left by looking at how much of the
-cube the field already fills.
+it, and there is no way to make it smaller. There is no round limit: what runs
+out is room, and the player can see how much is left by looking at how much of
+the cube the field already fills.
 
 **Magazine.** The player starts with one ball and grows by one for every ball
 pickup they strike. The later rounds of a run are fought with a stream, which is
@@ -24,8 +24,9 @@ cost of opening a line through the newest material rises every round while
 damage per impact stays at one.
 
 Put together: the player's damage per round climbs through the run because the
-magazine climbs, while the material climbs too. The run ends on schedule, and
-what varies is how much material came out of the cube on the way.
+magazine climbs, while the material climbs too. The cube fills whether the
+player is ready or not, and what varies is how much material came out of it on
+the way.
 
 ## The two curves
 

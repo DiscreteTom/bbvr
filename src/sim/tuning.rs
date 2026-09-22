@@ -20,12 +20,13 @@ pub const LOCAL_MIN: f32 = -CUBE_HALF;
 
 /// The core the field starts from, in cells on a side.
 pub const SEED_SIDE: i32 = 2;
-/// How many rounds a run lasts.
+/// The most planes a run can grow: the room the cube has left over the core.
 ///
-/// Every round grows one face of the field's bounding box by one cell, and the
-/// run ends when all six faces have reached the cube's own faces:
-/// `3 * (GRID_N - SEED_SIDE)` rounds.
-pub const RUN_ROUNDS: u32 = 3 * (GRID_N - SEED_SIDE) as u32;
+/// This is the cube's own capacity, not a round budget: every round grows one
+/// face of the field's bounding box by one cell, so a run lasts one round per
+/// plane the cube had room for — `3 * (GRID_N - SEED_SIDE)` of them — and it
+/// lasts that long because the cube fills up, not because a counter says so.
+pub const GROWABLE_PLANES: u32 = 3 * (GRID_N - SEED_SIDE) as u32;
 
 /// Fraction of a new plane filled with blocks before the corridors are carved.
 /// Higher is denser: a plane is a wall with holes, never a solid wall.

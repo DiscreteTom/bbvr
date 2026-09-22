@@ -13,7 +13,7 @@
 //! headset, and the desktop preview draws it flat at its canvas coordinates, so
 //! the layout is inspectable without a headset.
 //!
-//! Nothing here decides anything: the numbers come from [`lines`], the pose from
+//! Nothing here decides anything: the numbers come from [`text`], the pose from
 //! wherever that hand is.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
@@ -23,11 +23,11 @@ use draclyn::{
 };
 
 use crate::game::aim::{gun_hand, other_hand};
-use crate::game::components::{Aim, DesktopRig, Game};
+use crate::game::components::{DesktopRig, Game};
 use crate::game::cube::{grip_poses, hand_index, HandPose};
 use crate::game::summary::Summary;
 use crate::game::tuning::*;
-use crate::sim::{Sim, State};
+use crate::sim::Sim;
 
 /// The game's controls, as the panel puts them.
 ///
@@ -36,36 +36,26 @@ use crate::sim::{Sim, State};
 /// face button swaps the hands over.
 pub const CONTROLS: &str = "TRIGGER FIRES    SQUEEZE TURNS THE CUBE    A / X SWAPS HANDS";
 
-/// The readout on the hand the gun is not in: the panel, and the two lines it
-/// wears.
+/// The readout on the hand the gun is not in: the panel, and the line of the
+/// run's numbers it wears.
 #[derive(Resource)]
 pub struct Readout {
     /// The panel itself: hidden whenever something else is the interface.
     root: Entity,
-    /// One label per line, top to bottom.
-    lines: [Entity; 2],
+    /// The run's numbers: round, score and the round's state.
+    numbers: Entity,
 }
 
-/// The two lines the readout wears, from the live state.
+/// The run's numbers, as the panel puts them.
 ///
 /// The panel is small enough that the player reads it in one glance, so there is
-/// no room for a caption beside every number: each line carries its own.
-pub fn lines(sim: &Sim, aim: &Aim) -> [String; 2] {
-    let state = match sim.state {
-        State::Ready if !aim.armed => "NO GUN",
-        State::Ready => "READY",
-        State::Resolving => "IN FLIGHT",
-        State::Lost => "OVER",
-    };
-    [
-        format!(
-            "ROUND {}    LEFT {}    WINDOW {}",
-            sim.round,
-            sim.rounds_left(),
-            sim.window.label()
-        ),
-        format!("BALLS {}    SCORE {}    {}", sim.magazine, sim.score, state),
-    ]
+/// no room for a caption beside every number: each one carries its own. What is
+/// not here is the point: no countdown to the end of the run, no name for the
+/// window, no magazine and no state — the run lasts as long as the cube has
+/// room, a volley is visible in the cube while it flies, and the gun is in the
+/// player's own hand.
+pub fn text(sim: &Sim) -> String {
+    format!("ROUND {}    SCORE {}", sim.round, sim.score)
 }
 
 /// Build the readout, and leave it where the first frame puts it.
@@ -84,20 +74,18 @@ pub fn spawn(world: &mut World) -> Readout {
         .border_width(READOUT_BORDER_WIDTH)
         .spawn(world, UiNode::full_rect(), Some(root));
 
-    let mut lines = Vec::with_capacity(READOUT_LINE_Y.len());
-    for y in READOUT_LINE_Y {
-        lines.push(
-            LabelBuilder::new("")
-                .font_size(READOUT_FONT)
-                .colored(READOUT_TEXT_COLOR)
-                .aligned(TextAlign::Center)
-                .spawn(
-                    world,
-                    UiNode::bar(Vec2::new(READOUT_CANVAS.x, READOUT_ROW_HEIGHT), y),
-                    Some(root),
-                ),
+    let numbers = LabelBuilder::new("")
+        .font_size(READOUT_FONT)
+        .colored(READOUT_TEXT_COLOR)
+        .aligned(TextAlign::Center)
+        .spawn(
+            world,
+            UiNode::bar(
+                Vec2::new(READOUT_CANVAS.x, READOUT_ROW_HEIGHT),
+                READOUT_LINE_Y,
+            ),
+            Some(root),
         );
-    }
     // The controls never change, so they are written once here rather than kept
     // in step every frame like the run's numbers.
     LabelBuilder::new(CONTROLS)
@@ -112,17 +100,14 @@ pub fn spawn(world: &mut World) -> Readout {
             ),
             Some(root),
         );
-    Readout {
-        root,
-        lines: lines.try_into().expect("one label per line"),
-    }
+    Readout { root, numbers }
 }
 
 /// Put the panel on the hand carrying it, and write this frame's numbers onto it.
 pub fn update(world: &mut World) {
-    let Some((root, labels)) = world
+    let Some((root, numbers)) = world
         .get_resource::<Readout>()
-        .map(|readout| (readout.root, readout.lines))
+        .map(|readout| (readout.root, readout.numbers))
     else {
         return;
     };
@@ -138,16 +123,10 @@ pub fn update(world: &mut World) {
     }
     set_shown(world, root, shown(world, hand));
 
-    let text = {
-        let game = world.resource::<Game>();
-        let aim = world.resource::<Aim>();
-        lines(&game.0, aim)
-    };
-    for (entity, content) in labels.into_iter().zip(text) {
-        if let Some(mut text) = world.get_mut::<UiText>(entity) {
-            if text.content != content {
-                text.content = content;
-            }
+    let content = text(&world.resource::<Game>().0);
+    if let Some(mut text) = world.get_mut::<UiText>(numbers) {
+        if text.content != content {
+            text.content = content;
         }
     }
 }
@@ -244,19 +223,18 @@ mod tests {
     use draclyn::{XrFrame, XrPose, XrSessionState, XrTracker};
 
     /// A world with everything the readout reads, and nothing that draws:
-    /// enough to place the panel and write its lines.
-    fn world_with_readout() -> (World, Entity, [Entity; 2]) {
+    /// enough to place the panel and write its numbers.
+    fn world_with_readout() -> (World, Entity, Entity) {
         let mut world = World::new();
         let readout = spawn(&mut world);
-        let (root, lines) = (readout.root, readout.lines);
+        let (root, numbers) = (readout.root, readout.numbers);
         world.insert_resource(readout);
         world.insert_resource(Game(Sim::new(1)));
-        world.insert_resource(Aim::default());
         world.insert_resource(PreferredHand::default());
         world.insert_resource(DesktopRig::default());
         world.insert_resource(SettingsPanel::default());
         world.insert_resource(Summary::default());
-        (world, root, lines)
+        (world, root, numbers)
     }
 
     fn visible(world: &World, root: Entity) -> bool {
@@ -288,38 +266,42 @@ mod tests {
     }
 
     #[test]
-    fn the_readout_carries_the_run_and_says_nothing_about_aiming() {
+    fn the_readout_carries_the_run_and_nothing_else() {
         let sim = Sim::new(1);
-        let aim = Aim::default();
 
-        let line = lines(&sim, &aim).join("   ");
+        let line = text(&sim);
 
-        for field in ["ROUND 1", "WINDOW", "BALLS", "SCORE"] {
-            assert!(line.contains(field), "{line}");
-        }
+        assert_eq!(line, "ROUND 1    SCORE 0", "the run's numbers, and no more");
         assert!(
             !line.contains("AIM"),
             "the readout carries the run, not a readout of what the gun points at: {line}"
         );
+        for gone in [
+            "LEFT",
+            "WINDOW",
+            "BALLS",
+            "READY",
+            "IN FLIGHT",
+            "NO GUN",
+            "OVER",
+        ] {
+            assert!(
+                !line.contains(gone),
+                "the run has no countdown, no window, no magazine and no state to report: {line}"
+            );
+        }
     }
 
-    /// Both lines are on the panel at once, so the run's round and what is left
-    /// to shoot it with are read without either hiding the other.
+    /// What the panel wears is what the run says, and it says it in one line.
     #[test]
-    fn both_lines_are_written_onto_the_panel() {
-        let (mut world, _, lines_entities) = world_with_readout();
+    fn the_run_s_numbers_are_written_onto_the_panel() {
+        let (mut world, _, numbers) = world_with_readout();
 
         update(&mut world);
 
-        let wanted = {
-            let game = world.resource::<Game>();
-            let aim = world.resource::<Aim>();
-            lines(&game.0, aim)
-        };
-        for (entity, line) in lines_entities.into_iter().zip(wanted) {
-            assert_eq!(line_text(&world, entity), line);
-            assert!(!line.is_empty());
-        }
+        let wanted = text(&world.resource::<Game>().0);
+        assert_eq!(line_text(&world, numbers), wanted);
+        assert!(!wanted.is_empty());
     }
 
     /// The game's controls are on the panel, so a player who has been told
@@ -335,14 +317,12 @@ mod tests {
             worn.iter().any(|text| text == CONTROLS),
             "the panel says what the buttons do: {worn:?}"
         );
-        for entity in readout.lines {
-            assert!(
-                world
-                    .get::<UiText>(entity)
-                    .is_some_and(|text| text.font_size == Some(READOUT_FONT)),
-                "and the run's numbers are still its biggest text"
-            );
-        }
+        assert!(
+            world
+                .get::<UiText>(readout.numbers)
+                .is_some_and(|text| text.font_size == Some(READOUT_FONT)),
+            "and the run's numbers are still its biggest text"
+        );
     }
 
     /// The panel wears the hand's own frame, so the readout turns with the wrist

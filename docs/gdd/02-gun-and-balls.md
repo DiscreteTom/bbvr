@@ -188,5 +188,6 @@ design should make all of them available.
   turns the gun; only its aim direction matters to the shot.
 - The gun has no other controls. There is no safety, no secondary fire and no
   mode switch.
-- The gun carries no readout of its own: how many balls are left is the number
-  the panel on the other hand carries until a physical counter replaces it.
+- The gun carries no readout of its own, and neither does the panel on the other
+  hand: how many balls are left is read off the volley, and off how much the
+  magazine has grown over the run.

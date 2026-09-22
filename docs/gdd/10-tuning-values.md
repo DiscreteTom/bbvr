@@ -165,10 +165,11 @@ Every tunable number in these documents, in one place. Change the value here and
 | --- | --- |
 | Where it is | On the hand the gun is not in: off the back of that hand, 7 cm out and 5 cm back toward the wrist |
 | How it is turned | A quarter turn in the hand's own frame: the panel's face comes out of the back of the hand, its top edge runs toward the fingers |
-| Panel size | 0.30 × 0.0975 m, laid out on an 800 × 260 pixel canvas |
+| Panel size | 0.30 × 0.0675 m, laid out on an 800 × 180 pixel canvas |
 | Text height | 26 canvas pixels, which is 9.7 mm of panel: arm's-length reading |
-| Lines | Two: round, rounds left and the window on the first; balls, score and the round's state on the second |
-| Controls line | A third line under them, at 22 canvas pixels: trigger fires, squeeze turns the cube, `A` / `X` swaps hands |
+| Line | The round and the score, at 26 canvas pixels |
+| Controls line | A second line under it, at 22 canvas pixels: trigger fires, squeeze turns the cube, `A` / `X` swaps hands |
+| Not on it | No countdown, no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing |
 | While a panel is up | Not drawn: the settings and the end of a run are the interface while they are up |
 | Desktop stand-in | A hand held 22 cm out to the side its arm is on, 34 cm below the eye and 42 cm in front, turned so the panel faces the eye |
@@ -208,7 +209,7 @@ Set from the settings panel — left controller menu button, or `O` in the deskt
 
 | Constant | Value |
 | --- | --- |
-| Target run length | About 24 rounds |
+| Run length | No round limit: as long as the cube has room, one plane a round, which is about 24 rounds |
 | Round length | A second to about a dozen seconds of flight, plus untimed aiming |
 | Restart time after a loss | Under 3 s |
 | Minimum play space | About 1.5 × 1.0 m: the cube is held, not walked to |

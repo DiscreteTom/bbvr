@@ -74,5 +74,5 @@ first.
   a real cost.
 - Damage per impact is never for sale and never changes.
 - The magazine is never for sale: it grows by playing, not by paying.
-- Ball size and speed must both be readable from the readout the player is
-  holding until a ball carries them in its own look.
+- Ball size and speed must both be readable from the ball itself: the panel on
+  the player's hand carries the run's numbers and nothing else.

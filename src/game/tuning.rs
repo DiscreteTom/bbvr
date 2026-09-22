@@ -73,19 +73,20 @@ pub const DESKTOP_HAND_TILT: f32 = core::f32::consts::FRAC_PI_2;
 /// engine draws every panel flat at its canvas coordinates, so the canvas is
 /// what the window shows. The two must keep the same shape, or the text is
 /// stretched.
-pub const READOUT_CANVAS: Vec2 = Vec2::new(800.0, 260.0);
-pub const READOUT_METERS: Vec2 = Vec2::new(0.30, 0.0975);
+pub const READOUT_CANVAS: Vec2 = Vec2::new(800.0, 180.0);
+pub const READOUT_METERS: Vec2 = Vec2::new(0.30, 0.0675);
 /// Height of the readout's text, in canvas pixels. 26 px over 0.30 m is a line
 /// 9.7 mm tall: arm's-length reading, not a label on a wall.
 pub const READOUT_FONT: f32 = 26.0;
-/// Where each of the two lines sits in the canvas, and how tall its row is.
-pub const READOUT_LINE_Y: [f32; 2] = [25.0, 105.0];
+/// Where the line of the run's numbers sits in the canvas, and how tall its row
+/// is.
+pub const READOUT_LINE_Y: f32 = 20.0;
 pub const READOUT_ROW_HEIGHT: f32 = 64.0;
 /// The row under them, carrying the game's controls. It is read once where the
 /// run's numbers are read every round, so it is written smaller and dimmer.
 pub const READOUT_HINT_FONT: f32 = 22.0;
-pub const READOUT_HINT_Y: f32 = 185.0;
-pub const READOUT_HINT_HEIGHT: f32 = 50.0;
+pub const READOUT_HINT_Y: f32 = 106.0;
+pub const READOUT_HINT_HEIGHT: f32 = 48.0;
 pub const READOUT_HINT_COLOR: Color = Color::rgb(0.62, 0.72, 0.86);
 /// How far the panel floats off the hand's skin, in the hand's own frame: off
 /// the back of the hand, and toward the wrist rather than out past the fingers.

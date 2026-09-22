@@ -433,8 +433,8 @@ mod tests {
             assert!(grew < 200, "the field never fills");
         }
         assert_eq!(
-            grew, RUN_ROUNDS,
-            "a run lasts as many rounds as it has cells"
+            grew, GROWABLE_PLANES,
+            "the cube gives every one of its planes up before it is full"
         );
     }
 }

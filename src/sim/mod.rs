@@ -299,11 +299,6 @@ impl Sim {
         self.events.push(Event::Scrambled { pos, spawned_at });
     }
 
-    /// Rounds left before the cube is full and the run ends.
-    pub fn rounds_left(&self) -> u32 {
-        RUN_ROUNDS.saturating_sub(self.round.saturating_sub(1))
-    }
-
     /// The rounds the player has finished. The round they are aiming is not one
     /// of them, so this is one less than the round number on screen — and it is
     /// what the loss summary leads with.

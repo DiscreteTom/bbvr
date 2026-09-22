@@ -58,7 +58,7 @@ The run stays alive because of how planes are built:
 - The field only grows onto a face that still has room, and one cell at a time,
   so the cube fills gradually and predictably.
 - The player's line and magazine are what decide how much material comes out
-  per round. Two players take the same twenty-four volleys and finish with very
+  per round. Two players play a run out to the same end and finish with very
   different cubes.
 
 So the run has no fixed number of *interesting* rounds. A player who keeps
@@ -74,7 +74,8 @@ is closest watches the cube fill up with their own missed damage.
 - There is no cap on the magazine.
 - The run ends when the field has filled the cube: every face of the field is
   against the cube's own wall, and there is nowhere left to grow.
-- Target run length: about 24 rounds.
+- A run lasts as long as the cube has room: about 24 rounds, one plane a round.
+  Nothing limits the rounds themselves — the cube filling up is what ends a run.
 
 ## What the player is doing minute to minute
 
