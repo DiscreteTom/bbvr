@@ -24,6 +24,10 @@ const DIGIT: Vec2 = Vec2::new(7.0, 12.0);
 const GAP: f32 = 1.0;
 /// The transparent margin a cell keeps around its ink, in font units.
 const PAD: f32 = 2.0;
+/// The mark a ball pickup wears, drawn beside the digits in the same stroke.
+const PLUS: char = '+';
+/// The whole marker, which is a cell of its own on every page.
+const PLUS_ONE: &str = "+1";
 /// One cell of the page, in font units: the widest number it holds, plus the
 /// margin. Every value is drawn centred in a cell this size, so a number
 /// always sits in the middle of the face that wears it.
@@ -97,21 +101,21 @@ impl NumberPage {
     ///
     /// The hit-point numbers want the page a block's whole life can need; a
     /// counter wants the page its own range can need. Both are the same page.
+    /// One cell past the values holds the pickup's `+1`.
     pub fn up_to(highest: i32) -> Self {
         let highest = highest.max(0);
-        let cells = (highest + 1) as u32;
+        let cells = (highest + 1) as u32 + 1;
         let columns = (cells as f32).sqrt().ceil().max(1.0) as u32;
         let rows = cells.div_ceil(columns);
         let cell = CELL * PX_PER_UNIT;
         let size = Vec2::new(columns as f32 * cell.x, rows as f32 * cell.y);
         let mut pixels = vec![0u8; (size.x * size.y) as usize * 4];
         for value in 0..=highest {
-            let origin = Vec2::new(
-                (value as u32 % columns) as f32 * cell.x,
-                (value as u32 / columns) as f32 * cell.y,
-            );
-            paint_cell(&mut pixels, size, origin, value);
+            let origin = cell_origin(value as u32, columns, cell);
+            paint_cell(&mut pixels, size, origin, &value.to_string());
         }
+        let plus = cell_origin(highest as u32 + 1, columns, cell);
+        paint_cell(&mut pixels, size, plus, PLUS_ONE);
         let image = Arc::new(
             RuntimeImage::new(size.x as u32, size.y as u32, pixels)
                 .expect("the page is sized to the pixels it was given"),
@@ -130,12 +134,28 @@ impl NumberPage {
     /// value the hit-point curve can produce, so this only bounds a number
     /// written by hand somewhere else.
     pub fn tile(&self, hp: i32) -> SpriteTexture {
-        let value = hp.clamp(0, self.highest) as u32;
-        let x = (value % self.columns) as f32 * self.cell.x;
-        let y = (value / self.columns) as f32 * self.cell.y;
+        self.cell_at(hp.clamp(0, self.highest) as u32)
+    }
+
+    /// The tile a ball pickup's `+1` samples.
+    ///
+    /// It is not a number, but it is painted by the same hand and lives on the
+    /// same page, so every marker in the room comes from one texture.
+    pub fn plus_one(&self) -> SpriteTexture {
+        self.cell_at(self.highest as u32 + 1)
+    }
+
+    /// The tile holding the `index`th cell of the page.
+    fn cell_at(&self, index: u32) -> SpriteTexture {
+        let rect = cell_origin(index, self.columns, self.cell);
         SpriteTexture::Runtime(RuntimeTile {
             image: self.image.clone(),
-            rect: (x as u32, y as u32, self.cell.x as u32, self.cell.y as u32),
+            rect: (
+                rect.x as u32,
+                rect.y as u32,
+                self.cell.x as u32,
+                self.cell.y as u32,
+            ),
         })
     }
 
@@ -151,6 +171,14 @@ impl NumberPage {
     }
 }
 
+/// Where a cell's top-left corner is, in pixels into the page.
+fn cell_origin(index: u32, columns: u32, cell: Vec2) -> Vec2 {
+    Vec2::new(
+        (index % columns) as f32 * cell.x,
+        (index / columns) as f32 * cell.y,
+    )
+}
+
 /// The most hit points a block can be generated with.
 ///
 /// The plane ordinal decides a block's hit points, a run grows one plane a
@@ -164,11 +192,10 @@ fn highest_hp() -> i32 {
         .unwrap_or(1)
 }
 
-/// Paint one value's cell, with its top-left corner `origin` pixels into the
-/// page.
-fn paint_cell(pixels: &mut [u8], page: Vec2, origin: Vec2, value: i32) {
+/// Paint one cell, with its top-left corner `origin` pixels into the page.
+fn paint_cell(pixels: &mut [u8], page: Vec2, origin: Vec2, text: &str) {
     let cell = CELL * PX_PER_UNIT;
-    let strokes = strokes_of(value);
+    let strokes = strokes_of(text);
 
     for y in 0..cell.y as u32 {
         for x in 0..cell.x as u32 {
@@ -193,19 +220,31 @@ fn paint_cell(pixels: &mut [u8], page: Vec2, origin: Vec2, value: i32) {
     }
 }
 
-/// The strokes a value is drawn with, in its cell's own units and centred in
-/// it.
-fn strokes_of(value: i32) -> Vec<(Vec2, Vec2)> {
-    let text: Vec<usize> = value
-        .to_string()
-        .chars()
-        .map(|digit| digit.to_digit(10).unwrap_or(0) as usize)
-        .collect();
+/// The strokes a mark is drawn with, in its cell's own units and centred in it.
+///
+/// Digits are the seven-segment shapes the whole game reads numbers off; `+` is
+/// the one other mark, and it is drawn in the same stroke so a pickup's `+1`
+/// belongs to the same hand as the numbers around it.
+fn strokes_of(text: &str) -> Vec<(Vec2, Vec2)> {
     let mut strokes = Vec::new();
-    for (slot, digit) in text.iter().enumerate() {
+    for (slot, mark) in text.chars().enumerate() {
         let left = PAD + slot as f32 * (DIGIT.x + GAP);
+        if mark == PLUS {
+            let middle = DIGIT.y * 0.5;
+            let across = DIGIT.x * 0.5;
+            strokes.push((
+                Vec2::new(left + 0.5, PAD + middle),
+                Vec2::new(left + DIGIT.x - 0.5, PAD + middle),
+            ));
+            strokes.push((
+                Vec2::new(left + across, PAD + middle - across),
+                Vec2::new(left + across, PAD + middle + across),
+            ));
+            continue;
+        }
+        let digit = mark.to_digit(10).unwrap_or(0) as usize;
         for (index, (from, to)) in SEGMENTS.iter().enumerate() {
-            if DIGITS[*digit] & (1 << index) == 0 {
+            if DIGITS[digit] & (1 << index) == 0 {
                 continue;
             }
             strokes.push((

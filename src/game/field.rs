@@ -153,6 +153,11 @@ fn spawn_device(world: &mut World, center: Vec3, device: Device) -> Entity {
         ))
         .id();
 
+    // The pickup says what it gives: a `+1` lying flat over it.
+    if matches!(device, Device::BallPickup) {
+        super::pickup_text::dress(world, entity, center);
+    }
+
     // A laser wears a bar for each axis it fires along, so the player can read
     // what it will do before spending the round's ball on it.
     if let Device::Laser { axes, .. } = device {

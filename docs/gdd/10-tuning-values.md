@@ -75,6 +75,15 @@ Every tunable number in these documents, in one place. Change the value here and
 | Number upright | Rolled about its own face's normal until its up is the player's up, whatever the room is turned to |
 | Faces drawn | Only those pointing at the player: a face on the far side of a block is behind the block |
 
+### The pickup's +1
+
+| Constant | Value |
+| --- | --- |
+| Where it is worn | Above the green pickup device, 2.4 cm up, inside its own cell |
+| Marker height | 38 mm, on the same page as the numbers, with a `+` drawn in the same stroke |
+| Marker upright | Turned about the vertical to face the player and never tipped off it: the room can be turned under it, the marker does not turn with it |
+| Marker look | White, unlit, single-sided: a readout, not a surface |
+
 ### Hit points by plane
 
 | Plane | Hit points | Spike |

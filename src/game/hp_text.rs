@@ -192,7 +192,10 @@ fn upright(out: Vec3, room: Quat) -> Vec3 {
 }
 
 /// The rotation that points a quad's face along `out` with its up along `up`.
-fn look_along(out: Vec3, up: Vec3) -> Quat {
+///
+/// Shared with the `+1` a pickup wears, which is the same problem: a quad that
+/// has to be rolled so the player can read it.
+pub(crate) fn look_along(out: Vec3, up: Vec3) -> Quat {
     Quat::from_mat3(&Mat3::from_cols(up.cross(out), up, out))
 }
 

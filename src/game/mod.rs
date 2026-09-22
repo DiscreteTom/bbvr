@@ -18,6 +18,7 @@ pub mod laser_fx;
 pub mod magazine;
 pub mod meta;
 pub mod panel;
+pub mod pickup_text;
 pub mod readout;
 pub mod settings;
 pub mod spawn;
@@ -91,6 +92,7 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(readout);
     app.world.insert_resource(Views::default());
     app.world.insert_resource(hp_text::HpText::new());
+    app.world.insert_resource(pickup_text::PickupText::new());
     app.world.insert_resource(Aim::default());
     app.world.insert_resource(PreferredHand::default());
     app.world.insert_resource(DesktopRig::default());

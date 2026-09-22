@@ -165,6 +165,15 @@ pub const HP_NUMBER_HEIGHT: f32 = 0.038;
 pub const HP_NUMBER_LIFT: f32 = 0.0012;
 pub const HP_NUMBER_COLOR: Color = Color::rgb(1.0, 1.0, 1.0);
 
+/// The `+1` a ball pickup wears: how tall the marker is drawn, how far above the
+/// device it floats, and the colour its ink is tinted with.
+///
+/// The marker lies flat — perpendicular to gravity — so the room can be turned
+/// under it without the marker turning with it.
+pub const PICKUP_NUMBER_HEIGHT: f32 = 0.038;
+pub const PICKUP_NUMBER_LIFT: f32 = 0.024;
+pub const PICKUP_NUMBER_COLOR: Color = Color::rgb(1.0, 1.0, 1.0);
+
 /// The balls the player has, worn on the gun.
 ///
 /// The counter sits above the barrel, near the hand, tipped up toward the eye

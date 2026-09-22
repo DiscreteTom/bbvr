@@ -149,6 +149,9 @@ gives the player a number to beat.
 - A block wears its hit points on its faces, so what a shot left behind is read
   off the block itself, wherever the player is looking from, rather than off a
   counter.
+- A ball pickup wears a `+1`, so the one target that grows the magazine is never
+  mistaken for a laser or a scrambler. The marker stays upright whatever the
+  room is doing: it never turns with the cube and it never tips off the vertical.
 - The aim line disappears the moment the trigger is pulled.
 - How many balls the player has is worn on the gun, above the barrel: the one
   number that is read while aiming, and the one the run's whole power curve is
