@@ -7,14 +7,15 @@
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    despawn_recursive, place_panel_in_front, ButtonBuilder, Color, InputState, KeyCode,
-    LabelBuilder, PanelBuilder, TextAlign, Transform, UiEvent, UiEvents, UiNode, UiPresenter,
-    UiText, Vec2, XrControllerButton, XrHand, XrRuntime, XrTracker,
+    despawn_recursive, place_panel_in_front, ButtonBuilder, Color, I18n, I18nKey, InputState,
+    KeyCode, LabelBuilder, PanelBuilder, TextAlign, Transform, Translated, UiEvent, UiEvents,
+    UiNode, UiPresenter, UiText, Vec2, XrControllerButton, XrHand, XrRuntime, XrTracker,
 };
 
+use crate::game::i18n::{self, Key};
 use crate::game::meta::{flush, Meta};
 use crate::game::panel::{self, CANVAS, DISTANCE, HEIGHT, METERS};
-use crate::sim::options::{AimBrightness, AimLine, AimWidth, LaserSweep, RoomLight};
+use crate::sim::options::{AimBrightness, AimLine, AimWidth, Language, LaserSweep, RoomLight};
 use crate::sim::Options;
 
 /// The current settings, as the view reads them.
@@ -29,6 +30,7 @@ enum Choice {
     AimBrightness(AimBrightness),
     LaserSweep(LaserSweep),
     RoomLight(RoomLight),
+    Language(Language),
 }
 
 /// The panel and the controls inside it.
@@ -84,75 +86,85 @@ fn open(world: &mut World) {
         .border(Color::rgba(0.26, 0.32, 0.42, 1.0))
         .border_width(2.0)
         .spawn(world, UiNode::full_rect(), Some(root));
-    LabelBuilder::new("SETTINGS")
-        .font_size(52.0)
-        .colored(Color::WHITE)
-        .aligned(TextAlign::Center)
-        .spawn(
-            world,
-            UiNode::bar(Vec2::new(CANVAS.x, 60.0), 40.0),
-            Some(root),
-        );
-    LabelBuilder::new("NOTHING HERE CHANGES THE RULES")
-        .font_size(22.0)
-        .colored(Color::rgb(0.55, 0.60, 0.72))
-        .aligned(TextAlign::Center)
-        .spawn(
-            world,
-            UiNode::bar(Vec2::new(CANVAS.x, 30.0), 104.0),
-            Some(root),
-        );
+    // Every fixed word on the panel wears its translation key, so the engine
+    // keeps the whole panel in the player's language — including the panel that
+    // changes it, the moment the player picks the other one.
+    translated_label(
+        world,
+        root,
+        Key::Settings,
+        UiNode::bar(Vec2::new(CANVAS.x, 60.0), 40.0),
+        52.0,
+        Color::WHITE,
+    );
+    translated_label(
+        world,
+        root,
+        Key::SettingsNote,
+        UiNode::bar(Vec2::new(CANVAS.x, 30.0), 104.0),
+        22.0,
+        Color::rgb(0.55, 0.60, 0.72),
+    );
 
     let settings = *world.resource::<Settings>();
     let mut buttons = Vec::new();
     let mut row = 0.0f32;
     for (title, choices) in [
         (
-            "AIM LINE",
+            Key::AimLineRow,
             AimLine::ALL
                 .iter()
                 .map(|value| Choice::AimLine(*value))
                 .collect::<Vec<_>>(),
         ),
         (
-            "LINE WIDTH",
+            Key::LineWidthRow,
             AimWidth::ALL
                 .iter()
                 .map(|value| Choice::AimWidth(*value))
                 .collect(),
         ),
         (
-            "LINE BRIGHTNESS",
+            Key::LineBrightnessRow,
             AimBrightness::ALL
                 .iter()
                 .map(|value| Choice::AimBrightness(*value))
                 .collect(),
         ),
         (
-            "LASER SWEEP",
+            Key::LaserSweepRow,
             LaserSweep::ALL
                 .iter()
                 .map(|value| Choice::LaserSweep(*value))
                 .collect(),
         ),
         (
-            "ROOM LIGHT",
+            Key::RoomLightRow,
             RoomLight::ALL
                 .iter()
                 .map(|value| Choice::RoomLight(*value))
                 .collect(),
         ),
+        (
+            Key::LanguageRow,
+            Language::ALL
+                .iter()
+                .map(|value| Choice::Language(*value))
+                .collect(),
+        ),
     ] {
-        let y = 170.0 + row * 118.0;
+        // Six rows now, so they sit a little closer together than they used to:
+        // the last one still clears the way out of the panel.
+        let y = 170.0 + row * 108.0;
         row += 1.0;
-        LabelBuilder::new(title)
-            .font_size(28.0)
-            .colored(Color::rgb(0.86, 0.90, 0.98))
-            .spawn(
-                world,
-                UiNode::at(Vec2::new(80.0, y), Vec2::new(430.0, 40.0)),
-                Some(root),
-            );
+        translated_label(
+            world,
+            root,
+            title,
+            UiNode::at(Vec2::new(80.0, y), Vec2::new(430.0, 40.0)),
+            28.0,
+            Color::rgb(0.86, 0.90, 0.98),
+        );
         let span = choices.len() as f32;
         for (slot, choice) in choices.into_iter().enumerate() {
             let width = 760.0 / span;
@@ -164,10 +176,10 @@ fn open(world: &mut World) {
             buttons.push((button, choice));
         }
     }
-    let close_button = choice_button(world, root, UiNode::bar(Vec2::new(520.0, 84.0), 780.0));
-    if let Some(mut text) = world.get_mut::<UiText>(close_button) {
-        text.content = "BACK TO THE ROOM".to_string();
-    }
+    let close_button = choice_button(world, root, UiNode::bar(Vec2::new(520.0, 84.0), 800.0));
+    world
+        .entity_mut(close_button)
+        .insert(Translated(Key::BackToRoom));
 
     place_panel_in_front(world, root, DISTANCE, HEIGHT);
     let mut panel = world.resource_mut::<SettingsPanel>();
@@ -177,6 +189,25 @@ fn open(world: &mut World) {
     drop(panel);
     refresh(world, &settings.0);
     log::info!("settings panel opened");
+}
+
+/// A label the engine keeps in the player's language, wherever the node puts it.
+fn translated_label(
+    world: &mut World,
+    root: Entity,
+    key: Key,
+    node: UiNode,
+    font_size: f32,
+    color: Color,
+) -> Entity {
+    let text = i18n::tr(world, key);
+    let entity = LabelBuilder::new(text)
+        .font_size(font_size)
+        .colored(color)
+        .aligned(TextAlign::Center)
+        .spawn(world, node, Some(root));
+    world.entity_mut(entity).insert(Translated(key));
+    entity
 }
 
 fn choice_button(world: &mut World, root: Entity, node: UiNode) -> Entity {
@@ -241,6 +272,14 @@ pub fn update(world: &mut World) {
         };
         if apply(&mut world.resource_mut::<Settings>().0, choice) {
             changed = true;
+            // The language is the one choice that changes the interface the
+            // moment it is made: the resource every label resolves against moves
+            // with it, and the panel re-writes itself in the new language.
+            if let Choice::Language(language) = choice {
+                if let Some(mut i18n) = world.get_resource_mut::<I18n<Language>>() {
+                    i18n.set_locale(*language);
+                }
+            }
             log::info!("settings: {}", describe(choice));
         }
     }
@@ -257,11 +296,12 @@ pub fn update(world: &mut World) {
 /// What a choice says when it is taken, as the line the log prints.
 fn describe(choice: &Choice) -> String {
     match choice {
-        Choice::AimLine(value) => format!("aim line -> {}", value.label()),
-        Choice::AimWidth(value) => format!("line width -> {}", value.label()),
-        Choice::AimBrightness(value) => format!("line brightness -> {}", value.label()),
-        Choice::LaserSweep(value) => format!("laser sweep -> {}", value.label()),
-        Choice::RoomLight(value) => format!("room light -> {}", value.label()),
+        Choice::AimLine(value) => format!("aim line -> {}", value.name()),
+        Choice::AimWidth(value) => format!("line width -> {}", value.name()),
+        Choice::AimBrightness(value) => format!("line brightness -> {}", value.name()),
+        Choice::LaserSweep(value) => format!("laser sweep -> {}", value.name()),
+        Choice::RoomLight(value) => format!("room light -> {}", value.name()),
+        Choice::Language(value) => format!("language -> {}", value.name()),
     }
 }
 
@@ -274,27 +314,35 @@ fn apply(options: &mut Options, choice: &Choice) -> bool {
         Choice::AimBrightness(value) => options.aim_brightness = *value,
         Choice::LaserSweep(value) => options.laser_sweep = *value,
         Choice::RoomLight(value) => options.room_light = *value,
+        Choice::Language(value) => options.language = *value,
     }
     *options != before
 }
 
 /// Label every choice button, marking the one that is in force.
 fn refresh(world: &mut World, options: &Options) {
+    let language = i18n::language_of(world);
     let writes: Vec<(Entity, String)> = {
         let panel = world.resource::<SettingsPanel>();
         panel
             .buttons
             .iter()
             .map(|(button, choice)| {
-                let (label, chosen) = match choice {
-                    Choice::AimLine(value) => (value.label(), *value == options.aim_line),
-                    Choice::AimWidth(value) => (value.label(), *value == options.aim_width),
+                let (key, chosen) = match choice {
+                    Choice::AimLine(value) => (Key::AimLine(*value), *value == options.aim_line),
+                    Choice::AimWidth(value) => (Key::AimWidth(*value), *value == options.aim_width),
                     Choice::AimBrightness(value) => {
-                        (value.label(), *value == options.aim_brightness)
+                        (Key::AimBrightness(*value), *value == options.aim_brightness)
                     }
-                    Choice::LaserSweep(value) => (value.label(), *value == options.laser_sweep),
-                    Choice::RoomLight(value) => (value.label(), *value == options.room_light),
+                    Choice::LaserSweep(value) => {
+                        (Key::LaserSweep(*value), *value == options.laser_sweep)
+                    }
+                    Choice::RoomLight(value) => {
+                        (Key::RoomLight(*value), *value == options.room_light)
+                    }
+                    Choice::Language(value) => (Key::Language(*value), *value == options.language),
                 };
+                let label = key.tr(language);
                 let text = if chosen {
                     format!("- {label} -")
                 } else {

@@ -193,6 +193,7 @@ Set from the settings panel — left controller menu button, or `O` in the deskt
 | Line brightness | 0.45× / 1.0× / 1.7× on the line's colour |
 | Laser sweep | Standard 0.24 s, or 0.4× that for a calmer sweep |
 | Light | The light a laser and an impact add, at 1.0× or 0.2× |
+| Language | English or Chinese (中文), each in its own name; saved as `en` / `zh` |
 
 ## Anti-loop intervention
 

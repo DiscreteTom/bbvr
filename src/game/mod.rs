@@ -12,6 +12,7 @@ pub mod effects;
 pub mod field;
 pub mod flight;
 pub mod hp_text;
+pub mod i18n;
 pub mod input;
 pub mod laser_fx;
 pub mod meta;
@@ -23,8 +24,9 @@ pub mod summary;
 pub mod sync;
 pub mod tuning;
 
-use draclyn::App;
+use draclyn::{App, I18n, I18nModule};
 
+use crate::sim::options::Language;
 use crate::sim::Sim;
 use audio::Sfx;
 use components::{Aim, CubePose, DesktopRig, Game, PreferredHand, Recoil, RigRefs, Views};
@@ -36,6 +38,10 @@ use meta::Meta;
 /// Called by `AppBuilder::run_xr` on the desktop and by `xr_android_main!` on
 /// the device, so both platforms run exactly this.
 pub fn build_game(app: &mut App) {
+    // The engine's i18n: the locale resource and the system that keeps every
+    // `Translated` label on the current language.
+    app.add_module(I18nModule::<i18n::Key, Language>::default());
+
     let (origin, camera) = spawn::spawn_xr_rig(app);
     let light = spawn::spawn_lighting(app);
     let impact_lights = spawn::spawn_impact_lights(app);
@@ -58,10 +64,15 @@ pub fn build_game(app: &mut App) {
     });
     app.world.insert_resource(pose);
     let profile = meta::load(&app.world);
+    // The player picked their language once, so the game opens in it.
+    app.world
+        .resource_mut::<I18n<Language>>()
+        .set_locale(profile.options.language);
     log::info!(
-        "profile: best score {}, best round {} damage",
+        "profile: best score {}, best round {} damage, language {}",
         profile.best_score,
-        profile.best_round_damage
+        profile.best_round_damage,
+        profile.options.language.name()
     );
     app.world
         .insert_resource(Game(Sim::new(input::fresh_seed())));

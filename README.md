@@ -59,6 +59,9 @@ and the window mirrors it; without one, the window is a playable stand-in:
 The first frames are spent starting OpenXR, so the window may sit idle for a few
 seconds before anything moves.
 
+The settings panel (`O`, or the left controller's menu button) is also where the
+language is picked: English or 中文. The choice is saved with the profile.
+
 `BBVR_NO_PREVIEW=1` stops drawing the window while a session is running, which
 removes the third scene draw (the window plus one pass per eye) when measuring.
 `BBVR_AUTOPLAY=1` plays the run by itself, which is the quickest way to watch a

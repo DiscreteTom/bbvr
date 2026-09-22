@@ -74,6 +74,7 @@ is the lowest demand a VR action game can have while still being about the body.
 | Left or right handed | The gun is in whichever hand is free, and `A` / `X` swaps which hand it is kept in; the cube can be held by either |
 | One-handed | The cube can be held and turned by one hand, and the gun fired by the other, with no loss |
 | Seated | Fully supported: the cube is held, not reached for on a floor |
+| Language | English or Chinese, picked in the settings panel and saved with the profile |
 
 ## Perception variants
 
@@ -88,6 +89,10 @@ is the lowest demand a VR action game can have while still being about the body.
 - **Hearing.** Every sound that carries gameplay information has a visual
   equivalent, because sound is a primary information channel here. The growth,
   the laser trigger, the pickup and the loss all have visible signals.
+- **Language.** Every word the game shows is translated: the readout, the
+  settings and the end-of-run panel. A language is added by adding one variant
+  to the locale — the build then fails until every key has that language's text,
+  so no screen can be left behind in the old one.
 - **Motion sensitivity.** There is no artificial movement to reduce. The
   available adjustments are the aim line, the beam sweep duration, and the
   intensity of the light the cube's events add.

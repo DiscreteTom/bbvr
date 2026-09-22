@@ -5,11 +5,13 @@
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    despawn_recursive, place_panel_in_front, ButtonBuilder, Color, LabelBuilder, PanelBuilder,
-    TextAlign, Transform, UiEvent, UiEvents, UiNode, UiPresenter, UiText, Vec2,
+    despawn_recursive, place_panel_in_front, ButtonBuilder, Color, I18nKey, LabelBuilder,
+    PanelBuilder, TextAlign, Transform, Translated, UiEvent, UiEvents, UiNode, UiPresenter, UiText,
+    Vec2,
 };
 
 use crate::game::components::{Game, Views};
+use crate::game::i18n::{self, Key};
 use crate::game::meta::{flush, Meta};
 use crate::game::panel;
 use crate::sim::Sim;
@@ -21,7 +23,22 @@ use panel::{CANVAS, DISTANCE, HEIGHT, METERS};
 pub struct Summary {
     root: Option<Entity>,
     play: Option<Entity>,
-    best: Option<Entity>,
+    /// The lines the run's own numbers go on: its rounds, its score, and the
+    /// records it has to beat.
+    run: Option<Entity>,
+    score: Option<Entity>,
+    records: Option<Entity>,
+    /// Those numbers themselves, so the lines can be written again — in the
+    /// other language, if the player changes it while the panel is up.
+    numbers: Numbers,
+}
+
+/// One finished run's numbers.
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+struct Numbers {
+    rounds: u32,
+    best_round: u32,
+    score: u64,
 }
 
 impl Summary {
@@ -63,7 +80,9 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
         .border(Color::rgba(0.26, 0.32, 0.42, 1.0))
         .border_width(2.0)
         .spawn(world, UiNode::full_rect(), Some(root));
-    LabelBuilder::new("THE CUBE IS FULL")
+    // The heading and the button are fixed words: their keys go on the labels
+    // and the engine keeps them in the player's language.
+    let heading = LabelBuilder::new(i18n::tr(world, Key::RunOver))
         .font_size(52.0)
         .colored(Color::WHITE)
         .aligned(TextAlign::Center)
@@ -72,18 +91,19 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
             UiNode::bar(Vec2::new(CANVAS.x, 64.0), 70.0),
             Some(root),
         );
-    LabelBuilder::new(format!(
-        "{rounds} ROUNDS      BEST ROUND {best_round} DAMAGE"
-    ))
-    .font_size(32.0)
-    .colored(Color::rgb(0.88, 0.93, 1.0))
-    .aligned(TextAlign::Center)
-    .spawn(
-        world,
-        UiNode::bar(Vec2::new(CANVAS.x, 44.0), 190.0),
-        Some(root),
-    );
-    LabelBuilder::new(format!("SCORE {score}"))
+    world.entity_mut(heading).insert(Translated(Key::RunOver));
+    // The run's own lines carry numbers, so they are written by `refresh_text`,
+    // in whatever language is current when it runs.
+    let line = LabelBuilder::new("")
+        .font_size(32.0)
+        .colored(Color::rgb(0.88, 0.93, 1.0))
+        .aligned(TextAlign::Center)
+        .spawn(
+            world,
+            UiNode::bar(Vec2::new(CANVAS.x, 44.0), 190.0),
+            Some(root),
+        );
+    let score_line = LabelBuilder::new("")
         .font_size(64.0)
         .colored(Color::rgb(0.55, 0.92, 1.0))
         .aligned(TextAlign::Center)
@@ -92,7 +112,7 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
             UiNode::bar(Vec2::new(CANVAS.x, 78.0), 300.0),
             Some(root),
         );
-    let best = LabelBuilder::new("")
+    let records = LabelBuilder::new("")
         .font_size(24.0)
         .colored(Color::rgb(0.72, 0.78, 0.90))
         .aligned(TextAlign::Center)
@@ -102,7 +122,7 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
             Some(root),
         );
 
-    let play = ButtonBuilder::new("PLAY AGAIN")
+    let play = ButtonBuilder::new(i18n::tr(world, Key::PlayAgain))
         .font_size(30.0)
         .colored(Color::rgb(0.94, 0.96, 1.0))
         .corner_radius(12.0)
@@ -116,12 +136,20 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
             UiNode::bar(Vec2::new(520.0, 84.0), 600.0),
             Some(root),
         );
+    world.entity_mut(play).insert(Translated(Key::PlayAgain));
 
     place_panel_in_front(world, root, DISTANCE, HEIGHT);
     let mut summary = world.resource_mut::<Summary>();
     summary.root = Some(root);
     summary.play = Some(play);
-    summary.best = Some(best);
+    summary.run = Some(line);
+    summary.score = Some(score_line);
+    summary.records = Some(records);
+    summary.numbers = Numbers {
+        rounds,
+        best_round,
+        score,
+    };
     drop(summary);
     refresh_text(world);
     log::info!("run summary up");
@@ -134,7 +162,9 @@ fn close(world: &mut World) {
     }
     let mut summary = world.resource_mut::<Summary>();
     summary.play = None;
-    summary.best = None;
+    summary.run = None;
+    summary.score = None;
+    summary.records = None;
 }
 
 /// Start a fresh run.
@@ -186,16 +216,42 @@ pub fn debug_open(app: &mut draclyn::App) {
 }
 
 fn refresh_text(world: &mut World) {
-    let line = {
+    let language = i18n::language_of(world);
+    let writes: Vec<(Entity, String)> = {
+        let summary = world.resource::<Summary>();
         let meta = world.resource::<Meta>();
-        format!(
-            "BEST SCORE {}      BEST ROUND {} DAMAGE",
-            meta.profile.best_score, meta.profile.best_round_damage
-        )
+        let numbers = summary.numbers;
+        [
+            (
+                summary.run,
+                Key::RoundsAndBest {
+                    rounds: numbers.rounds,
+                    best: numbers.best_round,
+                },
+            ),
+            (
+                summary.score,
+                Key::Score {
+                    score: numbers.score,
+                },
+            ),
+            (
+                summary.records,
+                Key::BestScore {
+                    score: meta.profile.best_score,
+                    damage: meta.profile.best_round_damage,
+                },
+            ),
+        ]
+        .into_iter()
+        .filter_map(|(entity, key)| Some((entity?, key.tr(language).into_owned())))
+        .collect()
     };
-    if let Some(entity) = world.resource::<Summary>().best {
+    for (entity, content) in writes {
         if let Some(mut text) = world.get_mut::<UiText>(entity) {
-            text.content = line;
+            if text.content != content {
+                text.content = content;
+            }
         }
     }
 }

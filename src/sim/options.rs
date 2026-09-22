@@ -20,13 +20,6 @@ pub enum AimLine {
 impl AimLine {
     pub const ALL: [AimLine; 2] = [AimLine::Reflected, AimLine::Short];
 
-    pub fn label(self) -> &'static str {
-        match self {
-            AimLine::Reflected => "REFLECTED",
-            AimLine::Short => "SHORT RAY",
-        }
-    }
-
     /// How far the line is drawn, and how many surfaces it may bounce off.
     pub fn reach(self, reflected_length: f32, short_length: f32, reflections: u32) -> (f32, u32) {
         match self {
@@ -58,14 +51,6 @@ pub enum AimWidth {
 
 impl AimWidth {
     pub const ALL: [AimWidth; 3] = [AimWidth::Thin, AimWidth::Standard, AimWidth::Thick];
-
-    pub fn label(self) -> &'static str {
-        match self {
-            AimWidth::Thin => "THIN",
-            AimWidth::Standard => "STANDARD",
-            AimWidth::Thick => "THICK",
-        }
-    }
 
     /// Radius of the drawn line, in meters.
     pub fn radius(self) -> f32 {
@@ -105,14 +90,6 @@ impl AimBrightness {
         AimBrightness::Bright,
     ];
 
-    pub fn label(self) -> &'static str {
-        match self {
-            AimBrightness::Dim => "DIM",
-            AimBrightness::Standard => "STANDARD",
-            AimBrightness::Bright => "BRIGHT",
-        }
-    }
-
     /// Multiplier on the line's colour, so a dim line stops competing with the
     /// field and a bright one survives a washed-out display.
     pub fn scale(self) -> f32 {
@@ -151,13 +128,6 @@ pub enum LaserSweep {
 impl LaserSweep {
     pub const ALL: [LaserSweep; 2] = [LaserSweep::Standard, LaserSweep::Quick];
 
-    pub fn label(self) -> &'static str {
-        match self {
-            LaserSweep::Standard => "STANDARD",
-            LaserSweep::Quick => "QUICK",
-        }
-    }
-
     /// Multiplier on the beam's sweep time.
     pub fn scale(self) -> f32 {
         match self {
@@ -193,13 +163,6 @@ pub enum RoomLight {
 impl RoomLight {
     pub const ALL: [RoomLight; 2] = [RoomLight::Full, RoomLight::Calm];
 
-    pub fn label(self) -> &'static str {
-        match self {
-            RoomLight::Full => "FULL",
-            RoomLight::Calm => "CALM",
-        }
-    }
-
     /// Multiplier on every flash of light the game adds to the scene.
     pub fn scale(self) -> f32 {
         match self {
@@ -222,6 +185,34 @@ impl RoomLight {
     }
 }
 
+/// The languages the game speaks.
+///
+/// This is the game's locale type: the view's translation keys resolve against
+/// it, and the compiler will not let a key exist without text in every variant
+/// here.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Language {
+    #[default]
+    En,
+    Zh,
+}
+
+impl Language {
+    pub const ALL: [Language; 2] = [Language::En, Language::Zh];
+
+    /// The name the profile saves this language under.
+    pub fn name(self) -> &'static str {
+        match self {
+            Language::En => "en",
+            Language::Zh => "zh",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Language::ALL.into_iter().find(|value| value.name() == text)
+    }
+}
+
 /// Everything the player can adjust about the presentation.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub struct Options {
@@ -230,18 +221,23 @@ pub struct Options {
     pub aim_brightness: AimBrightness,
     pub laser_sweep: LaserSweep,
     pub room_light: RoomLight,
+    /// The language the game speaks. It is the one option that changes the
+    /// interface rather than the room, and it is saved with the rest so a player
+    /// only ever picks it once.
+    pub language: Language,
 }
 
 impl Options {
     /// The profile lines for these options.
     pub fn to_text(&self) -> String {
         format!(
-            "aim_line={}\naim_width={}\naim_brightness={}\nlaser_sweep={}\nroom_light={}\n",
+            "aim_line={}\naim_width={}\naim_brightness={}\nlaser_sweep={}\nroom_light={}\nlanguage={}\n",
             self.aim_line.name(),
             self.aim_width.name(),
             self.aim_brightness.name(),
             self.laser_sweep.name(),
             self.room_light.name(),
+            self.language.name(),
         )
     }
 
@@ -258,6 +254,7 @@ impl Options {
                 self.laser_sweep = LaserSweep::parse(value).unwrap_or(self.laser_sweep)
             }
             "room_light" => self.room_light = RoomLight::parse(value).unwrap_or(self.room_light),
+            "language" => self.language = Language::parse(value).unwrap_or(self.language),
             _ => {}
         }
     }
@@ -275,6 +272,7 @@ mod tests {
         assert_eq!(options.aim_brightness, AimBrightness::Standard);
         assert_eq!(options.laser_sweep, LaserSweep::Standard);
         assert_eq!(options.room_light, RoomLight::Full);
+        assert_eq!(options.language, Language::En);
     }
 
     #[test]
@@ -292,6 +290,7 @@ mod tests {
             aim_brightness: AimBrightness::Dim,
             laser_sweep: LaserSweep::Quick,
             room_light: RoomLight::Calm,
+            language: Language::Zh,
         };
         let mut restored = Options::default();
         for line in options.to_text().lines() {

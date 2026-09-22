@@ -14,27 +14,22 @@
 //! the layout is inspectable without a headset.
 //!
 //! Nothing here decides anything: the numbers come from [`text`], the pose from
-//! wherever that hand is.
+//! wherever that hand is, and the words from the game's [`Key`]s.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    LabelBuilder, PanelBuilder, Quat, TextAlign, Transform, UiNode, UiPresenter, UiText, Vec2,
-    Vec3, Visibility, XrHand, XrRuntime,
+    I18nKey, LabelBuilder, PanelBuilder, Quat, TextAlign, Transform, Translated, UiNode,
+    UiPresenter, UiText, Vec2, Vec3, Visibility, XrHand, XrRuntime,
 };
 
 use crate::game::aim::{gun_hand, other_hand};
 use crate::game::components::{DesktopRig, Game};
 use crate::game::cube::{grip_poses, hand_index, HandPose};
+use crate::game::i18n::{self, Key};
 use crate::game::summary::Summary;
 use crate::game::tuning::*;
+use crate::sim::options::Language;
 use crate::sim::Sim;
-
-/// The game's controls, as the panel puts them.
-///
-/// The game has three, and the panel is where a player who has not read anything
-/// finds them: the trigger fires, a squeeze takes hold of the cube, and either
-/// face button swaps the hands over.
-pub const CONTROLS: &str = "TRIGGER FIRES    SQUEEZE TURNS THE CUBE    A / X SWAPS HANDS";
 
 /// The readout on the hand the gun is not in: the panel, and the line of the
 /// run's numbers it wears.
@@ -42,7 +37,7 @@ pub const CONTROLS: &str = "TRIGGER FIRES    SQUEEZE TURNS THE CUBE    A / X SWA
 pub struct Readout {
     /// The panel itself: hidden whenever something else is the interface.
     root: Entity,
-    /// The run's numbers: round, score and the round's state.
+    /// The run's numbers: the round and the score.
     numbers: Entity,
 }
 
@@ -54,8 +49,13 @@ pub struct Readout {
 /// window, no magazine and no state — the run lasts as long as the cube has
 /// room, a volley is visible in the cube while it flies, and the gun is in the
 /// player's own hand.
-pub fn text(sim: &Sim) -> String {
-    format!("ROUND {}    SCORE {}", sim.round, sim.score)
+pub fn text(sim: &Sim, language: Language) -> String {
+    Key::Readout {
+        round: sim.round,
+        score: sim.score,
+    }
+    .tr(language)
+    .into_owned()
 }
 
 /// Build the readout, and leave it where the first frame puts it.
@@ -86,9 +86,10 @@ pub fn spawn(world: &mut World) -> Readout {
             ),
             Some(root),
         );
-    // The controls never change, so they are written once here rather than kept
-    // in step every frame like the run's numbers.
-    LabelBuilder::new(CONTROLS)
+    // The controls are static text, so the label wears its key and the engine's
+    // i18n system keeps it in the player's language — including when they change
+    // it while the game is running.
+    let controls = LabelBuilder::new(i18n::tr(world, Key::Controls))
         .font_size(READOUT_HINT_FONT)
         .colored(READOUT_HINT_COLOR)
         .aligned(TextAlign::Center)
@@ -100,6 +101,7 @@ pub fn spawn(world: &mut World) -> Readout {
             ),
             Some(root),
         );
+    world.entity_mut(controls).insert(Translated(Key::Controls));
     Readout { root, numbers }
 }
 
@@ -123,7 +125,7 @@ pub fn update(world: &mut World) {
     }
     set_shown(world, root, shown(world, hand));
 
-    let content = text(&world.resource::<Game>().0);
+    let content = text(&world.resource::<Game>().0, i18n::language_of(world));
     if let Some(mut text) = world.get_mut::<UiText>(numbers) {
         if text.content != content {
             text.content = content;
@@ -269,7 +271,7 @@ mod tests {
     fn the_readout_carries_the_run_and_nothing_else() {
         let sim = Sim::new(1);
 
-        let line = text(&sim);
+        let line = text(&sim, Language::En);
 
         assert_eq!(line, "ROUND 1    SCORE 0", "the run's numbers, and no more");
         assert!(
@@ -292,6 +294,14 @@ mod tests {
         }
     }
 
+    /// The panel speaks whatever language the game is speaking.
+    #[test]
+    fn the_readout_is_written_in_the_language_the_player_picked() {
+        let sim = Sim::new(1);
+
+        assert_eq!(text(&sim, Language::Zh), "回合 1    得分 0");
+    }
+
     /// What the panel wears is what the run says, and it says it in one line.
     #[test]
     fn the_run_s_numbers_are_written_onto_the_panel() {
@@ -299,7 +309,7 @@ mod tests {
 
         update(&mut world);
 
-        let wanted = text(&world.resource::<Game>().0);
+        let wanted = text(&world.resource::<Game>().0, Language::En);
         assert_eq!(line_text(&world, numbers), wanted);
         assert!(!wanted.is_empty());
     }
@@ -314,7 +324,8 @@ mod tests {
         let worn = panel_text(&mut world);
 
         assert!(
-            worn.iter().any(|text| text == CONTROLS),
+            worn.iter()
+                .any(|text| text == &Key::Controls.tr(Language::En)),
             "the panel says what the buttons do: {worn:?}"
         );
         assert!(
