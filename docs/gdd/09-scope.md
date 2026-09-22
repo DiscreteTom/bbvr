@@ -9,7 +9,8 @@ actually interesting?**
 In:
 
 - The cube: equal on every axis, held and turned by either hand, with one face
-  open and five that bounce.
+  open and five that bounce. Two layers: the inner room the field grows in, and
+  a one-cell layer around it that only the ball flies in.
 - The gun, the aim line into the cube, and the rule that the face the volley
   enters by becomes the window for the round.
 - One trigger pull firing the whole magazine along one locked line, as a stream.
@@ -21,7 +22,8 @@ In:
   from the next round, and flying to the player when struck.
 - The field growing out of a solid seed core, one plane per round, onto any face
   that still has room, never as a solid wall.
-- The run ending when the field has filled the cube, and the score being final.
+- The run ending when the field has filled its own room, and the score being
+  final.
 - The plane-based hit point curve, including spike planes every sixth round.
 - Every block wearing its hit points as a number on all six of its faces, kept
   upright to the player's own up however the room is turned.
@@ -59,8 +61,8 @@ Out:
 
 ## Constraints that apply to every phase
 
-- No win condition is ever added. The run ends when the cube fills, and that is
-  the only ending.
+- No win condition is ever added. The run ends when the field fills its own
+  room, and that is the only ending.
 - Nothing ever retreats. The field only grows.
 - Damage per impact stays at 1 forever.
 - The player always has at least one ball, and the magazine has no maximum.

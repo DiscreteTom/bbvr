@@ -6,13 +6,15 @@ Every tunable number in these documents, in one place. Change the value here and
 
 | Constant | Value |
 | --- | --- |
-| Cells per edge | 10 |
+| Layers | Two: the inner room the field grows in, and a one-cell outer layer around it that the field never enters |
+| Cells per edge | 12: the inner room's 10 plus one clear cell on each side |
 | Cell size | 7 cm |
 | Block size | Fixed at 96% of a cell, whatever state the block is in: damage is read by colour and by its number, never by size |
-| Cube edge | 70 cm |
-| Grid | 10 × 10 × 10 = 1000 cells |
+| Cube edge | 84 cm |
+| Room | 12 × 12 × 12 = 1728 cells |
+| Inner room | 10 × 10 × 10 = 1000 cells, one cell in from every face of the room |
 | Seed core | 2 × 2 × 2 cells in the middle, solid |
-| Planes a run can grow | 3 × (10 − 2) = 24 |
+| Planes the inner room has room for | 3 × (10 − 2) = 24: the room's own size, not a round budget |
 
 ## The magazine and the volley
 
@@ -46,6 +48,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Constant | Value |
 | --- | --- |
 | Faces | 6: one window, five closed |
+| Surfaces a ball turns off | The room's own six faces and every block. The inner room's boundary is not a surface: the ball crosses it like any empty cell face |
 | Window chosen when | The volley is fired: it is the face the volley goes in through |
 | Window during the round | Fixed, even if the gun moves or the cube is turned |
 | Closed faces | Mirrors, from inside and from outside |
@@ -56,7 +59,9 @@ Every tunable number in these documents, in one place. Change the value here and
 | Constant | Value |
 | --- | --- |
 | Planes generated per round | 1 |
-| Growth direction | Any face of the field that still has room, picked at random |
+| Field's room | The inner room: 10 × 10 × 10, one cell in from every face of the room |
+| Growth direction | Any face of the field's own room that still has room, picked at random |
+| Clear layer in front of the field | Always at least 1 cell: the outer layer is never grown into |
 | Plane fill before carving | 38% of the cross-section |
 | Least of a plane that is filled | 25% of the cross-section, so a small plane is still a plane |
 | Corridors carved per plane | 1–2, straight across the plane |
@@ -94,7 +99,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | 12 | 4 | yes |
 | 13–17 | 3 | |
 | 18 | 6 | yes |
-| 19–24 | 4 | |
+| 19 and up | 4 | |
 
 ## Devices
 
@@ -230,7 +235,7 @@ Set from the settings panel — left controller menu button, or `O` in the deskt
 
 | Constant | Value |
 | --- | --- |
-| Run length | No round limit: as long as the cube has room, one plane a round, which is about 24 rounds |
+| Run length | No round limit and no counter: one plane arrives a round for as long as the field has somewhere to grow, and the run ends when it has nowhere left |
 | Round length | A second to about a dozen seconds of flight, plus untimed aiming |
 | Restart time after a loss | Under 3 s |
 | Minimum play space | About 1.5 × 1.0 m: the cube is held, not walked to |

@@ -26,6 +26,13 @@ fn block(hp: i32) -> Entry {
     })
 }
 
+/// The cell a ray down the cube's own middle axis travels in.
+///
+/// The room has an even number of cells, so its centre is a grid plane rather
+/// than a cell: a ray fired straight at the middle runs in the cell just past
+/// that plane.
+const MID: i32 = GRID_N / 2;
+
 /// A cube with nothing in it, ready for a test to place one thing in it and
 /// fire at it.
 fn at_rest_sim() -> Sim {

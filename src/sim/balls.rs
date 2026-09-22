@@ -117,7 +117,8 @@ pub enum Event {
         face: Face,
         layer: super::layer::LayerGen,
     },
-    /// The round ended with nowhere left to grow: the cube is full.
+    /// The round ended with nowhere left to grow: the field has filled its own
+    /// room.
     RoundEnded { round: u32, dealt_damage: bool },
 }
 

@@ -7,6 +7,10 @@
 //! Everything here lives in the cube's **own space**: the room is centred on
 //! the origin and its grid is axis-aligned, whatever the player is doing with
 //! it in their hands. The view is what turns that into a world pose.
+//!
+//! The room is two layers. The field grows in the inner one, which is the room
+//! the game has always had; the one-cell layer around it stays clear, and it is
+//! the ball's own flight space. See [`grid::in_field`].
 
 pub mod ball_types;
 pub mod balls;
@@ -44,7 +48,7 @@ pub enum State {
     Ready,
     /// The volley is out, or still leaving the muzzle.
     Resolving,
-    /// The cube is full: there is nowhere left to grow.
+    /// The field has filled its own room: there is nowhere left to grow.
     Lost,
 }
 

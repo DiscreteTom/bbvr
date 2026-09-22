@@ -11,6 +11,91 @@ fn ball(sim: &Sim) -> Option<&balls::Ball> {
 }
 
 #[test]
+fn a_ball_can_cross_the_room_in_the_layer_around_a_full_field() {
+    // The field grown out to its own wall leaves the room's outer layer clear,
+    // so a ball fired along it runs the whole length of the room — past the
+    // field's own room at both ends — and comes back off the room's far face.
+    let mut field = Field::new();
+    field.clear();
+    for k in INNER_MIN..=INNER_MAX {
+        for j in INNER_MIN..=INNER_MAX {
+            for i in INNER_MIN..=INNER_MAX {
+                field.set(i, j, k, block(50));
+            }
+        }
+    }
+
+    let mut rng = Rng::new(2);
+    let muzzle = Face::NegZ.normal() * (CUBE_HALF + 0.3);
+    // The clear cell in front of the field's -Z face, fired across the room.
+    let mut ball = ball_at(cell_center(INNER_MIN, MID, 0), Vec3::X, BallType::Standard);
+    let mut events = Vec::new();
+
+    let mut crossed_the_field = false;
+    for _ in 0..2000 {
+        step_ball_once(
+            &mut field,
+            &mut ball,
+            Face::NegZ,
+            muzzle,
+            &mut rng,
+            &mut events,
+        );
+        if cell_at(ball.pos).0 > INNER_MAX {
+            crossed_the_field = true;
+            break;
+        }
+    }
+
+    assert!(
+        crossed_the_field,
+        "the ball never got past the field's own room: {ball:?}"
+    );
+    assert!(
+        events.is_empty(),
+        "and it met nothing on the way, because the layer is clear: {events:?}"
+    );
+}
+
+#[test]
+fn the_field_s_own_edge_does_not_bounce_a_ball() {
+    // The field grows in the room's inner layer, and only the room's own wall
+    // is a surface: the boundary of that layer is nothing at all. A ball in the
+    // room's outer layer flies in through it, and back out again.
+    let mut field = Field::new();
+    field.clear();
+    let mut rng = Rng::new(2);
+    let muzzle = Face::NegZ.normal() * (CUBE_HALF + 0.3);
+    let mut ball = ball_at(cell_center(MID, MID, 0), Vec3::Z, BallType::Standard);
+    let mut events = Vec::new();
+
+    let mut crossed = false;
+    for _ in 0..600 {
+        step_ball_once(
+            &mut field,
+            &mut ball,
+            Face::NegZ,
+            muzzle,
+            &mut rng,
+            &mut events,
+        );
+        if cell_at(ball.pos).2 >= INNER_MIN {
+            crossed = true;
+            break;
+        }
+    }
+
+    assert!(
+        crossed,
+        "the ball never reached the field's own room: {ball:?}"
+    );
+    assert!(
+        ball.dir.z > 0.0,
+        "the field's own edge turned the ball around: {ball:?}"
+    );
+}
+
+#[test]
 fn a_ball_fired_at_the_window_enters_the_cube() {
     let mut sim = at_rest_sim();
     let (muzzle, dir) = shot_at(Face::NegZ);

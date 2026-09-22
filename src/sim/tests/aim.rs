@@ -10,18 +10,18 @@ use super::*;
 fn the_line_stops_at_the_first_block_it_reaches() {
     let mut field = Field::new();
     field.clear();
-    // The ray runs along the cube's middle, which is the boundary between
-    // cells in an even-sided grid: cell 5 is the one it passes through.
-    field.set(5, 5, 6, block(3));
+    // The ray runs along the cube's middle, which is a grid plane in an
+    // even-sided grid: `MID` is the cell column it passes through.
+    field.set(MID, MID, MID + 1, block(3));
     let origin = Face::NegZ.normal() * (CUBE_HALF + 0.3);
     let line = trace::trace(&field, Face::NegZ, origin, Vec3::Z, 10.0, 6);
 
     let (cell, _, entry) = line.hit.expect("the line found the block");
-    assert_eq!(cell, (5, 5, 6));
+    assert_eq!(cell, (MID, MID, MID + 1));
     assert!(entry.block().is_some());
     let last = *line.points.last().expect("the line has points");
     assert!(
-        (last.z - (cell_center(5, 5, 6).z - CELL * 0.5)).abs() < 1e-3,
+        (last.z - (cell_center(MID, MID, MID + 1).z - CELL * 0.5)).abs() < 1e-3,
         "and it stops on the near face of that block: {last:?}"
     );
 }
@@ -31,17 +31,21 @@ fn the_line_passes_through_a_device_to_the_block_behind_it() {
     let mut field = Field::new();
     field.clear();
     field.set(
-        5,
-        5,
-        5,
+        MID,
+        MID,
+        MID,
         Entry::Device(crate::sim::Device::laser(&mut Rng::new(1))),
     );
-    field.set(5, 5, 7, block(3));
+    field.set(MID, MID, MID + 2, block(3));
     let origin = Face::NegZ.normal() * (CUBE_HALF + 0.3);
     let line = trace::trace(&field, Face::NegZ, origin, Vec3::Z, 10.0, 6);
 
     let (cell, _, entry) = line.hit.expect("the line found the block behind the laser");
-    assert_eq!(cell, (5, 5, 7), "the device did not stop the line");
+    assert_eq!(
+        cell,
+        (MID, MID, MID + 2),
+        "the device did not stop the line"
+    );
     assert!(entry.block().is_some());
 }
 
@@ -79,11 +83,11 @@ fn a_line_that_misses_the_cube_runs_its_budget_out_in_open_space() {
 fn the_raycast_finds_the_first_block_the_line_reaches() {
     let mut field = Field::new();
     field.clear();
-    field.set(5, 5, 5, block(2));
+    field.set(MID, MID, MID, block(2));
     let origin = Face::NegZ.normal() * (CUBE_HALF + 0.3);
     let found = trace::raycast(&field, Face::NegZ, origin, Vec3::Z, 10.0);
     let (cell, distance, entry) = found.expect("the raycast found the block");
-    assert_eq!(cell, (5, 5, 5));
+    assert_eq!(cell, (MID, MID, MID));
     assert!(distance > 0.0);
     assert_eq!(entry.block().map(|block| block.hp), Some(2));
 }

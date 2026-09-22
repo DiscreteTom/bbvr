@@ -77,7 +77,7 @@ fn handle_events(world: &mut World) {
                     game.0.score,
                     game.0.magazine,
                     if game.0.state == State::Lost {
-                        "CUBE FULL - RUN OVER"
+                        "THE FIELD'S ROOM IS FULL - RUN OVER"
                     } else {
                         ""
                     }

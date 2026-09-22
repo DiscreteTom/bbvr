@@ -70,7 +70,7 @@ A block's hit points come from the ordinal of the plane it was generated in:
 | 12 | 4 | yes |
 | 13–17 | 3 | |
 | 18 | 6 | yes |
-| 19–21 | 4 | |
+| 19 and up | 4 | |
 
 Two consequences the design depends on:
 
@@ -79,6 +79,9 @@ Two consequences the design depends on:
   outside.
 - Spike planes arrive on a predictable schedule. The player can count them, and
   can see a spike plane through the cube as soon as it lands.
+
+The table has no last row because a run has no last plane: the curve is a
+formula, and it goes on for as long as the field has anywhere to grow.
 
 ### Reading the field
 

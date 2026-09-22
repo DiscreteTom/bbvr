@@ -30,7 +30,7 @@ const SEED_FILL: f32 = 1.0;
 
 impl Field {
     /// Fill the seed core: the small block of material in the middle of the
-    /// cube that the whole field grows from.
+    /// field's own room that the whole field grows from.
     pub fn seed_core(&mut self, rng: &mut Rng) {
         let bounds = self.bounds();
         let mut placed = 0;

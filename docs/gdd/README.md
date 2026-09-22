@@ -7,8 +7,9 @@ Scope: gameplay only. No engine, rendering, networking or performance details.
 ## The game
 
 The player holds a cube room: a sealed, gravity-free box with exactly one open
-face, small enough to turn in one hand. Blocks fill it, growing outward from the
-middle one plane at a time.
+face, small enough to turn in one hand. The room is two layers: an inner room
+the field grows in, and a one-cell layer around it that stays clear. Blocks fill
+the inner room, growing outward from the middle one plane at a time.
 
 The other hand holds a gun. The player aims at one of the cube's six faces and
 pulls the trigger. That face becomes the round's **window**: the whole magazine
@@ -25,10 +26,11 @@ When the last ball is home the round is over, and the field grows one plane
 deeper on any face of the field that still has room. A plane is a wall with
 holes: always gaps, never a solid wall.
 
-The field can only grow while the cube has room. When every face of the field
-has reached the cube's own wall the cube is full, the run is over, and the score
-is final. The player can always turn the cube to choose which way in the next
-round uses.
+The field can only grow while its own room has room. When every face of the field
+has reached the inner room's wall the field is full, the run is over, and the
+score is final. One clear cell of the room is left outside it, so a ball always
+has a layer to fly in. The player can always turn the cube to choose which way
+in the next round uses.
 
 There is no win condition and no way to keep playing. Balls are never scarce;
 the only scarce thing is room in the cube.
@@ -59,12 +61,14 @@ the only scarce thing is room in the cube.
 
 | Term | Meaning |
 | --- | --- |
-| Cube | The room: a sealed box, equal on every side, with one open face |
+| Cube | The room: a sealed box, equal on every side, with one open face. Two layers: the inner room and the outer layer |
+| Inner room | The inner layer of the cube: the 10 × 10 × 10 box the field grows in, one cell in from every face of the room |
+| Outer layer | The one-cell layer around the inner room. The field never enters it, so it is always clear: it is the ball's own flight space |
 | Window | The cube's open face for this round: the face the volley enters by, and the only way out |
 | Closed face | Any of the other five. Balls bounce off it from inside and from outside |
-| Field | Everything standing on the grid inside the cube: blocks and devices |
+| Field | Everything standing on the grid of the inner room: blocks and devices |
 | Plane | One cross-section of the field, one cell deep. The field grows one plane per round |
-| Cell | One position on the 10 × 10 × 10 grid |
+| Cell | One position on the room's 12 × 12 × 12 grid |
 | Round | One volley: aim, fire, flight, home |
 | Magazine | The balls one trigger pull fires. It starts at 1 and grows with every ball pickup |
 | Ball pickup | The guaranteed green device in every generated plane: worth one more ball, live from the next round |
@@ -72,4 +76,4 @@ the only scarce thing is room in the cube.
 | Device | A grid object that is not a block: lasers, ball pickups, scramblers |
 | Spike plane | A plane generated on a round divisible by 6, with doubled hit points |
 | Growth direction | The face of the field the next plane is added to: any face that still has room |
-| Run | One session, from the first shot to the cube filling up |
+| Run | One session, from the first shot to the field filling its own room |

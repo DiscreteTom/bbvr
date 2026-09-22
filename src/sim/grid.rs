@@ -4,6 +4,12 @@
 //! Every axis is [`GRID_N`](super::tuning::GRID_N) cells long, and the cube is
 //! centred on the origin of its own space, so the whole room can be turned
 //! about its middle without moving the grid.
+//!
+//! The room has two layers. The **inner room** is the box of cells the field
+//! grows in: blocks and devices live there and nowhere else. The **outer
+//! layer** is the [`SHELL`](super::tuning::SHELL) cell thick shell around it,
+//! and the field never grows into it — it is the ball's own flight space, one
+//! clear cell between the field and the room's wall on every side.
 
 use glam::Vec3;
 
@@ -119,6 +125,18 @@ pub fn in_bounds(i: i32, j: i32, k: i32) -> bool {
     (0..GRID_N).contains(&i) && (0..GRID_N).contains(&j) && (0..GRID_N).contains(&k)
 }
 
+/// Whether a cell is in the inner room: the box of the room the field grows in.
+///
+/// The room is one layer bigger than this on every side, and that outer layer
+/// is never grown into. It is what a ball has left to fly in once the field has
+/// reached its own wall, so a run that is nearly over still has somewhere to
+/// bounce.
+pub fn in_field(i: i32, j: i32, k: i32) -> bool {
+    (INNER_MIN..=INNER_MAX).contains(&i)
+        && (INNER_MIN..=INNER_MAX).contains(&j)
+        && (INNER_MIN..=INNER_MAX).contains(&k)
+}
+
 /// Position of a cell's minimum corner, in the cube's own space.
 pub fn cell_min(i: i32, j: i32, k: i32) -> Vec3 {
     LOCAL_MIN + Vec3::new(i as f32, j as f32, k as f32) * CELL
@@ -192,7 +210,9 @@ pub fn crossed_face(i: i32, j: i32, k: i32, axis: u8) -> Option<Face> {
 /// The box of cells the field occupies, inclusive on both ends.
 ///
 /// The field grows outward from its seed core, one face of this box at a time,
-/// so the box is also the record of how much room is left in the run.
+/// so the box is also the record of how much room is left in the run. It lives
+/// inside the inner room: the box can reach the inner room's wall and never the
+/// room's own.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Bounds {
     pub min: (i32, i32, i32),
@@ -202,7 +222,7 @@ pub struct Bounds {
 impl Bounds {
     /// The core a field starts from: [`SEED_SIDE`] cells on a side, centred.
     pub fn seed() -> Self {
-        let low = (GRID_N - SEED_SIDE) / 2;
+        let low = INNER_MIN + (INNER_N - SEED_SIDE) / 2;
         Self {
             min: (low, low, low),
             max: (
@@ -263,14 +283,15 @@ impl Field {
 
     /// Whether the field still has room to grow on this face.
     pub fn can_extend(&self, face: Face) -> bool {
-        in_bounds(
+        in_field(
             self.next_plane_on(face).0,
             self.next_plane_on(face).1,
             self.next_plane_on(face).2,
         )
     }
 
-    /// Whether every face of the field has reached the cube: the run is over.
+    /// Whether every face of the field has reached the inner room: the run is
+    /// over.
     pub fn is_full(&self) -> bool {
         Face::ALL.into_iter().all(|face| !self.can_extend(face))
     }
@@ -366,6 +387,23 @@ mod tests {
     }
 
     #[test]
+    fn the_inner_room_is_one_layer_inside_the_room() {
+        assert_eq!(INNER_N, GRID_N - 2 * SHELL, "one layer on every side");
+        assert_eq!((INNER_MIN, INNER_MAX), (SHELL, GRID_N - 1 - SHELL));
+        for i in 0..GRID_N {
+            assert_eq!(
+                in_field(i, INNER_MIN, INNER_MIN),
+                (INNER_MIN..=INNER_MAX).contains(&i),
+                "the field's room is the inner cells on every axis, cell {i} included"
+            );
+        }
+        assert!(
+            !in_field(0, 0, 0) && !in_field(GRID_N - 1, GRID_N - 1, GRID_N - 1),
+            "the room's own corners are the ball's, not the field's"
+        );
+    }
+
+    #[test]
     fn cell_indices_round_trip_through_cube_space() {
         for k in 0..GRID_N {
             for j in 0..GRID_N {
@@ -414,13 +452,18 @@ mod tests {
         let span = bounds.max.0 - bounds.min.0 + 1;
         assert_eq!(span, SEED_SIDE);
         assert!(
-            (bounds.min.0 + bounds.max.0 - (GRID_N - 1)).abs() <= 1,
-            "the core sits in the middle of the cube"
+            (bounds.min.0 + bounds.max.0 - (INNER_MIN + INNER_MAX)).abs() <= 1,
+            "the core sits in the middle of the field's own room"
+        );
+        assert!(
+            in_field(bounds.min.0, bounds.min.1, bounds.min.2)
+                && in_field(bounds.max.0, bounds.max.1, bounds.max.2),
+            "and inside it, with the clear layer all around"
         );
     }
 
     #[test]
-    fn a_field_can_grow_until_every_face_touches_the_cube() {
+    fn a_field_can_grow_until_every_face_touches_the_inner_room() {
         let mut field = Field::new();
         let mut grew = 0;
         while !field.is_full() {
@@ -434,7 +477,15 @@ mod tests {
         }
         assert_eq!(
             grew, GROWABLE_PLANES,
-            "the cube gives every one of its planes up before it is full"
+            "the inner room gives every one of its planes up before it is full"
+        );
+        assert_eq!(
+            field.bounds(),
+            Bounds {
+                min: (INNER_MIN, INNER_MIN, INNER_MIN),
+                max: (INNER_MAX, INNER_MAX, INNER_MAX),
+            },
+            "and the box it stopped at is the inner room, not the room"
         );
     }
 }

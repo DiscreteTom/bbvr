@@ -11,8 +11,8 @@
   one number the player wants while they are aiming.
 
 The magazine is the run's power curve and its only one. Everything the player
-gains over twenty-four rounds is more balls on the same line, which is why the
-pickup is the thing worth routing a shot for.
+gains as a run goes on is more balls on the same line, which is why the pickup
+is the thing worth routing a shot for.
 
 ## What a ball type is
 

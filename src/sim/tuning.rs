@@ -7,7 +7,10 @@
 ///
 /// The room is a cube, so this single number is its width, its height and its
 /// depth. That equality is the design's first promise.
-pub const GRID_N: i32 = 10;
+///
+/// It counts both of the room's layers: the inner room the field grows in, and
+/// the [`SHELL`]-thick outer layer around it that only the ball ever enters.
+pub const GRID_N: i32 = 12;
 /// Edge length of one cell, in meters.
 pub const CELL: f32 = 0.07;
 /// Edge of the cube, in meters.
@@ -18,15 +21,33 @@ pub const CUBE_HALF: f32 = CUBE_SIDE * 0.5;
 /// Position of the low corner of cell (0, 0, 0) in the cube's own space.
 pub const LOCAL_MIN: f32 = -CUBE_HALF;
 
+/// Thickness of the room's outer layer, in cells.
+///
+/// The field never grows into it, so there is always a clear layer of room
+/// between the field's own wall and the room's, however far the field has
+/// spread. It is the ball's extra flight space, not a wall.
+pub const SHELL: i32 = 1;
+/// Cells along one edge of the inner room: the one the field grows in.
+///
+/// The room is this plus a [`SHELL`]-thick layer on every side. Everything
+/// about the *field* — the seed core, the box it grows in, and the end of the
+/// run — is measured against this room, so the run is exactly as long as it was
+/// when the room had a single layer.
+pub const INNER_N: i32 = GRID_N - 2 * SHELL;
+/// Low cell of the inner room, on every axis.
+pub const INNER_MIN: i32 = SHELL;
+/// High cell of the inner room, on every axis.
+pub const INNER_MAX: i32 = GRID_N - 1 - SHELL;
+
 /// The core the field starts from, in cells on a side.
 pub const SEED_SIDE: i32 = 2;
-/// The most planes a run can grow: the room the cube has left over the core.
+/// How many planes the inner room has room for, over the seed core.
 ///
-/// This is the cube's own capacity, not a round budget: every round grows one
-/// face of the field's bounding box by one cell, so a run lasts one round per
-/// plane the cube had room for — `3 * (GRID_N - SEED_SIDE)` of them — and it
-/// lasts that long because the cube fills up, not because a counter says so.
-pub const GROWABLE_PLANES: u32 = 3 * (GRID_N - SEED_SIDE) as u32;
+/// This is the room's own capacity — `3 * (INNER_N - SEED_SIDE)` — and not a
+/// round budget: nothing anywhere counts rounds. One plane arrives a round for
+/// as long as the field has somewhere to grow, and the run ends on the moment
+/// no face of the field's box has room left to reach into.
+pub const GROWABLE_PLANES: u32 = 3 * (INNER_N - SEED_SIDE) as u32;
 
 /// Fraction of a new plane filled with blocks before the corridors are carved.
 /// Higher is denser: a plane is a wall with holes, never a solid wall.

@@ -115,7 +115,7 @@ fn growing_a_plane_moves_the_fields_bounds_one_cell() {
 }
 
 #[test]
-fn the_field_grows_until_every_face_of_the_cube_is_reached() {
+fn the_field_grows_until_every_face_of_its_own_room_is_reached() {
     let mut field = Field::new();
     let mut rng = Rng::new(5);
     field.seed_core(&mut rng);
@@ -128,13 +128,54 @@ fn the_field_grows_until_every_face_of_the_cube_is_reached() {
             .expect("a field that is not full has a face left");
         field.extend(face, grown + 2, &mut rng);
         grown += 1;
-        assert!(grown < 100, "the field never fills the cube");
+        assert!(grown < 100, "the field never fills its own room");
     }
     assert_eq!(
         grown, GROWABLE_PLANES,
-        "the cube has room for exactly this many planes"
+        "the field's own room has room for exactly this many planes"
     );
     assert!(!Face::ALL.iter().any(|face| field.can_extend(*face)));
+    assert_eq!(
+        field.bounds(),
+        grid::Bounds {
+            min: (INNER_MIN, INNER_MIN, INNER_MIN),
+            max: (INNER_MAX, INNER_MAX, INNER_MAX),
+        },
+        "and the box it filled is the inner room, one layer inside the room"
+    );
+}
+
+#[test]
+fn the_outer_layer_of_the_room_stays_empty_for_the_whole_run() {
+    // The field grows in the inner room, and the layer around it is the ball's
+    // own flight space: nothing may ever stand in it, however full the run is.
+    let mut field = Field::new();
+    let mut rng = Rng::new(13);
+    field.seed_core(&mut rng);
+
+    let mut ordinal = 1;
+    while !field.is_full() {
+        let face = Face::ALL
+            .into_iter()
+            .find(|face| field.can_extend(*face))
+            .expect("a field that is not full has a face left");
+        ordinal += 1;
+        field.extend(face, ordinal, &mut rng);
+    }
+
+    for k in 0..GRID_N {
+        for j in 0..GRID_N {
+            for i in 0..GRID_N {
+                if grid::in_field(i, j, k) {
+                    continue;
+                }
+                assert!(
+                    field.get(i, j, k).is_empty(),
+                    "({i},{j},{k}) is in the outer layer and must stay clear"
+                );
+            }
+        }
+    }
 }
 
 #[test]

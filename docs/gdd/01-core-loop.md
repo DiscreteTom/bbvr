@@ -56,7 +56,7 @@ The run stays alive because of how planes are built:
 - Every generated plane has holes carved through it, so a single well-placed
   shot can pass through several planes and destroy material deep inside.
 - The field only grows onto a face that still has room, and one cell at a time,
-  so the cube fills gradually and predictably.
+  so the field fills its room gradually and predictably.
 - The player's line and magazine are what decide how much material comes out
   per round. Two players play a run out to the same end and finish with very
   different cubes.
@@ -72,10 +72,15 @@ is closest watches the cube fill up with their own missed damage.
 - Every generated plane carries one ball pickup. Striking it adds one ball to
   the magazine, live from the next round.
 - There is no cap on the magazine.
-- The run ends when the field has filled the cube: every face of the field is
-  against the cube's own wall, and there is nowhere left to grow.
-- A run lasts as long as the cube has room: about 24 rounds, one plane a round.
-  Nothing limits the rounds themselves — the cube filling up is what ends a run.
+- One plane arrives per round, for as long as the field has somewhere to grow.
+- Nothing counts rounds and nothing caps them. The run ends on the one moment
+  the field has nowhere left to grow: every face of it is against the inner
+  room's wall.
+- The room's own size is the only thing that ever runs out, and the field
+  filling it is the only ending there is.
+- The later rounds are played in the room's outer layer: the field's own wall is
+  not a surface, so a ball still has a clear cell to fly in wherever the field
+  has reached. See [04-room-and-grid.md](./04-room-and-grid.md).
 
 ## What the player is doing minute to minute
 

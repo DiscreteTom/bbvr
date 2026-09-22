@@ -150,7 +150,7 @@ fn a_collected_pickup_adds_a_ball_for_the_next_round() {
     sim.field.clear();
     // Straight down the middle of the cube, where the shot goes.
     sim.field
-        .set(5, 5, 5, Entry::Device(crate::sim::Device::BallPickup));
+        .set(MID, MID, MID, Entry::Device(crate::sim::Device::BallPickup));
     sim.magazine = 2;
     let (muzzle, dir) = shot_at(Face::NegZ);
     sim.track(muzzle, dir);
@@ -161,7 +161,7 @@ fn a_collected_pickup_adds_a_ball_for_the_next_round() {
 
     assert_eq!(sim.magazine, 3, "the pickup is worth one more ball");
     assert!(
-        sim.field.get(5, 5, 5).is_empty(),
+        sim.field.get(MID, MID, MID).is_empty(),
         "and it is gone once it has been collected"
     );
 }
@@ -238,7 +238,7 @@ fn growth_spreads_over_every_face_of_the_cube_a_run_has_room_for() {
 }
 
 #[test]
-fn a_run_ends_when_the_field_fills_the_cube() {
+fn a_run_ends_only_when_the_field_has_nowhere_left_to_grow() {
     let mut sim = Sim::new(21);
     let mut rounds = 0;
     while sim.state != State::Lost {
@@ -249,15 +249,33 @@ fn a_run_ends_when_the_field_fills_the_cube() {
         rounds += 1;
         assert!(
             rounds <= GROWABLE_PLANES,
-            "the field grew more planes than the cube had room for"
+            "the field grew more planes than the inner room has room for"
+        );
+        if sim.state == State::Lost {
+            break;
+        }
+        assert!(
+            Face::ALL.iter().any(|face| sim.field.can_extend(*face)),
+            "round {rounds} ended with the field nowhere left to grow"
         );
     }
 
-    assert_eq!(rounds, GROWABLE_PLANES);
-    assert_eq!(sim.field.bounds().min, (0, 0, 0));
-    assert_eq!(sim.field.bounds().max, (GRID_N - 1, GRID_N - 1, GRID_N - 1));
+    assert!(
+        !Face::ALL.iter().any(|face| sim.field.can_extend(*face)),
+        "the run ended while the field still had somewhere to grow"
+    );
+    assert_eq!(sim.field.bounds().min, (INNER_MIN, INNER_MIN, INNER_MIN));
+    assert_eq!(sim.field.bounds().max, (INNER_MAX, INNER_MAX, INNER_MAX));
+    assert!(
+        sim.field.bounds().max.0 < GRID_N - 1,
+        "the field stops one layer short of the room's own wall"
+    );
     assert!(sim.score > 0);
-    assert_eq!(sim.rounds_survived(), GROWABLE_PLANES);
+    assert_eq!(
+        sim.rounds_survived(),
+        rounds,
+        "the summary counts the rounds that were actually played"
+    );
 }
 
 #[test]

@@ -181,10 +181,11 @@ fn cell_origin(index: u32, columns: u32, cell: Vec2) -> Vec2 {
 
 /// The most hit points a block can be generated with.
 ///
-/// The plane ordinal decides a block's hit points, a run grows one plane a
-/// round, and a spike plane doubles what its ordinal would otherwise give, so
-/// the last plane of a run is the worst case there is. One ordinal of slack
-/// covers the seed core having an ordinal of its own.
+/// The plane ordinal decides a block's hit points, and a spike plane doubles
+/// what its ordinal would otherwise give, so the worst case is the last plane
+/// the inner room has room for. One ordinal of slack covers the seed core
+/// having an ordinal of its own. A block tougher than this would have no number
+/// to wear, so this bound and the room's capacity move together.
 fn highest_hp() -> i32 {
     (1..=GROWABLE_PLANES + 1)
         .map(layer_hit_points)

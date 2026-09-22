@@ -14,35 +14,72 @@ The cube is the game board, its own container, and the object the player
 manipulates. Its surfaces are what turn a straight line into a repeating path,
 and they are what make a bad shot merely inefficient rather than wasted.
 
+## Two layers
+
+The room has two layers, and the difference between them is the whole of this
+section.
+
+- The **inner room** is the box the field grows in. It is the room the game has
+  always had: 10 cells on an edge.
+- The **outer layer** is one cell thick and runs around all six faces of the
+  inner room. The field never grows into it, ever: the outermost cell of the
+  room stays empty on every axis for the whole run.
+- The room is the two layers together, so it is 12 cells on an edge.
+
+What the two layers do:
+
+- **The field's own wall is not a surface.** A ball crosses the boundary of the
+  inner room exactly as it crosses any other empty cell face. Nothing about the
+  field's shape turns a ball around; only blocks and the room's own six faces
+  do.
+- **The ball's room is the whole cube.** It bounces off the room's faces, one
+  clear cell outside the furthest the field can ever reach.
+- **The end of a run still has flight room in it.** When the field has filled
+  the inner room, there is a full layer of empty room in front of every one of
+  its faces, and a ball can fly all the way around the outside of the field in
+  it. The last rounds are played in the layer, not squeezed between the field
+  and the wall.
+- **The layer is one cell thick, and that is a real opening.** A ball that fits
+  in a cell travels along the layer; a ball wider than a cell needs a gap two
+  cells wide and so cannot use it. See
+  [08-balls-and-the-magazine.md](./08-balls-and-the-magazine.md).
+
+The field's dimensions — and so how much room a run has before the field fills
+it — are unchanged by the outer layer: it is room for the ball, not room for the
+field.
+
 ## Dimensions
 
 All dimensions are constants, listed in [10-tuning-values.md](./10-tuning-values.md). The table below describes what each one does rather than fixing it.
 
 | Constant | Effect when increased |
 | --- | --- |
-| Cells per edge | More room, so a run lasts more rounds, and finer structure in every plane |
+| Inner room, cells per edge | More room, so a run lasts more rounds, and finer structure in every plane |
 | Cell size | Bigger openings and bigger blocks; the cube gets physically larger |
+| Outer layer | A thicker clear layer for the ball to fly in, and a physically larger cube |
 | Seed core | More material at the start, so the first rounds already have something to hit, and a shorter run |
 
 Two derived numbers matter more than the raw dimensions: how many planes a run
-has room for, and how many blocks the cube holds when it is full.
+has room for, and how many blocks the field's own room holds when it is full.
 
 ## The grid
 
-- The field sits on a grid filling the cube: cell to cell on every axis.
-- Every axis has the same number of cells, so the grid is a cube too.
+- The field sits on a grid filling the inner room: cell to cell on every axis.
+- Every axis has the same number of cells, so the inner room is a cube too.
 - A cell is either empty, or holds one block, or holds one device.
-- The field starts as a small seed core in the middle of the cube and grows
+- The field starts as a small seed core in the middle of the inner room and grows
   outward, one plane at a time, onto one of the six faces of the box it
   currently occupies.
 - The field's own box is the measure of the run: when all six of its faces have
-  reached the cube's wall, there is nowhere left to grow.
+  reached the inner room's wall, there is nowhere left to grow.
 
 ### Growth
 
 - At the end of a round, the field grows onto one of the faces of its own box
   that still has room. The face is picked at random.
-- A face that has already reached the cube's wall is never picked.
+- A face that has already reached the inner room's wall is never picked.
+- The field never grows into the outer layer, so the room's own wall is a wall
+  the field never touches.
 - A new plane covers the whole cross-section of the field at that face. It is
   never a solid wall: it always arrives with holes.
 - The field never grows in a direction it has already filled, and it never
@@ -77,7 +114,11 @@ line follows into it.
 ## Inside the cube
 
 - The five closed faces are mirrors; the window is open, both ways.
-- Blocks and devices float on the grid. Nothing falls, nothing settles.
+- The outermost cell of the room is always clear, on every axis, so the field
+  stands one cell inside the room's faces at its widest and further in than that
+  for most of a run.
+- Blocks and devices float on the grid of the inner room. Nothing falls, nothing
+  settles.
 - The ball is the only thing that moves, and it moves in straight lines.
 
 ## What the player can see

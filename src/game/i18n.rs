@@ -180,8 +180,8 @@ impl I18nKey<Language> for Key {
             },
 
             Key::RunOver => match locale {
-                En => Cow::Borrowed("THE CUBE IS FULL"),
-                Zh => Cow::Borrowed("方块房间已满"),
+                En => Cow::Borrowed("THE INNER ROOM IS FULL"),
+                Zh => Cow::Borrowed("方块房间内层已满"),
             },
             Key::RoundsAndBest { rounds, best } => match locale {
                 En => Cow::Owned(format!("{rounds} ROUNDS      BEST ROUND {best} DAMAGE")),
@@ -242,7 +242,7 @@ mod tests {
         Key::Language(Language::Zh),
         Key::RunOver,
         Key::RoundsAndBest {
-            rounds: 24,
+            rounds: 12,
             best: 31,
         },
         Key::Score { score: 2400 },
@@ -304,11 +304,11 @@ mod tests {
         );
         assert_eq!(
             Key::RoundsAndBest {
-                rounds: 24,
+                rounds: 12,
                 best: 31
             }
             .tr(Language::Zh),
-            "24 个回合      最佳回合 31 伤害"
+            "12 个回合      最佳回合 31 伤害"
         );
         assert_eq!(
             Key::BestScore {

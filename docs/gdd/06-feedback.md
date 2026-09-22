@@ -165,9 +165,9 @@ gives the player a number to beat.
 - The panel is the whole of the interface, and it is deliberately thin: the round
   and the score, and nothing else but the controls. No countdown to the end of
   the run, no name for the window, no magazine and no state word. A run has no
-  round limit — it lasts as long as the cube has room — so there is nothing to
-  count down to, and what is left in the cube and in the gun is read off the cube
-  and the volley themselves.
+  round limit — it lasts while the field has somewhere to grow — so there is
+  nothing to count down to, and what is left in the cube and in the gun is read
+  off the cube and the volley themselves.
 - The panel carries the game's three controls under the numbers — trigger fires,
   squeeze turns the cube, `A` / `X` swaps the hands — so the game can be played
   without being told anything and without a tutorial.

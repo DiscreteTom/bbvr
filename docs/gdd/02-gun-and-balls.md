@@ -87,6 +87,11 @@ cube's surface, and how much of the cube it covers on the way is the shot.
 - **No gravity.** The cube has none. Balls travel in perfectly straight lines.
 - **No energy loss.** Reflections off faces and blocks cost nothing. A ball is
   exactly as fast on its twentieth bounce as on its first.
+- **The field's own wall is not a surface.** The field grows in the room's inner
+  layer, and the boundary of that layer is nothing at all: a ball crosses it
+  exactly as it crosses any other empty cell face. Only the room's own six faces
+  and the blocks turn a ball around, so a ball always has the room's clear outer
+  layer to fly in, however full the field is.
 - **Mirror reflections.** A ball reflects off the face it struck, using that
   face's normal. Every face in the cube is flat and aligned with the grid, so a
   mirror angle is the only angle there is.

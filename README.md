@@ -13,11 +13,15 @@ Every plane carries a green pickup. Strike it and you get one more ball, live
 from the next round, so a run that keeps finding the pickups grows from one ball
 to a stream.
 
+The room is two layers: an inner room the blocks grow in, and a one-cell layer
+around it that never fills. The blocks' own wall is not a surface, so a ball
+crosses it freely and always has that layer to fly in.
+
 Every round ends with the field growing one plane deeper, on any face of the
-field that still has room. When the field has filled the cube — every face of it
-against the cube's own wall — the run is over and the score is final. A run is
-about twenty-four rounds, and what changes between runs is how much material you
-took out of the cube on the way.
+field that still has room. When the field has filled its own room — every face
+of it against the inner room's wall — the run is over and the score is final.
+Nothing counts rounds: the run goes on for as long as the field has somewhere to
+grow, and the room it grows in is the only thing that ever runs out.
 
 There is no launch zone and no reload: the decision the game asks for is which
 face of the cube to open, and with which line.

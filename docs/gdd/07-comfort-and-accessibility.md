@@ -99,8 +99,9 @@ is the lowest demand a VR action game can have while still being about the body.
 
 ## Session length
 
-- A run is about twenty rounds. Round length is most of what decides how long a
-  run takes, and the player controls that by how hard they make each shot.
+- A run goes on until the room it grows in is full, so round length is most of
+  what decides how long a session is: the player controls it by how hard they
+  make each shot.
 - There are no forced breaks, no timers and no interruptions between rounds.
 - A run can be left between rounds and resumed later. Leaving mid-run does not
   cost the player anything except the round in progress.
