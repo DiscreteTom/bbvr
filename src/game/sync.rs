@@ -17,6 +17,7 @@ pub fn drive_world(world: &mut World) {
 
     // The cube first: where it is decides which face the shot will enter by.
     super::cube::update(world);
+    super::aim::update_handedness(world);
     super::aim::update_aim(world);
     super::input::update_fire(world);
     world.resource_mut::<Game>().0.update(dt);

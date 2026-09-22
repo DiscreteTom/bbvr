@@ -52,6 +52,7 @@ and the window mirrors it; without one, the window is a playable stand-in:
 | Right mouse drag | Look |
 | Left click | Fire |
 | Middle mouse drag | Turn the cube |
+| X | Swap the hand the gun is in |
 | R | Put the cube back in front of you |
 | W A S D | Walk |
 
@@ -76,6 +77,7 @@ cargo run -- --headless --frames 600
 | Trigger | Fire. The gun is in the hand that is not holding the cube |
 | Squeeze a hand on the cube | Take hold of the cube: it moves and turns with the hand |
 | Squeeze, then open | Put the cube down where it is |
+| A (right hand) or X (left hand) | Swap the hand the gun is in |
 
 ## Tests
 

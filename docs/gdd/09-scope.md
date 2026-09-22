@@ -32,8 +32,8 @@ In:
 - Synthesised sound: impacts with a rising phrase, the growth thud, lasers,
   pickups and the loss tone, placed in the cube's own space.
 - Score, the end-of-run summary, and a restart in under three seconds.
-- A readout panel riding the left hand, standing in for the readouts that have
-  no physical form yet.
+- A readout panel riding the hand the gun is not in, standing in for the
+  readouts that have no physical form yet.
 - A laser's beam sweeping the lines it cleared, and a collected pickup flying to
   the player.
 - Either hand can aim the gun, and either hand can hold the cube.

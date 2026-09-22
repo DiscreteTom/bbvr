@@ -151,10 +151,14 @@ gives the player a number to beat.
   counter.
 - The aim line disappears the moment the trigger is pulled.
 - The run's numbers — round, rounds left, which window is open, balls in the
-  magazine, score and the round's state — are on a panel riding the left hand.
-  The player raises that hand to read them and lowers it to put them away.
+  magazine, score and the round's state — are on a panel riding the hand the gun
+  is not in. The player raises that hand to read them and lowers it to put them
+  away.
 - The panel moves and turns with the hand: it is an object with a place in the
   room, not a label on the player's face. Nothing the player has to read ever
   follows their head.
+- The panel carries the game's three controls under the numbers — trigger fires,
+  squeeze turns the cube, `A` / `X` swaps the hands — so the game can be played
+  without being told anything and without a tutorial.
 - The numbers are written there because the physical alternatives are not built
   yet. The end state replaces the panel with objects in the room.

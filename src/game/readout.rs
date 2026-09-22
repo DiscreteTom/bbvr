@@ -1,11 +1,12 @@
-//! The run's numbers, on the left hand.
+//! The run's numbers and the game's controls, on the hand the gun is not in.
 //!
 //! They used to be one line of screen-space text across the top of the view. A
 //! label glued to the player's face is the one thing in the game that cannot be
 //! put down: it sits the same distance in front of the eye whatever they do, and
-//! reading it costs them the field. The same numbers now ride the left hand — a
-//! panel in the play space that moves and turns exactly as that hand does, so
-//! the player raises the hand to read it and lowers the hand to be rid of it.
+//! reading it costs them the field. The same numbers now ride the hand the gun
+//! is not in — a panel in the play space that moves and turns exactly as that
+//! hand does, so the player raises the hand to read it and lowers the hand to be
+//! rid of it.
 //!
 //! The panel is a world panel, the same kind of thing the menus are: a UI
 //! subtree presented on a quad in the play space. It has stereo depth in a
@@ -13,7 +14,7 @@
 //! the layout is inspectable without a headset.
 //!
 //! Nothing here decides anything: the numbers come from [`lines`], the pose from
-//! wherever the left hand is.
+//! wherever that hand is.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
@@ -21,13 +22,22 @@ use draclyn::{
     Vec3, Visibility, XrHand, XrRuntime,
 };
 
+use crate::game::aim::{gun_hand, other_hand};
 use crate::game::components::{Aim, DesktopRig, Game};
 use crate::game::cube::{grip_poses, hand_index, HandPose};
 use crate::game::summary::Summary;
 use crate::game::tuning::*;
 use crate::sim::{Sim, State};
 
-/// The readout on the left hand: the panel, and the two lines it wears.
+/// The game's controls, as the panel puts them.
+///
+/// The game has three, and the panel is where a player who has not read anything
+/// finds them: the trigger fires, a squeeze takes hold of the cube, and either
+/// face button swaps the hands over.
+pub const CONTROLS: &str = "TRIGGER FIRES    SQUEEZE TURNS THE CUBE    A / X SWAPS HANDS";
+
+/// The readout on the hand the gun is not in: the panel, and the two lines it
+/// wears.
 #[derive(Resource)]
 pub struct Readout {
     /// The panel itself: hidden whenever something else is the interface.
@@ -88,13 +98,27 @@ pub fn spawn(world: &mut World) -> Readout {
                 ),
         );
     }
+    // The controls never change, so they are written once here rather than kept
+    // in step every frame like the run's numbers.
+    LabelBuilder::new(CONTROLS)
+        .font_size(READOUT_HINT_FONT)
+        .colored(READOUT_HINT_COLOR)
+        .aligned(TextAlign::Center)
+        .spawn(
+            world,
+            UiNode::bar(
+                Vec2::new(READOUT_CANVAS.x, READOUT_HINT_HEIGHT),
+                READOUT_HINT_Y,
+            ),
+            Some(root),
+        );
     Readout {
         root,
         lines: lines.try_into().expect("one label per line"),
     }
 }
 
-/// Put the panel on the left hand, and write this frame's numbers onto it.
+/// Put the panel on the hand carrying it, and write this frame's numbers onto it.
 pub fn update(world: &mut World) {
     let Some((root, labels)) = world
         .get_resource::<Readout>()
@@ -104,7 +128,7 @@ pub fn update(world: &mut World) {
     };
 
     // The hand first: the readout exists where a hand does, and nowhere else.
-    let hand = left_hand(world);
+    let hand = free_hand(world);
     if let Some(hand) = hand {
         let (translation, rotation) = panel_pose(hand);
         if let Some(mut transform) = world.get_mut::<Transform>(root) {
@@ -141,27 +165,36 @@ fn shown(world: &World, hand: Option<HandPose>) -> bool {
             .is_some_and(|summary| summary.is_open())
 }
 
-/// Where the left hand is in the play space: the tracked grip pose, or the
-/// desktop stand-in when no session is driving the view. `None` while a session
-/// is running but that hand has not been seen yet.
-fn left_hand(world: &World) -> Option<HandPose> {
+/// Where the hand that carries the readout is: the one the gun is not in, in the
+/// play space. The grip pose when a session is driving the view, the desktop
+/// stand-in when one is not.
+///
+/// `None` while a session is running but that hand has not been seen yet.
+fn free_hand(world: &World) -> Option<HandPose> {
+    let hand = other_hand(gun_hand(world));
     let tracked = world
         .get_resource::<XrRuntime>()
         .map(|runtime| runtime.is_running())
         .unwrap_or(false);
     if tracked {
-        return grip_poses(world)[hand_index(XrHand::Left)];
+        return grip_poses(world)[hand_index(hand)];
     }
-    world.get_resource::<DesktopRig>().map(desktop_hand)
+    world
+        .get_resource::<DesktopRig>()
+        .map(|rig| desktop_hand(rig, hand))
 }
 
-/// The left hand the desktop stand-in holds up: the player's own hand, down and
-/// to the left of the eye with the back of it turned toward the face, which is
-/// the pose the readout is read in.
-fn desktop_hand(rig: &DesktopRig) -> HandPose {
+/// The hand the desktop stand-in holds up: the player's own, below the eye and
+/// out to the side its arm is on, with the back of it turned toward the face,
+/// which is the pose the readout is read in.
+fn desktop_hand(rig: &DesktopRig, hand: XrHand) -> HandPose {
     let head = Quat::from_rotation_y(rig.yaw) * Quat::from_rotation_x(rig.pitch);
+    let side = match hand {
+        XrHand::Left => 1.0,
+        XrHand::Right => -1.0,
+    };
     HandPose {
-        translation: rig.pos + head * DESKTOP_HAND_OFFSET,
+        translation: rig.pos + head * (DESKTOP_HAND_OFFSET * Vec3::new(side, 1.0, 1.0)),
         rotation: head * Quat::from_rotation_x(DESKTOP_HAND_TILT),
     }
 }
@@ -205,7 +238,9 @@ fn set_shown(world: &mut World, root: Entity, shown: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::game::components::PreferredHand;
     use crate::game::settings::SettingsPanel;
+    use draclyn::ecs::prelude::QueryState;
     use draclyn::{XrFrame, XrPose, XrSessionState, XrTracker};
 
     /// A world with everything the readout reads, and nothing that draws:
@@ -217,6 +252,7 @@ mod tests {
         world.insert_resource(readout);
         world.insert_resource(Game(Sim::new(1)));
         world.insert_resource(Aim::default());
+        world.insert_resource(PreferredHand::default());
         world.insert_resource(DesktopRig::default());
         world.insert_resource(SettingsPanel::default());
         world.insert_resource(Summary::default());
@@ -239,6 +275,16 @@ mod tests {
             .get::<UiText>(entity)
             .map(|text| text.content.clone())
             .unwrap_or_default()
+    }
+
+    /// Every line the panel is wearing, whatever entity is carrying it.
+    fn panel_text(world: &mut World) -> Vec<String> {
+        let mut query = QueryState::<&UiText>::new(world);
+        query
+            .iter(world)
+            .map(|text| text.content.clone())
+            .filter(|text| !text.is_empty())
+            .collect()
     }
 
     #[test]
@@ -276,15 +322,39 @@ mod tests {
         }
     }
 
+    /// The game's controls are on the panel, so a player who has been told
+    /// nothing still knows what the three buttons do.
+    #[test]
+    fn the_panel_carries_the_game_s_controls() {
+        let mut world = World::new();
+        let readout = spawn(&mut world);
+
+        let worn = panel_text(&mut world);
+
+        assert!(
+            worn.iter().any(|text| text == CONTROLS),
+            "the panel says what the buttons do: {worn:?}"
+        );
+        for entity in readout.lines {
+            assert!(
+                world
+                    .get::<UiText>(entity)
+                    .is_some_and(|text| text.font_size == Some(READOUT_FONT)),
+                "and the run's numbers are still its biggest text"
+            );
+        }
+    }
+
     /// The panel wears the hand's own frame, so the readout turns with the wrist
     /// and the player reads it by raising the hand rather than by looking up.
     #[test]
-    fn the_readout_hangs_off_the_left_hand() {
+    fn the_readout_hangs_off_the_hand_that_carries_it() {
         let (mut world, root, _) = world_with_readout();
 
         update(&mut world);
 
-        let (translation, rotation) = panel_pose(desktop_hand(&DesktopRig::default()));
+        let carried = desktop_hand(&DesktopRig::default(), XrHand::Left);
+        let (translation, rotation) = panel_pose(carried);
         let transform = *world.get::<Transform>(root).expect("a placed panel");
         assert!(
             (transform.translation - translation).length() < 1e-5,
@@ -301,35 +371,51 @@ mod tests {
     /// With a session running the hand is the one the runtime reports, not the
     /// stand-in: this is the pose the player actually reads the run off.
     #[test]
-    fn the_readout_rides_the_tracked_left_hand() {
+    fn the_readout_rides_the_tracked_hand_the_gun_is_not_in() {
         let (mut world, root, _) = world_with_readout();
-        let hand = HandPose {
+        let left = HandPose {
             translation: Vec3::new(-0.35, 1.28, -0.55),
-            rotation: Quat::from_rotation_y(-0.5) * Quat::from_rotation_x(0.25),
+            rotation: Quat::from_rotation_y(-0.5),
+        };
+        let right = HandPose {
+            translation: Vec3::new(0.4, 1.31, -0.48),
+            rotation: Quat::from_rotation_y(0.6),
         };
         let mut runtime = XrRuntime::default();
         runtime.state = XrSessionState::Focused;
         let mut frame = XrFrame::default();
-        frame.controller_poses.insert(
-            XrTracker::Hand(XrHand::Left),
-            XrPose {
-                translation: hand.translation,
-                rotation: hand.rotation,
-            },
-        );
+        for (hand, pose) in [(XrHand::Left, left), (XrHand::Right, right)] {
+            frame.controller_poses.insert(
+                XrTracker::Hand(hand),
+                XrPose {
+                    translation: pose.translation,
+                    rotation: pose.rotation,
+                },
+            );
+        }
         runtime.frame = Some(frame);
         world.insert_resource(runtime);
 
         update(&mut world);
 
-        let (translation, rotation) = panel_pose(hand);
-        let transform = *world.get::<Transform>(root).expect("a placed panel");
+        let placed = |world: &World, hand: HandPose| {
+            let (translation, rotation) = panel_pose(hand);
+            let transform = *world.get::<Transform>(root).expect("a placed panel");
+            (transform.translation - translation).length() < 1e-5
+                && (transform.rotation * Vec3::Z - rotation * Vec3::Z).length() < 1e-4
+        };
         assert!(
-            (transform.translation - translation).length() < 1e-5,
-            "the panel is on the hand the runtime reported: {:?}",
-            transform.translation
+            placed(&world, left),
+            "with the gun in the right hand the readout is on the left one"
         );
-        assert!((transform.rotation * Vec3::Z - rotation * Vec3::Z).length() < 1e-4);
+
+        world.insert_resource(PreferredHand(XrHand::Left));
+        update(&mut world);
+
+        assert!(
+            placed(&world, right),
+            "and swapping hands carries the readout with it"
+        );
     }
 
     /// The desktop stand-in has no hand to track, so it puts one in front of the
@@ -342,23 +428,28 @@ mod tests {
             pos: Vec3::new(0.3, EYE_HEIGHT, -0.4),
         };
 
-        let (at, rotation) = panel_pose(desktop_hand(&rig));
-
         let head = Quat::from_rotation_y(rig.yaw) * Quat::from_rotation_x(rig.pitch);
-        let face = rotation * Vec3::Z;
-        let up = rotation * Vec3::Y;
-        assert!(
-            (face - head * Vec3::Z).length() < 1e-4,
-            "the panel faces the eye: {face:?}"
-        );
-        assert!(
-            (up - head * Vec3::Y).length() < 1e-4,
-            "and its text is right way up: {up:?}"
-        );
-        let held = head.inverse() * (at - rig.pos);
-        assert!(held.z < -0.2, "it is held out in front: {held:?}");
-        assert!(held.x < -0.1, "off to the left of the view: {held:?}");
-        assert!(held.y < -0.2, "and below the eye line: {held:?}");
+        for (hand, side) in [(XrHand::Left, -1.0), (XrHand::Right, 1.0)] {
+            let (at, rotation) = panel_pose(desktop_hand(&rig, hand));
+
+            let face = rotation * Vec3::Z;
+            let up = rotation * Vec3::Y;
+            assert!(
+                (face - head * Vec3::Z).length() < 1e-4,
+                "the panel faces the eye: {face:?}"
+            );
+            assert!(
+                (up - head * Vec3::Y).length() < 1e-4,
+                "and its text is right way up: {up:?}"
+            );
+            let held = head.inverse() * (at - rig.pos);
+            assert!(held.z < -0.2, "it is held out in front: {held:?}");
+            assert!(
+                held.x * side > 0.1,
+                "the hand is out on the side it is on: {held:?}"
+            );
+            assert!(held.y < -0.2, "and below the eye line: {held:?}");
+        }
     }
 
     /// Nothing to hang off, nothing to read: a session that has not reported the

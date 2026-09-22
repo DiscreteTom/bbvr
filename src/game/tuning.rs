@@ -56,31 +56,37 @@ pub const AIM_LINE_RADIUS: f32 = 0.0035;
 pub const AIM_LINE_START: f32 = 0.08;
 /// Eye height used by the desktop rig, in meters.
 pub const EYE_HEIGHT: f32 = 1.60;
-/// Where the desktop stand-in puts the left hand: down and to the left of the
-/// eye and out in front, so the readout it carries sits beside the view rather
-/// than over the middle of it.
+/// Where the desktop stand-in puts a hand: below the eye and out to the side its
+/// arm is on, and out in front, so the readout it carries sits beside the view
+/// rather than over the middle of it.
 pub const DESKTOP_HAND_OFFSET: Vec3 = Vec3::new(-0.22, -0.34, -0.42);
 /// How the desktop stand-in turns that hand from the head's own frame: a
 /// quarter turn about X, which leaves the back of the hand facing the eye — the
 /// pose a player reads a panel on their own hand in.
 pub const DESKTOP_HAND_TILT: f32 = core::f32::consts::FRAC_PI_2;
 
-/// The readout on the left hand: a panel of `READOUT_CANVAS` logical pixels
-/// presented over `READOUT_METERS` meters.
+/// The readout on the hand the gun is not in: a panel of `READOUT_CANVAS`
+/// logical pixels presented over `READOUT_METERS` meters.
 ///
 /// The same readout seen two ways. In a headset the meters are what matters:
 /// they say how big the panel is at arm's length. In the desktop preview the
 /// engine draws every panel flat at its canvas coordinates, so the canvas is
 /// what the window shows. The two must keep the same shape, or the text is
 /// stretched.
-pub const READOUT_CANVAS: Vec2 = Vec2::new(800.0, 200.0);
-pub const READOUT_METERS: Vec2 = Vec2::new(0.30, 0.075);
+pub const READOUT_CANVAS: Vec2 = Vec2::new(800.0, 260.0);
+pub const READOUT_METERS: Vec2 = Vec2::new(0.30, 0.0975);
 /// Height of the readout's text, in canvas pixels. 26 px over 0.30 m is a line
 /// 9.7 mm tall: arm's-length reading, not a label on a wall.
 pub const READOUT_FONT: f32 = 26.0;
 /// Where each of the two lines sits in the canvas, and how tall its row is.
-pub const READOUT_LINE_Y: [f32; 2] = [32.0, 112.0];
+pub const READOUT_LINE_Y: [f32; 2] = [25.0, 105.0];
 pub const READOUT_ROW_HEIGHT: f32 = 64.0;
+/// The row under them, carrying the game's controls. It is read once where the
+/// run's numbers are read every round, so it is written smaller and dimmer.
+pub const READOUT_HINT_FONT: f32 = 22.0;
+pub const READOUT_HINT_Y: f32 = 185.0;
+pub const READOUT_HINT_HEIGHT: f32 = 50.0;
+pub const READOUT_HINT_COLOR: Color = Color::rgb(0.62, 0.72, 0.86);
 /// How far the panel floats off the hand's skin, in the hand's own frame: off
 /// the back of the hand, and toward the wrist rather than out past the fingers.
 pub const READOUT_OFFSET: Vec3 = Vec3::new(0.0, 0.07, 0.05);

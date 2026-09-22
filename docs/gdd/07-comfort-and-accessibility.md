@@ -20,8 +20,8 @@ space: the cube is held in front of the player, not walked to.
 
 - The cube floats at chest height in front of the player, within reach.
 - The gun is in the other hand.
-- The run's numbers ride the left hand, on a panel that moves and turns with it:
-  they are read by raising the hand and put away by lowering it.
+- The run's numbers ride the hand the gun is not in, on a panel that moves and
+  turns with it: they are read by raising the hand and put away by lowering it.
 - Taking hold of the cube is a squeeze and a rigid attachment: the cube follows
   the hand exactly, with no spring, no drift and no rubber banding.
 - Letting go leaves the cube where it is. It never flies away, never falls and
@@ -71,7 +71,7 @@ is the lowest demand a VR action game can have while still being about the body.
 
 | Variant | Notes |
 | --- | --- |
-| Left or right handed | The gun is in whichever hand is free; the cube can be held by either |
+| Left or right handed | The gun is in whichever hand is free, and `A` / `X` swaps which hand it is kept in; the cube can be held by either |
 | One-handed | The cube can be held and turned by one hand, and the gun fired by the other, with no loss |
 | Seated | Fully supported: the cube is held, not reached for on a floor |
 

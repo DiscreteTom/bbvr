@@ -163,14 +163,23 @@ Every tunable number in these documents, in one place. Change the value here and
 
 | Constant | Value |
 | --- | --- |
-| Where it is | On the left hand: off the back of that hand, 7 cm out and 5 cm back toward the wrist |
+| Where it is | On the hand the gun is not in: off the back of that hand, 7 cm out and 5 cm back toward the wrist |
 | How it is turned | A quarter turn in the hand's own frame: the panel's face comes out of the back of the hand, its top edge runs toward the fingers |
-| Panel size | 0.30 × 0.075 m, laid out on an 800 × 200 pixel canvas |
+| Panel size | 0.30 × 0.0975 m, laid out on an 800 × 260 pixel canvas |
 | Text height | 26 canvas pixels, which is 9.7 mm of panel: arm's-length reading |
 | Lines | Two: round, rounds left and the window on the first; balls, score and the round's state on the second |
+| Controls line | A third line under them, at 22 canvas pixels: trigger fires, squeeze turns the cube, `A` / `X` swaps hands |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing |
 | While a panel is up | Not drawn: the settings and the end of a run are the interface while they are up |
-| Desktop stand-in | A hand held 22 cm to the left of the eye, 34 cm below it and 42 cm in front, turned so the panel faces the eye |
+| Desktop stand-in | A hand held 22 cm out to the side its arm is on, 34 cm below the eye and 42 cm in front, turned so the panel faces the eye |
+
+## The hands
+
+| Constant | Value |
+| --- | --- |
+| The gun's hand | The right hand, unless that hand is holding the cube |
+| Swap | `A` on the right controller or `X` on the left; `X` in the desktop preview |
+| The readout's hand | Whichever hand the gun is not in |
 
 ## Player options
 

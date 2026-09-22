@@ -27,7 +27,7 @@ use draclyn::App;
 
 use crate::sim::Sim;
 use audio::Sfx;
-use components::{Aim, CubePose, DesktopRig, Game, Recoil, RigRefs, Views};
+use components::{Aim, CubePose, DesktopRig, Game, PreferredHand, Recoil, RigRefs, Views};
 use effects::Effects;
 use meta::Meta;
 
@@ -78,6 +78,7 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(Views::default());
     app.world.insert_resource(hp_text::HpText::new());
     app.world.insert_resource(Aim::default());
+    app.world.insert_resource(PreferredHand::default());
     app.world.insert_resource(DesktopRig::default());
     app.world.insert_resource(Recoil::default());
     app.world.insert_resource(Effects::default());
