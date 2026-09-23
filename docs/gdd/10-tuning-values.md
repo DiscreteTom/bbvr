@@ -106,6 +106,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Ball pickup | Exactly one per generated plane |
 | Laser rate | Every 3rd plane |
 | Scrambler rate | Every 7th plane |
+| Scatter cone | 80° around the line the ball entered the cube on, with the azimuth the whole circle: a scattered ball keeps at least cos 80° ≈ 0.17 of its speed along that line, so it can never be sent back out of the window it came in by |
 | Device volume | None: a ball flies through a device exactly as it does through an empty cell |
 | Laser and scrambler trigger | Once per ball that reaches them, so a volley triggers them as often as it crosses them |
 | Ball pickup trigger | Once, settled on the spot: it is collected and gone |
@@ -224,11 +225,11 @@ Set from the settings panel — left controller menu button, or `O` in the deskt
 | Constant | Value |
 | --- | --- |
 | Trigger | No ball has hit anything for 2.5 s |
-| Response | Spawn one scrambler on the path of a ball in flight, and send that ball somewhere new |
+| Response | Spawn one scrambler on the path of a ball in flight, and scatter that ball the same way a scrambler does |
 | Repeat | Spawn another if it happens again |
 | Spawned scrambler behaviour | Exactly like a scrambler the planes placed: it scrambles every ball that reaches it |
 | Spawned scrambler lifetime | Until the end of the round, whether or not it was reached |
-| Randomised direction | Anywhere: the cube has no "forward" |
+| Scattered direction | The same cone as a scrambler's, around the line that ball entered the cube on |
 
 ## Session
 

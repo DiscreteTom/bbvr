@@ -83,6 +83,13 @@ pub const AIM_LINE_REFLECTIONS: u32 = 6;
 /// How often devices appear, in generated planes.
 pub const LASER_EVERY: u32 = 3;
 pub const SCRAMBLER_EVERY: u32 = 7;
+/// How far a scrambler may turn a ball away from the line it entered on, in
+/// radians: 80°, so the ball keeps at least `cos 80°` of its speed along that
+/// line and is never sent back the way it came.
+///
+/// The azimuth is the whole circle, so a scramble is a cone around the ball's
+/// own entering direction, not a single direction.
+pub const SCATTER_CONE: f32 = core::f32::consts::PI * 4.0 / 9.0;
 
 /// The magazine starts here, and every collected ball pickup adds this much to
 /// it for the next round.

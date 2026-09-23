@@ -13,7 +13,7 @@
 use glam::Vec3;
 
 use super::ball_types::BallType;
-use super::devices::{scrambled_direction, Device, LaserShot, AXIS_X, AXIS_Y, AXIS_Z};
+use super::devices::{scattered_direction, Device, LaserShot, AXIS_X, AXIS_Y, AXIS_Z};
 use super::face::Face;
 use super::grid::{cell_at, crossed_face, next_plane, Entry, Field};
 use super::rng::Rng;
@@ -42,6 +42,13 @@ pub enum Phase {
 pub struct Ball {
     pub pos: Vec3,
     pub dir: Vec3,
+    /// The direction this ball was travelling when it entered the cube.
+    ///
+    /// A scrambler scatters the ball around this line, so a shot that came in
+    /// through the +X face keeps a share of that +X-ward travel however the
+    /// scramble turns it. A ball placed inside the cube (a test, or the
+    /// anti-loop intervention) starts with its own direction as its entry.
+    pub entry: Vec3,
     pub speed: f32,
     /// Diameter in meters. Decides which openings the ball fits through.
     pub diameter: f32,
@@ -61,9 +68,11 @@ impl Ball {
     }
 
     pub fn with_diameter(pos: Vec3, dir: Vec3, speed: f32, diameter: f32) -> Self {
+        let dir = dir.normalize_or_zero();
         Self {
             pos,
-            dir: dir.normalize_or_zero(),
+            dir,
+            entry: dir,
             speed,
             diameter,
             phase: if Face::contains_point(pos) {
@@ -158,6 +167,9 @@ pub fn step_ball(
                         remaining -= t;
                         ball.outside += t;
                         if face == window {
+                            // This is the line the ball came in on: a scrambler
+                            // scatters it around this direction.
+                            ball.entry = ball.dir;
                             ball.phase = Phase::Inside;
                         } else {
                             bounce_off(ball, face);
@@ -359,12 +371,14 @@ fn trigger(
             field.set(at.0, at.1, at.2, Entry::Empty);
             out.push(Event::BallPickup { at });
         }
-        // Every ball that reaches a scrambler is sent somewhere new. The device
-        // is what the round spends, not the effect: one scrambler can scatter a
-        // whole volley, and then it leaves with the round.
+        // Every ball that reaches a scrambler is turned: scattered around the
+        // line it entered the cube on, so it keeps sweeping the field rather
+        // than being sent back out of the window. The device is what the round
+        // spends, not the effect: one scrambler can turn a whole volley, and
+        // then it leaves with the round.
         Device::Scrambler { .. } => {
             super::devices::mark_scrambler_triggered(field, at);
-            ball.dir = scrambled_direction(rng);
+            ball.dir = scattered_direction(ball.entry, rng);
             out.push(Event::Scrambled {
                 pos: ball.pos,
                 spawned_at: None,

@@ -14,7 +14,7 @@
 
 use super::grid::{Entry, Field};
 use super::rng::Rng;
-use super::tuning::GRID_N;
+use super::tuning::{GRID_N, SCATTER_CONE};
 
 /// Axis bit for the x (left–right) grid lines.
 pub const AXIS_X: u8 = 0b001;
@@ -30,7 +30,8 @@ pub enum Device {
     Laser { axes: u8, triggered: bool },
     /// Adds a ball to the magazine the one time it is reached.
     BallPickup,
-    /// Randomises the direction of every ball that reaches it.
+    /// Scatters the direction of every ball that reaches it, within a cone
+    /// around the line that ball entered the cube on.
     Scrambler { triggered: bool },
 }
 
@@ -203,16 +204,36 @@ pub fn sweep_triggered(field: &mut Field) -> u32 {
     cleared
 }
 
-/// Directions a scrambler may send a ball: anywhere, because the cube has no
-/// "forward" any more.
-pub fn scrambled_direction(rng: &mut Rng) -> glam::Vec3 {
-    loop {
-        let x = rng.unit() * 2.0 - 1.0;
-        let y = rng.unit() * 2.0 - 1.0;
-        let z = rng.unit() * 2.0 - 1.0;
-        let v = glam::Vec3::new(x, y, z);
-        if v.length_squared() > 1e-4 {
-            return v.normalize();
-        }
-    }
+/// Where a scrambler sends a ball that came in along `incident`: anywhere
+/// inside a cone of [`SCATTER_CONE`] around that line, with the azimuth a full
+/// circle around it.
+///
+/// The ball's speed is not the scrambler's to change, so the turn is the whole
+/// effect. Because the cone is narrower than a right angle, the ball keeps a
+/// share of the speed it had along the line it entered on: a shot that came in
+/// through the +X face is never sent back at +X, whatever the scramble picks.
+pub fn scattered_direction(incident: glam::Vec3, rng: &mut Rng) -> glam::Vec3 {
+    let axis = if incident.length_squared() > 1e-6 {
+        incident.normalize()
+    } else {
+        // A ball with no line yet: the cube has no "forward" for it, so any
+        // axis will do and the cone still keeps the result a unit vector.
+        glam::Vec3::Z
+    };
+    // A basis across `axis`, to angle the result away from it.
+    let lean = if axis.y.abs() < 0.9 {
+        glam::Vec3::Y
+    } else {
+        glam::Vec3::X
+    };
+    let across = axis.cross(lean).normalize();
+    let up = axis.cross(across);
+
+    // Uniform over the cone's solid angle: the cosine of the lean is uniform
+    // from the cone's edge to its axis.
+    let cos_lean = 1.0 - rng.unit() * (1.0 - SCATTER_CONE.cos());
+    let sin_lean = (1.0 - cos_lean * cos_lean).max(0.0).sqrt();
+    let azimuth = rng.unit() * core::f32::consts::TAU;
+
+    (axis * cos_lean + (across * azimuth.cos() + up * azimuth.sin()) * sin_lean).normalize()
 }

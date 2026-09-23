@@ -7,7 +7,7 @@
 //! round was used on leaves the field when that round ends; one that nothing
 //! reached waits where it is.
 
-use super::super::devices::Device;
+use super::super::devices::{self, Device};
 use super::super::grid::{self, cell_at, cell_center, cell_min, Entry};
 use super::*;
 
@@ -184,6 +184,47 @@ fn a_scrambler_sends_every_ball_that_reaches_it_somewhere_new() {
 }
 
 #[test]
+fn a_scramble_is_a_cone_around_the_line_the_ball_came_in_on() {
+    let mut rng = Rng::new(5);
+    let mut seen: Vec<Vec3> = Vec::new();
+
+    for _ in 0..512 {
+        let dir = devices::scattered_direction(Vec3::X, &mut rng);
+        assert!(
+            (dir.length() - 1.0).abs() < 1e-4,
+            "a scatter is a direction, so it is a unit vector: {dir:?}"
+        );
+        assert!(
+            dir.x > 0.0,
+            "a ball that came in +X is never sent -X: {dir:?}"
+        );
+        assert!(
+            dir.x >= SCATTER_CONE.cos() - 1e-4,
+            "and it stays inside the cone: {dir:?}"
+        );
+        seen.push(dir);
+    }
+
+    let extreme = |f: &dyn Fn(Vec3) -> f32| -> (f32, f32) {
+        seen.iter().fold((f32::MAX, f32::MIN), |(lo, hi), dir| {
+            (lo.min(f(*dir)), hi.max(f(*dir)))
+        })
+    };
+    let (y_lo, y_hi) = extreme(&|dir| dir.y);
+    assert!(
+        y_lo < -0.3 && y_hi > 0.3,
+        "the azimuth is the whole circle, not one direction: {y_lo}..{y_hi}"
+    );
+
+    // Every line gets its own cone, not one shared direction.
+    let inward = devices::scattered_direction(Vec3::NEG_Z, &mut rng);
+    assert!(
+        inward.z < 0.0,
+        "a ball that came in through the +Z face keeps going -Z: {inward:?}"
+    );
+}
+
+#[test]
 fn a_pickup_is_settled_once_and_the_next_ball_flies_through_nothing() {
     let mut field = Field::new();
     field.clear();
@@ -268,7 +309,41 @@ fn a_laser_that_fired_is_gone_by_the_next_round() {
 fn a_scrambler_that_scrambled_is_gone_by_the_next_round() {
     let mut sim = at_rest_sim();
     sim.field.set(4, 4, 4, Entry::Device(Device::scrambler()));
-    assert!(sim.fire(muzzle_for((4, 4, 4)), Vec3::Z));
+    let muzzle = muzzle_for((4, 4, 4));
+    let dir = Vec3::Z;
+    assert!(sim.fire(muzzle, dir));
+
+    // Step to the moment the scrambler turns the ball: it comes out of the
+    // cone still heading the way the shot went, and it keeps its speed.
+    let entry = sim.aim;
+    let mut turned = None;
+    while sim.state == State::Resolving {
+        sim.update(STEP);
+        if let Some(ball) = sim.balls.first() {
+            if sim
+                .events
+                .iter()
+                .any(|event| matches!(event, Event::Scrambled { .. }))
+            {
+                turned = Some((ball.dir, ball.speed));
+                break;
+            }
+        }
+        assert!(
+            sim.state != State::Resolving || sim.since_impact < LOOP_TIMEOUT,
+            "the shot never reached the scrambler"
+        );
+    }
+    let (turned_dir, turned_speed) = turned.expect("the shot passed through the scrambler's cell");
+    assert!(
+        turned_dir.dot(entry) > 0.0,
+        "the ball is scattered around the line it came in on, not back out of the window"
+    );
+    assert_eq!(
+        turned_speed,
+        BallType::Standard.speed(),
+        "a scramble turns the ball, it does not slow it down"
+    );
 
     play_round(&mut sim);
 

@@ -302,7 +302,10 @@ impl Sim {
             spawned_at = Some(cell);
         }
         let pos = self.balls[0].pos;
-        self.balls[0].dir = devices::scrambled_direction(&mut self.rng);
+        // The stalled ball is scattered around the line its shot came in on,
+        // exactly as a scrambler would do to it.
+        let entry = self.balls[0].entry;
+        self.balls[0].dir = devices::scattered_direction(entry, &mut self.rng);
         self.events.push(Event::Scrambled { pos, spawned_at });
     }
 

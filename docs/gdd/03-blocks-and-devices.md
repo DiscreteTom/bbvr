@@ -189,25 +189,32 @@ and it should be treated as a real target, not as a bonus.
 
 ### Scrambler
 
-- Struck by a ball, it randomises that ball's direction.
+- Struck by a ball, it scatters that ball's direction within a cone around the
+  line the ball entered the cube on. The cone's azimuth is the whole circle, so
+  the ball can come out turned almost any way it likes.
+- **Never backwards.** The cone is narrower than a right angle, so the ball
+  keeps a share of the travel it came in with: a ball that came in through the
+  +X face is travelling -X between the walls, and however the scrambler turns
+  it, it is never sent back out of the window it came in by.
+- The ball keeps its speed and its window: it still has to find its way out.
 - It is the only thing in the game that makes a shot unpredictable, and taking
   it is always the player's own choice.
-- The new direction is anywhere in the cube. The ball keeps its speed and its
-  window: it still has to find its way out.
 - **It scrambles every ball that reaches it.** A volley crossing a scrambler is
   scattered ball by ball, so the shot gets less predictable the longer the
   magazine is.
 - A scrambler that scrambled is removed at the end of the round, like a laser
   that fired.
 - Intended use: sweeping a wide part of the cube instead of drilling one line. It
-  costs control and buys coverage.
+  costs control and buys coverage, because the ball carries on into the field
+  rather than being thrown away out of the window.
 
 ### Anti-loop scrambler
 
 The cube has one intervention, and this is it.
 
 - If the ball has not hit anything for a set period, a scrambler is placed
-  directly on the ball's path and the ball is sent off in a new direction.
+  directly on the ball's path and the ball is scattered — the same cone around
+  the same line a scrambler would scatter it into.
 - If it happens again, another one is added. The intervention repeats until the
   ball is moving and hitting again.
 - Spawned scramblers behave exactly like any other scrambler.
