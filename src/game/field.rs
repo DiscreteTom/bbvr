@@ -17,7 +17,7 @@ use crate::sim::Device;
 enum Op {
     Despawn(Entity),
     /// A block that took damage: only its colour changes.
-    Restyle(Entity, i32, bool),
+    Restyle(Entity, i32),
     Spawn(usize, Entry),
 }
 
@@ -61,9 +61,7 @@ pub fn sync(world: &mut World) {
                     ops.push(Op::Despawn(e));
                 }
                 (None, _, Entry::Empty) => {}
-                (Some(e), Entry::Block(_), Entry::Block(b)) => {
-                    ops.push(Op::Restyle(e, b.hp, b.spike))
-                }
+                (Some(e), Entry::Block(_), Entry::Block(b)) => ops.push(Op::Restyle(e, b.hp)),
                 (Some(e), _, new) => {
                     views.cells[at] = None;
                     ops.push(Op::Despawn(e));
@@ -77,7 +75,7 @@ pub fn sync(world: &mut World) {
     for op in ops {
         match op {
             Op::Despawn(e) => despawn_recursive(world, e),
-            Op::Restyle(e, hp, spike) => restyle_block(world, e, hp, spike),
+            Op::Restyle(e, hp) => restyle_block(world, e, hp),
             Op::Spawn(at, entry) => {
                 let entity = spawn_cell(world, at, entry);
                 world.resource_mut::<Views>().cells[at] = Some(entity);
@@ -88,9 +86,9 @@ pub fn sync(world: &mut World) {
 
 /// Restyle a worn block: its colour tracks the hit points it has left. Its size
 /// is its cell's size, always: a block wears by changing colour, not by shrinking.
-fn restyle_block(world: &mut World, entity: Entity, hp: i32, spike: bool) {
+fn restyle_block(world: &mut World, entity: Entity, hp: i32) {
     if let Some(mut mesh) = world.get_mut::<Mesh3D>(entity) {
-        mesh.color = block_color(hp, spike);
+        mesh.color = block_color(hp);
     }
     // The number the block wears says the same thing, exactly.
     super::hp_text::renumber(world, entity, hp);
@@ -108,7 +106,7 @@ fn spawn_cell(world: &mut World, at: usize, entry: Entry) -> Entity {
         Entry::Block(block) => {
             let entity = world
                 .spawn((
-                    Mesh3D::cube(block_size(), block_color(block.hp, block.spike)),
+                    Mesh3D::cube(block_size(), block_color(block.hp)),
                     Transform {
                         translation: center,
                         ..Default::default()
@@ -193,26 +191,8 @@ mod tests {
         {
             let mut game = world.resource_mut::<Game>();
             game.0.field.clear();
-            game.0.field.set(
-                4,
-                4,
-                4,
-                Entry::Block(Block {
-                    hp: 1,
-                    max_hp: 8,
-                    spike: false,
-                }),
-            );
-            game.0.field.set(
-                4,
-                4,
-                5,
-                Entry::Block(Block {
-                    hp: 8,
-                    max_hp: 8,
-                    spike: false,
-                }),
-            );
+            game.0.field.set(4, 4, 4, Entry::Block(Block { hp: 1 }));
+            game.0.field.set(4, 4, 5, Entry::Block(Block { hp: 8 }));
             game.0.field_dirty = true;
         }
 
@@ -246,16 +226,7 @@ mod tests {
         let before = world.get::<Mesh3D>(fresh).expect("drawn").color;
         {
             let mut game = world.resource_mut::<Game>();
-            game.0.field.set(
-                4,
-                4,
-                5,
-                Entry::Block(Block {
-                    hp: 2,
-                    max_hp: 8,
-                    spike: false,
-                }),
-            );
+            game.0.field.set(4, 4, 5, Entry::Block(Block { hp: 2 }));
             game.0.field_dirty = true;
         }
         sync(&mut world);

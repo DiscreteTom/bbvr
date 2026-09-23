@@ -80,27 +80,17 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
         .border(Color::rgba(0.26, 0.32, 0.42, 1.0))
         .border_width(2.0)
         .spawn(world, UiNode::full_rect(), Some(root));
-    // The heading and the button are fixed words: their keys go on the labels
-    // and the engine keeps them in the player's language.
-    let heading = LabelBuilder::new(i18n::tr(world, Key::RunOver))
-        .font_size(52.0)
-        .colored(Color::WHITE)
-        .aligned(TextAlign::Center)
-        .spawn(
-            world,
-            UiNode::bar(Vec2::new(CANVAS.x, 64.0), 70.0),
-            Some(root),
-        );
-    world.entity_mut(heading).insert(Translated(Key::RunOver));
-    // The run's own lines carry numbers, so they are written by `refresh_text`,
-    // in whatever language is current when it runs.
+    // There is no heading: the run's numbers and the button are the whole
+    // panel, so nothing stands between the player and how the run went. The
+    // run's own lines carry numbers, so they are written by `refresh_text`, in
+    // whatever language is current when it runs.
     let line = LabelBuilder::new("")
         .font_size(32.0)
         .colored(Color::rgb(0.88, 0.93, 1.0))
         .aligned(TextAlign::Center)
         .spawn(
             world,
-            UiNode::bar(Vec2::new(CANVAS.x, 44.0), 190.0),
+            UiNode::bar(Vec2::new(CANVAS.x, 44.0), 240.0),
             Some(root),
         );
     let score_line = LabelBuilder::new("")
@@ -109,7 +99,7 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
         .aligned(TextAlign::Center)
         .spawn(
             world,
-            UiNode::bar(Vec2::new(CANVAS.x, 78.0), 300.0),
+            UiNode::bar(Vec2::new(CANVAS.x, 78.0), 320.0),
             Some(root),
         );
     let records = LabelBuilder::new("")
@@ -118,10 +108,12 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
         .aligned(TextAlign::Center)
         .spawn(
             world,
-            UiNode::bar(Vec2::new(CANVAS.x, 34.0), 420.0),
+            UiNode::bar(Vec2::new(CANVAS.x, 34.0), 440.0),
             Some(root),
         );
 
+    // The button is a fixed word: its key goes on the label and the engine
+    // keeps it in the player's language.
     let play = ButtonBuilder::new(i18n::tr(world, Key::PlayAgain))
         .font_size(30.0)
         .colored(Color::rgb(0.94, 0.96, 1.0))
@@ -133,7 +125,7 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
         .border_width(2.0)
         .spawn(
             world,
-            UiNode::bar(Vec2::new(520.0, 84.0), 600.0),
+            UiNode::bar(Vec2::new(520.0, 84.0), 610.0),
             Some(root),
         );
     world.entity_mut(play).insert(Translated(Key::PlayAgain));

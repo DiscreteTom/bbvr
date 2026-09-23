@@ -59,8 +59,9 @@ All dimensions are constants, listed in [10-tuning-values.md](./10-tuning-values
 | Outer layer | A thicker clear layer for the ball to fly in, and a physically larger cube |
 | Seed core | More material at the start, so the first rounds already have something to hit, and a shorter run |
 
-Two derived numbers matter more than the raw dimensions: how many planes a run
-has room for, and how many blocks the field's own room holds when it is full.
+Two derived numbers matter more than the raw dimensions: how many planes the
+room holds in one filling, and how many blocks it holds when that filling is
+complete.
 
 ## The grid
 
@@ -70,20 +71,26 @@ has room for, and how many blocks the field's own room holds when it is full.
 - The field starts as a small seed core in the middle of the inner room and grows
   outward, one plane at a time, onto one of the six faces of the box it
   currently occupies.
-- The field's own box is the measure of the run: when all six of its faces have
-  reached the inner room's wall, there is nowhere left to grow.
+- The field's own box is the measure of the run: it is the tight box around the
+  material still standing, and the run ends when all six of its faces are at the
+  inner room's wall with material still in them.
 
 ### Growth
 
 - At the end of a round, the field grows onto one of the faces of its own box
-  that still has room. The face is picked at random.
-- A face that has already reached the inner room's wall is never picked.
+  that still has room. The face is picked at random, and it is never the face
+  the shot came in through for any reason of its own.
+- The box is re-derived from the material still standing before every growth, so
+  a face the player has cleared is room again and can be picked like any other.
+- A face is out of room when its outer plane is against the inner room's wall
+  and still holds something: nothing can be grown beyond the wall, and nothing
+  is ever grown on top of a block or a device.
 - The field never grows into the outer layer, so the room's own wall is a wall
   the field never touches.
 - A new plane covers the whole cross-section of the field at that face. It is
   never a solid wall: it always arrives with holes.
-- The field never grows in a direction it has already filled, and it never
-  shrinks.
+- The field's box shrinks only where the player has cleared it: the field itself
+  never pulls back on its own.
 
 ## Holding the cube
 

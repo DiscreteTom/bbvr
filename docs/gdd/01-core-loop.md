@@ -40,7 +40,8 @@ before firing.
 
 Pressure is spatial and structural, not temporal. The cube has a finite number
 of cells in it, and every round fills some of them: the run is a budget of
-volleys, and the player can see how much of it is left by looking at the field.
+volleys, and the player can see how much of it is left by looking at the field —
+and buy it back a plane at a time by clearing the faces the field has grown to.
 
 The magazine is the other half of that. It starts at one ball and grows by one
 every time a ball pickup is struck, so the run's second half is played with a
@@ -48,18 +49,21 @@ stream rather than a single shot.
 
 ## The endless engine
 
-There is no win condition and no retreat. The field never shrinks and nothing
-ever moves away.
+There is no win condition and no retreat, but the field is not one-way either:
+it gives back the ground the player clears. Nothing about it falls away on its
+own, and nothing moves away that has not been shot out.
 
 The run stays alive because of how planes are built:
 
 - Every generated plane has holes carved through it, so a single well-placed
   shot can pass through several planes and destroy material deep inside.
-- The field only grows onto a face that still has room, and one cell at a time,
-  so the field fills its room gradually and predictably.
+- The field only grows onto a face whose outer plane is clear, and one cell at a
+  time, so what fills the room is what the player has not cleared.
+- Clearing a whole outer plane of a face opens that face again, so the room the
+  field has taken can be bought back a plane at a time.
 - The player's line and magazine are what decide how much material comes out
-  per round. Two players play a run out to the same end and finish with very
-  different cubes.
+  per round, and so how long the run lasts at all. Two players finish with very
+  different cubes, and one of them may still be playing.
 
 So the run has no fixed number of *interesting* rounds. A player who keeps
 finding lines through the newest planes scores; a player who shoots at whatever
@@ -73,11 +77,12 @@ is closest watches the cube fill up with their own missed damage.
   the magazine, live from the next round.
 - There is no cap on the magazine.
 - One plane arrives per round, for as long as the field has somewhere to grow.
-- Nothing counts rounds and nothing caps them. The run ends on the one moment
-  the field has nowhere left to grow: every face of it is against the inner
-  room's wall.
-- The room's own size is the only thing that ever runs out, and the field
-  filling it is the only ending there is.
+- Nothing caps the rounds. The room holds 24 planes over the seed core, but that
+  is a capacity and not a round limit: clearing outer planes gives it back, so a
+  player who keeps clearing can play on indefinitely.
+- The run ends on the one moment the field has nowhere left to grow: every face
+  of its box is against the inner room's wall with material still standing in
+  it. That is the only ending there is.
 - The later rounds are played in the room's outer layer: the field's own wall is
   not a surface, so a ball still has a clear cell to fly in wherever the field
   has reached. See [04-room-and-grid.md](./04-room-and-grid.md).

@@ -17,11 +17,13 @@ The room is two layers: an inner room the blocks grow in, and a one-cell layer
 around it that never fills. The blocks' own wall is not a surface, so a ball
 crosses it freely and always has that layer to fly in.
 
-Every round ends with the field growing one plane deeper, on any face of the
-field that still has room. When the field has filled its own room — every face
-of it against the inner room's wall — the run is over and the score is final.
-Nothing counts rounds: the run goes on for as long as the field has somewhere to
-grow, and the room it grows in is the only thing that ever runs out.
+Every round ends with the field growing one plane deeper, on any face whose
+outer plane is clear. The field's own room holds 24 planes over the seed core,
+but that is a capacity and not a round limit: clearing a whole outer plane of a
+face opens it again, so the room the field has taken can be bought back. When
+every face of the field's box is against the inner room's wall with material
+still in it, there is nowhere left to grow, the run is over and the score is
+final.
 
 There is no launch zone and no reload: the decision the game asks for is which
 face of the cube to open, and with which line.
@@ -102,12 +104,16 @@ The suite drives the simulation directly. Two tests are worth knowing about:
 ## Pico / Quest
 
 One command cross-compiles the `cdylib` and wraps it into a signed APK. It needs
-the `aarch64-linux-android` target, `cargo-ndk`, the Android SDK, a JDK 17+ and
-`cargo build-xr` (from the engine's `crates/draclyn-build-xr`).
+the `aarch64-linux-android` target, `cargo-ndk`, the Android SDK, a JDK 17+, and
+the engine's `draclyn` CLI, installed once from the engine checkout:
 
 ```sh
-cargo build-xr --package-name com.discretetom.bbvr --vendor pico --hand-tracking --platform 26 --min-sdk 26
+cargo install --path ../draclyn/crates/draclyn-app
+draclyn build-xr --package-name com.discretetom.bbvr --vendor pico --hand-tracking --platform 26 --min-sdk 26
 ```
+
+`draclyn run` is the same tool's development loop (`cargo run` with the engine
+linked as a shared library, so only the game crate recompiles).
 
 The engine's default features stay on — `gamepad`, `cjk-fallback`, `audio`,
 `audio-vorbis`, `audio-wav`, `builtin-log` and `runtime-png` — and the game adds

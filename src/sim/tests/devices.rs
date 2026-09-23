@@ -8,7 +8,7 @@
 //! reached waits where it is.
 
 use super::super::devices::Device;
-use super::super::grid::{cell_at, cell_center, cell_min, Entry};
+use super::super::grid::{self, cell_at, cell_center, cell_min, Entry};
 use super::*;
 
 /// A firing point outside the -z face, on the line through `cell`.
@@ -358,4 +358,43 @@ fn the_anti_loop_scrambler_leaves_with_its_round() {
             .any(|entry| entry.device().is_some_and(|device| device.is_triggered())),
         "and nothing else triggered is left behind either"
     );
+}
+
+#[test]
+fn the_anti_loop_never_places_anything_in_the_outer_layer() {
+    let mut sim = at_rest_sim();
+    // A ball bouncing around the layer the field never grows into.
+    sim.balls.push(ball_at(
+        cell_center(0, INNER_MIN, INNER_MIN),
+        Vec3::Z,
+        BallType::Standard,
+    ));
+    sim.since_impact = LOOP_TIMEOUT;
+    sim.state = State::Resolving;
+
+    sim.update(STEP);
+
+    assert!(
+        !sim.events.iter().any(|event| matches!(
+            event,
+            Event::Scrambled {
+                spawned_at: Some(_),
+                ..
+            }
+        )),
+        "there is nowhere legal to put a scrambler out there"
+    );
+    for k in 0..GRID_N {
+        for j in 0..GRID_N {
+            for i in 0..GRID_N {
+                if grid::in_field(i, j, k) {
+                    continue;
+                }
+                assert!(
+                    sim.field.get(i, j, k).is_empty(),
+                    "({i},{j},{k}) is in the outer layer"
+                );
+            }
+        }
+    }
 }

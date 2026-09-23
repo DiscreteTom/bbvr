@@ -14,7 +14,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Room | 12 × 12 × 12 = 1728 cells |
 | Inner room | 10 × 10 × 10 = 1000 cells, one cell in from every face of the room |
 | Seed core | 2 × 2 × 2 cells in the middle, solid |
-| Planes the inner room has room for | 3 × (10 − 2) = 24: the room's own size, not a round budget |
+| Planes the inner room has room for | 3 × (10 − 2) = 24: what one filling of the room costs, not a round limit. Clearing an outer plane gives that face back |
 
 ## The magazine and the volley
 
@@ -60,14 +60,13 @@ Every tunable number in these documents, in one place. Change the value here and
 | --- | --- |
 | Planes generated per round | 1 |
 | Field's room | The inner room: 10 × 10 × 10, one cell in from every face of the room |
-| Growth direction | Any face of the field's own room that still has room, picked at random |
+| Growth direction | Any face whose outer plane is clear and whose next plane is inside the inner room, picked at random |
 | Clear layer in front of the field | Always at least 1 cell: the outer layer is never grown into |
 | Plane fill before carving | 38% of the cross-section |
 | Least of a plane that is filled | 25% of the cross-section, so a small plane is still a plane |
 | Corridors carved per plane | 1–2, straight across the plane |
 | Minimum blocks in a plane | 1: a plane never arrives empty |
-| Hit points per block | `1 + (plane − 1) / 6`, rounded down |
-| Spike plane | Every 6th plane, hit points doubled |
+| Hit points per block | The plane's ordinal: the seed core is plane 1 with 1 hit point, and every plane after it arrives one tougher. No ceiling |
 
 ### Hit point numbers
 
@@ -91,15 +90,14 @@ Every tunable number in these documents, in one place. Change the value here and
 
 ### Hit points by plane
 
-| Plane | Hit points | Spike |
-| --- | --- | --- |
-| 1–5 | 1 | |
-| 6 | 2 | yes |
-| 7–11 | 2 | |
-| 12 | 4 | yes |
-| 13–17 | 3 | |
-| 18 | 6 | yes |
-| 19 and up | 4 | |
+| Plane | Hit points |
+| --- | --- |
+| 1 (the seed core) | 1 |
+| 2 | 2 |
+| 3 | 3 |
+| 6 | 6 |
+| 24 | 24 |
+| n | n |
 
 ## Devices
 
@@ -121,19 +119,20 @@ Every tunable number in these documents, in one place. Change the value here and
 | --- | --- |
 | Impact sounds started per frame | 4 |
 | Rising phrase step | +4.5% pitch per successive impact |
+| Impact pitch stray | ±10% per impact, on top of the phrase's own rise, so no two hits land on the same note |
 | Phrase resets after | 0.35 s without an impact |
 | Clips | Impact, shatter, growth, laser, pickup, loss, a flat tone for a round that dealt no damage |
 
 ## Material
 
+Every block is the same material: what a block is, is its hit points.
+
 | Constant | Value |
 | --- | --- |
-| Impact families | Cheap (1 hit point), mid (2–3), dense (4–6), heavy (7 and up) |
-| Family voice | A dry click, a wooden knock, a hard dull thud, a heavy low ring, each with its own shatter |
-| Spike register | 0.72× the pitch of the same material elsewhere |
-| Spike shade | The ramp colour at 0.55 / 0.60 / 0.80, so a spike plane reads at a glance |
+| Voices | One impact and one shatter, shared by every block |
 | Block colour | One ramp over the hit-point range, low to high: green, yellow, amber, red, crimson, deep purple |
 | Colour ceiling | 100 hit points: every block above it wears the same deep purple, because a colour cannot keep saying "more" |
+| Number ceiling | 99 hit points: the page a number is painted on holds two digits, so every block above it wears 99 |
 | Colour steps | The ramp is drawn finely at the bottom and coarsely at the top, because the cheap material is what the player meets first: the first ten hit points already walk from green to yellow |
 | Ball appearance | Standard pale blue |
 
@@ -235,7 +234,7 @@ Set from the settings panel — left controller menu button, or `O` in the deskt
 
 | Constant | Value |
 | --- | --- |
-| Run length | No round limit and no counter: one plane arrives a round for as long as the field has somewhere to grow, and the run ends when it has nowhere left |
+| Run length | No round limit: one plane arrives a round for as long as the field has somewhere to grow, clearing an outer plane gives that face back, and the run ends when the field's box is against every wall with material still in it |
 | Round length | A second to about a dozen seconds of flight, plus untimed aiming |
 | Restart time after a loss | Under 3 s |
 | Minimum play space | About 1.5 × 1.0 m: the cube is held, not walked to |

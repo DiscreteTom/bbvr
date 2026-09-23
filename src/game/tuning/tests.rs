@@ -5,7 +5,7 @@ use super::*;
 
 /// The plain colour a block with `hp` hit points left wears.
 fn ramp(hp: i32) -> Color {
-    block_color(hp, false)
+    block_color(hp)
 }
 
 /// How far apart two colours are, for finding a jump in the ramp.
@@ -72,21 +72,5 @@ fn the_ramp_holds_its_ends() {
         "and it holds however far past it a block goes"
     );
     assert_eq!(ramp(0), ramp(1), "nothing falls off the bottom either");
-    assert_eq!(block_color(-3, false), block_color(1, false));
-}
-
-#[test]
-fn a_spike_plane_is_the_same_colour_shaded_down_and_cooled() {
-    for hp in [1, 5, 25, 50, 100] {
-        let plain = block_color(hp, false);
-        let spike = block_color(hp, true);
-        assert!(
-            spike.r < plain.r && spike.g < plain.g && spike.b < plain.b,
-            "a spike block is the same colour shaded down at {hp}: {plain:?}"
-        );
-        assert!(
-            spike.b / spike.r.max(1e-3) > plain.b / plain.r.max(1e-3),
-            "and cooled, so it leans further from red at {hp}: {spike:?}"
-        );
-    }
+    assert_eq!(block_color(-3), block_color(1));
 }

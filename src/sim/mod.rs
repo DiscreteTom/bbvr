@@ -48,7 +48,8 @@ pub enum State {
     Ready,
     /// The volley is out, or still leaving the muzzle.
     Resolving,
-    /// The field has filled its own room: there is nowhere left to grow.
+    /// Every face of the field's box is against the inner room's wall with
+    /// material still standing in it: there is nowhere left to grow.
     Lost,
 }
 
@@ -58,6 +59,8 @@ pub struct Sim {
     /// Every ball of the round's volley that is still out.
     pub balls: Vec<Ball>,
     pub state: State,
+    /// The round the player is playing now, counting from 1. The rounds they
+    /// have finished are [`Sim::rounds_survived`], one less.
     pub round: u32,
     pub score: u64,
     /// The balls the player has. Every collected ball pickup adds one, and the
@@ -303,19 +306,20 @@ impl Sim {
         self.events.push(Event::Scrambled { pos, spawned_at });
     }
 
-    /// The rounds the player has finished. The round they are aiming is not one
-    /// of them, so this is one less than the round number on screen — and it is
-    /// what the loss summary leads with.
+    /// The rounds the player has finished. The round they are playing is not
+    /// one of them, so this is one less than the round number on screen — and
+    /// it is what the loss summary leads with.
     pub fn rounds_survived(&self) -> u32 {
         self.round.saturating_sub(1)
     }
 
     /// The face the field will grow onto at the end of this round: any face
-    /// that still has room, picked at random.
+    /// whose outer plane still has room, picked at random.
     ///
     /// Nothing ties the growth to the way the player shot. The field spreads
     /// where it can, which is what makes every face of the cube worth shooting
-    /// from at some point in a run.
+    /// from at some point in a run — and because the box is re-derived from the
+    /// material still standing, a face the player has cleared is room again.
     pub fn growth_face(&mut self) -> Option<Face> {
         let open: Vec<Face> = Face::ALL
             .into_iter()
@@ -329,13 +333,17 @@ impl Sim {
     }
 
     fn end_round(&mut self) {
+        // The round that just finished. It is what the round-ended event and
+        // the summary both name, so a run that ends here reports the round the
+        // player actually played rather than the one they never got to.
+        let played = self.round;
         self.last_round_secs = self.elapsed - self.round_started_at;
         self.round_started_at = self.elapsed;
         self.best_round_damage = self.best_round_damage.max(self.damage_this_round);
         let dealt_damage = self.damage_this_round > 0;
         self.damage_this_round = 0;
         self.score += SCORE_PER_ROUND;
-        self.round += 1;
+        self.round = played + 1;
         self.since_impact = 0.0;
         self.step_accumulator = 0.0;
         self.emit_timer = 0.0;
@@ -350,12 +358,17 @@ impl Sim {
         self.magazine += self.bonus;
         self.bonus = 0;
 
+        // The box is re-derived from the material still standing, so a whole
+        // outer plane the player cleared this round gives that face back.
+        self.field.reclaim();
+
         let Some(face) = self.growth_face() else {
-            // Every face of the field has reached the cube: there is nowhere
-            // left for the field to go, and the run is over.
+            // Every face of the box is against the inner room's wall with
+            // material still standing in it: there is nowhere left to grow, and
+            // the run is over.
             self.state = State::Lost;
             self.events.push(Event::RoundEnded {
-                round: self.round.saturating_sub(1),
+                round: played,
                 dealt_damage,
             });
             return;
@@ -367,12 +380,12 @@ impl Sim {
         self.field_dirty = true;
         self.events.push(Event::Grown { face, layer: grown });
         self.events.push(Event::RoundEnded {
-            round: self.round,
+            round: played,
             dealt_damage,
         });
         if self.field.is_full() {
-            // That plane was the last one there was room for: every face of the
-            // field has reached the cube, so the run is over.
+            // That plane was the last one there was room for: the box now
+            // reaches every wall with material in it, so the run is over.
             self.state = State::Lost;
             return;
         }

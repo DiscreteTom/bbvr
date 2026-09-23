@@ -17,59 +17,13 @@ use super::devices::Device;
 use super::face::Face;
 use super::tuning::*;
 
-/// What a block is made of, in the four bands the player learns by ear.
-///
-/// Material is read from the hit points a block was *generated* with, so it
-/// stays the same material as it is worn down: a dense block that has been
-/// ground thin is still dense.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum Material {
-    /// Warm, cheap and quick to break.
-    Cheap,
-    Mid,
-    Dense,
-    /// Cold, expensive and heavy.
-    Heavy,
-}
-
-impl Material {
-    /// The band a block generated with `max_hp` hit points belongs to.
-    pub fn of(max_hp: i32) -> Self {
-        match max_hp {
-            ..=1 => Material::Cheap,
-            2..=3 => Material::Mid,
-            4..=6 => Material::Dense,
-            _ => Material::Heavy,
-        }
-    }
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Material::Cheap => "cheap",
-            Material::Mid => "mid",
-            Material::Dense => "dense",
-            Material::Heavy => "heavy",
-        }
-    }
-}
-
-/// One block. Every block is a cube filling its cell: what a block is, is its
-/// hit points.
+/// One block. Every block is a cube filling its cell, and every block is the
+/// same material: what a block is, is its hit points.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Block {
+    /// Hit points left. A block arrives with as many as the ordinal of the
+    /// plane it was generated in, and never gains any back.
     pub hp: i32,
-    /// Hit points it was generated with, so the view can show how worn it is.
-    pub max_hp: i32,
-    /// Whether it came from a spike plane, whose material reads denser and
-    /// colder than ordinary material of the same grade.
-    pub spike: bool,
-}
-
-impl Block {
-    /// What this block is made of.
-    pub fn material(&self) -> Material {
-        Material::of(self.max_hp)
-    }
 }
 
 /// What occupies a cell.
@@ -101,19 +55,14 @@ impl Entry {
     }
 }
 
-/// Hit points a block gets when it is generated as plane `ordinal`.
+/// Hit points a block gets when it is generated as plane `ordinal`: one more
+/// than the plane before it, with no ceiling.
+///
+/// The ordinal counts every plane the run has generated, so a plane grown back
+/// into a layer the player had cleared arrives as tough as the round it is
+/// grown in, not as tough as the layer it lands on.
 pub fn layer_hit_points(ordinal: u32) -> i32 {
-    let band = 1 + ordinal.saturating_sub(1) / HP_PER_BAND;
-    if is_spike_layer(ordinal) {
-        (band * 2) as i32
-    } else {
-        band as i32
-    }
-}
-
-/// Plane `ordinal` is a spike plane.
-pub fn is_spike_layer(ordinal: u32) -> bool {
-    ordinal > 0 && ordinal % SPIKE_EVERY == 0
+    ordinal.min(i32::MAX as u32) as i32
 }
 
 /// Cell index to flat index.
@@ -210,9 +159,10 @@ pub fn crossed_face(i: i32, j: i32, k: i32, axis: u8) -> Option<Face> {
 /// The box of cells the field occupies, inclusive on both ends.
 ///
 /// The field grows outward from its seed core, one face of this box at a time,
-/// so the box is also the record of how much room is left in the run. It lives
-/// inside the inner room: the box can reach the inner room's wall and never the
-/// room's own.
+/// and the box is re-derived from the material still standing at the end of
+/// every round, so it is the record of how much room is left in the run. It
+/// lives inside the inner room: the box can reach the inner room's wall and
+/// never the room's own.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Bounds {
     pub min: (i32, i32, i32),
@@ -265,6 +215,57 @@ impl Field {
         self.bounds
     }
 
+    /// Re-derive the box from the material still standing in the inner room,
+    /// and report whether it moved.
+    ///
+    /// Clearing a whole outer plane of a face gives that face back: the box
+    /// pulls in on that side, and the plane outside it is room the field can
+    /// grow into again. With nothing left at all the box falls back to the
+    /// seed core's, so the field grows from the middle of the room again.
+    ///
+    /// Cells outside the inner room never count: that layer is the ball's, and
+    /// nothing is ever grown there.
+    pub fn reclaim(&mut self) -> bool {
+        let live = self.live_box();
+        let moved = live != self.bounds;
+        self.bounds = live;
+        moved
+    }
+
+    /// The tight box around the material still standing, or the seed core's
+    /// when the field is empty.
+    fn live_box(&self) -> Bounds {
+        let mut live: Option<Bounds> = None;
+        for k in INNER_MIN..=INNER_MAX {
+            for j in INNER_MIN..=INNER_MAX {
+                for i in INNER_MIN..=INNER_MAX {
+                    if self.get(i, j, k).is_empty() {
+                        continue;
+                    }
+                    live = Some(match live {
+                        None => Bounds {
+                            min: (i, j, k),
+                            max: (i, j, k),
+                        },
+                        Some(box_so_far) => Bounds {
+                            min: (
+                                box_so_far.min.0.min(i),
+                                box_so_far.min.1.min(j),
+                                box_so_far.min.2.min(k),
+                            ),
+                            max: (
+                                box_so_far.max.0.max(i),
+                                box_so_far.max.1.max(j),
+                                box_so_far.max.2.max(k),
+                            ),
+                        },
+                    });
+                }
+            }
+        }
+        live.unwrap_or_else(Bounds::seed)
+    }
+
     /// The cell the next plane would be generated in, on this face.
     pub fn next_plane_on(&self, face: Face) -> (i32, i32, i32) {
         let axis = face.axis();
@@ -281,7 +282,9 @@ impl Field {
         cell
     }
 
-    /// Whether the field still has room to grow on this face.
+    /// Whether the field still has room to grow on this face: the plane just
+    /// outside the box is inside the inner room, so the face is not yet at the
+    /// wall and has not been left with material outside it.
     pub fn can_extend(&self, face: Face) -> bool {
         in_field(
             self.next_plane_on(face).0,
@@ -290,8 +293,9 @@ impl Field {
         )
     }
 
-    /// Whether every face of the field has reached the inner room: the run is
-    /// over.
+    /// Whether every face of the box has reached the inner room's wall with
+    /// material still standing in it: there is nowhere left to grow, and the
+    /// run is over.
     pub fn is_full(&self) -> bool {
         Face::ALL.into_iter().all(|face| !self.can_extend(face))
     }
@@ -331,23 +335,14 @@ impl Field {
 
     /// Damage a block in place. Returns `true` when it shattered.
     pub fn damage(&mut self, i: i32, j: i32, k: i32) -> bool {
-        let Some(Block { hp, max_hp, spike }) = self.get(i, j, k).block() else {
+        let Some(Block { hp }) = self.get(i, j, k).block() else {
             return false;
         };
         if hp <= 1 {
             self.set(i, j, k, Entry::Empty);
             true
         } else {
-            self.set(
-                i,
-                j,
-                k,
-                Entry::Block(Block {
-                    hp: hp - 1,
-                    max_hp,
-                    spike,
-                }),
-            );
+            self.set(i, j, k, Entry::Block(Block { hp: hp - 1 }));
             false
         }
     }
@@ -361,14 +356,6 @@ impl Field {
 
     pub fn clear(&mut self) {
         self.cells.fill(Entry::Empty);
-    }
-
-    /// How many planes have been generated into the field so far, including
-    /// the seed core's own.
-    pub fn planes(&self) -> u32 {
-        1 + (self.bounds.max.0 - self.bounds.min.0 + 1 - SEED_SIDE) as u32
-            + (self.bounds.max.1 - self.bounds.min.1 + 1 - SEED_SIDE) as u32
-            + (self.bounds.max.2 - self.bounds.min.2 + 1 - SEED_SIDE) as u32
     }
 }
 
@@ -424,26 +411,12 @@ mod tests {
     }
 
     #[test]
-    fn material_is_read_from_the_hit_points_a_block_was_generated_with() {
-        assert_eq!(Material::of(1), Material::Cheap);
-        assert_eq!(Material::of(2), Material::Mid);
-        assert_eq!(Material::of(3), Material::Mid);
-        assert_eq!(Material::of(4), Material::Dense);
-        assert_eq!(Material::of(6), Material::Dense);
-        assert_eq!(Material::of(7), Material::Heavy);
-        assert_eq!(Material::of(24), Material::Heavy);
-    }
-
-    #[test]
-    fn hit_points_climb_one_band_at_a_time_and_double_on_a_spike_plane() {
-        assert_eq!(layer_hit_points(1), 1);
-        assert_eq!(layer_hit_points(5), 1);
-        assert_eq!(layer_hit_points(6), 2, "the sixth plane is a spike plane");
-        assert_eq!(layer_hit_points(7), 2);
-        assert_eq!(layer_hit_points(12), 4, "spike material is twice as tough");
-        assert_eq!(layer_hit_points(13), 3);
-        assert!(is_spike_layer(6));
-        assert!(!is_spike_layer(7));
+    fn hit_points_climb_one_a_plane_with_no_ceiling() {
+        assert_eq!(layer_hit_points(1), 1, "the seed core is the first plane");
+        assert_eq!(layer_hit_points(2), 2);
+        assert_eq!(layer_hit_points(6), 6);
+        assert_eq!(layer_hit_points(24), 24);
+        assert_eq!(layer_hit_points(240), 240, "the curve never levels off");
     }
 
     #[test]

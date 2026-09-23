@@ -74,8 +74,6 @@ pub enum Key {
     /// language the game is currently speaking.
     Language(Language),
 
-    /// The end of a run.
-    RunOver,
     RoundsAndBest {
         rounds: u32,
         best: u32,
@@ -179,10 +177,6 @@ impl I18nKey<Language> for Key {
                 Language::Zh => Cow::Borrowed("中文"),
             },
 
-            Key::RunOver => match locale {
-                En => Cow::Borrowed("THE INNER ROOM IS FULL"),
-                Zh => Cow::Borrowed("方块房间内层已满"),
-            },
             Key::RoundsAndBest { rounds, best } => match locale {
                 En => Cow::Owned(format!("{rounds} ROUNDS      BEST ROUND {best} DAMAGE")),
                 Zh => Cow::Owned(format!("{rounds} 个回合      最佳回合 {best} 伤害")),
@@ -211,7 +205,7 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 30] = [
+    const ALL: [Key; 29] = [
         Key::Controls,
         Key::Readout {
             round: 3,
@@ -240,7 +234,6 @@ mod tests {
         Key::RoomLight(RoomLight::Calm),
         Key::Language(Language::En),
         Key::Language(Language::Zh),
-        Key::RunOver,
         Key::RoundsAndBest {
             rounds: 12,
             best: 31,

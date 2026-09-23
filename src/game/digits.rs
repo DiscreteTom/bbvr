@@ -15,8 +15,7 @@ use std::sync::Arc;
 
 use draclyn::{RuntimeImage, RuntimeTile, SpriteTexture, Vec2};
 
-use crate::sim::grid::layer_hit_points;
-use crate::sim::tuning::GROWABLE_PLANES;
+use crate::game::tuning::HP_NUMBER_CEILING;
 
 /// A digit's box, in font units, with the origin at its top-left corner.
 const DIGIT: Vec2 = Vec2::new(7.0, 12.0);
@@ -130,9 +129,8 @@ impl NumberPage {
 
     /// The tile a face wearing `hp` samples.
     ///
-    /// A value past the page's own range is clipped to it. The page holds every
-    /// value the hit-point curve can produce, so this only bounds a number
-    /// written by hand somewhere else.
+    /// A value past the page's own range is clipped to it: the curve has no
+    /// ceiling, the page does.
     pub fn tile(&self, hp: i32) -> SpriteTexture {
         self.cell_at(hp.clamp(0, self.highest) as u32)
     }
@@ -179,18 +177,14 @@ fn cell_origin(index: u32, columns: u32, cell: Vec2) -> Vec2 {
     )
 }
 
-/// The most hit points a block can be generated with.
+/// The most hit points a block's number states.
 ///
-/// The plane ordinal decides a block's hit points, and a spike plane doubles
-/// what its ordinal would otherwise give, so the worst case is the last plane
-/// the inner room has room for. One ordinal of slack covers the seed core
-/// having an ordinal of its own. A block tougher than this would have no number
-/// to wear, so this bound and the room's capacity move together.
+/// A plane's blocks arrive one hit point tougher than the plane before, with no
+/// ceiling, so a page holding every value the curve can produce could never be
+/// finished. The read tops out instead: past this many hit points a block wears
+/// this number, exactly as it wears the top of the colour ramp.
 fn highest_hp() -> i32 {
-    (1..=GROWABLE_PLANES + 1)
-        .map(layer_hit_points)
-        .max()
-        .unwrap_or(1)
+    HP_NUMBER_CEILING
 }
 
 /// Paint one cell, with its top-left corner `origin` pixels into the page.
@@ -305,15 +299,14 @@ mod tests {
     }
 
     #[test]
-    fn the_page_holds_a_cell_for_every_value_a_block_can_wear() {
+    fn the_page_holds_every_number_a_block_can_wear() {
         let page = NumberPage::build();
-        let worn = (1..=GROWABLE_PLANES + 1).map(layer_hit_points);
-        for hp in worn {
-            assert!(
-                hp <= page.highest(),
-                "a block generated with {hp} hit points has no number to wear"
-            );
-        }
+        assert_eq!(page.highest(), HP_NUMBER_CEILING);
+        assert_eq!(
+            cell_of(&page, HP_NUMBER_CEILING),
+            cell_of(&page, HP_NUMBER_CEILING + 500),
+            "a block past the page's top wears the top number"
+        );
     }
 
     #[test]

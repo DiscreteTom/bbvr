@@ -93,10 +93,6 @@ pub enum Event {
     Hit {
         cell: (i32, i32, i32),
         destroyed: bool,
-        /// What the block is made of, so its impact has the right voice.
-        material: super::grid::Material,
-        /// Spike-plane material sits at a lower register.
-        spike: bool,
     },
     /// A laser fired.
     Laser {
@@ -253,15 +249,10 @@ pub fn step_ball(
                 match field.get(i, j, k) {
                     Entry::Empty => ball.pos = probe,
                     Entry::Block(_) => {
-                        let block = field.get(i, j, k).block();
                         let destroyed = field.damage(i, j, k);
                         out.push(Event::Hit {
                             cell: (i, j, k),
                             destroyed,
-                            material: block
-                                .map(|block| block.material())
-                                .unwrap_or(super::grid::Material::Cheap),
-                            spike: block.is_some_and(|block| block.spike),
                         });
                         reflect(ball, axis);
                         ball.pos += ball.dir * PROBE;
@@ -384,11 +375,14 @@ fn trigger(
 
 /// Find the first free cell ahead of a stalled ball, for the anti-loop
 /// intervention. Returns `None` when the whole search runs into solid cells.
+///
+/// Only the inner room counts: the layer around it is the ball's own flight
+/// space, and nothing is ever placed there.
 pub fn free_cell_ahead(field: &Field, ball: &Ball) -> Option<(i32, i32, i32)> {
     for n in 0..=LOOP_SEARCH_CELLS {
         let p = ball.pos + ball.dir * (n as f32 * CELL);
         let (i, j, k) = cell_at(p);
-        if !super::grid::in_bounds(i, j, k) {
+        if !super::grid::in_field(i, j, k) {
             return None;
         }
         if field.get(i, j, k).is_empty() {

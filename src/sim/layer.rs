@@ -8,7 +8,7 @@
 
 use super::devices::Device;
 use super::face::Face;
-use super::grid::{is_spike_layer, layer_hit_points, Block, Entry, Field};
+use super::grid::{layer_hit_points, Block, Entry, Field};
 use super::rng::Rng;
 use super::tuning::*;
 
@@ -90,7 +90,6 @@ impl Field {
 
     fn fill_plane(&mut self, face: Face, ordinal: u32, rng: &mut Rng, stats: &mut LayerGen) {
         let hp = layer_hit_points(ordinal);
-        let spike = is_spike_layer(ordinal);
         let cells = self.plane_cells(face);
         for cell in &cells {
             self.set(cell.0, cell.1, cell.2, Entry::Empty);
@@ -115,16 +114,7 @@ impl Field {
                 continue;
             }
             if noise(cell.0, cell.1, cell.2, ordinal) < LAYER_FILL {
-                self.set(
-                    cell.0,
-                    cell.1,
-                    cell.2,
-                    Entry::Block(Block {
-                        hp,
-                        max_hp: hp,
-                        spike,
-                    }),
-                );
+                self.set(cell.0, cell.1, cell.2, Entry::Block(Block { hp }));
                 stats.blocks += 1;
             }
         }
@@ -142,16 +132,7 @@ impl Field {
                 if !self.get(cell.0, cell.1, cell.2).is_empty() {
                     continue;
                 }
-                self.set(
-                    cell.0,
-                    cell.1,
-                    cell.2,
-                    Entry::Block(Block {
-                        hp,
-                        max_hp: hp,
-                        spike,
-                    }),
-                );
+                self.set(cell.0, cell.1, cell.2, Entry::Block(Block { hp }));
                 stats.blocks += 1;
             }
         }
@@ -200,16 +181,7 @@ impl Field {
                 .iter()
                 .find(|cell| self.get(cell.0, cell.1, cell.2).is_empty())
             {
-                self.set(
-                    cell.0,
-                    cell.1,
-                    cell.2,
-                    Entry::Block(Block {
-                        hp,
-                        max_hp: hp,
-                        spike,
-                    }),
-                );
+                self.set(cell.0, cell.1, cell.2, Entry::Block(Block { hp }));
                 stats.blocks = 1;
             }
         }
@@ -232,11 +204,7 @@ impl Field {
 }
 
 fn seed_block() -> Block {
-    Block {
-        hp: 1,
-        max_hp: 1,
-        spike: false,
-    }
+    Block { hp: 1 }
 }
 
 fn cell_of(cell: (i32, i32, i32), axis: usize) -> i32 {

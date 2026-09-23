@@ -1,7 +1,7 @@
 //! The cube, the seed core, and the planes that grow the field.
 
 use super::super::face::Face;
-use super::super::grid::{self, in_bounds, Entry, Field, Material};
+use super::super::grid::{self, in_bounds, Bounds, Entry, Field};
 use super::super::tuning::*;
 use super::super::Device;
 use super::*;
@@ -178,22 +178,67 @@ fn the_outer_layer_of_the_room_stays_empty_for_the_whole_run() {
     }
 }
 
-#[test]
-fn hit_points_climb_with_the_plane_and_spike_material_is_twice_as_tough() {
-    assert_eq!(grid::layer_hit_points(1), 1);
-    assert_eq!(grid::layer_hit_points(5), 1);
-    assert_eq!(grid::layer_hit_points(6), 2, "spike material is doubled");
-    assert_eq!(grid::layer_hit_points(7), 2);
-    assert_eq!(grid::layer_hit_points(12), 4, "every sixth plane doubles");
-    assert_eq!(grid::layer_hit_points(13), 3);
-    assert!(grid::is_spike_layer(6));
-    assert!(!grid::is_spike_layer(7));
+/// A field grown out to every wall of the inner room, with material standing
+/// in all six of its outer planes.
+fn a_full_field(rng: &mut Rng) -> Field {
+    let mut field = Field::new();
+    field.seed_core(rng);
+    let mut ordinal = 1;
+    while !field.is_full() {
+        let face = Face::ALL
+            .into_iter()
+            .find(|face| field.can_extend(*face))
+            .expect("a field that is not full has a face left");
+        ordinal += 1;
+        field.extend(face, ordinal, rng);
+    }
+    field
 }
 
 #[test]
-fn material_is_read_from_the_hit_points_a_block_was_generated_with() {
-    assert_eq!(Material::of(1), Material::Cheap);
-    assert_eq!(Material::of(2), Material::Mid);
-    assert_eq!(Material::of(4), Material::Dense);
-    assert_eq!(Material::of(8), Material::Heavy);
+fn a_face_the_player_cleared_is_room_again() {
+    let mut rng = Rng::new(21);
+    let mut field = a_full_field(&mut rng);
+    assert!(!field.can_extend(Face::PosX), "the box is against the wall");
+
+    // The player clears the whole plane standing at that wall.
+    for j in INNER_MIN..=INNER_MAX {
+        for k in INNER_MIN..=INNER_MAX {
+            field.set(INNER_MAX, j, k, Entry::Empty);
+        }
+    }
+
+    assert!(field.reclaim(), "the box pulls in on the cleared face");
+    assert_eq!(
+        field.bounds().max.0,
+        INNER_MAX - 1,
+        "one cleared plane is one cell of room"
+    );
+    assert!(field.can_extend(Face::PosX), "and the face can grow again");
+    assert!(
+        !field.can_extend(Face::NegX),
+        "the faces that still hold material are untouched"
+    );
+    assert!(
+        !field.reclaim(),
+        "reclaiming an unchanged field moves nothing"
+    );
+}
+
+#[test]
+fn an_empty_field_grows_again_from_the_seed_box() {
+    let mut rng = Rng::new(3);
+    let mut field = a_full_field(&mut rng);
+    field.clear();
+
+    assert!(field.reclaim(), "the box comes back from an empty field");
+    assert_eq!(
+        field.bounds(),
+        Bounds::seed(),
+        "and it comes back to where the run started"
+    );
+    assert!(
+        Face::ALL.into_iter().all(|face| field.can_extend(face)),
+        "so the field can grow in any direction again"
+    );
 }

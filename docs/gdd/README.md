@@ -23,17 +23,19 @@ magazine grows by one, live from the next round. That is the whole power curve:
 a run starts with one ball and ends with a stream.
 
 When the last ball is home the round is over, and the field grows one plane
-deeper on any face of the field that still has room. A plane is a wall with
-holes: always gaps, never a solid wall.
+deeper on any face whose outer plane is clear. A plane is a wall with holes:
+always gaps, never a solid wall.
 
-The field can only grow while its own room has room. When every face of the field
-has reached the inner room's wall the field is full, the run is over, and the
-score is final. One clear cell of the room is left outside it, so a ball always
-has a layer to fly in. The player can always turn the cube to choose which way
-in the next round uses.
+The field can only grow while its own room has room. When every face of its box
+is against the inner room's wall with material still standing in it, there is
+nowhere left to grow, the run is over, and the score is final. One clear cell of
+the room is left outside it, so a ball always has a layer to fly in. The player
+can always turn the cube to choose which way in the next round uses.
 
-There is no win condition and no way to keep playing. Balls are never scarce;
-the only scarce thing is room in the cube.
+There is no win condition — and no round limit either. Clearing a whole outer
+plane of a face opens that face again, so the room the field has taken can be
+bought back a plane at a time. Balls are never scarce; the only thing that runs
+out is room the player has not cleared.
 
 ## Documents
 
@@ -74,6 +76,5 @@ the only scarce thing is room in the cube.
 | Ball pickup | The guaranteed green device in every generated plane: worth one more ball, live from the next round |
 | Block | A destructible grid object with hit points |
 | Device | A grid object that is not a block: lasers, ball pickups, scramblers |
-| Spike plane | A plane generated on a round divisible by 6, with doubled hit points |
-| Growth direction | The face of the field the next plane is added to: any face that still has room |
-| Run | One session, from the first shot to the field filling its own room |
+| Growth direction | The face of the field the next plane is added to: any face whose outer plane is clear |
+| Run | One session, from the first shot to the field having nowhere left to grow |

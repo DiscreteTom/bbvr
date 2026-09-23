@@ -14,11 +14,8 @@ the grid, and a ball reflects off it like a mirror, off the face it struck.
 There is one block shape, and it never varies. Nothing in the field is
 irregular, so the player never has to work out what a block will do to a shot
 from its outline: a shot that meets a block comes back the way a mirror says it
-will. A block differs from another block only in **hit points**.
-
-The one thing that still changes how a block reads is the plane it came from: a
-spike plane's material is colder and denser. That is material, not shape, and it
-does not change how a ball leaves a block.
+will. A block differs from another block only in **hit points**, and every block
+in the cube is the same material.
 
 ### Hit points
 
@@ -44,6 +41,9 @@ How the player reads hit points:
   is the read the colour cannot give: the colour says how far along a block is
   at a glance and guides the choice of line, the number says how much of it is
   left.
+- **The number tops out like the colour does.** The page holds two digits, so a
+  block with more than 99 hit points left wears 99: one plane can add one hit
+  point forever, but a face can only state so much.
 - **The number is on all six faces.** Whichever face the player is looking
   through, one is facing them, and a face pointing away is behind its own block
   and is not drawn.
@@ -51,34 +51,32 @@ How the player reads hit points:
   so a number cannot simply be pasted into the room's own frame: it is set in
   the face it belongs to and rolled about that face's normal until its up is
   the player's up, whatever the room is doing.
-- **Material** is what the impact sounds like: four families, one per band of
-  generated hit points, so a shot tells the player what it is working on with no
-  need to look.
-- A spike plane's material is shaded down and cooled, so the plane reads as one
-  through the cube, and its impacts sit at a lower register.
+- **Material** is what the impact sounds like. Every block is the same material,
+  so every hit is one voice: no two hits land on exactly the same pitch, and a
+  shot's run of impacts rises as a phrase, which is what tells the player how a
+  volley is going with no need to look.
 
 ### The hit point curve
 
 A block's hit points come from the ordinal of the plane it was generated in:
-`1 + (plane − 1) / 6`, with every sixth plane doubled.
+the plane's own number, in hit points. The seed core is plane 1, and every plane
+after it arrives one hit point tougher than the plane before it.
 
-| Plane | Hit points | Spike |
-| --- | --- | --- |
-| 1–5 | 1 | |
-| 6 | 2 | yes |
-| 7–11 | 2 | |
-| 12 | 4 | yes |
-| 13–17 | 3 | |
-| 18 | 6 | yes |
-| 19 and up | 4 | |
+| Plane | Hit points |
+| --- | --- |
+| 1 (the seed core) | 1 |
+| 2 | 2 |
+| 3 | 3 |
+| 6 | 6 |
+| 24 | 24 |
+| n | n |
 
 Two consequences the design depends on:
 
-- Material is always cheapest in the middle of the cube and most expensive at its
-  edges, so a shot that reaches deep is worth more than one that grazes the
-  outside.
-- Spike planes arrive on a predictable schedule. The player can count them, and
-  can see a spike plane through the cube as soon as it lands.
+- The oldest material in the cube is the cheapest, so a shot that reaches deep
+  is worth more than one that grazes the outside.
+- The curve never levels off, so the material the field grows late in a run is
+  hard enough that clearing a face back is a decision rather than a chore.
 
 The table has no last row because a run has no last plane: the curve is a
 formula, and it goes on for as long as the field has anywhere to grow.
@@ -86,14 +84,12 @@ formula, and it goes on for as long as the field has anywhere to grow.
 ### Reading the field
 
 The player reads a three-dimensional lattice through one open face at a time.
-Two cues have to work at a glance:
+One cue has to work at a glance:
 
 - **Hit points** — carried by the colour, which walks down its ramp toward
   green as a block is worn, and stated exactly by the number on the face: heavy
   material reads red and purple, a struck block steps back down the ramp and
   its number counts down with it.
-- **Spike material** — shaded down and cooled, so a spike plane reads as one
-  plane rather than as a patch of ordinary blocks.
 
 When scanning the field, the player is looking for **gaps**, not targets. Gaps
 are where a shot can travel. Blocks are what a shot has to pass through to reach

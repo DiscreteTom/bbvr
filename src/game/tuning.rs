@@ -243,25 +243,16 @@ const HP_COLOR_RAMP: [(i32, Color); 7] = [
 /// exactly this many, because a colour cannot go on saying "more" forever.
 pub const HP_COLOR_CEILING: i32 = 100;
 
-/// How much darker and cooler a spike plane's material is drawn, channel by
-/// channel.
-const SPIKE_SHADE: [f32; 3] = [0.55, 0.60, 0.80];
+/// The highest hit points a block's number can state.
+///
+/// The page a number is painted on holds two digits, so it stops at 99, and a
+/// block past that wears the same number as one with exactly 99: the same way
+/// it wears the ramp's top colour. The curve itself has no ceiling.
+pub const HP_NUMBER_CEILING: i32 = 99;
 
 /// The colour a block with `hp` hit points left wears.
-///
-/// A spike block is shaded down and cooled, so a spike plane reads as one
-/// through the window instead of looking like material of the same grade.
-pub fn block_color(hp: i32, spike: bool) -> Color {
-    let base = ramp_color(hp);
-    if spike {
-        Color::rgb(
-            base.r * SPIKE_SHADE[0],
-            base.g * SPIKE_SHADE[1],
-            base.b * SPIKE_SHADE[2],
-        )
-    } else {
-        base
-    }
+pub fn block_color(hp: i32) -> Color {
+    ramp_color(hp)
 }
 
 /// Where `hp` falls on the ramp, mixed in the sRGB space the stops are

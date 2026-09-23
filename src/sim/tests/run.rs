@@ -167,6 +167,30 @@ fn a_collected_pickup_adds_a_ball_for_the_next_round() {
 }
 
 #[test]
+fn the_event_names_the_round_that_was_played() {
+    let mut sim = Sim::new(4);
+    play_at(&mut sim, Face::NegZ);
+
+    let ended = sim
+        .events
+        .iter()
+        .rev()
+        .find_map(|event| match event {
+            crate::sim::Event::RoundEnded { round, .. } => Some(*round),
+            _ => None,
+        })
+        .expect("the round ended with an event");
+
+    assert_eq!(ended, 1, "the first round played is round 1");
+    assert_eq!(
+        ended,
+        sim.rounds_survived(),
+        "and it is the round the summary counts"
+    );
+    assert_eq!(sim.round, 2, "while the readout is on the next round");
+}
+
+#[test]
 fn the_field_grows_one_plane_onto_a_face_that_has_room() {
     let mut sim = Sim::new(4);
     play_at(&mut sim, Face::PosX);
@@ -275,6 +299,53 @@ fn a_run_ends_only_when_the_field_has_nowhere_left_to_grow() {
         sim.rounds_survived(),
         rounds,
         "the summary counts the rounds that were actually played"
+    );
+    let ended = sim
+        .events
+        .iter()
+        .rev()
+        .find_map(|event| match event {
+            crate::sim::Event::RoundEnded { round, .. } => Some(*round),
+            _ => None,
+        })
+        .expect("the run ended with a round-ended event");
+    assert_eq!(
+        ended, rounds,
+        "and the event names the round that was played, not the next one"
+    );
+}
+
+#[test]
+fn a_run_can_go_on_past_the_room_capacity() {
+    // A player who clears the whole outer plane of a face every round keeps
+    // that face open, so the run never runs out of room: the room's capacity is
+    // what one filling costs, not a round limit.
+    let mut sim = Sim::new(21);
+    let mut rounds = 0usize;
+    while rounds < GROWABLE_PLANES as usize + 3 {
+        // The player's shot took that whole face out.
+        let wall = sim.field.bounds().max.0;
+        for j in INNER_MIN..=INNER_MAX {
+            for k in INNER_MIN..=INNER_MAX {
+                sim.field.set(wall, j, k, Entry::Empty);
+            }
+        }
+        play_at(&mut sim, Face::ALL[rounds % Face::ALL.len()]);
+        rounds += 1;
+        assert_eq!(
+            sim.state,
+            State::Ready,
+            "round {rounds}: the run is over while a face is still clear"
+        );
+        assert_eq!(
+            sim.rounds_survived(),
+            rounds as u32,
+            "and every round that was played counts"
+        );
+    }
+    assert!(
+        rounds > GROWABLE_PLANES as usize,
+        "the run played on past the room's own capacity"
     );
 }
 

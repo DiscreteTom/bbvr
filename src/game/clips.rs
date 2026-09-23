@@ -147,31 +147,4 @@ mod tests {
             "the clip does not fade: {head} vs {tail}"
         );
     }
-
-    #[test]
-    fn the_four_material_families_sound_clearly_different() {
-        // Cheapest first: a dry high click, then progressively lower and
-        // heavier material. Zero crossings per second stands in for pitch, and
-        // pitch is the thing the player learns to hear.
-        let pitch = |samples: &[f32]| -> f32 {
-            let crossings = samples
-                .windows(2)
-                .filter(|pair| (pair[0] < 0.0) != (pair[1] < 0.0))
-                .count();
-            crossings as f32 / (samples.len() as f32 / RATE as f32)
-        };
-        let families = [
-            blip(760.0, 0.10, 44.0, 0.35),
-            blip(520.0, 0.14, 30.0, 0.28),
-            blip(320.0, 0.18, 22.0, 0.22),
-            blip(190.0, 0.26, 13.0, 0.16),
-        ];
-        for pair in families.windows(2) {
-            let (high, low) = (pitch(&pair[0]), pitch(&pair[1]));
-            assert!(
-                high > low * 1.2,
-                "each family has to sit clearly below the one before it: {high} vs {low}"
-            );
-        }
-    }
 }

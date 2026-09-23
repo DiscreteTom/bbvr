@@ -19,11 +19,7 @@ mod flight;
 mod run;
 
 fn block(hp: i32) -> Entry {
-    Entry::Block(Block {
-        hp,
-        max_hp: hp,
-        spike: false,
-    })
+    Entry::Block(Block { hp })
 }
 
 /// The cell a ray down the cube's own middle axis travels in.

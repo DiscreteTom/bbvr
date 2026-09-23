@@ -2,22 +2,27 @@
 
 ## There is no win
 
-The field never recedes and it always fills its room. The run ends one way only:
-the field has reached every one of the inner room's walls. Everything below is
-about how much the player got out of the cube before that happened.
+The field only gives back what the player clears, and it is always growing into
+whatever is left. The run ends one way only: every face of the field's box has
+reached the inner room's wall with material still standing in it, so there is
+nowhere left to grow. Everything below is about how long the player can put
+that off, and how much they got out of the cube before it happened.
 
 ## The pressure model
 
 Three things decide a run, and all three are visible in the cube.
 
 **Room.** The inner room holds a fixed number of cells. Every round adds one
-plane to it, and there is no way to make it smaller. There is no round limit:
-what runs out is room, and the player can see how much is left by looking at how
-much of the inner room the field already fills.
+plane to it, and the only way to make the field smaller is to clear one of its
+outer planes: the box then pulls in on that face and the field has somewhere to
+grow again. There is no round limit — 24 planes is what one filling of the room
+costs, not a budget the player is given. What runs out is room, and the player
+can see how much of it is left by looking at how far the field has spread.
 
 The outer layer is not part of that budget. It is one clear cell around the
 field that the field never grows into, so the ball keeps its flight room even
-when the inner room is full: the run gets denser, not tighter.
+when the field has spread as far as the inner room allows: the run gets denser,
+not tighter.
 
 **Magazine.** The player starts with one ball and grows by one for every ball
 pickup they strike. The later rounds of a run are fought with a stream, which is
@@ -28,16 +33,17 @@ cost of opening a line through the newest material rises every round while
 damage per impact stays at one.
 
 Put together: the player's damage per round climbs through the run because the
-magazine climbs, while the material climbs too. The field fills its own room
-whether the player is ready or not, and what varies is how much material came
-out of it on the way.
+magazine climbs, while the blocks in every new plane arrive one hit point
+tougher than the plane before. The field fills its own room whether the player
+is ready or not, and what varies is how much material came out of it on the way
+— and whether the player cleared fast enough to keep a face open and play on.
 
 ## The two curves
 
 | | Grows by | Cap |
 | --- | --- | --- |
 | **Player power** | One ball per ball pickup struck, live from the next round | None |
-| **Field pressure** | Hit points per block in each new plane, and the field filling its own room | The inner room's own size |
+| **Field pressure** | Hit points per block in each new plane (one more every plane), and the field filling its own room | The inner room's own size, until the player clears a face and buys room back |
 
 Damage per impact never increases. Ball count is the only power the player ever
 gains, and this is deliberate: it keeps the arithmetic of the game to one
@@ -56,38 +62,32 @@ emergency levers.
 | --- | --- |
 | **Plane density** | The most interesting dial. A denser plane is harder not because of hit points but because fewer lines pass through it |
 | **Plane hit point curve** | The spine of the difficulty; it should not be tuned away |
-| **Room size** | Cells per edge, against the size of the seed core. This is how much room a run has before the field has filled it |
+| **Room size** | Cells per edge, against the size of the seed core. This is how much room the field can take before the player has to start clearing it back |
 | **Cell size** | Larger cells mean larger openings: a coarser, more forgiving cube |
 
 Discipline: **difficulty should change the shape of the problem, not just the
 size of the numbers.** A plane with twice the hit points plays the same as the
 last one but slower. A plane with different holes plays differently.
 
-## Spike planes
-
-Every sixth plane is a spike plane: the same material an octave down, with
-double the hit points.
-
-- They give the run a tempo instead of a smooth slide into the end.
-- They are visible through the cube as soon as they arrive, by the shade and
-  density of the material.
-- A player who remembers where they arrived can plan around them, which is one
-  more reason to look at the cube before firing.
-
 ## Escalation schedule
 
 | Planes | Introduces | Design goal |
 | --- | --- | --- |
 | 1–4 | A solid core, generous holes | Teach that a ball in a one-window box comes back out of the window |
-| 5–8 | The guaranteed pickup, the first laser, the first spike plane | Teach that the pickup is the thing worth routing for |
+| 5–8 | The guaranteed pickup, the first laser | Teach that the pickup is the thing worth routing for |
 | 9–15 | Scramblers, tighter planes | Teach that the field contains things that are not blocks |
-| 16+ | Everything at once, on a nearly full inner room | The player has to route the whole volley rather than pick one line |
+| 16+ | Everything at once, on material that is now very hard | The player has to route the whole volley rather than pick one line, and start clearing faces back to keep a way in |
 
 ## Losing
 
-The last plane there was room for arrives, every face of the field has reached
-the inner room's wall, and the run ends immediately. One clear layer of the room
-is left outside the field: it is the ball's, and no plane is ever added to it.
+The last plane there was room for arrives, every face of the field's box is
+against the inner room's wall with material still standing in it, and the run
+ends immediately. One clear layer of the room is left outside the field: it is
+the ball's, and no plane is ever added to it.
+
+This is not a fixed number of rounds. A player who clears a whole outer plane of
+a face before the box closes on it has that face to grow into again, and can
+hold the end off indefinitely.
 
 - No continue, no revive, no second chance.
 - The loss is shown as the cube stopping, not as a punishment. The light drops,

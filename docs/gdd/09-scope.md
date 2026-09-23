@@ -22,9 +22,10 @@ In:
   from the next round, and flying to the player when struck.
 - The field growing out of a solid seed core, one plane per round, onto any face
   that still has room, never as a solid wall.
-- The run ending when the field has filled its own room, and the score being
+- The run ending when the field has nowhere left to grow, and the score being
   final.
-- The plane-based hit point curve, including spike planes every sixth round.
+- The hit point curve: every plane's blocks arrive one hit point tougher than
+  the plane before, with no ceiling.
 - Every block wearing its hit points as a number on all six of its faces, kept
   upright to the player's own up however the room is turned.
 - One block shape: a full cube, sized to its cell, that mirrors a shot.
@@ -41,8 +42,8 @@ In:
 - Either hand can aim the gun, and either hand can hold the cube.
 - A settings panel for the aim line (reflected or short), its width and
   brightness, the laser sweep time, and how much light the cube's events add.
-- Four material families, each with its own impact and shatter, spike material
-  one register lower, and a look of its own for every ball type.
+- One material for every block, with one impact and one shatter voice, strayed
+  per hit, and a look of its own for every ball type.
 
 Out:
 
@@ -61,9 +62,11 @@ Out:
 
 ## Constraints that apply to every phase
 
-- No win condition is ever added. The run ends when the field fills its own
-  room, and that is the only ending.
-- Nothing ever retreats. The field only grows.
+- No win condition is ever added. The run ends when the field's box is against
+  every wall of its own room with material still in it, and that is the only
+  ending.
+- Nothing the player has not cleared ever retreats. The field only grows into
+  the room the player has given back to it.
 - Damage per impact stays at 1 forever.
 - The player always has at least one ball, and the magazine has no maximum.
 - The cube is never bigger than something the player can hold and turn.

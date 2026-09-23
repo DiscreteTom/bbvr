@@ -43,9 +43,10 @@ pub const INNER_MAX: i32 = GRID_N - 1 - SHELL;
 pub const SEED_SIDE: i32 = 2;
 /// How many planes the inner room has room for, over the seed core.
 ///
-/// This is the room's own capacity — `3 * (INNER_N - SEED_SIDE)` — and not a
-/// round budget: nothing anywhere counts rounds. One plane arrives a round for
-/// as long as the field has somewhere to grow, and the run ends on the moment
+/// This is the room's own capacity — `3 * (INNER_N - SEED_SIDE)` — for one
+/// filling, and not a round budget: nothing anywhere counts rounds. One plane
+/// arrives a round, and clearing a whole outer plane of a face gives the field
+/// somewhere to grow again, so a run has no fixed length. It ends on the moment
 /// no face of the field's box has room left to reach into.
 pub const GROWABLE_PLANES: u32 = 3 * (INNER_N - SEED_SIDE) as u32;
 
@@ -75,15 +76,9 @@ pub const LOOP_SEARCH_CELLS: i32 = 6;
 /// How many surfaces the aim line reflects off before it stops.
 pub const AIM_LINE_REFLECTIONS: u32 = 6;
 
-/// Hit points a block gains per band: plane `n` is generated with
-/// `1 + (n - 1) / HP_PER_BAND` hit points.
-///
-/// A round is a single ball, so a block that takes many hits to break is a
-/// block the run never gets through. Material gets tougher, but never tough.
-pub const HP_PER_BAND: u32 = 6;
-/// Every plane whose ordinal is a multiple of this is a spike plane: the same
-/// material an octave down, with double hit points.
-pub const SPIKE_EVERY: u32 = 6;
+// Hit points are not a constant: a block arrives with as many as the ordinal of
+// the plane it was generated in, one more than the plane before it. See
+// [`crate::sim::grid::layer_hit_points`].
 
 /// How often devices appear, in generated planes.
 pub const LASER_EVERY: u32 = 3;

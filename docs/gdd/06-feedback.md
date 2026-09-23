@@ -81,17 +81,6 @@ A laser firing is the largest event in the game and should be staged like one.
 - The spawned scrambler appears with a clear effect at the place it is created,
   on the ball's path.
 
-## Spike planes
-
-The run has one predictable event: the spike plane, generated every sixth round.
-
-- A spike plane must be recognizable as one as soon as it lands, by the density
-  and the shade of the material in it.
-- Its impact sounds sit at a lower register than normal material, so the player
-  can hear that the shot is doing expensive work.
-- There must be no other scheduled event in the game. One rhythm that the player
-  can count is worth more than several they cannot.
-
 ## The sound of the cube
 
 Because the player's attention is narrow, sound is a navigation tool, not
@@ -99,7 +88,7 @@ decoration.
 
 | What | Why |
 | --- | --- |
-| Impact | Pitch and material say what the shot is working on, and how well it is going |
+| Impact | One voice, strayed and rising: the phrase says how the shot is going, and where it lands says what it is working on |
 | Closed face | A flat, dull thud, so the player can tell a bounce off the cube from a hit on a block |
 | Ball home | A short, unmistakable catch, so the player knows the round is over |
 | Growth | A single heavy mechanical sound, identical every round |
@@ -107,8 +96,8 @@ decoration.
 | Loss | One falling tone, and then nothing |
 
 The growth sound is the most important single sound in the game. It is the
-metronome of the run, and the player should be able to feel where they are in
-the countdown by ear alone.
+beat of the run, and the player should be able to feel how fast the field is
+advancing by ear alone.
 
 The whole soundtrack is synthesised: an impact, a shatter, the growth, a laser,
 a pickup and the loss tone.
@@ -128,8 +117,8 @@ A round ends when the ball is back in the gun. That moment needs to be clearly
 marked so the player knows the round is over rather than paused.
 
 - The catch is audible.
-- The growth follows immediately, with the new plane arriving on the face the
-  shot came through.
+- The growth follows immediately, with the new plane arriving on whichever face
+  the field found room on.
 - The new plane's sound is identical every round: the beat the run is counted
   in.
 
@@ -139,8 +128,8 @@ The cube stops. The light drops, the sound cuts to nothing, and the field
 freezes. Then the summary appears.
 
 The loss presentation must not read as a punishment or a joke. Nothing shakes,
-nothing mocks, nothing explodes. The machine simply filled up, and the summary
-gives the player a number to beat.
+nothing mocks, nothing explodes. The field simply ran out of room, and the
+summary gives the player a number to beat.
 
 ## What the player reads
 

@@ -13,21 +13,26 @@ use glam::Vec3;
 
 use crate::game::clips::{blip, chime, encode_wav, sweep, thud, warble};
 use crate::game::components::Game;
-use crate::sim::Event;
+use crate::sim::{Event, Rng};
 
 /// Most impact sounds allowed to start in one frame, so a long bounce does not
 /// spawn hundreds of players a second.
 const IMPACT_BUDGET: u32 = 4;
 /// A gap longer than this ends the rising phrase.
 const CHAIN_GAP: f32 = 0.35;
+/// How far a single impact's pitch may stray from the phrase's own, either way.
+///
+/// Every block is the same material, so a stray is what keeps a run of hits
+/// from sounding like one sample played over and over.
+const IMPACT_PITCH_SPREAD: f32 = 0.10;
 
 /// The clips, plus the state that makes a shot sound like one phrase.
 #[derive(Resource)]
 pub struct Sfx {
-    /// One impact and one shatter per material family, so a shot's material is
-    /// audible: cheap material clicks, heavy material rings.
-    impacts: [AudioSource; 4],
-    shatters: [AudioSource; 4],
+    /// Every block is the same material: one impact, one shatter, and the two
+    /// numbers that vary them — the phrase's rise and a random stray.
+    impact: AudioSource,
+    shatter: AudioSource,
     advance: AudioSource,
     laser: AudioSource,
     pickup: AudioSource,
@@ -36,6 +41,8 @@ pub struct Sfx {
     quiet: AudioSource,
     /// A shot being sent somewhere else by a scrambler.
     warble: AudioSource,
+    /// The stray in every impact's pitch, so no two hits land on the same note.
+    rng: Rng,
     /// Impacts in the current run of hits, for the rising pitch.
     chain: u32,
     last_impact: f32,
@@ -43,33 +50,18 @@ pub struct Sfx {
 
 impl Sfx {
     pub fn new() -> Self {
-        // Four clearly different families, cheapest first: a dry click, a
-        // wooden knock, a hard dull thud, and a heavy low ring.
-        let voices = [
-            (
-                760.0f32, 0.10f32, 44.0f32, 0.35f32, 1180.0, 0.16, 22.0, 0.55,
-            ),
-            (520.0, 0.14, 30.0, 0.28, 880.0, 0.20, 18.0, 0.50),
-            (320.0, 0.18, 22.0, 0.22, 620.0, 0.26, 14.0, 0.45),
-            (190.0, 0.26, 13.0, 0.16, 380.0, 0.34, 9.0, 0.40),
-        ];
-        let impacts = std::array::from_fn(|slot| {
-            let (freq, secs, decay, noise, ..) = voices[slot];
-            source(&blip(freq, secs, decay, noise))
-        });
-        let shatters = std::array::from_fn(|slot| {
-            let (_, _, _, _, freq, secs, decay, noise) = voices[slot];
-            source(&blip(freq, secs, decay, noise))
-        });
+        // One voice for every block: a wooden knock, and a brighter, longer
+        // ring for the hit that breaks it.
         Self {
-            impacts,
-            shatters,
+            impact: source(&blip(520.0, 0.14, 30.0, 0.28)),
+            shatter: source(&blip(880.0, 0.20, 18.0, 0.50)),
             advance: source(&thud()),
             laser: source(&sweep(1900.0, 280.0, 0.40, 5.0)),
             pickup: source(&chime()),
             loss: source(&sweep(420.0, 70.0, 0.90, 3.0)),
             quiet: source(&blip(150.0, 0.30, 9.0, 0.0)),
             warble: source(&warble()),
+            rng: Rng::new(0x5F3A_91C7),
             chain: 0,
             last_impact: -10.0,
         }
@@ -101,12 +93,7 @@ pub fn play(world: &mut World, events: &[Event]) {
         let mut sfx = world.resource_mut::<Sfx>();
         for event in events {
             match event {
-                Event::Hit {
-                    cell,
-                    destroyed,
-                    material,
-                    spike,
-                } => {
+                Event::Hit { cell, destroyed } => {
                     if impacts >= IMPACT_BUDGET {
                         continue;
                     }
@@ -117,17 +104,14 @@ pub fn play(world: &mut World, events: &[Event]) {
                         sfx.chain = (sfx.chain + 1).min(18);
                     }
                     sfx.last_impact = now;
-                    // The rising phrase, and the material's own register: spike
-                    // material sits lower, so expensive work sounds expensive.
-                    let mut speed = 1.0 + sfx.chain as f32 * 0.045;
-                    if *spike {
-                        speed *= 0.72;
-                    }
-                    let family = family_slot(*material);
+                    // The rising phrase, plus a stray: the shot sounds like it
+                    // is doing work, and no two of its hits share a note.
+                    let stray = 1.0 + (sfx.rng.unit() * 2.0 - 1.0) * IMPACT_PITCH_SPREAD;
+                    let speed = (1.0 + sfx.chain as f32 * 0.045) * stray;
                     let clip = if *destroyed {
-                        sfx.shatters[family].clone()
+                        sfx.shatter.clone()
                     } else {
-                        sfx.impacts[family].clone()
+                        sfx.impact.clone()
                     };
                     queued.push(Play::At {
                         clip,
@@ -262,17 +246,6 @@ fn settings(volume: Volume, speed: f32) -> PlaybackSettings {
     PlaybackSettings {
         mode: PlaybackMode::Despawn,
         ..PlaybackSettings::ONCE.with_volume(volume).with_speed(speed)
-    }
-}
-
-/// Which of the four impact families a material speaks with.
-fn family_slot(material: crate::sim::grid::Material) -> usize {
-    use crate::sim::grid::Material;
-    match material {
-        Material::Cheap => 0,
-        Material::Mid => 1,
-        Material::Dense => 2,
-        Material::Heavy => 3,
     }
 }
 
