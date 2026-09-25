@@ -14,9 +14,10 @@ default = []
 
 [dependencies]
 # The engine is referenced by local path. Its default features stay on; the
-# game only adds `xr` on top. The game runs its own grid simulation, so no
-# physics backend is linked.
-draclyn = { path = "../draclyn/crates/draclyn", features = ["xr"] }
+# game adds `xr` (the headset) and `physics3d` (the collision) on top: the
+# balls' flight and every one of their collisions is the engine's physics
+# world, and the game's own module only decides what a flight means.
+draclyn = { path = "../draclyn/crates/draclyn", features = ["xr", "physics3d"] }
 # The simulation is a plain library over `glam`, which is the same vector type
 # the engine re-exports as `draclyn::Vec3`.
 glam = "0.33"

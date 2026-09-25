@@ -58,6 +58,9 @@ fn world_with_one_segment() -> (World, Entity, RigRefs) {
         aim_line: vec![segment],
         barrel: segment,
         cube: empty_cube(segment),
+        cage: crate::game::physics::RoomCage {
+            faces: [segment; 6],
+        },
         light: segment,
         impact_lights: Vec::new(),
         laser_beams: Vec::new(),
@@ -183,6 +186,7 @@ fn world_with_faces() -> (World, Vec<(Entity, Entity)>) {
             root,
             faces: parts.try_into().expect("six faces"),
         },
+        cage: crate::game::physics::RoomCage { faces: [root; 6] },
         light: root,
         impact_lights: Vec::new(),
         laser_beams: Vec::new(),

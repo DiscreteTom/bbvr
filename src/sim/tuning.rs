@@ -106,7 +106,3 @@ pub const SCORE_PER_DAMAGE: u64 = 1;
 pub const SCORE_PER_BLOCK_DESTROYED: u64 = 5;
 pub const SCORE_PER_LASER: u64 = 50;
 pub const SCORE_PER_ROUND: u64 = 100;
-
-/// Simulation fixed timestep. The ball stepper is exact between steps, so a
-/// larger step costs nothing but reaction latency.
-pub const STEP: f32 = 1.0 / 90.0;

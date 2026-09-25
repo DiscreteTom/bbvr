@@ -9,6 +9,21 @@ use crate::sim::tuning::CELL;
 
 /// How much of its cell a block cube fills.
 pub const BLOCK_FILL: f32 = 0.96;
+/// Thickness of the room's collision slabs, in meters.
+///
+/// Each face's slab reaches outwards from the face itself, so the surface a
+/// ball bounces off is exactly the room's own wall, and a ball leaving through
+/// the window cannot slip between two of them.
+pub const WALL_THICKNESS: f32 = 0.20;
+
+/// How often a ball's speed is checked against the speed its ball type flies
+/// at, and how far it may drift before the rules put it back.
+///
+/// The physics engine cannot promise an exactly elastic bounce, so the design's
+/// "no energy loss" is held by hand — but rarely: a ball is checked twice a
+/// second, and only a real drift is corrected.
+pub const SPEED_CHECK_SECS: f32 = 0.5;
+pub const SPEED_TOLERANCE: f32 = 0.01;
 /// Thickness of the bars that draw a cube face.
 pub const FACE_BAR: f32 = 0.012;
 /// How many ribs subdivide a closed face, in each direction.

@@ -15,7 +15,9 @@ In:
   enters by becomes the window for the round.
 - One trigger pull firing the whole magazine along one locked line, as a stream.
 - Ball flight with no gravity, no energy loss and mirror reflections inside and
-  outside the cube, and no ball-to-ball collision.
+  outside the cube, and no ball-to-ball collision. The flight and every
+  collision are the engine's own 3D physics world, whose space is the cube's
+  own: the cube's pose is the physics world's base transform.
 - Balls coming home to the gun by leaving the window, and the round ending when
   the last one is back in the gun.
 - The ball pickup: one guaranteed in every generated plane, worth one more ball

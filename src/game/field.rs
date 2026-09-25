@@ -4,10 +4,14 @@
 //! turns with the room for free — the simulation never has to know the room was
 //! turned at all.
 
-use draclyn::ecs::prelude::{Entity, World};
-use draclyn::{despawn_recursive, ChildOf, Mesh3D, Sphere3D, Transform, Vec3};
+use draclyn::ecs::prelude::{Component, Entity, World};
+use draclyn::{
+    despawn_recursive, ChildOf, Collider3D, ColliderShape3D, LayerSet, Mesh3D, RigidBody3D,
+    RigidBodyType3D, Sphere3D, Transform, Vec3,
+};
 
-use crate::game::components::{Game, RigRefs, Views};
+use crate::game::components::{CubePose, Game, RigRefs, Views};
+use crate::game::physics::{solid_layer, Layer};
 use crate::game::tuning::*;
 use crate::sim::devices::{AXIS_X, AXIS_Y, AXIS_Z};
 use crate::sim::grid::{cell_center, Entry};
@@ -20,6 +24,13 @@ enum Op {
     Restyle(Entity, i32),
     Spawn(usize, Entry),
 }
+
+/// The grid cell a block stands in.
+///
+/// The physics world reports a collision as a pair of entities, and this is
+/// what turns the block's half of it back into the cell the rules damage.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Cell(pub (i32, i32, i32));
 
 /// One linear pass over the grid.
 ///
@@ -100,15 +111,35 @@ fn spawn_cell(world: &mut World, at: usize, entry: Entry) -> Entity {
     let j = ((at / n) % n) as i32;
     let k = (at / (n * n)) as i32;
     let center = cell_center(i, j, k);
-    let parent = world.get_resource::<RigRefs>().map(|refs| refs.cube.root);
+    let pose = world
+        .get_resource::<CubePose>()
+        .copied()
+        .unwrap_or_default();
 
-    let entity = match entry {
+    match entry {
         Entry::Block(block) => {
+            // A block is its own collision: a static body living in the physics
+            // world, placed by the cube's pose. Its mesh is the same entity, so
+            // the engine's write-back is what draws it where it stands.
             let entity = world
                 .spawn((
                     Mesh3D::cube(block_size(), block_color(block.hp)),
+                    RigidBody3D {
+                        body_type: RigidBodyType3D::Static,
+                        ..Default::default()
+                    },
+                    Collider3D {
+                        shape: ColliderShape3D::Cuboid(Vec3::splat(CELL)),
+                        friction: 0.0,
+                        restitution: 1.0,
+                        sensor: false,
+                        layer: LayerSet::of(Layer::Block),
+                        mask: solid_layer(),
+                    },
+                    Cell((i, j, k)),
                     Transform {
-                        translation: center,
+                        translation: pose.to_world(center),
+                        rotation: pose.rotation,
                         ..Default::default()
                     },
                 ))
@@ -117,13 +148,24 @@ fn spawn_cell(world: &mut World, at: usize, entry: Entry) -> Entity {
             super::hp_text::dress(world, entity, center, block.hp);
             entity
         }
-        Entry::Device(device) => spawn_device(world, center, device),
-        Entry::Empty => world.spawn(Transform::default()).id(),
-    };
-    if let Some(parent) = parent {
-        world.entity_mut(entity).insert(ChildOf(parent));
+        Entry::Device(device) => {
+            // A device has no volume, so it is not in the physics world at all:
+            // it is something the rules look for in the cell a ball crosses
+            // into. Its mesh is art, and stays a child of the room.
+            let entity = spawn_device(world, center, device);
+            if let Some(parent) = world.get_resource::<RigRefs>().map(|refs| refs.cube.root) {
+                world.entity_mut(entity).insert(ChildOf(parent));
+            }
+            entity
+        }
+        Entry::Empty => {
+            let entity = world.spawn(Transform::default()).id();
+            if let Some(parent) = world.get_resource::<RigRefs>().map(|refs| refs.cube.root) {
+                world.entity_mut(entity).insert(ChildOf(parent));
+            }
+            entity
+        }
     }
-    entity
 }
 
 fn spawn_device(world: &mut World, center: Vec3, device: Device) -> Entity {

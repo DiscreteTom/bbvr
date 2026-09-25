@@ -1,9 +1,9 @@
 //! The frame: drive the simulation, then project it onto meshes.
 
-use draclyn::ecs::prelude::World;
+use draclyn::ecs::prelude::{Entity, World};
 use draclyn::{Light3D, Mesh3D, Quat, Transform, Vec3};
 
-use crate::game::components::{Aim, CubePose, Game, Recoil, RigRefs};
+use crate::game::components::{Aim, CubePose, Game, Recoil, RigRefs, Views};
 use crate::game::tuning::*;
 use crate::sim::{Face, State};
 
@@ -20,7 +20,9 @@ pub fn drive_world(world: &mut World) {
     super::aim::update_handedness(world);
     super::aim::update_aim(world);
     super::input::update_fire(world);
-    world.resource_mut::<Game>().0.update(dt);
+    // The rules see the physics world's word for this frame, and hand back what
+    // the balls should do next — all in the cube's own space.
+    super::rules::advance(world, dt);
     handle_events(world);
     super::effects::update(world, dt);
     super::settings::toggle(world);
@@ -30,7 +32,6 @@ pub fn drive_world(world: &mut World) {
     super::field::sync(world);
     super::hp_text::update(world);
     super::pickup_text::update(world);
-    super::balls::sync(world);
     sync_faces(world);
     step_aside_for_panels(world);
     sync_gun(world, dt);
@@ -44,14 +45,41 @@ pub fn drive_world(world: &mut World) {
 /// The summary and settings panels are placed in front of the player, which is
 /// where the cube is held. The panel is the interface while it is open, so the
 /// cube steps aside rather than sitting between the player and the text.
+///
+/// What steps aside is the *drawing*: the blocks and the balls are physics
+/// entities at the scene root, so hiding the room's root alone would leave them
+/// hanging in front of the panel.
 fn step_aside_for_panels(world: &mut World) {
     let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
         return;
     };
     let hidden =
         super::settings::is_open(world) || world.resource::<super::summary::Summary>().is_open();
-    if let Some(mut transform) = world.get_mut::<Transform>(refs.cube.root) {
-        transform.scale = if hidden { Vec3::ZERO } else { Vec3::ONE };
+    let mut pieces = vec![refs.cube.root];
+    pieces.extend(world.resource::<Views>().cells.iter().flatten().copied());
+    pieces.extend(
+        world
+            .resource::<super::balls::Balls>()
+            .live()
+            .into_iter()
+            .map(|(_, entity)| entity),
+    );
+    for entity in pieces {
+        set_visible(world, entity, !hidden);
+    }
+}
+
+/// Draw an entity, or stop drawing it, without touching what it is.
+fn set_visible(world: &mut World, entity: Entity, visible: bool) {
+    use draclyn::Visibility;
+    let shown = !matches!(world.get::<Visibility>(entity), Some(Visibility::Hidden));
+    if shown == visible {
+        return;
+    }
+    if visible {
+        world.entity_mut(entity).remove::<Visibility>();
+    } else {
+        world.entity_mut(entity).insert(Visibility::Hidden);
     }
 }
 
@@ -142,6 +170,9 @@ fn sync_faces(world: &mut World) {
         return;
     };
     let window = world.resource::<Game>().0.window;
+    // The room's collision follows the drawing: five faces bounce, and the one
+    // the next shot opens is the one a ball can leave by.
+    super::physics::set_window(world, &refs.cage, window);
     for (index, face) in Face::ALL.into_iter().enumerate() {
         let open = face == window;
         let parts = &refs.cube.faces[index];

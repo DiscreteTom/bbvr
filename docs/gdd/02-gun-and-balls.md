@@ -84,9 +84,14 @@ cube's surface, and how much of the cube it covers on the way is the shot.
 
 ## Ball flight
 
+- The flight is simulated: the engine's 3D physics world flies the ball, and the
+  cube's own space is that world's space. Turning the cube turns the physical
+  world with it, so a ball in flight is exactly where it was in the room.
 - **No gravity.** The cube has none. Balls travel in perfectly straight lines.
 - **No energy loss.** Reflections off faces and blocks cost nothing. A ball is
-  exactly as fast on its twentieth bounce as on its first.
+  exactly as fast on its twentieth bounce as on its first — the engine's bounces
+  are very nearly elastic, so the rules check a ball's speed twice a second and
+  put it back if it has really drifted.
 - **The field's own wall is not a surface.** The field grows in the room's inner
   layer, and the boundary of that layer is nothing at all: a ball crosses it
   exactly as it crosses any other empty cell face. Only the room's own six faces
@@ -94,11 +99,16 @@ cube's surface, and how much of the cube it covers on the way is the shot.
   layer to fly in, however full the field is.
 - **Mirror reflections.** A ball reflects off the face it struck, using that
   face's normal. Every face in the cube is flat and aligned with the grid, so a
-  mirror angle is the only angle there is.
+  mirror angle is the only angle there is; the ball has no spin to carry into
+  the next bounce.
 - **Balls do not collide with each other.** They pass through one another, which
   is what lets a stream share one line without destroying itself at the muzzle.
 - **Balls do not collide with the player.** The ball is inside the cube and the
   player is outside it.
+- **Width is real.** A ball is a sphere of its own diameter in the room, so it
+  fits through the openings its own size fits through — and a ball wedged in a
+  pocket of the field stays there until it grinds its way out or finds the
+  window.
 
 ### Why the closed box matters
 
@@ -120,8 +130,14 @@ its own punishment.
 
 ## Hitting a block
 
-- Each impact takes exactly **1 hit point** off a block. Damage never scales with
-  anything.
+- An **impact** is a touch: the ball is a sphere in a real room, so it grazes the
+  faces it passes and rattles in the gaps it wedges into, and every one of those
+  touches takes exactly **1 hit point** off the block. Damage never scales with
+  anything, but the number of touches a shot earns is its own reward.
+- This is deliberate. The room is stacked against the player, so a shot that
+  keeps finding material — brushing a corner, bouncing in a pocket of the field,
+  grinding a wall on the way past — is a shot that is working. Width is real
+  here, and so is every contact the ball makes with what it meets.
 - The ball reflects off the block and keeps going.
 - A single ball can damage the same block many times if its path returns to it.
   A ball trapped between a block and a closed face will grind that block down.

@@ -179,6 +179,12 @@ pub fn update(world: &mut World) {
         transform.translation = translation;
         transform.rotation = rotation;
     }
+    // The physical world sits where the room is. This one line is the whole of
+    // "turn the cube to choose the way in": every ball and every block keeps
+    // its place in the cube's own space, and only the pose the play space sees
+    // moves. The engine's base transform is what makes that free.
+    let pose = *world.resource::<CubePose>();
+    super::physics::set_base(world, &pose);
 }
 
 #[cfg(test)]

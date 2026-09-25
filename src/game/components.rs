@@ -184,6 +184,9 @@ pub struct RigRefs {
     pub barrel: Entity,
     /// The cube room: its root, and the parts of each of its six faces.
     pub cube: super::spawn::CubeParts,
+    /// The room's own collision: the six slabs the physics world bounces balls
+    /// off, one per face.
+    pub cage: super::physics::RoomCage,
     /// The cube's key light, dimmed when the run ends.
     pub light: Entity,
     /// A small pool of lights the impact flashes borrow from.

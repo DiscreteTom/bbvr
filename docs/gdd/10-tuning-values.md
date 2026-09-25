@@ -1,6 +1,6 @@
 # 10 Tuning Values
 
-Every tunable number in these documents, in one place. Change the value here and in the document that explains it. The simulation's own copy of these lives in `src/sim/tuning.rs`.
+Every tunable number in these documents, in one place. Change the value here and in the document that explains it. The gameplay numbers' own copy lives in `src/sim/tuning.rs`; the physical world's own numbers live in `src/game/physics.rs` and `src/game/tuning.rs`.
 
 ## The cube
 
@@ -53,6 +53,23 @@ Every tunable number in these documents, in one place. Change the value here and
 | Window during the round | Fixed, even if the gun moves or the cube is turned |
 | Closed faces | Mirrors, from inside and from outside |
 | Balls leave the cube | Only by crossing the window travelling outward |
+
+## The physical world
+
+A ball's flight and every one of its collisions are the engine's 3D physics world. That world's own space is the cube's own space: the cube's pose is handed to the engine as the physics world's base transform, so turning the cube turns the physical world with it, and nothing in the rules converts a coordinate.
+
+| Constant | Value |
+| --- | --- |
+| Physics step | 60 Hz: the engine's own fixed step |
+| Ball body | A sphere of the ball's own diameter, CCD on, rotation locked |
+| Ball material | Restitution 1, friction 0, no damping |
+| Block and wall material | Restitution 1, friction 0, so a bounce is a mirror |
+| Block collision | One full cell per block, even though the block is drawn at 96% of its cell |
+| Wall collision | A slab 20 cm thick reaching outwards from each face. The window's own slab collides with nothing |
+| Device collision | None: a device is a cell the rules watch a ball cross into |
+| An impact | Any contact the ball makes with a block. Grazing a face, brushing a corner and rattling in a one-cell gap all count: the room is stacked against the player, so touches are the player's friend |
+| Impact accounting | One hit point per block per contact, counted as the engine reports it. A ball wedged in a pocket touches its neighbours many times a second, and each of those touches is a hit point |
+| Energy check | Twice a second, a ball whose speed has drifted more than 1% from its ball's own speed is put back to it. The engine's bounces are very nearly elastic, not exactly |
 
 ## Field
 
@@ -236,7 +253,8 @@ Set from the settings panel — left controller menu button, or `O` in the deskt
 | Constant | Value |
 | --- | --- |
 | Run length | No round limit: one plane arrives a round for as long as the field has somewhere to grow, clearing an outer plane gives that face back, and the run ends when the field's box is against every wall with material still in it |
-| Round length | A second to about a dozen seconds of flight, plus untimed aiming |
+| Round length | A second to about a dozen seconds of flight, plus untimed aiming. A ball wedged in a pocket of the field chews its way out rather than slipping out; with every touch counting, that chewing is quick enough to stay inside the dozen in the measured runs |
+| Round length, measured | One seed and one bot, before and after the physics world took the flight over: 31 s a run and a longest round of 2.8 s, with a best round of 49 damage and a score of 2626, became 54 s and 11.1 s, with 725 damage and 4137. The player deals far more damage a round than they used to |
 | Restart time after a loss | Under 3 s |
 | Minimum play space | About 1.5 × 1.0 m: the cube is held, not walked to |
 

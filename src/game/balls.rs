@@ -1,91 +1,77 @@
-//! The balls in flight.
+//! The balls in flight: one physics body and one mesh per ball.
 //!
-//! The balls live in the cube's own space and are parented to the cube, so they
-//! follow the room around when the player turns it. Every ball is drawn the same
-//! size and in the same colour: how a shot is going is read from where the balls
-//! are, never from what they look like.
+//! A ball is a dynamic body in the cube's own space. The physics engine flies
+//! it — straight, off the room's five closed faces, off the blocks — and the
+//! view draws it wherever the engine says it is. The rules never touch its
+//! pose; they read it back each frame (see [`super::rules`]).
+//!
+//! Every ball is drawn the same size and in the same colour: how a shot is
+//! going is read from where the balls are, never from what they look like.
 
-use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{despawn_recursive, ChildOf, Mesh3D, Sphere3D, Transform, Vec3};
+use draclyn::ecs::prelude::{Component, Entity, Resource, World};
+use draclyn::{
+    despawn_recursive, Collider3D, ColliderShape3D, LayerSet, Mesh3D, PhysicsWorld3D, RigidBody3D,
+    RigidBodyType3D, Sphere3D, Transform, Vec3,
+};
 
-use crate::game::components::{Game, RigRefs};
-use crate::game::tuning::*;
+use crate::sim::BallType;
 
-/// One ball's mesh.
-pub struct BallView {
-    pub head: Entity,
-}
+use super::components::CubePose;
+use super::physics::{ball_mask, Layer};
+use super::tuning::*;
 
-impl BallView {
-    pub fn despawn(self, world: &mut World) {
-        despawn_recursive(world, self.head);
-    }
-}
+/// Marks the physics body the run's ball with this id.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BallBody(pub u32);
 
-/// Every ball the view is drawing, in the simulation's own order.
+/// Which entity is drawing which ball, by the simulation's own id.
+///
+/// Ball ids never repeat within a run, so a list that reorders as balls come
+/// home never confuses the view: it looks a ball up by the id the rules use.
 #[derive(Resource, Default)]
-pub struct BallViews {
-    views: Vec<BallView>,
-    /// Radius the meshes in `views` were built with.
-    radius: f32,
+pub struct Balls {
+    live: Vec<(u32, Entity)>,
 }
 
-impl BallViews {
+impl Balls {
+    pub fn entity(&self, id: u32) -> Option<Entity> {
+        self.live
+            .iter()
+            .find(|(known, _)| *known == id)
+            .map(|(_, entity)| *entity)
+    }
+
+    /// Every ball the view is drawing, in the simulation's own order.
+    ///
+    /// This is a snapshot rather than a borrow: every caller walks it while
+    /// changing the world around it.
+    pub fn live(&self) -> Vec<(u32, Entity)> {
+        self.live.clone()
+    }
+
     pub fn count(&self) -> usize {
-        self.views.len()
+        self.live.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.live.is_empty()
     }
 }
 
-/// Keep one mesh per ball in flight.
-pub fn sync(world: &mut World) {
-    let wanted = world.resource::<Game>().0.ball_type.diameter() * 0.5;
-    if (world.resource::<BallViews>().radius - wanted).abs() > 1e-6 {
-        let stale: Vec<BallView> = world.resource_mut::<BallViews>().views.drain(..).collect();
-        for view in stale {
-            view.despawn(world);
-        }
-        world.resource_mut::<BallViews>().radius = wanted;
-    }
-
-    let balls: Vec<Vec3> = world
-        .resource::<Game>()
-        .0
-        .balls
-        .iter()
-        .map(|ball| ball.pos)
-        .collect();
-
-    while world.resource::<BallViews>().views.len() < balls.len() {
-        let ball = world.resource::<Game>().0.ball_type;
-        let view = spawn_view(world, wanted, ball);
-        world.resource_mut::<BallViews>().views.push(view);
-    }
-    while world.resource::<BallViews>().views.len() > balls.len() {
-        let view = world
-            .resource_mut::<BallViews>()
-            .views
-            .pop()
-            .expect("checked above");
-        view.despawn(world);
-    }
-
-    for (slot, position) in balls.into_iter().enumerate() {
-        place(world, slot, position);
-    }
-}
-
-/// Drop every ball mesh, because the next run draws a different set.
-pub fn forget(world: &mut World) {
-    let stale: Vec<BallView> = world.resource_mut::<BallViews>().views.drain(..).collect();
-    for view in stale {
-        view.despawn(world);
-    }
-}
-
-fn spawn_view(world: &mut World, radius: f32, ball: crate::sim::BallType) -> BallView {
-    let parent = world.get_resource::<RigRefs>().map(|refs| refs.cube.root);
-    let head = world
+/// Put one ball of the volley into the world, at the muzzle it was fired from.
+///
+/// The muzzle and the direction are in the cube's own space; the direction the
+/// body is launched along is a *physics-space* quantity, like every other
+/// velocity the physics API takes, so it needs no conversion.
+pub fn spawn(world: &mut World, id: u32, muzzle: Vec3, aim: Vec3, ball: BallType) -> Entity {
+    let pose = world
+        .get_resource::<CubePose>()
+        .copied()
+        .unwrap_or_default();
+    let radius = ball.diameter() * 0.5;
+    let entity = world
         .spawn((
+            BallBody(id),
             Mesh3D::sphere_with(
                 Sphere3D {
                     radius,
@@ -97,155 +83,196 @@ fn spawn_view(world: &mut World, radius: f32, ball: crate::sim::BallType) -> Bal
                 ball_color(ball),
             )
             .emissive_color(ball_glow_color(ball)),
-            Transform::default(),
+            RigidBody3D {
+                body_type: RigidBodyType3D::Dynamic,
+                // A ball is a mirror, not a spinning top: the lock keeps the
+                // solver from turning a bounce into spin.
+                lock_rotation: true,
+                // A ball is small and quick: CCD is the insurance against one
+                // stepping past a face between two fixed steps.
+                ccd: true,
+                initial_linear_velocity: aim.normalize_or_zero() * ball.speed(),
+                ..Default::default()
+            },
+            Collider3D {
+                shape: ColliderShape3D::Ball(radius),
+                friction: 0.0,
+                restitution: 1.0,
+                sensor: false,
+                layer: LayerSet::of(Layer::Ball),
+                mask: ball_mask(),
+            },
+            SpeedCheck::new(),
+            Transform {
+                translation: pose.to_world(muzzle),
+                rotation: pose.rotation,
+                ..Default::default()
+            },
         ))
         .id();
-    if let Some(parent) = parent {
-        world.entity_mut(head).insert(ChildOf(parent));
-    }
-    BallView { head }
+    world.resource_mut::<Balls>().live.push((id, entity));
+    entity
 }
 
-/// Put a ball where the simulation says it is.
+/// Take a ball out of the world, because it is home.
+pub fn despawn(world: &mut World, id: u32) {
+    let Some(entity) = world.resource::<Balls>().entity(id) else {
+        return;
+    };
+    despawn_recursive(world, entity);
+    world
+        .resource_mut::<Balls>()
+        .live
+        .retain(|(known, _)| *known != id);
+}
+
+/// Drop every ball, because the next run draws a different set.
+pub fn forget(world: &mut World) {
+    let live = world.resource::<Balls>().live();
+    for (_, entity) in live {
+        despawn_recursive(world, entity);
+    }
+    world.resource_mut::<Balls>().live.clear();
+}
+
+/// Fly a ball along `dir` at `speed`, in the cube's own space.
 ///
-/// Nothing about a ball changes on the way: not its size, and not its colour.
-/// Every ball in the cube is the same ball from the moment it leaves the muzzle
-/// to the moment it comes home, and it comes home only by leaving the window.
-fn place(world: &mut World, slot: usize, position: Vec3) {
-    let head = world.resource::<BallViews>().views[slot].head;
-    if let Some(mut transform) = world.get_mut::<Transform>(head) {
-        transform.translation = position;
+/// This is how a scrambler turns a ball, and how the last leg home is flown:
+/// the direction changes, the speed the design gives the ball never does.
+pub fn steer(world: &mut World, id: u32, dir: Vec3, speed: f32) {
+    let Some(entity) = world.resource::<Balls>().entity(id) else {
+        return;
+    };
+    let Some(mut physics) = world.get_resource_mut::<PhysicsWorld3D>() else {
+        return;
+    };
+    physics.set_velocity(entity, dir.normalize_or_zero() * speed, Vec3::ZERO);
+}
+
+/// Start or stop a ball colliding with the room and the blocks.
+///
+/// A ball on its way home is done with the cube: it has left through the
+/// window, and nothing out here should be able to turn it around.
+pub fn set_colliding(world: &mut World, id: u32, colliding: bool) {
+    let Some(entity) = world.resource::<Balls>().entity(id) else {
+        return;
+    };
+    let Some(mut collider) = world.get_mut::<Collider3D>(entity) else {
+        return;
+    };
+    let mask = if colliding {
+        ball_mask()
+    } else {
+        LayerSet::NONE
+    };
+    if collider.mask != mask {
+        collider.mask = mask;
+    }
+}
+
+/// The ball's speed, in meters per second, or `None` when the physics world
+/// does not know the ball yet.
+pub fn speed(world: &World, id: u32) -> Option<f32> {
+    let entity = world.resource::<Balls>().entity(id)?;
+    let physics = world.get_resource::<PhysicsWorld3D>()?;
+    physics.velocity(entity).map(|(linear, _)| linear.length())
+}
+
+/// How long until a ball's speed is checked again against the speed its ball
+/// type flies at.
+///
+/// The check is deliberately rare — twice a second — so a ball's flight is the
+/// engine's own, and the design's "no energy loss" is only held where the
+/// engine cannot hold it (see [`super::rules`]).
+#[derive(Component, Clone, Copy, Debug)]
+pub struct SpeedCheck(f32);
+
+impl SpeedCheck {
+    pub fn new() -> Self {
+        Self(SPEED_CHECK_SECS)
+    }
+
+    /// Count the frame down, and report whether this frame is a check.
+    pub fn tick(&mut self, dt: f32) -> bool {
+        self.0 -= dt;
+        if self.0 > 0.0 {
+            return false;
+        }
+        self.0 += SPEED_CHECK_SECS;
+        true
+    }
+}
+
+impl Default for SpeedCheck {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game::effects::test_support::world_with;
-    use crate::sim::grid::cell_center;
     use crate::sim::tuning::CUBE_HALF;
-    use crate::sim::Face;
-    use crate::sim::{Ball, BallType, Phase, State};
+    use draclyn::ecs::prelude::World;
 
-    fn fire(world: &mut World, magazine: u32) {
-        let mut game = world.resource_mut::<Game>();
-        game.0.field.clear();
-        game.0.magazine = magazine;
-        game.0.muzzle = Vec3::new(0.0, 0.0, -1.0);
-        assert!(game.0.fire(Vec3::new(0.0, 0.0, -1.0), Vec3::Z));
+    fn world_with_pose() -> World {
+        let mut world = World::new();
+        world.insert_resource(Balls::default());
+        world.insert_resource(CubePose::default());
+        world
     }
 
     #[test]
-    fn every_ball_is_drawn_the_same_size_and_the_same_colour() {
-        let mut world = world_with(7);
-        fire(&mut world, 3);
-        for _ in 0..40 {
-            world.resource_mut::<Game>().0.update(1.0 / 90.0);
-            sync(&mut world);
-        }
+    fn a_ball_is_a_body_at_the_muzzle_it_was_fired_from() {
+        let mut world = world_with_pose();
+        let pose = CubePose::default();
+        let muzzle = Vec3::new(0.0, 0.0, -CUBE_HALF - 0.3);
+        let entity = spawn(&mut world, 7, muzzle, Vec3::Z, BallType::Standard);
 
-        let heads: Vec<Entity> = world
-            .resource::<BallViews>()
-            .views
-            .iter()
-            .map(|view| view.head)
-            .collect();
-        assert!(heads.len() > 1, "a volley is out");
-        let look = |entity| {
-            let mesh = world.get::<Mesh3D>(entity).expect("a ball mesh");
-            let scale = world
-                .get::<Transform>(entity)
-                .expect("a ball transform")
-                .scale;
-            ((mesh.color.r, mesh.color.g, mesh.color.b), scale)
-        };
-        let first = look(heads[0]);
-        for head in &heads[1..] {
-            assert_eq!(
-                look(*head),
-                first,
-                "every ball is the same ball: the same colour and the same size"
-            );
-        }
-    }
-
-    #[test]
-    fn a_ball_keeps_its_look_for_its_whole_flight() {
-        let mut world = world_with(4);
-        {
-            // A ball inside the cube, with a window it cannot reach and no
-            // intervention waiting on it: it keeps flying while the test runs.
-            let mut game = world.resource_mut::<Game>();
-            game.0.field.clear();
-            game.0.window = Face::PosX;
-            game.0.muzzle = Face::PosX.normal() * (CUBE_HALF + 0.3);
-            // No intervention, however long the ball flies.
-            game.0.since_impact = -1000.0;
-            game.0.balls.push(Ball::with_ball_type(
-                cell_center(4, 4, 4),
-                Vec3::Z,
-                BallType::Standard,
-            ));
-            game.0.state = State::Resolving;
-        }
-
-        sync(&mut world);
-        let head = world.resource::<BallViews>().views[0].head;
-        let look = |world: &World| {
-            let mesh = world.get::<Mesh3D>(head).expect("head");
-            let scale = world.get::<Transform>(head).expect("head").scale;
-            (
-                mesh.color.r,
-                mesh.color.g,
-                mesh.color.b,
-                mesh.emissive.r,
-                mesh.emissive.g,
-                mesh.emissive.b,
-                scale.x,
-            )
-        };
-        let first = look(&world);
-
-        // Far longer than a ball was ever allowed to stay: nothing about it
-        // changes, because nothing but the window sends a ball home.
-        for _ in 0..600 {
-            world.resource_mut::<Game>().0.update(1.0 / 90.0);
-            sync(&mut world);
-            assert_eq!(look(&world), first, "a ball never changes colour or size");
-        }
+        let body = world.get::<RigidBody3D>(entity).expect("a body");
+        assert_eq!(body.body_type, RigidBodyType3D::Dynamic);
+        assert!(body.lock_rotation, "a ball never spins");
+        assert!(body.ccd, "and never steps past a face unnoticed");
+        let velocity = body.initial_linear_velocity;
         assert!(
-            world
-                .resource::<Game>()
-                .0
-                .balls
-                .first()
-                .is_some_and(|ball| ball.phase == Phase::Inside),
-            "and it is still out there looking for the window"
+            velocity.z > 0.0 && (velocity.length() - BallType::Standard.speed()).abs() < 1e-5,
+            "launched along the shot at the ball's own speed: {velocity:?}"
         );
+
+        let radius = BallType::Standard.diameter() * 0.5;
+        let collider = world.get::<Collider3D>(entity).expect("a collider");
+        assert_eq!(collider.shape, ColliderShape3D::Ball(radius));
+        assert_eq!(collider.friction, 0.0);
+        assert_eq!(collider.restitution, 1.0);
+        assert_eq!(collider.mask, ball_mask());
+
+        let transform = world.get::<Transform>(entity).expect("a place");
+        assert!(
+            (transform.translation - pose.to_world(muzzle)).length() < 1e-5,
+            "the ball starts at the muzzle, in the play space"
+        );
+        assert_eq!(world.resource::<Balls>().entity(7), Some(entity));
     }
 
     #[test]
-    fn the_ball_meshes_go_away_when_the_balls_do() {
-        let mut world = world_with(9);
-        fire(&mut world, 3);
-        for _ in 0..40 {
-            world.resource_mut::<Game>().0.update(1.0 / 90.0);
-            sync(&mut world);
-        }
-        assert!(world.resource::<BallViews>().count() > 1);
-        let heads: Vec<Entity> = world
-            .resource::<BallViews>()
-            .views
-            .iter()
-            .map(|view| view.head)
-            .collect();
+    fn a_ball_that_comes_home_leaves_nothing_behind() {
+        let mut world = world_with_pose();
+        let entity = spawn(&mut world, 1, Vec3::ZERO, Vec3::Z, BallType::Standard);
+        despawn(&mut world, 1);
+        assert!(world.get_entity(entity).is_err());
+        assert_eq!(world.resource::<Balls>().entity(1), None);
+    }
 
-        world.resource_mut::<Game>().0.balls.clear();
-        sync(&mut world);
-
-        assert_eq!(world.resource::<BallViews>().count(), 0);
-        for head in heads {
-            assert!(world.get_entity(head).is_err(), "the mesh is despawned");
+    #[test]
+    fn the_speed_is_checked_twice_a_second() {
+        let mut check = SpeedCheck::new();
+        let dt = 1.0 / 60.0;
+        let mut checks = 0;
+        for _ in 0..600 {
+            if check.tick(dt) {
+                checks += 1;
+            }
         }
+        assert_eq!(checks, 20, "ten seconds of flight, two checks a second");
     }
 }

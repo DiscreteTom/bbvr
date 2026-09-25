@@ -195,7 +195,7 @@ pub(crate) mod test_support {
         world.insert_resource(super::Effects::default());
         world.insert_resource(crate::game::laser_fx::Lasers::default());
         world.insert_resource(crate::game::flight::Flights::default());
-        world.insert_resource(crate::game::balls::BallViews::default());
+        world.insert_resource(crate::game::balls::Balls::default());
         world.insert_resource(crate::game::settings::Settings::default());
         world.insert_resource(crate::game::hp_text::HpText::new());
         world.insert_resource(Game(Sim::new(seed)));

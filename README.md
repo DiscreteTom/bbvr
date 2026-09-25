@@ -34,15 +34,17 @@ The design is in [`docs/gdd/`](./docs/gdd/README.md).
 
 | Path | Contents |
 | --- | --- |
-| `src/sim/` | The whole rule set as plain Rust: the cube, plane generation, ball flight, lasers, the round flow. No engine dependency, tested headlessly |
-| `src/game/` | The view: the cube, the blocks, the balls, the gun, the grab, the readout on the player's hand, and the synthesised sound |
+| `src/sim/` | The whole rule set as plain Rust: the cube, plane generation, what a flight means, lasers, the round flow. No engine dependency, tested headlessly |
+| `src/game/` | The engine side: the physical world the balls fly in, the blocks and the room's collision, the gun, the grab, the readout on the player's hand, and the synthesised sound |
 | `docs/gdd/` | The design document |
 
 The split is deliberate. Everything that decides whether the game is any good
-lives in `src/sim`, where a test can run it thousands of times a second.
-`src/game` only reads it and draws it. The simulation works entirely in the
-cube's own space — axis-aligned and centred on the origin — and the view is what
-puts that space in the player's hands.
+lives in `src/sim`, where a test can run it thousands of times a second. The
+rules work entirely in the cube's own space — axis-aligned and centred on the
+origin — and so does the physics world: the cube's pose is handed to the engine
+as the physics world's base transform, which is what puts that space in the
+player's hands. `src/sim` asks for balls and reads back where they are; the
+engine flies them.
 
 ## Desktop
 
@@ -94,11 +96,14 @@ cargo run -- --headless --frames 600
 cargo test
 ```
 
-The suite drives the simulation directly. Two tests are worth knowing about:
+The suite drives the rules directly, and drives the engine's physics world
+against them for the things that need a real solver: the window, the closed
+faces, gaps, impacts, and turning the room. Two tests are worth knowing about:
 
-- `a_bot_run_reports_round_lengths` plays a whole run with a bot and asserts
-  that no round takes longer than a player would sit through. Set
-  `BBVR_BOT_REPORT=1` and add `--nocapture` to print the per-round balance.
+- `every_round_of_a_bot_run_finishes_in_a_time_a_player_would_sit_through`
+  plays a whole run with a bot and asserts that no round takes longer than a
+  player would sit through. Set `BBVR_BOT_REPORT=1` and add `--nocapture` to
+  print the per-round balance.
 - `generated_clips_are_valid_wavs` checks the synthesised sound effects.
 
 ## Pico / Quest

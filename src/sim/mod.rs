@@ -6,7 +6,15 @@
 //!
 //! Everything here lives in the cube's **own space**: the room is centred on
 //! the origin and its grid is axis-aligned, whatever the player is doing with
-//! it in their hands. The view is what turns that into a world pose.
+//! it in their hands. That space is also the physics world's space — the game
+//! hands the cube's pose to the physics engine as its base transform — so the
+//! rules neither convert coordinates nor know that a physics engine exists.
+//!
+//! A ball's *motion* is the physics engine's: this module asks for a ball, the
+//! game puts one into the world, and every frame the world reports back where
+//! the ball is and what it touched. Everything a ball's flight *means* — which
+//! leg it is on, what a hit takes off a block, what reaching a device does,
+//! when it is home — is decided here.
 //!
 //! The room is two layers. The field grows in the inner one, which is the room
 //! the game has always had; the one-cell layer around it stays clear, and it is
@@ -25,7 +33,7 @@ pub mod trace;
 pub mod tuning;
 
 pub use ball_types::BallType;
-pub use balls::{Ball, Event, Phase};
+pub use balls::{Ball, BallReport, Phase};
 pub use devices::Device;
 pub use face::Face;
 pub use grid::{Block, Bounds, Entry, Field};
@@ -37,6 +45,8 @@ pub use trace::Trace;
 
 use glam::Vec3;
 use tuning::*;
+
+mod round;
 
 #[cfg(test)]
 mod tests;
@@ -51,6 +61,23 @@ pub enum State {
     /// Every face of the field's box is against the inner room's wall with
     /// material still standing in it: there is nowhere left to grow.
     Lost,
+}
+
+/// What the rules want the physics world to do, this frame.
+#[derive(Clone, Debug, PartialEq)]
+pub enum BallCommand {
+    /// Put a ball of the volley into the world, at the muzzle it was fired from.
+    Spawn {
+        id: u32,
+        muzzle: Vec3,
+        aim: Vec3,
+        ball_type: BallType,
+    },
+    /// Fly this ball along `dir` at `speed`: a scrambler turned it, or it is on
+    /// its way home.
+    Steer { id: u32, dir: Vec3, speed: f32 },
+    /// The ball is home: take it out of the world.
+    Despawn { id: u32 },
 }
 
 /// One run of the game.
@@ -99,8 +126,10 @@ pub struct Sim {
     pub ball_type: BallType,
     /// The plane ordinal of the last plane generated. The seed core is 1.
     planes: u32,
+    /// The next id to hand a ball. Ids are never reused within a run, so the
+    /// game can keep one physics entity per id however the list reorders.
+    next_ball_id: u32,
     emit_timer: f32,
-    step_accumulator: f32,
     round_started_at: f32,
     /// Seconds since the last block or device was touched by any ball.
     pub since_impact: f32,
@@ -135,8 +164,8 @@ impl Sim {
             best_round_damage: 0,
             ball_type: ball,
             planes: 1,
+            next_ball_id: 0,
             emit_timer: 0.0,
-            step_accumulator: 0.0,
             round_started_at: 0.0,
             since_impact: 0.0,
             rng: Rng::new(seed),
@@ -190,125 +219,6 @@ impl Sim {
         true
     }
 
-    pub fn update(&mut self, dt: f32) {
-        let dt = dt.clamp(0.0, 0.25);
-        // Only a volley in flight moves the clock: aiming waits for the player,
-        // and a finished run waits for them too.
-        if self.state != State::Resolving {
-            return;
-        }
-        self.elapsed += dt;
-        self.step_accumulator += dt;
-        while self.step_accumulator >= STEP && self.state == State::Resolving {
-            self.step_accumulator -= STEP;
-            self.step(STEP);
-        }
-    }
-
-    fn step(&mut self, dt: f32) {
-        self.emit(dt);
-        self.integrate(dt);
-        self.watch_for_stall(dt);
-        if self.pending == 0 && self.balls.is_empty() {
-            self.end_round();
-        }
-    }
-
-    /// Let the next ball of the volley out of the muzzle.
-    fn emit(&mut self, dt: f32) {
-        if self.pending == 0 {
-            return;
-        }
-        if self.balls.len() >= MAX_BALLS_IN_FLIGHT {
-            return;
-        }
-        self.emit_timer -= dt;
-        if self.emit_timer > 0.0 {
-            return;
-        }
-        self.balls
-            .push(Ball::with_ball_type(self.volley, self.aim, self.ball_type));
-        self.pending -= 1;
-        self.emit_timer = STREAM_INTERVAL;
-    }
-
-    fn integrate(&mut self, dt: f32) {
-        let mut collected: Vec<usize> = Vec::new();
-        let mut events = std::mem::take(&mut self.events);
-        for (slot, ball) in self.balls.iter_mut().enumerate() {
-            let dist = ball.speed * dt;
-            let before = events.len();
-            if let balls::StepResult::Collected = balls::step_ball(
-                &mut self.field,
-                ball,
-                dist,
-                self.window,
-                self.muzzle,
-                &mut self.rng,
-                &mut events,
-            ) {
-                collected.push(slot);
-            }
-            if events[before..]
-                .iter()
-                .any(|e| !matches!(e, Event::Collected))
-            {
-                self.since_impact = 0.0;
-                self.field_dirty = true;
-            }
-            for event in &events[before..] {
-                match event {
-                    Event::Hit { destroyed, .. } => {
-                        self.damage_this_round += 1;
-                        self.score += SCORE_PER_DAMAGE;
-                        if *destroyed {
-                            self.score += SCORE_PER_BLOCK_DESTROYED;
-                        }
-                    }
-                    Event::BallPickup { .. } => self.bonus += BALL_PICKUP_BONUS,
-                    Event::Laser { .. } => self.score += SCORE_PER_LASER,
-                    _ => {}
-                }
-            }
-        }
-        self.events = events;
-        for slot in collected.into_iter().rev() {
-            self.balls.swap_remove(slot);
-        }
-    }
-
-    /// If nothing has been hit for a while, put a scrambler in the way and send
-    /// a ball somewhere new. Done again on every further stall.
-    fn watch_for_stall(&mut self, dt: f32) {
-        if self.balls.is_empty() {
-            return;
-        }
-        self.since_impact += dt;
-        if self.since_impact < LOOP_TIMEOUT {
-            return;
-        }
-        self.since_impact = 0.0;
-
-        let mut spawned_at = None;
-        let probe = self.balls[0].clone();
-        if let Some(cell) = balls::free_cell_ahead(&self.field, &probe) {
-            self.field.set(
-                cell.0,
-                cell.1,
-                cell.2,
-                Entry::Device(Device::triggered_scrambler()),
-            );
-            self.field_dirty = true;
-            spawned_at = Some(cell);
-        }
-        let pos = self.balls[0].pos;
-        // The stalled ball is scattered around the line its shot came in on,
-        // exactly as a scrambler would do to it.
-        let entry = self.balls[0].entry;
-        self.balls[0].dir = devices::scattered_direction(entry, &mut self.rng);
-        self.events.push(Event::Scrambled { pos, spawned_at });
-    }
-
     /// The rounds the player has finished. The round they are playing is not
     /// one of them, so this is one less than the round number on screen — and
     /// it is what the loss summary leads with.
@@ -334,66 +244,6 @@ impl Sim {
         let pick = self.rng.range(0, open.len() as i32 - 1) as usize;
         Some(open[pick])
     }
-
-    fn end_round(&mut self) {
-        // The round that just finished. It is what the round-ended event and
-        // the summary both name, so a run that ends here reports the round the
-        // player actually played rather than the one they never got to.
-        let played = self.round;
-        self.last_round_secs = self.elapsed - self.round_started_at;
-        self.round_started_at = self.elapsed;
-        self.best_round_damage = self.best_round_damage.max(self.damage_this_round);
-        let dealt_damage = self.damage_this_round > 0;
-        self.damage_this_round = 0;
-        self.score += SCORE_PER_ROUND;
-        self.round = played + 1;
-        self.since_impact = 0.0;
-        self.step_accumulator = 0.0;
-        self.emit_timer = 0.0;
-        // A device that was reached this round does not carry into the next
-        // one: the laser that fired and the scrambler that scrambled leave with
-        // the round that used them, and the anti-loop's own scrambler goes with
-        // them too. A device nobody reached stays where it is.
-        if devices::sweep_triggered(&mut self.field) > 0 {
-            self.field_dirty = true;
-        }
-        // What the round won is live from the next one.
-        self.magazine += self.bonus;
-        self.bonus = 0;
-
-        // The box is re-derived from the material still standing, so a whole
-        // outer plane the player cleared this round gives that face back.
-        self.field.reclaim();
-
-        let Some(face) = self.growth_face() else {
-            // Every face of the box is against the inner room's wall with
-            // material still standing in it: there is nowhere left to grow, and
-            // the run is over.
-            self.state = State::Lost;
-            self.events.push(Event::RoundEnded {
-                round: played,
-                dealt_damage,
-            });
-            return;
-        };
-
-        self.planes += 1;
-        let ordinal = self.planes;
-        let grown = self.field.extend(face, ordinal, &mut self.rng);
-        self.field_dirty = true;
-        self.events.push(Event::Grown { face, layer: grown });
-        self.events.push(Event::RoundEnded {
-            round: played,
-            dealt_damage,
-        });
-        if self.field.is_full() {
-            // That plane was the last one there was room for: the box now
-            // reaches every wall with material in it, so the run is over.
-            self.state = State::Lost;
-            return;
-        }
-        self.state = State::Ready;
-    }
 }
 
 /// Which face of the cube a shot from `muzzle` along `dir` would go in through.
@@ -406,4 +256,33 @@ fn window_for(muzzle: Vec3, dir: Vec3) -> Face {
     Face::entered_by(muzzle, dir)
         .map(|(face, _)| face)
         .unwrap_or_else(|| Face::facing(muzzle))
+}
+
+/// Something the simulation did, for the view to show.
+#[derive(Clone, Debug)]
+pub enum Event {
+    /// A ball took a hit point off a block.
+    Hit {
+        cell: (i32, i32, i32),
+        destroyed: bool,
+    },
+    /// A laser fired.
+    Laser {
+        at: (i32, i32, i32),
+        shot: devices::LaserShot,
+    },
+    /// A ball pickup was collected: one more ball next round.
+    BallPickup { at: (i32, i32, i32) },
+    /// A ball was sent off in a new direction.
+    Scrambled {
+        pos: Vec3,
+        spawned_at: Option<(i32, i32, i32)>,
+    },
+    /// A ball came home to the gun.
+    Collected,
+    /// The round ended and the field grew onto a new face.
+    Grown { face: Face, layer: layer::LayerGen },
+    /// The round ended with nowhere left to grow: the field has filled its own
+    /// room.
+    RoundEnded { round: u32, dealt_damage: bool },
 }

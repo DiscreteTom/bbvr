@@ -18,15 +18,21 @@ pub mod laser_fx;
 pub mod magazine;
 pub mod meta;
 pub mod panel;
+pub mod physics;
 pub mod pickup_text;
 pub mod readout;
+pub mod rules;
 pub mod settings;
 pub mod spawn;
 pub mod summary;
 pub mod sync;
 pub mod tuning;
 
-use draclyn::{App, I18n, I18nModule};
+#[cfg(test)]
+mod tests;
+
+use draclyn::ecs::schedule::IntoScheduleConfigs;
+use draclyn::{App, I18n, I18nModule, PhysicsSet3D};
 
 use crate::sim::options::Language;
 use crate::sim::Sim;
@@ -43,11 +49,16 @@ pub fn build_game(app: &mut App) {
     // The engine's i18n: the locale resource and the system that keeps every
     // `Translated` label on the current language.
     app.add_module(I18nModule::<i18n::Key, Language>::default());
+    // The physical world: the room's collision, its layers, and the base
+    // transform that ties the physics world's space to the cube's pose.
+    physics::install(app);
 
     let (origin, camera) = spawn::spawn_xr_rig(app);
     let light = spawn::spawn_lighting(app);
     let impact_lights = spawn::spawn_impact_lights(app);
     let pose = CubePose::default();
+    let sim = Sim::new(input::fresh_seed());
+    let cage = physics::spawn_room(app, &pose, sim.window);
     let cube = spawn::spawn_cube(app, origin, &pose);
     let laser_beams = spawn::spawn_laser_beams(app, cube.root);
     let gun = spawn::spawn_gun(app);
@@ -61,6 +72,7 @@ pub fn build_game(app: &mut App) {
         aim_line: gun.aim_line,
         barrel: gun.barrel,
         cube,
+        cage,
         light,
         impact_lights,
         laser_beams,
@@ -77,8 +89,7 @@ pub fn build_game(app: &mut App) {
         profile.best_round_damage,
         profile.options.language.name()
     );
-    app.world
-        .insert_resource(Game(Sim::new(input::fresh_seed())));
+    app.world.insert_resource(Game(sim));
     app.world
         .insert_resource(settings::Settings(profile.options));
     app.world
@@ -100,12 +111,14 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(Effects::default());
     app.world.insert_resource(laser_fx::Lasers::default());
     app.world.insert_resource(flight::Flights::default());
-    app.world.insert_resource(balls::BallViews::default());
+    app.world.insert_resource(balls::Balls::default());
     app.world.insert_resource(Sfx::new());
 
     // One ordered system drives everything, so the aim, the shot and the
-    // meshes can never see each other out of order within a frame.
-    app.add_systems(sync::drive_world);
+    // meshes can never see each other out of order within a frame. It runs
+    // after the physics step's own per-frame work, which is where this frame's
+    // collision events are collected.
+    app.add_systems(sync::drive_world.after(PhysicsSet3D::Step));
 
     // `BBVR_OPEN_SUMMARY=1` starts with the end-of-run panel up. Reaching it
     // honestly takes a whole run, which is far too slow to iterate on a layout.

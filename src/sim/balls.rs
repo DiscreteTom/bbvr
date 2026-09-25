@@ -1,9 +1,11 @@
-//! Ball flight: a straight line through a cube of axis-aligned cells.
+//! A ball in flight, as the rules see it.
 //!
-//! There is no gravity and no energy loss, so a ball's path is a sequence of
-//! exact reflections. The stepper walks the grid plane by plane, which makes a
-//! hit land on the face the ball actually crossed instead of on whatever the
-//! previous frame happened to be near.
+//! The ball's motion and every one of its collisions belong to the physics
+//! engine: the cube's own space is the physics world's space, and the game reads
+//! a pose back out of it each frame. What stays here is everything the rules
+//! decide about a ball — which leg of its journey it is on, how fast it flies,
+//! how far outside the room it has been — plus the mirror of the reported pose
+//! that those rules read.
 //!
 //! A ball's journey has three legs. It leaves the muzzle outside the cube and
 //! flies at the window; it bounces around inside, off the blocks and the five
@@ -13,18 +15,10 @@
 use glam::Vec3;
 
 use super::ball_types::BallType;
-use super::devices::{scattered_direction, Device, LaserShot, AXIS_X, AXIS_Y, AXIS_Z};
 use super::face::Face;
-use super::grid::{cell_at, crossed_face, next_plane, Entry, Field};
-use super::rng::Rng;
+use super::grid::{cell_at, Field};
 use super::tuning::*;
 
-const EPS: f32 = 1e-4;
-/// How far past a face the stepper looks to decide what it is entering, and how
-/// far it steps back off a face it bounced from.
-const PROBE: f32 = 1e-4;
-/// A hard stop on crossings inside one step, so a corner cannot spin.
-const MAX_REFLECTIONS_PER_STEP: u32 = 512;
 /// Which leg of its journey a ball is on.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Phase {
@@ -40,14 +34,18 @@ pub enum Phase {
 /// A ball in flight.
 #[derive(Clone, Debug)]
 pub struct Ball {
+    /// The simulation's own handle for this ball. The game keeps one physics
+    /// entity per id, so a list that reorders never loses one.
+    pub id: u32,
+    /// Where the physics world last reported the ball, in the cube's own space.
     pub pos: Vec3,
+    /// The direction it is travelling, in the cube's own space.
     pub dir: Vec3,
     /// The direction this ball was travelling when it entered the cube.
     ///
     /// A scrambler scatters the ball around this line, so a shot that came in
     /// through the +X face keeps a share of that +X-ward travel however the
-    /// scramble turns it. A ball placed inside the cube (a test, or the
-    /// anti-loop intervention) starts with its own direction as its entry.
+    /// scramble turns it.
     pub entry: Vec3,
     pub speed: f32,
     /// Diameter in meters. Decides which openings the ball fits through.
@@ -59,22 +57,15 @@ pub struct Ball {
 }
 
 impl Ball {
-    pub fn new(pos: Vec3, dir: Vec3, speed: f32) -> Self {
-        Self::with_diameter(pos, dir, speed, BallType::Standard.diameter())
-    }
-
-    pub fn with_ball_type(pos: Vec3, dir: Vec3, ball: BallType) -> Self {
-        Self::with_diameter(pos, dir, ball.speed(), ball.diameter())
-    }
-
-    pub fn with_diameter(pos: Vec3, dir: Vec3, speed: f32, diameter: f32) -> Self {
+    pub fn with_ball_type(id: u32, pos: Vec3, dir: Vec3, ball: BallType) -> Self {
         let dir = dir.normalize_or_zero();
         Self {
+            id,
             pos,
             dir,
             entry: dir,
-            speed,
-            diameter,
+            speed: ball.speed(),
+            diameter: ball.diameter(),
             phase: if Face::contains_point(pos) {
                 Phase::Inside
             } else {
@@ -84,307 +75,53 @@ impl Ball {
         }
     }
 
-    /// Whether this ball is wide enough to care about the width of an opening.
-    pub fn needs_wide_openings(&self) -> bool {
-        self.diameter > CELL
-    }
-
     /// Whether the ball is inside the cube.
     pub fn inside(&self) -> bool {
         self.phase == Phase::Inside
     }
 }
 
-/// Something the simulation did, for the view to show.
-#[derive(Clone, Debug)]
-pub enum Event {
-    /// A ball took a hit point off a block.
-    Hit {
-        cell: (i32, i32, i32),
-        destroyed: bool,
-    },
-    /// A laser fired.
-    Laser {
-        at: (i32, i32, i32),
-        shot: LaserShot,
-    },
-    /// A ball pickup was collected: one more ball next round.
-    BallPickup { at: (i32, i32, i32) },
-    /// A ball was sent off in a new direction.
-    Scrambled {
-        pos: Vec3,
-        spawned_at: Option<(i32, i32, i32)>,
-    },
-    /// A ball came home to the gun.
-    Collected,
-    /// The round ended and the field grew onto a new face.
-    Grown {
-        face: Face,
-        layer: super::layer::LayerGen,
-    },
-    /// The round ended with nowhere left to grow: the field has filled its own
-    /// room.
-    RoundEnded { round: u32, dealt_damage: bool },
-}
-
-/// What a step did to the ball.
-pub enum StepResult {
-    Alive,
-    Collected,
-}
-
-/// Move one ball `dist` meters along its direction, bouncing off the cube's
-/// closed faces and the blocks, and triggering devices.
-pub fn step_ball(
-    field: &mut Field,
-    ball: &mut Ball,
-    dist: f32,
-    window: Face,
-    muzzle: Vec3,
-    rng: &mut Rng,
-    out: &mut Vec<Event>,
-) -> StepResult {
-    let mut remaining = dist;
-    let mut crossings = 0;
-
-    while remaining > EPS {
-        crossings += 1;
-        if crossings > MAX_REFLECTIONS_PER_STEP {
-            break;
-        }
-        match ball.phase {
-            Phase::Approach => {
-                if ball.outside > OUTSIDE_RANGE {
-                    // A shot that never got in: call it home rather than let it
-                    // fly away forever.
-                    ball.phase = Phase::Home;
-                    continue;
-                }
-                match Face::entered_by(ball.pos, ball.dir) {
-                    Some((face, t)) if t <= remaining + EPS => {
-                        let t = t.max(0.0);
-                        ball.pos += ball.dir * t;
-                        remaining -= t;
-                        ball.outside += t;
-                        if face == window {
-                            // This is the line the ball came in on: a scrambler
-                            // scatters it around this direction.
-                            ball.entry = ball.dir;
-                            ball.phase = Phase::Inside;
-                        } else {
-                            bounce_off(ball, face);
-                        }
-                        ball.pos += ball.dir * PROBE;
-                    }
-                    _ => {
-                        ball.pos += ball.dir * remaining;
-                        ball.outside += remaining;
-                        remaining = 0.0;
-                    }
-                }
-            }
-            Phase::Home => {
-                let to_home = muzzle - ball.pos;
-                let distance = to_home.length();
-                if distance <= RETURN_ARRIVAL {
-                    out.push(Event::Collected);
-                    return StepResult::Collected;
-                }
-                ball.dir = to_home / distance;
-                let step = remaining.min(distance);
-                ball.pos += ball.dir * step;
-                remaining -= step;
-                if distance - step <= RETURN_ARRIVAL {
-                    out.push(Event::Collected);
-                    return StepResult::Collected;
-                }
-            }
-            Phase::Inside => {
-                let tx = next_plane(ball.pos.x, ball.dir.x, LOCAL_MIN);
-                let ty = next_plane(ball.pos.y, ball.dir.y, LOCAL_MIN);
-                let tz = next_plane(ball.pos.z, ball.dir.z, LOCAL_MIN);
-                let mut t = tx;
-                let mut axis = AXIS_X;
-                if ty < t {
-                    t = ty;
-                    axis = AXIS_Y;
-                }
-                if tz < t {
-                    t = tz;
-                    axis = AXIS_Z;
-                }
-                if !t.is_finite() {
-                    // Nothing left to cross: just drift.
-                    ball.pos += ball.dir * remaining;
-                    break;
-                }
-                if t > remaining {
-                    ball.pos += ball.dir * remaining;
-                    break;
-                }
-
-                ball.pos += ball.dir * t;
-                remaining -= t.max(0.0);
-
-                // Look one probe-length past the face: that is the cell the
-                // ball is entering, whichever direction it crossed the plane
-                // in. Deciding on the plane itself picks the wrong side half
-                // the time.
-                let probe = ball.pos + ball.dir * PROBE;
-                let (i, j, k) = cell_at(probe);
-
-                if let Some(face) = crossed_face(i, j, k, axis) {
-                    if face == window {
-                        // Home: the window is the only way out, and the ball
-                        // leaves it on its way back to the gun.
-                        ball.pos = probe;
-                        ball.phase = Phase::Home;
-                        continue;
-                    }
-                    bounce_off(ball, face);
-                    ball.pos += ball.dir * PROBE;
-                    continue;
-                }
-
-                // A ball wider than a cell can be stopped by the opening
-                // itself, before it ever reaches whatever stands behind it.
-                // Balls that fit inside one cell can pass through every opening
-                // the grid can present, so they never pay for this test.
-                let narrow = ball.needs_wide_openings()
-                    && !fits_through(field, i, j, k, axis, ball.diameter);
-                if narrow {
-                    reflect(ball, axis);
-                    ball.pos += ball.dir * PROBE;
-                    continue;
-                }
-
-                match field.get(i, j, k) {
-                    Entry::Empty => ball.pos = probe,
-                    Entry::Block(_) => {
-                        let destroyed = field.damage(i, j, k);
-                        out.push(Event::Hit {
-                            cell: (i, j, k),
-                            destroyed,
-                        });
-                        reflect(ball, axis);
-                        ball.pos += ball.dir * PROBE;
-                    }
-                    Entry::Device(device) => {
-                        // A device has no volume: the ball flies straight on
-                        // through it, and reaching it is the whole trigger. A
-                        // scrambler may still change where the ball goes from
-                        // here, but nothing in the field turns it around.
-                        trigger(field, device, (i, j, k), ball, rng, out);
-                        ball.pos = probe;
-                    }
-                }
-            }
-        }
-    }
-
-    StepResult::Alive
-}
-
-/// Whether a ball of `diameter` fits through the face it is crossing into
-/// `(i, j, k)` along `axis`.
+/// What one ball did over one frame, as the physics world saw it.
 ///
-/// The opening is only as wide as the run of empty cells around it in the two
-/// directions perpendicular to the crossing, which is what makes a single-cell
-/// gap a wall to a ball wider than a cell.
-fn fits_through(field: &Field, i: i32, j: i32, k: i32, axis: u8, diameter: f32) -> bool {
-    let (a, b) = match axis {
-        AXIS_X => (1, 2),
-        AXIS_Y => (0, 2),
-        _ => (0, 1),
-    };
-    free_span(field, i, j, k, a) >= diameter && free_span(field, i, j, k, b) >= diameter
+/// The pose and the direction are in the cube's own space — which is the
+/// physics world's space — so the rules never convert anything. The hits are
+/// the blocks the ball *started* touching this frame: the physics engine
+/// decides what it touched, and one contact is one impact.
+#[derive(Clone, Debug, Default)]
+pub struct BallReport {
+    pub id: u32,
+    pub pos: Vec3,
+    pub dir: Vec3,
+    /// The cells whose blocks this ball began touching this frame.
+    pub hits: Vec<(i32, i32, i32)>,
 }
 
-/// The width of the empty run through a cell along `axis`, in meters.
+/// The cell of the first device a ball crossed into on its way from `from` to
+/// `to`.
 ///
-/// A device leaves the run open: it has no volume, so a ball wide enough to
-/// care about the width of an opening can still pass through a cell that holds
-/// one. Blocks are what make an opening narrow.
-fn free_span(field: &Field, i: i32, j: i32, k: i32, axis: usize) -> f32 {
-    let mut cells = 1;
-    for sign in [-1, 1] {
-        let mut step = 1;
-        loop {
-            let cell = shift(i, j, k, axis, sign * step);
-            if !super::grid::in_bounds(cell.0, cell.1, cell.2)
-                || field.get(cell.0, cell.1, cell.2).block().is_some()
-            {
-                break;
-            }
-            cells += 1;
-            step += 1;
+/// A device has no volume, so it is not a collision: crossing into its cell is
+/// the whole trigger. The segment is walked in half-cell samples, so a frame
+/// that caught up on several physics steps cannot skip over a device.
+pub fn entered_device(field: &Field, from: Vec3, to: Vec3) -> Option<(i32, i32, i32)> {
+    let delta = to - from;
+    let distance = delta.length();
+    if distance <= 0.0 {
+        return None;
+    }
+    let samples = (distance / (CELL * 0.5)).ceil().max(1.0) as u32;
+    let mut previous = cell_at(from);
+    for n in 1..=samples {
+        let at = from + delta * (n as f32 / samples as f32);
+        let cell = cell_at(at);
+        if cell == previous {
+            continue;
+        }
+        previous = cell;
+        if field.get(cell.0, cell.1, cell.2).device().is_some() {
+            return Some(cell);
         }
     }
-    cells as f32 * CELL
-}
-
-fn shift(i: i32, j: i32, k: i32, axis: usize, by: i32) -> (i32, i32, i32) {
-    match axis {
-        0 => (i + by, j, k),
-        1 => (i, j + by, k),
-        _ => (i, j, k + by),
-    }
-}
-
-fn reflect(ball: &mut Ball, axis: u8) {
-    match axis {
-        AXIS_X => ball.dir.x = -ball.dir.x,
-        AXIS_Y => ball.dir.y = -ball.dir.y,
-        _ => ball.dir.z = -ball.dir.z,
-    }
-    ball.dir = ball.dir.normalize_or_zero();
-}
-
-/// Bounce a ball off a face of the cube, from either side of it.
-fn bounce_off(ball: &mut Ball, face: Face) {
-    reflect(
-        ball,
-        match face.axis() {
-            0 => AXIS_X,
-            1 => AXIS_Y,
-            _ => AXIS_Z,
-        },
-    );
-}
-
-fn trigger(
-    field: &mut Field,
-    device: Device,
-    at: (i32, i32, i32),
-    ball: &mut Ball,
-    rng: &mut Rng,
-    out: &mut Vec<Event>,
-) {
-    match device {
-        Device::Laser { .. } => {
-            let Some(shot) = super::devices::trigger_laser(field, at) else {
-                return;
-            };
-            out.push(Event::Laser { at, shot });
-        }
-        Device::BallPickup => {
-            field.set(at.0, at.1, at.2, Entry::Empty);
-            out.push(Event::BallPickup { at });
-        }
-        // Every ball that reaches a scrambler is turned: scattered around the
-        // line it entered the cube on, so it keeps sweeping the field rather
-        // than being sent back out of the window. The device is what the round
-        // spends, not the effect: one scrambler can turn a whole volley, and
-        // then it leaves with the round.
-        Device::Scrambler { .. } => {
-            super::devices::mark_scrambler_triggered(field, at);
-            ball.dir = scattered_direction(ball.entry, rng);
-            out.push(Event::Scrambled {
-                pos: ball.pos,
-                spawned_at: None,
-            });
-        }
-    }
+    None
 }
 
 /// Find the first free cell ahead of a stalled ball, for the anti-loop
@@ -404,4 +141,57 @@ pub fn free_cell_ahead(field: &Field, ball: &Ball) -> Option<(i32, i32, i32)> {
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::sim::grid::{cell_center, Entry};
+    use crate::sim::Device;
+
+    #[test]
+    fn a_device_is_triggered_by_the_cell_the_ball_crossed_into() {
+        let mut field = Field::new();
+        field.clear();
+        field.set(4, 4, 4, Entry::Device(Device::BallPickup));
+        let from = cell_center(4, 4, 3);
+        let to = cell_center(4, 4, 4);
+        assert_eq!(entered_device(&field, from, to), Some((4, 4, 4)));
+
+        // Staying inside the device's cell is not a second trigger.
+        assert_eq!(
+            entered_device(&field, cell_center(4, 4, 4), cell_center(4, 4, 4)),
+            None
+        );
+        // Nor is flying past an empty cell.
+        assert_eq!(
+            entered_device(&field, cell_center(4, 4, 5), cell_center(4, 4, 6)),
+            None
+        );
+    }
+
+    #[test]
+    fn a_step_that_skips_over_a_device_cell_still_triggers_it() {
+        let mut field = Field::new();
+        field.clear();
+        field.set(4, 4, 4, Entry::Device(Device::scrambler()));
+        // A long frame: the ball crossed the whole device cell in one report.
+        let from = cell_center(4, 4, 3);
+        let to = cell_center(4, 4, 5);
+        assert_eq!(entered_device(&field, from, to), Some((4, 4, 4)));
+    }
+
+    #[test]
+    fn the_anti_loop_looks_only_inside_the_field() {
+        let field = Field::new();
+        let mut ball = Ball::with_ball_type(0, Vec3::ZERO, Vec3::Z, BallType::Standard);
+        // A ball in the inner room's first cell has empty room ahead of it.
+        ball.pos = cell_center(INNER_MIN, INNER_MIN, INNER_MIN);
+        assert!(free_cell_ahead(&field, &ball).is_some());
+
+        // A ball out in the room's own layer has nothing legal ahead of it: the
+        // intervention never places anything out there.
+        ball.pos = cell_center(0, INNER_MIN, INNER_MIN);
+        assert_eq!(free_cell_ahead(&field, &ball), None);
+    }
 }
