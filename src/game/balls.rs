@@ -5,13 +5,18 @@
 //! view draws it wherever the engine says it is. The rules never touch its
 //! pose; they read it back each frame (see [`super::rules`]).
 //!
+//! A ball carries [`FixedStepInterpolation`], so its mesh renders the blend of
+//! the last two fixed-step poses: the ball glides on a high-refresh display
+//! instead of advancing in 60 Hz steps. The pose the physics engine wrote stays
+//! exact — the rules read it back from the physics world, not the render one.
+//!
 //! Every ball is drawn the same size and in the same colour: how a shot is
 //! going is read from where the balls are, never from what they look like.
 
 use draclyn::ecs::prelude::{Component, Entity, Resource, World};
 use draclyn::{
-    despawn_recursive, Collider3D, ColliderShape3D, LayerSet, Mesh3D, PhysicsWorld3D, RigidBody3D,
-    RigidBodyType3D, Sphere3D, Transform, Vec3,
+    despawn_recursive, Collider3D, ColliderShape3D, FixedStepInterpolation, LayerSet, Mesh3D,
+    PhysicsWorld3D, RigidBody3D, RigidBodyType3D, Sphere3D, Transform, Vec3,
 };
 
 use crate::sim::BallType;
@@ -102,6 +107,9 @@ pub fn spawn(world: &mut World, id: u32, muzzle: Vec3, aim: Vec3, ball: BallType
                 layer: LayerSet::of(Layer::Ball),
                 mask: ball_mask(),
             },
+            // The physics writeback moves the body on the fixed step, so the
+            // mesh renders from the blended pose instead of stepping at 60 Hz.
+            FixedStepInterpolation::default(),
             SpeedCheck::new(),
             Transform {
                 translation: pose.to_world(muzzle),
@@ -245,6 +253,10 @@ mod tests {
         assert_eq!(collider.friction, 0.0);
         assert_eq!(collider.restitution, 1.0);
         assert_eq!(collider.mask, ball_mask());
+        assert!(
+            world.get::<FixedStepInterpolation>(entity).is_some(),
+            "a ball renders from the interpolated pose, not the stepped one"
+        );
 
         let transform = world.get::<Transform>(entity).expect("a place");
         assert!(
