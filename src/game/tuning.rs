@@ -83,11 +83,10 @@ pub const DESKTOP_HAND_TILT: f32 = core::f32::consts::FRAC_PI_2;
 /// The readout on the hand the gun is not in: a panel of `READOUT_CANVAS`
 /// logical pixels presented over `READOUT_METERS` meters.
 ///
-/// The same readout seen two ways. In a headset the meters are what matters:
-/// they say how big the panel is at arm's length. In the desktop preview the
-/// engine draws every panel flat at its canvas coordinates, so the canvas is
-/// what the window shows. The two must keep the same shape, or the text is
-/// stretched.
+/// The canvas is the layout, in pixels; the meters are the size the panel is
+/// presented at, and they are what the player sees — the engine draws a world
+/// panel through the camera in the headset and in the desktop preview alike. The
+/// two must keep the same shape, or the text is stretched.
 pub const READOUT_CANVAS: Vec2 = Vec2::new(800.0, 180.0);
 pub const READOUT_METERS: Vec2 = Vec2::new(0.30, 0.0675);
 /// Height of the readout's text, in canvas pixels. 26 px over 0.30 m is a line

@@ -132,12 +132,14 @@ The APK lands in `target/xr-apk/com.discretetom.bbvr.apk`. Install it with:
 adb install -r target/xr-apk/com.discretetom.bbvr.apk
 ```
 
-The desktop preview draws through the host (wgpu) pass, so it cannot tell you
-whether the headset's own pass draws: the two share the scene but not a line of
-rendering code. Check the world in the headset whenever the engine's XR renderer
-changes — the readout and the menus drawing over a flat grey world means the
-world pass submitted its draws and the driver rejected every one of them. A
-device run reads back like:
+The desktop preview draws through the host (wgpu) pass, and since the engine
+moved UI onto one shared vertex layout and shader the headset draws the readout
+and the menus with the host's own UI pipeline: what the window shows for UI is
+what the headset shows. The world pass is still the headset's own, so a good
+window frame does not prove the headset's world pass draws. Check the world in
+the headset whenever the engine's XR renderer changes — the readout and the
+menus drawing over a flat grey world means the world pass submitted its draws
+and the driver rejected every one of them. A device run reads back like:
 
 ```sh
 adb logcat -c && adb shell am start -n com.discretetom.bbvr/android.app.NativeActivity

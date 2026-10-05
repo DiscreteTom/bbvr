@@ -1035,6 +1035,7 @@ dependencies = [
  "draclyn-macros",
  "draclyn-physics3d",
  "draclyn-xr",
+ "glam 0.33.7",
  "log",
 ]
 
@@ -1439,6 +1440,7 @@ checksum = "e762b9b188634fc508d4ec54b62ea3d352c43fd431d18d05d46f559f217f4725"
 dependencies = [
  "approx",
  "libm",
+ "serde_core",
 ]
 
 [[package]]

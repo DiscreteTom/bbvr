@@ -9,9 +9,9 @@
 //! rid of it.
 //!
 //! The panel is a world panel, the same kind of thing the menus are: a UI
-//! subtree presented on a quad in the play space. It has stereo depth in a
-//! headset, and the desktop preview draws it flat at its canvas coordinates, so
-//! the layout is inspectable without a headset.
+//! subtree presented on a quad in the play space, drawn through the camera at
+//! its size and distance with the depth test on. The desktop preview and the
+//! headset resolve it the same way, so the layout is inspectable in the window.
 //!
 //! Nothing here decides anything: the numbers come from [`text`], the pose from
 //! wherever that hand is, and the words from the game's [`Key`]s.
@@ -246,7 +246,7 @@ mod tests {
     fn size_meters(world: &World, root: Entity) -> Vec2 {
         world
             .get::<UiPresenter>(root)
-            .and_then(|presenter| presenter.0.size_meters())
+            .and_then(|presenter| presenter.target.size_meters())
             .unwrap_or(Vec2::ZERO)
     }
 
