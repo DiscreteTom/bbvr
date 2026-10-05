@@ -171,20 +171,18 @@ pub fn update(world: &mut World) {
             desktop_pose(drag, reset, &mut pose);
         }
     }
-    let (translation, rotation) = {
-        let pose = world.resource::<CubePose>();
-        (pose.translation, pose.rotation)
-    };
-    if let Some(mut transform) = world.get_mut::<Transform>(refs.cube.root) {
+    // The room stays in its own space, at the origin; what moves is the player
+    // The play-space rig wears the *inverse* of where the cube is being held, so
+    // the room appears in the hand while every block and every ball keeps its
+    // place in the cube's own space. Moving the physical world to the cube
+    // instead would make every static body's world pose stale and rewrite them
+    // all every frame; this is one `Transform`.
+    let pose = *world.resource::<CubePose>();
+    let (translation, rotation) = pose.rig();
+    if let Some(mut transform) = world.get_mut::<Transform>(refs.origin) {
         transform.translation = translation;
         transform.rotation = rotation;
     }
-    // The physical world sits where the room is. This one line is the whole of
-    // "turn the cube to choose the way in": every ball and every block keeps
-    // its place in the cube's own space, and only the pose the play space sees
-    // moves. The engine's base transform is what makes that free.
-    let pose = *world.resource::<CubePose>();
-    super::physics::set_base(world, &pose);
 }
 
 #[cfg(test)]

@@ -10,7 +10,7 @@ use draclyn::{
     RigidBodyType3D, Sphere3D, Transform, Vec3,
 };
 
-use crate::game::components::{CubePose, Game, RigRefs, Views};
+use crate::game::components::{Game, RigRefs, Views};
 use crate::game::physics::{solid_layer, Layer};
 use crate::game::tuning::*;
 use crate::sim::devices::{AXIS_X, AXIS_Y, AXIS_Z};
@@ -111,10 +111,6 @@ fn spawn_cell(world: &mut World, at: usize, entry: Entry) -> Entity {
     let j = ((at / n) % n) as i32;
     let k = (at / (n * n)) as i32;
     let center = cell_center(i, j, k);
-    let pose = world
-        .get_resource::<CubePose>()
-        .copied()
-        .unwrap_or_default();
 
     match entry {
         Entry::Block(block) => {
@@ -138,8 +134,9 @@ fn spawn_cell(world: &mut World, at: usize, entry: Entry) -> Entity {
                     },
                     Cell((i, j, k)),
                     Transform {
-                        translation: pose.to_world(center),
-                        rotation: pose.rotation,
+                        // Authored in the cube's own space, like the room's
+                        // slabs and the balls: the physical world never moves.
+                        translation: center,
                         ..Default::default()
                     },
                 ))

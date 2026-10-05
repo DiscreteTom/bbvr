@@ -130,6 +130,19 @@ impl CubePose {
     pub fn to_local(&self, world: Vec3) -> Vec3 {
         self.rotation.inverse() * (world - self.translation)
     }
+
+    /// The pose the play-space **rig** wears when the cube is kept in its own
+    /// space: the inverse of where the cube would sit in the play space.
+    ///
+    /// The game keeps the cube at the origin and hands the player's frame this
+    /// pose instead of moving the physical world into the play space. A base
+    /// that moves makes every static body's world pose stale, and the sync
+    /// rewrite that follows is O(static bodies) every frame; moving the rig
+    /// leaves the whole field untouched and costs one `Transform`.
+    pub fn rig(&self) -> (Vec3, Quat) {
+        let rotation = self.rotation.inverse();
+        (rotation * -self.translation, rotation)
+    }
 }
 
 /// The desktop-only stand-in for a tracked head and hand.

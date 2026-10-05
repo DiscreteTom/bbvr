@@ -71,6 +71,9 @@ pub fn dress(world: &mut World, block: Entity, center: Vec3, hp: i32) {
         .get_resource::<CubePose>()
         .copied()
         .unwrap_or_default();
+    // The player is who moves now: a number reads up from where their eyes are,
+    // so its up is theirs, taken into the cube's own space.
+    let player_up = room.rotation.inverse() * Vec3::Y;
     let tile = world.resource::<HpText>().page.tile(hp);
     let size = number_size(world);
     let offset = block_size() * 0.5 + HP_NUMBER_LIFT;
@@ -94,7 +97,7 @@ pub fn dress(world: &mut World, block: Entity, center: Vec3, hp: i32) {
                     // The number is a child of the block, so it only needs the
                     // step out of the block's own surface.
                     translation: normal * offset,
-                    rotation: face_rotation(room.rotation, normal),
+                    rotation: face_rotation(player_up, normal),
                     ..Default::default()
                 },
                 ChildOf(block),
@@ -121,11 +124,11 @@ pub fn renumber(world: &mut World, block: Entity, hp: i32) {
     }
 }
 
-/// Roll every number with the room, and draw only the ones that can be seen.
+/// Roll every number up for the player, and draw only the ones that can be seen.
 ///
 /// A number's own place in its block never changes, so a room that is only
-/// being carried costs nothing: the roll is written when the room turns, and
-/// whether a face is drawn is decided from where the player's head is.
+/// being carried costs nothing: the roll is written when the player turns the
+/// cube, and whether a face is drawn is decided from where the player's head is.
 pub fn update(world: &mut World) {
     let Some(pose) = world.get_resource::<CubePose>().copied() else {
         return;
@@ -136,20 +139,23 @@ pub fn update(world: &mut World) {
     }
     let head = world
         .get_resource::<Aim>()
-        .map(|aim| aim.head)
+        .map(|aim| pose.to_local(aim.head))
         .unwrap_or(Vec3::Y);
+    // The cube stands still and the player moves around it, so the eye that
+    // decides what can be seen, and the up the numbers roll to, are the
+    // player's --- taken into the cube's own space.
+    let player_up = pose.rotation.inverse() * Vec3::Y;
     let turned = world.resource::<HpText>().rolled_for != Some(pose.rotation);
     // Every block wears the same six rolls: where a number sits depends on the
-    // room's rotation and on which face it is, and on nothing else.
-    let rolls: [Quat; 6] = Face::ALL.map(|face| face_rotation(pose.rotation, face.normal()));
+    // player's up and on which face it is, and on nothing else.
+    let rolls: [Quat; 6] = Face::ALL.map(|face| face_rotation(player_up, face.normal()));
 
     for faces in &blocks {
-        let center = pose.to_world(faces.center);
         for (slot, face) in faces.faces.iter().enumerate() {
             show(
                 world,
                 face.entity,
-                faces_the_player(head, center, pose.rotation * face.normal),
+                faces_the_player(head, faces.center, face.normal),
             );
             if !turned {
                 continue;
@@ -168,26 +174,23 @@ fn collect(world: &mut World) -> Vec<HpFaces> {
     query.iter(world).cloned().collect()
 }
 
-/// How a number has to sit on a face whose outward normal is `normal`, in the
-/// room's own space.
-///
-/// The room's rotation is taken back out at the end, so the result is what a
-/// child of the room writes on its own transform.
-pub fn face_rotation(room: Quat, normal: Vec3) -> Quat {
-    let out = room * normal;
-    room.inverse() * look_along(out, upright(out, room))
+/// How a number has to sit on a face whose outward normal is `normal`, all in
+/// the cube's own space, so that its up is the player's up (`player_up`, also in
+/// the cube's own space).
+pub fn face_rotation(player_up: Vec3, normal: Vec3) -> Quat {
+    look_along(normal, upright(normal, player_up))
 }
 
 /// The way a number's up points on a face looking along `out`: the player's up,
 /// laid into the face's own plane.
-fn upright(out: Vec3, room: Quat) -> Vec3 {
-    let up = Vec3::Y - out * Vec3::Y.dot(out);
+fn upright(out: Vec3, player_up: Vec3) -> Vec3 {
+    let up = player_up - out * player_up.dot(out);
     if up.length_squared() > 1e-6 {
         return up.normalize();
     }
     // The face is flat on to the player's up: looking straight down at a
     // number leaves no up to read it by, so it keeps the room's own.
-    let fallback = room * Vec3::NEG_Z;
+    let fallback = Vec3::NEG_Z;
     (fallback - out * fallback.dot(out)).normalize_or(Vec3::NEG_Z)
 }
 

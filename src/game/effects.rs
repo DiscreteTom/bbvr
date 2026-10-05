@@ -10,7 +10,7 @@
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{Color, Light3D, Mesh3D, Transform, Vec3};
 
-use crate::game::components::{CubePose, Recoil, RigRefs, Views};
+use crate::game::components::{Recoil, RigRefs, Views};
 use crate::game::tuning::*;
 use crate::sim::grid::{cell_center, idx};
 use crate::sim::Event;
@@ -62,14 +62,11 @@ pub fn update(world: &mut World, dt: f32) {
     super::flight::update(world, dt);
 }
 
-/// A point of the cube in the play space, for things that cannot be parented to
-/// it — lights, and sounds.
-pub fn world_at(world: &World, cell: (i32, i32, i32)) -> Vec3 {
-    let local = cell_center(cell.0, cell.1, cell.2);
-    world
-        .get_resource::<CubePose>()
-        .map(|pose| pose.to_world(local))
-        .unwrap_or(local)
+/// A point of the cube, for the things that cannot be parented to it — lights
+/// and sounds. The cube lives in its own space, which is the space the scene is
+/// drawn in, so a cube-local point is already where the thing goes.
+pub fn world_at(_world: &World, cell: (i32, i32, i32)) -> Vec3 {
+    cell_center(cell.0, cell.1, cell.2)
 }
 
 /// Light the struck cell: the player may well be looking somewhere else, and a

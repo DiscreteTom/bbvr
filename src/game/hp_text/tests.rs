@@ -67,23 +67,22 @@ fn block(world: &mut World, center: Vec3, hp: i32) -> Entity {
 #[test]
 fn a_number_never_lies_on_its_side() {
     for room in rooms() {
+        let player_up = room.inverse() * Vec3::Y;
         for face in Face::ALL {
             let normal = face.normal();
-            let full = room * face_rotation(room, normal);
-            let out = full * Vec3::Z;
-            let expected = room * normal;
+            let rotation = face_rotation(player_up, normal);
+            let out = rotation * Vec3::Z;
             assert!(
-                (out - expected).length() < 1e-4,
-                "the number does not look out of {face:?}: {out:?} against {expected:?}"
+                (out - normal).length() < 1e-4,
+                "the number does not look out of {face:?}: {out:?} against {normal:?}"
             );
-            let up = full * Vec3::Y;
+            let up = rotation * Vec3::Y;
             assert!(
-                up.dot(expected).abs() < 1e-4,
+                up.dot(normal).abs() < 1e-4,
                 "the number's up is not in its own face: {up:?}"
             );
-            let flat = expected.dot(Vec3::Y).abs();
-            if flat < 0.99 {
-                let wanted = (Vec3::Y - expected * expected.dot(Vec3::Y)).normalize();
+            if player_up.dot(normal).abs() < 0.99 {
+                let wanted = (player_up - normal * player_up.dot(normal)).normalize();
                 assert!(
                     (up - wanted).length() < 1e-4,
                     "the number is not as upright as its face allows: {up:?} against {wanted:?}"
@@ -97,26 +96,23 @@ fn a_number_never_lies_on_its_side() {
 /// in the room's own frame: turning the room must not tip them with it.
 #[test]
 fn the_numbers_keep_the_players_up_however_the_room_is_turned() {
-    let yawed = Quat::from_rotation_y(0.9);
+    // A player standing upright: a number on any side face is read upwards.
     for face in [Face::PosX, Face::NegX, Face::PosZ, Face::NegZ] {
-        let full = yawed * face_rotation(yawed, face.normal());
-        let up = full * Vec3::Y;
+        let up = face_rotation(Vec3::Y, face.normal()) * Vec3::Y;
         assert!(
             (up - Vec3::Y).length() < 1e-4,
-            "a room turned about the player's own up keeps the number's up: {up:?}"
+            "an upright player keeps the number's up: {up:?}"
         );
     }
 
-    let tipped = Quat::from_rotation_z(1.0) * Quat::from_rotation_y(0.35);
-    let up = tipped * face_rotation(tipped, Vec3::Z) * Vec3::Y;
-    assert!(
-        up.y > 0.0 && (up.length() - 1.0).abs() < 1e-4,
-        "a number on a tipped room is still read upwards: {up:?}"
-    );
+    // A player leaning over: the number leans with them, still in its face.
+    let leaning = (Vec3::Y + Vec3::X * 0.5).normalize();
+    let up = face_rotation(leaning, Vec3::Z) * Vec3::Y;
+    assert!(up.dot(leaning) > 0.0, "the number leans with the player");
     assert_ne!(
-        face_rotation(tipped, Vec3::Z),
-        face_rotation(yawed, Vec3::Z),
-        "and the roll answered the room's own tip"
+        face_rotation(leaning, Vec3::Z),
+        face_rotation(Vec3::Y, Vec3::Z),
+        "and the roll answered the player's own tip"
     );
 }
 
@@ -219,8 +215,8 @@ fn turning_the_room_turns_the_numbers_and_the_hidden_faces_are_left_out() {
         );
     }
 
-    // Turning the room rolls the numbers: the +Z face's own number turns
-    // with the room until it is upright again.
+    // A turn about the player's own up leaves the numbers upright, so their
+    // roll does not change...
     let before = world
         .get::<Transform>(faces.faces[0].entity)
         .expect("placed")
@@ -231,7 +227,19 @@ fn turning_the_room_turns_the_numbers_and_the_hidden_faces_are_left_out() {
         .get::<Transform>(faces.faces[0].entity)
         .expect("placed")
         .rotation;
-    assert_ne!(before, after, "a turned room rolls its numbers back up");
+    assert_eq!(
+        before, after,
+        "a turn about the player's own up leaves the numbers upright"
+    );
+
+    // ...but tipping the room over rolls them back up to the player.
+    world.resource_mut::<CubePose>().rotation = Quat::from_rotation_x(0.5);
+    update(&mut world);
+    let tipped = world
+        .get::<Transform>(faces.faces[0].entity)
+        .expect("placed")
+        .rotation;
+    assert_ne!(before, tipped, "a tipped room rolls its numbers back up");
 }
 
 #[test]

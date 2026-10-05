@@ -198,10 +198,6 @@ pub fn play(world: &mut World, events: &[Event]) {
                 volume,
                 speed,
             } => {
-                let at = world
-                    .get_resource::<crate::game::components::CubePose>()
-                    .map(|pose| pose.to_world(at))
-                    .unwrap_or(at);
                 world.spawn((
                     AudioStreamPlayer2D::new(clip),
                     settings(volume, speed),

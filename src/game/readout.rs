@@ -23,7 +23,7 @@ use draclyn::{
 };
 
 use crate::game::aim::{gun_hand, other_hand};
-use crate::game::components::{DesktopRig, Game};
+use crate::game::components::{CubePose, DesktopRig, Game};
 use crate::game::cube::{grip_poses, hand_index, HandPose};
 use crate::game::i18n::{self, Key};
 use crate::game::summary::Summary;
@@ -117,7 +117,14 @@ pub fn update(world: &mut World) {
     // The hand first: the readout exists where a hand does, and nowhere else.
     let hand = free_hand(world);
     if let Some(hand) = hand {
-        let (translation, rotation) = panel_pose(hand);
+        let (mut translation, mut rotation) = panel_pose(hand);
+        // The hand's pose is a play-space one; the room's own frame is what the
+        // scene draws in, so the panel wears the rig's pose on top of it.
+        if let Some(pose) = world.get_resource::<CubePose>().copied() {
+            let (t, r) = pose.rig();
+            translation = t + r * translation;
+            rotation = r * rotation;
+        }
         if let Some(mut transform) = world.get_mut::<Transform>(root) {
             transform.translation = translation;
             transform.rotation = rotation;

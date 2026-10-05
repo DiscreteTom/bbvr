@@ -7,7 +7,7 @@
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{despawn_recursive, Color, Mesh3D, Sphere3D, Transform, Vec3};
 
-use crate::game::components::{Aim, CubePose};
+use crate::game::components::Aim;
 use crate::game::effects::scaled;
 use crate::game::tuning::*;
 use crate::sim::grid::cell_center;
@@ -29,11 +29,8 @@ pub struct Flights {
 
 /// Send a collected pickup to the player.
 pub fn start(world: &mut World, at: (i32, i32, i32), color: Color, radius: f32) {
-    let local = cell_center(at.0, at.1, at.2);
-    let from = world
-        .get_resource::<CubePose>()
-        .map(|pose| pose.to_world(local))
-        .unwrap_or(local);
+    // The cube's own space is the space the scene draws in.
+    let from = cell_center(at.0, at.1, at.2);
     let entity = world
         .spawn((
             Mesh3D::sphere_with(

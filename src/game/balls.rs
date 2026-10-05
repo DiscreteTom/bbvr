@@ -21,7 +21,6 @@ use draclyn::{
 
 use crate::sim::BallType;
 
-use super::components::CubePose;
 use super::physics::{ball_mask, Layer};
 use super::tuning::*;
 
@@ -69,10 +68,6 @@ impl Balls {
 /// body is launched along is a *physics-space* quantity, like every other
 /// velocity the physics API takes, so it needs no conversion.
 pub fn spawn(world: &mut World, id: u32, muzzle: Vec3, aim: Vec3, ball: BallType) -> Entity {
-    let pose = world
-        .get_resource::<CubePose>()
-        .copied()
-        .unwrap_or_default();
     let radius = ball.diameter() * 0.5;
     let entity = world
         .spawn((
@@ -112,8 +107,9 @@ pub fn spawn(world: &mut World, id: u32, muzzle: Vec3, aim: Vec3, ball: BallType
             FixedStepInterpolation::default(),
             SpeedCheck::new(),
             Transform {
-                translation: pose.to_world(muzzle),
-                rotation: pose.rotation,
+                // The muzzle is already in the cube's own space, which is the
+                // space the physical world lives in.
+                translation: muzzle,
                 ..Default::default()
             },
         ))
@@ -226,14 +222,12 @@ mod tests {
     fn world_with_pose() -> World {
         let mut world = World::new();
         world.insert_resource(Balls::default());
-        world.insert_resource(CubePose::default());
         world
     }
 
     #[test]
     fn a_ball_is_a_body_at_the_muzzle_it_was_fired_from() {
         let mut world = world_with_pose();
-        let pose = CubePose::default();
         let muzzle = Vec3::new(0.0, 0.0, -CUBE_HALF - 0.3);
         let entity = spawn(&mut world, 7, muzzle, Vec3::Z, BallType::Standard);
 
@@ -260,8 +254,8 @@ mod tests {
 
         let transform = world.get::<Transform>(entity).expect("a place");
         assert!(
-            (transform.translation - pose.to_world(muzzle)).length() < 1e-5,
-            "the ball starts at the muzzle, in the play space"
+            (transform.translation - muzzle).length() < 1e-5,
+            "the ball starts at the muzzle, in the cube's own space"
         );
         assert_eq!(world.resource::<Balls>().entity(7), Some(entity));
     }

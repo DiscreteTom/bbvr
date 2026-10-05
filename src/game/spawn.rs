@@ -9,7 +9,7 @@ use draclyn::{
 use crate::sim::face::Face;
 use crate::sim::tuning::CUBE_SIDE;
 
-use super::components::{CubePose, CubeRoot, GunBarrel, GunRoot, HeadCamera};
+use super::components::{CubeRoot, GunBarrel, GunRoot, HeadCamera};
 use super::tuning::*;
 
 /// The meshes of one face of the cube: its glass, its edge bars, and the ribs
@@ -130,19 +130,12 @@ pub fn spawn_laser_beams(app: &mut App, cube: Entity) -> Vec<Entity> {
 /// see the field inside from any angle. The window's own face is drawn bright
 /// and clear instead, and it is the one the ball can leave by — so the look of
 /// the cube *is* the rule the player is playing with.
-pub fn spawn_cube(app: &mut App, origin: Entity, pose: &CubePose) -> CubeParts {
-    let root = app
-        .world
-        .spawn((
-            CubeRoot,
-            Transform {
-                translation: pose.translation,
-                rotation: pose.rotation,
-                ..Default::default()
-            },
-            ChildOf(origin),
-        ))
-        .id();
+/// The room lives in its own space: its root sits at the origin and everything
+/// inside is authored in cube coordinates. The player's rig carries the inverse
+/// of where the cube is held (see [`super::cube::update`]), so turning the room
+/// turns the player around it instead of moving the room.
+pub fn spawn_cube(app: &mut App) -> CubeParts {
+    let root = app.world.spawn((CubeRoot, Transform::default())).id();
 
     let half = CUBE_SIDE * 0.5;
     let bar = FACE_BAR;
@@ -236,8 +229,13 @@ pub struct GunParts {
     pub aim_line: Vec<Entity>,
 }
 
-pub fn spawn_gun(app: &mut App) -> GunParts {
-    let root = app.world.spawn((GunRoot, Transform::default())).id();
+pub fn spawn_gun(app: &mut App, origin: Entity) -> GunParts {
+    // The gun is the player's, not the room's: it rides the play-space rig, and
+    // the pose the aim system writes is read in the rig's own frame.
+    let root = app
+        .world
+        .spawn((GunRoot, Transform::default(), ChildOf(origin)))
+        .id();
 
     let barrel = app
         .world
@@ -301,7 +299,8 @@ mod tests {
     #[test]
     fn the_gun_art_runs_from_the_muzzle_into_the_hand() {
         let mut app = App::new_frame_loop();
-        let gun = spawn_gun(&mut app);
+        let origin = app.world.spawn(()).id();
+        let gun = spawn_gun(&mut app, origin);
         let barrel = app
             .world
             .get::<Transform>(gun.barrel)

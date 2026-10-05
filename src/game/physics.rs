@@ -12,14 +12,13 @@
 
 use draclyn::ecs::prelude::{Entity, World};
 use draclyn::{
-    App, Collider3D, ColliderShape3D, LayerSet, Physics3DModule, PhysicsBase3D, PhysicsLayer,
-    PhysicsWorld3D, Quat, RigidBody3D, RigidBodyType3D, Transform, Vec3,
+    App, Collider3D, ColliderShape3D, LayerSet, Physics3DModule, PhysicsLayer, PhysicsWorld3D,
+    Quat, RigidBody3D, RigidBodyType3D, Transform, Vec3,
 };
 
 use crate::sim::tuning::{CUBE_HALF, CUBE_SIDE};
 use crate::sim::Face;
 
-use super::components::CubePose;
 use super::tuning::WALL_THICKNESS;
 
 /// Which colliders the game puts in the world.
@@ -58,24 +57,13 @@ pub fn install(app: &mut App) {
         .set_gravity(Vec3::ZERO);
 }
 
-/// Put the physics world where the cube is.
-///
-/// Everything the physics engine holds keeps its own space; only the pose the
-/// ECS reads back moves. Turning the room is this call, and nothing else.
-pub fn set_base(world: &mut World, pose: &CubePose) {
-    let Some(mut physics) = world.get_resource_mut::<PhysicsWorld3D>() else {
-        return;
-    };
-    physics.set_base_transform(PhysicsBase3D::from_pose(pose.translation, pose.rotation));
-}
-
 /// Spawn the room's six collision slabs.
 ///
 /// Each slab reaches outwards from its face, so its inner surface is exactly
-/// the room's wall. They live at the scene root: the physics world's base is
-/// what puts them in the room, and a slab under the cube's own art would be
-/// placed twice.
-pub fn spawn_room(app: &mut App, pose: &CubePose, window: Face) -> RoomCage {
+/// the room's wall. They are authored in the cube's own space, like every block
+/// and ball: the physical world never moves, and the player's rig carries the
+/// inverse of the cube's pose instead (see [`super::cube::update`]).
+pub fn spawn_room(app: &mut App, window: Face) -> RoomCage {
     let mut faces = Vec::with_capacity(Face::ALL.len());
     for face in Face::ALL {
         let normal = face.normal();
@@ -95,8 +83,8 @@ pub fn spawn_room(app: &mut App, pose: &CubePose, window: Face) -> RoomCage {
                     mask: solid_layer(),
                 },
                 Transform {
-                    translation: pose.to_world(normal * (CUBE_HALF + WALL_THICKNESS * 0.5)),
-                    rotation: pose.rotation * Quat::from_rotation_arc(Vec3::Z, normal),
+                    translation: normal * (CUBE_HALF + WALL_THICKNESS * 0.5),
+                    rotation: Quat::from_rotation_arc(Vec3::Z, normal),
                     ..Default::default()
                 },
             ))
@@ -140,8 +128,7 @@ mod tests {
     fn app_with_room(window: Face) -> (App, RoomCage) {
         let mut app = App::new_frame_loop();
         install(&mut app);
-        let pose = CubePose::default();
-        let cage = spawn_room(&mut app, &pose, window);
+        let cage = spawn_room(&mut app, window);
         (app, cage)
     }
 
@@ -150,14 +137,14 @@ mod tests {
     #[test]
     fn a_face_s_slab_starts_at_the_room_s_own_wall() {
         let (app, cage) = app_with_room(Face::PosZ);
-        let pose = CubePose::default();
         for (index, face) in Face::ALL.into_iter().enumerate() {
             let transform = *app
                 .world
                 .get::<Transform>(cage.faces[index])
                 .expect("a slab");
-            let local = pose.to_local(transform.translation);
-            let inner = local - face.normal() * (WALL_THICKNESS * 0.5);
+            // The slabs are authored in the cube's own space, which is the space
+            // the physical world lives in.
+            let inner = transform.translation - face.normal() * (WALL_THICKNESS * 0.5);
             assert!(
                 (inner - face.normal() * CUBE_HALF).length() < 1e-4,
                 "{face:?}: the slab's inner surface is at {inner:?}, not on the room's wall"

@@ -41,7 +41,7 @@ impl Table {
         physics::install(&mut app);
         let pose = CubePose::default();
         let sim = Sim::new(seed);
-        let cage = physics::spawn_room(&mut app, &pose, sim.window);
+        let cage = physics::spawn_room(&mut app, sim.window);
         app.world.insert_resource(pose);
         app.world.insert_resource(Game(sim));
         app.world.insert_resource(Views::default());
@@ -95,7 +95,6 @@ impl Table {
     /// written together.
     fn place(&mut self) {
         *self.app.world.resource_mut::<CubePose>() = self.pose;
-        physics::set_base(&mut self.app.world, &self.pose);
     }
 
     /// Play the round out, and report how many frames it took.

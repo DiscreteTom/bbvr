@@ -183,6 +183,11 @@ pub fn update(world: &mut World) {
     if !world.resource::<Summary>().is_open() {
         return;
     }
+    // The room moves the player around it now, so a panel left where it was put
+    // would slide away: keep it in front of the player's eyes.
+    if let Some(root) = world.resource::<Summary>().root {
+        place_panel_in_front(world, root, DISTANCE, HEIGHT);
+    }
     refresh_text(world);
     if let Some(root) = world.resource::<Summary>().root {
         panel::report_desktop_pointer(world, root);
