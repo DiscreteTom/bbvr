@@ -89,12 +89,12 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 
 | Constant | Value |
 | --- | --- |
-| Where a number is worn | On all six faces of a block, just off its own surface |
+| Where a number is worn | On the three faces facing the player — one per axis — just off the block's own surface. Each moves to the other face of its axis when the player walks around the block |
 | Number height | 38 mm of a 67 mm face |
 | Number lift off the face | 1.2 mm |
 | Number look | White seven-segment digits with a dark edge, unlit, so they read on any material |
 | Number upright | Rolled about its own face's normal until its up is the player's up, whatever the room is turned to |
-| Faces drawn | Only those pointing at the player: a face on the far side of a block is behind the block |
+| Faces left without a number | A face the player is looking along (they are exactly on the axis: a face seen along is a line), and a face with a block in the cell against it: a number floats 1.2 mm off its own block, inside the 2.8 mm slot two touching blocks leave, and nothing can see into that |
 
 ### The pickup's +1
 
@@ -171,7 +171,7 @@ Every block is the same material: what a block is, is its hit points.
 | Constant | Value |
 | --- | --- |
 | Impact flash | 0.14 s on the struck block and at the impact point |
-| Impact lights | 4, one per impact, 0.7 m reach |
+| Impact flashes at the impact point | 4, one per impact, drawn around the struck cell (108% of a cell) and grown by 45% as they fade. They are geometry, not lights: a light would make every lit fragment of the cube run one more BRDF for every impact still in flight |
 | Gun pulse | One per impact, not per shot |
 | Scrambled ball | Unchanged in size and colour: its turn and the warble are the whole read |
 | Laser beam | 12 mm thick, fades over 0.18 s after the sweep |
@@ -234,7 +234,7 @@ Set from the settings panel — left controller menu button, or `O` in the deskt
 | Line width | 4 mm / 7 mm / 13 mm |
 | Line brightness | 0.45× / 1.0× / 1.7× on the line's colour |
 | Laser sweep | Standard 0.24 s, or 0.4× that for a calmer sweep |
-| Light | The light a laser and an impact add, at 1.0× or 0.2× |
+| Flash | How bright the flash a laser or an impact adds is, at 1.0× or 0.2× |
 | Language | English or Chinese (中文), each in its own name; saved as `en` / `zh` |
 
 ## Anti-loop intervention

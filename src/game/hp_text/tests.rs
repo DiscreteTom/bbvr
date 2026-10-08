@@ -1,8 +1,9 @@
-//! The hit-point numbers' own tests: where a number sits and how it rolls,
-//! which faces are drawn, and what a block wears when it takes damage.
+//! The hit-point numbers' own tests: which faces wear a number, how one is
+//! rolled, what the block next door does to it, and what a block wears when it
+//! takes damage.
 
 use super::*;
-use crate::game::components::Game;
+use crate::sim::grid::Block;
 use crate::sim::Sim;
 use draclyn::ecs::prelude::World;
 use draclyn::{page_key, Color, SpriteTexture};
@@ -49,6 +50,11 @@ fn tile_of(world: &World, entity: Entity) -> (u64, (u32, u32, u32, u32)) {
     }
 }
 
+/// The middle of a cell, so a block and the tests agree on where it stands.
+fn middle(cell: (i32, i32, i32)) -> Vec3 {
+    cell_center(cell.0, cell.1, cell.2)
+}
+
 /// A block at `center` in the room's own space, wearing `hp`.
 fn block(world: &mut World, center: Vec3, hp: i32) -> Entity {
     let block = world
@@ -62,6 +68,39 @@ fn block(world: &mut World, center: Vec3, hp: i32) -> Entity {
         .id();
     dress(world, block, center, hp);
     block
+}
+
+/// Put the player's head at `at`, in the play space.
+fn head_at(world: &mut World, at: Vec3) {
+    world.resource_mut::<Aim>().head = at;
+}
+
+/// The numbers a block wears.
+fn number_of(world: &World, block: Entity) -> HpNumber {
+    world
+        .get::<HpNumber>(block)
+        .cloned()
+        .expect("a block wears numbers")
+}
+
+/// The faces a block is wearing a number on, checked against the quads
+/// themselves: what the block records and what is drawn are the same thing.
+fn worn_faces(world: &World, block: Entity) -> [Option<Face>; 3] {
+    let number = number_of(world, block);
+    for (axis, quad) in number.quads.iter().enumerate() {
+        let hidden = matches!(world.get::<Visibility>(*quad), Some(Visibility::Hidden));
+        assert_eq!(
+            number.faces[axis].is_some(),
+            !hidden,
+            "the face the block records and the quad's own visibility disagree",
+        );
+    }
+    number.faces
+}
+
+/// How far off the block's own surface a number floats.
+fn lift() -> f32 {
+    block_size() * 0.5 + HP_NUMBER_LIFT
 }
 
 #[test]
@@ -116,115 +155,189 @@ fn the_numbers_keep_the_players_up_however_the_room_is_turned() {
     );
 }
 
+/// A solid cube shows exactly three of its faces at once: one per axis, the one
+/// on the player's side.
 #[test]
-fn only_the_faces_a_player_can_look_at_are_drawn() {
-    let center = Vec3::new(0.0, 1.0, 0.0);
+fn the_three_faces_facing_the_player_wear_the_number() {
+    let mut world = world();
+    let center = middle((4, 4, 4));
+    let block = block(&mut world, center, 3);
+    let number = number_of(&world, block);
+
+    // A player off one corner reads the three faces on that corner.
+    let head = center + (Vec3::X + Vec3::Y + Vec3::Z).normalize() * 2.0;
+    assert_eq!(
+        reading_faces(None, head, &number),
+        [Some(Face::PosX), Some(Face::PosY), Some(Face::PosZ)],
+        "the three faces on the player's side wear the number"
+    );
+
+    // From the opposite corner, the other three.
+    let head = center - (Vec3::X + Vec3::Y + Vec3::Z).normalize() * 2.0;
+    assert_eq!(
+        reading_faces(None, head, &number),
+        [Some(Face::NegX), Some(Face::NegY), Some(Face::NegZ)],
+        "and the other corner reads the other three"
+    );
+
+    // Looking straight down an axis leaves the other two edge-on: a face seen
+    // along is a line, and there is nothing to read on it.
     let head = center + Vec3::Z * 2.0;
-    assert!(faces_the_player(head, center, Vec3::Z));
-    assert!(!faces_the_player(head, center, Vec3::NEG_Z));
-    assert!(!faces_the_player(head, center, Vec3::Y));
-    assert!(faces_the_player(
-        center - Vec3::Y * 2.0,
-        center,
-        Vec3::NEG_Y
-    ));
+    assert_eq!(
+        reading_faces(None, head, &number),
+        [None, None, Some(Face::PosZ)],
+        "a face the player is looking along wears no number"
+    );
 }
 
 #[test]
-fn a_block_wears_one_number_on_every_face() {
+fn a_block_wears_a_number_on_every_axis() {
     let mut world = world();
-    // Somewhere off the room's middle, so a number placed from the room's
-    // own origin instead of from the block's would show up here.
-    let center = Vec3::new(-0.105, 0.035, -0.245);
+    let cell = (4, 4, 4);
+    let center = middle(cell);
     let block = block(&mut world, center, 5);
-    let faces = world
-        .get::<HpFaces>(block)
-        .cloned()
-        .expect("a block wears its numbers");
-    assert_eq!(faces.faces.len(), Face::ALL.len());
-    assert_eq!(faces.center, center, "a block remembers where it stands");
+    let number = number_of(&world, block);
+    assert_eq!(number.cell, cell, "a block remembers where it stands");
 
-    let wanted = tile_of(&world, faces.faces[0].entity);
-    let offset = block_size() * 0.5 + HP_NUMBER_LIFT;
-    for (slot, face) in faces.faces.iter().enumerate() {
-        assert_eq!(face.normal, Face::ALL[slot].normal());
+    for (axis, quad) in number.quads.iter().enumerate() {
         assert_eq!(
-            world.get::<ChildOf>(face.entity).map(|child| child.0),
+            world.get::<ChildOf>(*quad).map(|child| child.0),
             Some(block),
             "a number is worn by its own block"
         );
-        let transform = *world.get::<Transform>(face.entity).expect("placed");
-        assert_eq!(
-            transform.translation,
-            face.normal * offset,
-            "the number sits just off the face it belongs to, not off the room"
+        let mesh = world.get::<Mesh3D>(*quad).expect("a number is a mesh");
+        assert!(mesh.unlit, "a number is a readout, not a surface");
+        assert!(
+            !mesh.double_sided,
+            "and it is drawn on the side it is read from"
         );
+        tile_of(&world, *quad);
+
+        // It starts on the positive face of its own axis, so a block is never
+        // dressed without a number to draw.
+        let face = number.faces[axis].expect("dressed");
+        assert_eq!(face.axis(), axis, "one number per axis");
+        assert_eq!(face.sign(), 1, "starting on the positive face");
         assert_eq!(
-            tile_of(&world, face.entity),
-            wanted,
-            "every face of one block wears the same number"
+            world.get::<Transform>(*quad).expect("placed").translation,
+            face.normal() * lift(),
+            "the number sits just off the face it is worn on, not off the room"
         );
     }
 }
 
+/// Two blocks that touch leave a slot 2.8 mm wide between them, and a number is
+/// drawn inside it: the block next door walls that number off, so it is not
+/// drawn at all.
 #[test]
-fn damage_rewrites_every_number_on_the_block() {
+fn the_block_next_door_walls_a_number_off() {
     let mut world = world();
-    let block = block(&mut world, Vec3::ZERO, 5);
-    let faces = world.get::<HpFaces>(block).cloned().expect("dressed");
-    let worn = tile_of(&world, faces.faces[0].entity);
+    let cell = (4, 4, 4);
+    let center = middle(cell);
+    let block = block(&mut world, center, 3);
+    world
+        .resource_mut::<Game>()
+        .0
+        .field
+        .set(5, 4, 4, Entry::Block(Block { hp: 1 }));
+
+    // The player is off the +X +Y +Z corner, so all three faces face them.
+    head_at(
+        &mut world,
+        center + (Vec3::X + Vec3::Y + Vec3::Z).normalize() * 4.0,
+    );
+    update(&mut world);
+
+    assert_eq!(
+        worn_faces(&world, block),
+        [None, Some(Face::PosY), Some(Face::PosZ)],
+        "the face the block next door covers wears no number"
+    );
+
+    // Clear the neighbour and the number comes back.
+    world
+        .resource_mut::<Game>()
+        .0
+        .field
+        .set(5, 4, 4, Entry::Empty);
+    update(&mut world);
+    assert_eq!(
+        worn_faces(&world, block),
+        [Some(Face::PosX), Some(Face::PosY), Some(Face::PosZ)],
+        "nothing walls the face off any more"
+    );
+}
+
+#[test]
+fn damage_rewrites_every_number() {
+    let mut world = world();
+    let block = block(&mut world, middle((4, 4, 4)), 5);
+    let number = number_of(&world, block);
+    let worn = tile_of(&world, number.quads[0]);
 
     renumber(&mut world, block, 2);
 
-    let now = tile_of(&world, faces.faces[0].entity);
+    let now = tile_of(&world, number.quads[0]);
     assert_ne!(now, worn, "a struck block wears a smaller number");
-    for face in &faces.faces {
-        assert_eq!(
-            tile_of(&world, face.entity),
-            now,
-            "all six faces stay in step"
-        );
+    for quad in number.quads {
+        assert_eq!(tile_of(&world, quad), now, "every axis stays in step");
     }
 }
 
+/// The faces follow the player, and the roll follows the room.
 #[test]
-fn turning_the_room_turns_the_numbers_and_the_hidden_faces_are_left_out() {
+fn the_faces_follow_the_player_and_the_roll_follows_the_room() {
     let mut world = world();
-    world.resource_mut::<CubePose>().rotation = Quat::IDENTITY;
-    let block = block(&mut world, Vec3::ZERO, 3);
-    let faces = world.get::<HpFaces>(block).cloned().expect("dressed");
-
-    // The player stands past +Z of the room, so only the +Z number is in
-    // sight: the rest are behind their own block.
+    let center = middle((4, 4, 4));
     {
-        let center = world.resource::<CubePose>().to_world(Vec3::ZERO);
-        let mut aim = world.resource_mut::<Aim>();
-        aim.head = center + Vec3::Z * 4.0;
+        let mut pose = world.resource_mut::<CubePose>();
+        pose.translation = Vec3::ZERO;
+        pose.rotation = Quat::IDENTITY;
     }
-    update(&mut world);
-    for (slot, face) in faces.faces.iter().enumerate() {
-        let drawn = !matches!(
-            world.get::<Visibility>(face.entity),
-            Some(Visibility::Hidden)
-        );
-        assert_eq!(
-            drawn,
-            Face::ALL[slot] == Face::PosZ,
-            "{:?} is drawn from +Z: {drawn}",
-            Face::ALL[slot]
-        );
-    }
+    let block = block(&mut world, center, 3);
+    let number = number_of(&world, block);
 
-    // A turn about the player's own up leaves the numbers upright, so their
-    // roll does not change...
+    // The player stands off the +X +Y +Z corner of the block.
+    head_at(
+        &mut world,
+        center + (Vec3::X + Vec3::Y + Vec3::Z).normalize() * 4.0,
+    );
+    update(&mut world);
+    assert_eq!(
+        worn_faces(&world, block),
+        [Some(Face::PosX), Some(Face::PosY), Some(Face::PosZ)]
+    );
+
+    // Walking round to the other side of the block turns the z number around.
+    head_at(
+        &mut world,
+        center + (Vec3::X + Vec3::Y - Vec3::Z).normalize() * 4.0,
+    );
+    update(&mut world);
+    assert_eq!(
+        worn_faces(&world, block),
+        [Some(Face::PosX), Some(Face::PosY), Some(Face::NegZ)],
+        "the number follows the player round the block"
+    );
+    let placed = world.get::<Transform>(number.quads[2]).expect("placed");
+    assert_eq!(
+        placed.translation,
+        Face::NegZ.normal() * lift(),
+        "and it is on the face now being read"
+    );
+
+    // From off the +X +Z corner, the x number is the one to watch: its roll
+    // answers the player's own tip, and a turn about their up does not move it.
+    head_at(&mut world, center + (Vec3::X + Vec3::Z).normalize() * 4.0);
+    update(&mut world);
     let before = world
-        .get::<Transform>(faces.faces[0].entity)
+        .get::<Transform>(number.quads[0])
         .expect("placed")
         .rotation;
     world.resource_mut::<CubePose>().rotation = Quat::from_rotation_y(0.7);
     update(&mut world);
     let after = world
-        .get::<Transform>(faces.faces[0].entity)
+        .get::<Transform>(number.quads[0])
         .expect("placed")
         .rotation;
     assert_eq!(
@@ -236,7 +349,7 @@ fn turning_the_room_turns_the_numbers_and_the_hidden_faces_are_left_out() {
     world.resource_mut::<CubePose>().rotation = Quat::from_rotation_x(0.5);
     update(&mut world);
     let tipped = world
-        .get::<Transform>(faces.faces[0].entity)
+        .get::<Transform>(number.quads[0])
         .expect("placed")
         .rotation;
     assert_ne!(before, tipped, "a tipped room rolls its numbers back up");

@@ -149,19 +149,20 @@ pub const COLLECT_SHRINK_FROM: f32 = 0.35;
 pub const COLLECT_SHRINK: f32 = 0.85;
 pub const PICKUP_MESH_RADIUS: f32 = 0.024;
 
-/// How long a struck block and its impact light stay lit.
+/// How long a struck block and the flash at its cell stay lit.
 pub const IMPACT_FLASH_SECS: f32 = 0.14;
 /// How much one impact kicks the gun back. The pulse is the player's physical
 /// confirmation that the shot is still connecting.
 pub const IMPACT_PULSE: f32 = 0.30;
-/// How many impact lights exist. Matches the per-frame impact sound budget, so
-/// a shot cannot light the cube with hundreds of them.
-pub const IMPACT_LIGHT_POOL: usize = 4;
-/// Reach of an impact light, in meters. Small on purpose: it should read as a
-/// hit on one cell, not as the room changing brightness.
-pub const IMPACT_LIGHT_RANGE: f32 = 0.7;
-/// How bright an impact light is at the moment of the hit.
-pub const IMPACT_LIGHT_ENERGY: f32 = 1.1;
+/// How many impact flashes exist. Matches the per-frame impact sound budget, so
+/// a shot cannot cover the cube with hundreds of them.
+pub const IMPACT_FLASH_POOL: usize = 4;
+/// Edge of the flash drawn around a struck cell, in meters: a little larger
+/// than the cell itself, so it stands proud of the block it marks and reads
+/// from outside the cube.
+pub const IMPACT_FLASH_SIZE: f32 = CELL * 1.08;
+/// How much the flash grows by the time it has faded out.
+pub const IMPACT_FLASH_GROWTH: f32 = 0.45;
 
 /// The room's key light, and what it drops to when the run ends.
 pub const KEY_LIGHT_ENERGY: f32 = 1.25;
@@ -226,7 +227,6 @@ pub const SCRAMBLER_COLOR: Color = Color::rgb(0.30, 1.0, 1.0);
 /// A struck block flashes toward this, so the impact is visible through the
 /// window from across the play space without reading anything.
 pub const IMPACT_FLASH_COLOR: Color = Color::rgb(1.0, 0.98, 0.90);
-pub const IMPACT_LIGHT_COLOR: Color = Color::rgb(1.0, 0.93, 0.80);
 
 /// The hit-point colour ramp, low to high: `(hit points left, colour)`.
 ///

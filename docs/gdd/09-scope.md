@@ -28,8 +28,8 @@ In:
   final.
 - The hit point curve: every plane's blocks arrive one hit point tougher than
   the plane before, with no ceiling.
-- Every block wearing its hit points as a number on all six of its faces, kept
-  upright to the player's own up however the room is turned.
+- Every block wearing its hit points as a number on the three faces facing the
+  player, kept upright to the player's own up however the room is turned.
 - One block shape: a full cube, sized to its cell, that mirrors a shot.
 - One device besides the pickup: the laser, all three variants.
 - Scramblers as generated plane content.

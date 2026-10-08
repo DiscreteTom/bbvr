@@ -55,11 +55,11 @@ pub fn build_game(app: &mut App) {
 
     let (origin, camera) = spawn::spawn_xr_rig(app);
     let light = spawn::spawn_lighting(app);
-    let impact_lights = spawn::spawn_impact_lights(app);
     let pose = CubePose::default();
     let sim = Sim::new(input::fresh_seed());
     let cage = physics::spawn_room(app, sim.window);
     let cube = spawn::spawn_cube(app);
+    let impact_flashes = spawn::spawn_impact_flashes(app, cube.root);
     let laser_beams = spawn::spawn_laser_beams(app, cube.root);
     let gun = spawn::spawn_gun(app, origin);
     let magazine = magazine::spawn(&mut app.world, gun.root);
@@ -74,7 +74,7 @@ pub fn build_game(app: &mut App) {
         cube,
         cage,
         light,
-        impact_lights,
+        impact_flashes,
         laser_beams,
     });
     app.world.insert_resource(pose);

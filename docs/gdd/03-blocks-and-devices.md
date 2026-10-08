@@ -44,9 +44,15 @@ How the player reads hit points:
 - **The number tops out like the colour does.** The page holds two digits, so a
   block with more than 99 hit points left wears 99: one plane can add one hit
   point forever, but a face can only state so much.
-- **The number is on all six faces.** Whichever face the player is looking
-  through, one is facing them, and a face pointing away is behind its own block
-  and is not drawn.
+- **The three faces the player can see wear the number.** A block is a solid
+  cube, so exactly one face per axis is on the player's side, and all three of
+  them carry the number. Which three they are changes as the player moves around
+  the block; a face pointing away is behind its own block, so a number worn
+  there would only be drawn to be hidden.
+- **A face nothing can read wears no number.** A face the player is looking
+  along is a line, and a face with the block next door against it is inside the
+  slot the two of them leave: neither has a number to read, so neither draws
+  one.
 - **A number never lies on its side.** The room is turned in the player's hands,
   so a number cannot simply be pasted into the room's own frame: it is set in
   the face it belongs to and rolled about that face's normal until its up is

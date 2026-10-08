@@ -119,7 +119,9 @@ fn spawn_cell(world: &mut World, at: usize, entry: Entry) -> Entity {
             // the engine's write-back is what draws it where it stands.
             let entity = world
                 .spawn((
-                    Mesh3D::cube(block_size(), block_color(block.hp)),
+                    // A block is a solid cube: only the faces the player can
+                    // see are worth drawing.
+                    Mesh3D::cube(block_size(), block_color(block.hp)).single_sided(),
                     RigidBody3D {
                         body_type: RigidBodyType3D::Static,
                         ..Default::default()
@@ -182,7 +184,8 @@ fn spawn_device(world: &mut World, center: Vec3, device: Device) -> Entity {
                     ..Default::default()
                 },
                 color,
-            ),
+            )
+            .single_sided(),
             Transform {
                 translation: center,
                 ..Default::default()
@@ -209,7 +212,7 @@ fn spawn_device(world: &mut World, center: Vec3, device: Device) -> Entity {
                 continue;
             }
             world.spawn((
-                Mesh3D::cuboid(size, LASER_COLOR),
+                Mesh3D::cuboid(size, LASER_COLOR).single_sided(),
                 Transform::default(),
                 ChildOf(entity),
             ));

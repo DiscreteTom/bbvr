@@ -82,6 +82,7 @@ pub fn spawn(world: &mut World, id: u32, muzzle: Vec3, aim: Vec3, ball: BallType
                 },
                 ball_color(ball),
             )
+            .single_sided()
             .emissive_color(ball_glow_color(ball)),
             RigidBody3D {
                 body_type: RigidBodyType3D::Dynamic,

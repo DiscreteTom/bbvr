@@ -62,7 +62,7 @@ fn world_with_one_segment() -> (World, Entity, RigRefs) {
             faces: [segment; 6],
         },
         light: segment,
-        impact_lights: Vec::new(),
+        impact_flashes: Vec::new(),
         laser_beams: Vec::new(),
     };
     (world, segment, refs)
@@ -188,7 +188,7 @@ fn world_with_faces() -> (World, Vec<(Entity, Entity)>) {
         },
         cage: crate::game::physics::RoomCage { faces: [root; 6] },
         light: root,
-        impact_lights: Vec::new(),
+        impact_flashes: Vec::new(),
         laser_beams: Vec::new(),
     };
     world.insert_resource(refs);

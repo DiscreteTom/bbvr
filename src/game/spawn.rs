@@ -2,8 +2,8 @@
 
 use draclyn::ecs::prelude::Entity;
 use draclyn::{
-    App, AudioListener2D, Camera, ChildOf, Color, DirectionalLight3D, Light3D, Mesh3D, OmniLight3D,
-    Quat, Transform, Vec2, Vec3, XrCamera3D, XrOrigin,
+    App, AudioListener2D, Camera, ChildOf, Color, DirectionalLight3D, Light3D, Mesh3D, Quat,
+    Transform, Vec2, Vec3, XrCamera3D, XrOrigin,
 };
 
 use crate::sim::face::Face;
@@ -82,21 +82,30 @@ pub fn spawn_lighting(app: &mut App) -> Entity {
         .id()
 }
 
-/// The lights the impact flashes borrow from.
-pub fn spawn_impact_lights(app: &mut App) -> Vec<Entity> {
-    (0..IMPACT_LIGHT_POOL)
+/// The flashes an impact borrows: the marker the struck cell wears while the hit
+/// is new.
+///
+/// A light at the impact point would join every draw's light table, and every
+/// lit fragment in the cube would then run a whole extra BRDF per impact still
+/// in flight. The marker is an unlit box around the struck cell instead: it
+/// reads from outside the cube just the same — which is the whole job of the
+/// light channel — at the cost of one small blended draw.
+pub fn spawn_impact_flashes(app: &mut App, cube: Entity) -> Vec<Entity> {
+    (0..IMPACT_FLASH_POOL)
         .map(|_| {
+            let mut mesh = Mesh3D::cube(IMPACT_FLASH_SIZE, IMPACT_FLASH_COLOR).blended();
+            mesh.unlit = true;
             app.world
                 .spawn((
-                    Light3D {
-                        color: IMPACT_LIGHT_COLOR,
-                        energy: 0.0,
-                        range: IMPACT_LIGHT_RANGE,
-                        attenuation: 1.4,
+                    mesh,
+                    Transform {
+                        scale: Vec3::ZERO,
                         ..Default::default()
                     },
-                    OmniLight3D::default(),
-                    Transform::default(),
+                    // The room's own space, like the blocks the markers sit on:
+                    // a flash is drawn where it was struck, not in front of the
+                    // player.
+                    ChildOf(cube),
                 ))
                 .id()
         })
@@ -110,7 +119,9 @@ pub fn spawn_laser_beams(app: &mut App, cube: Entity) -> Vec<Entity> {
         .map(|_| {
             app.world
                 .spawn((
-                    Mesh3D::cuboid(Vec3::ONE, LASER_BEAM_COLOR),
+                    Mesh3D::cuboid(Vec3::ONE, LASER_BEAM_COLOR)
+                        .unlit()
+                        .single_sided(),
                     Transform {
                         scale: Vec3::ZERO,
                         ..Default::default()
@@ -158,7 +169,12 @@ pub fn spawn_cube(app: &mut App) -> CubeParts {
         let glass = app
             .world
             .spawn((
-                Mesh3D::quad(Vec2::splat(CUBE_SIDE), CAGE_GLASS_COLOR).blended(),
+                // The glass is a tint, not a surface: shading it per fragment
+                // costs a whole screen of PBR for the few millimetres of light
+                // it changes. Unlit leaves the colour the player reads.
+                Mesh3D::quad(Vec2::splat(CUBE_SIDE), CAGE_GLASS_COLOR)
+                    .blended()
+                    .unlit(),
                 Transform::default(),
                 ChildOf(node),
             ))
@@ -175,7 +191,7 @@ pub fn spawn_cube(app: &mut App) -> CubeParts {
             frame.push(
                 app.world
                     .spawn((
-                        Mesh3D::cuboid(size, CUBE_FRAME_COLOR),
+                        Mesh3D::cuboid(size, CUBE_FRAME_COLOR).single_sided(),
                         Transform {
                             translation,
                             ..Default::default()
@@ -197,7 +213,7 @@ pub fn spawn_cube(app: &mut App) -> CubeParts {
                 rib_bars.push(
                     app.world
                         .spawn((
-                            Mesh3D::cuboid(size, CUBE_RIB_COLOR),
+                            Mesh3D::cuboid(size, CUBE_RIB_COLOR).single_sided(),
                             Transform {
                                 translation,
                                 ..Default::default()
@@ -241,7 +257,7 @@ pub fn spawn_gun(app: &mut App, origin: Entity) -> GunParts {
         .world
         .spawn((
             GunBarrel,
-            Mesh3D::cuboid(Vec3::new(0.045, 0.045, BARREL_LEN), GUN_COLOR),
+            Mesh3D::cuboid(Vec3::new(0.045, 0.045, BARREL_LEN), GUN_COLOR).single_sided(),
             Transform {
                 translation: Vec3::new(0.0, 0.0, BARREL_Z),
                 ..Default::default()
@@ -254,7 +270,7 @@ pub fn spawn_gun(app: &mut App, origin: Entity) -> GunParts {
     // is a child of the root at the muzzle, so its centre is BARREL_Z back from
     // the muzzle and the hand is MUZZLE_OFFSET back from it.
     app.world.spawn((
-        Mesh3D::cuboid(Vec3::new(0.055, 0.13, 0.06), Color::rgb(0.15, 0.15, 0.19)),
+        Mesh3D::cuboid(Vec3::new(0.055, 0.13, 0.06), Color::rgb(0.15, 0.15, 0.19)).single_sided(),
         Transform {
             translation: Vec3::new(0.0, -0.08, MUZZLE_OFFSET - BARREL_Z),
             ..Default::default()
@@ -272,7 +288,11 @@ pub fn spawn_gun(app: &mut App, origin: Entity) -> GunParts {
                     Mesh3D::cuboid(
                         Vec3::new(AIM_LINE_RADIUS, AIM_LINE_RADIUS, 1.0),
                         AIM_LINE_COLOR,
-                    ),
+                    )
+                    // The aim line is light, not a surface: it has no shading
+                    // to gain from the PBR pass.
+                    .unlit()
+                    .single_sided(),
                     Transform {
                         scale: Vec3::ZERO,
                         ..Default::default()

@@ -17,7 +17,7 @@ hit is never missed.
 | Channel | Signal |
 | --- | --- |
 | Surface | The struck block flashes |
-| Light | A flash at the impact point |
+| Flash | A flash at the impact point |
 | Sound | A material-specific impact, pitch rising with the chain |
 | Gun | A short pulse in the hand holding the gun |
 
@@ -28,9 +28,12 @@ hit is never missed.
   good.
 - The gun's pulse is the player's only direct physical confirmation that the
   shot is still connecting. It is tied to impacts, not to firing.
-- A block the player is not looking at still lights up: the impact light is in
-  the play space, not inside the cube, so it reaches the player from wherever
-  the cube is being held.
+- A block the player is not looking at still announces itself: the flash at the
+  impact point is drawn around the struck cell rather than on the block's own
+  faces, so the block that was hit cannot hide it.
+- The flash is geometry, not a light. A light at the impact point would join
+  every draw in the cube and make every lit fragment pay for each impact still
+  in flight; a field that is being shot at has several.
 
 ## The window
 
@@ -136,9 +139,11 @@ summary gives the player a number to beat.
 
 - The cube is the interface: the window, the field, the ball and the gun are all
   physical objects. Nothing is fastened to the player's view.
-- A block wears its hit points on its faces, so what a shot left behind is read
-  off the block itself, wherever the player is looking from, rather than off a
-  counter.
+- A block wears its hit points on the three faces the player can see — one per
+  axis — so what a shot left behind is read off the block itself, wherever the
+  player is looking from, rather than off a counter. A face nothing can read
+  draws no number: one the player is looking along, and one the block next door
+  is against.
 - A ball pickup wears a `+1`, so the one target that grows the magazine is never
   mistaken for a laser or a scrambler. The marker stays upright whatever the
   room is doing: it never turns with the cube and it never tips off the vertical.

@@ -202,8 +202,8 @@ pub struct RigRefs {
     pub cage: super::physics::RoomCage,
     /// The cube's key light, dimmed when the run ends.
     pub light: Entity,
-    /// A small pool of lights the impact flashes borrow from.
-    pub impact_lights: Vec<Entity>,
+    /// A small pool the impact flashes are drawn from.
+    pub impact_flashes: Vec<Entity>,
     /// A pool the laser beams are drawn with.
     pub laser_beams: Vec<Entity>,
 }

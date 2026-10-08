@@ -43,6 +43,7 @@ pub fn start(world: &mut World, at: (i32, i32, i32), color: Color, radius: f32) 
                 },
                 color,
             )
+            .single_sided()
             .emissive_color(scaled(color, 0.5)),
             Transform {
                 translation: from,
