@@ -63,8 +63,13 @@ pub fn spawn_xr_rig(app: &mut App) -> (Entity, Entity) {
 /// Lighting. The XR renderers shade from the lights in the scene plus a small
 /// ambient term, so a scene with no light renders almost black.
 ///
+/// The key light is the player's, not the room's: it rides the play-space rig,
+/// so it keeps its bearing on the player however they turn the cube. Left at
+/// the scene root instead it would sit in the room's own space with the blocks,
+/// and turning the room would swing the lit side of the field around with it.
+///
 /// The key light comes back so the loss can drop the play space down.
-pub fn spawn_lighting(app: &mut App) -> Entity {
+pub fn spawn_lighting(app: &mut App, origin: Entity) -> Entity {
     app.world
         .spawn((
             Light3D {
@@ -78,6 +83,7 @@ pub fn spawn_lighting(app: &mut App) -> Entity {
                 rotation: Quat::from_rotation_x(-1.05) * Quat::from_rotation_y(0.35),
                 ..Default::default()
             },
+            ChildOf(origin),
         ))
         .id()
 }
@@ -313,6 +319,63 @@ pub fn spawn_gun(app: &mut App, origin: Entity) -> GunParts {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::game::components::CubePose;
+
+    /// The world pose of an entity, composed down from the root the way the
+    /// renderer reads it.
+    fn world_transform(world: &draclyn::ecs::prelude::World, entity: Entity) -> Transform {
+        let mut placed = *world.get::<Transform>(entity).expect("a placed entity");
+        let mut current = entity;
+        while let Some(parent) = world.get::<ChildOf>(current).map(|child| child.0) {
+            let above = *world.get::<Transform>(parent).expect("a placed parent");
+            placed = Transform {
+                translation: above.translation + above.rotation * placed.translation,
+                rotation: above.rotation * placed.rotation,
+                ..Default::default()
+            };
+            current = parent;
+        }
+        placed
+    }
+
+    /// The key light is a lamp in the play space, not a part of the room:
+    /// turning the room turns the room under it, so the light keeps the bearing
+    /// it was authored with however the room is held.
+    #[test]
+    fn the_key_light_keeps_its_bearing_however_the_room_is_turned() {
+        let mut app = App::new_frame_loop();
+        let (origin, _) = spawn_xr_rig(&mut app);
+        let light = spawn_lighting(&mut app, origin);
+        let authored = *app.world.get::<Transform>(light).expect("a placed light");
+
+        for room in [
+            Quat::IDENTITY,
+            CubePose::default().rotation,
+            Quat::from_rotation_y(2.4) * Quat::from_rotation_x(-0.9),
+        ] {
+            // The rig the player's own things ride wears the inverse of where
+            // the cube is held.
+            let (translation, rotation) = CubePose {
+                rotation: room,
+                ..Default::default()
+            }
+            .rig();
+            *app.world.get_mut::<Transform>(origin).expect("the rig") = Transform {
+                translation,
+                rotation,
+                ..Default::default()
+            };
+
+            // A directional light shines along its own -Z, and what the player
+            // sees is the world direction taken back into their own frame.
+            let seen = room * (world_transform(&app.world, light).rotation * Vec3::NEG_Z);
+            let want = authored.rotation * Vec3::NEG_Z;
+            assert!(
+                (seen - want).length() < 1e-4,
+                "the light turned with the room: {seen:?} against {want:?}"
+            );
+        }
+    }
 
     /// The gun's root stands at the muzzle, and -Z is the way it points, so the
     /// barrel has to hang back from it: a positive z is the way to the hand.

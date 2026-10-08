@@ -41,10 +41,10 @@ The design is in [`docs/gdd/`](./docs/gdd/README.md).
 The split is deliberate. Everything that decides whether the game is any good
 lives in `src/sim`, where a test can run it thousands of times a second. The
 rules work entirely in the cube's own space — axis-aligned and centred on the
-origin — and so does the physics world: the cube's pose is handed to the engine
-as the physics world's base transform, which is what puts that space in the
-player's hands. `src/sim` asks for balls and reads back where they are; the
-engine flies them.
+origin — and so does the physics world, which stays there: the player's rig
+carries the inverse of the cube's pose, so turning the room turns the player
+around it and nothing inside the world is ever re-posed. `src/sim` asks for
+balls and reads back where they are; the engine flies them.
 
 ## Desktop
 

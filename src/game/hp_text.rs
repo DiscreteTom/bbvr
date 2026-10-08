@@ -265,9 +265,12 @@ fn show(world: &mut World, entity: Entity, shown: bool) {
     }
 }
 
-/// How a number has to sit on a face whose outward normal is `normal`, all in
-/// the cube's own space, so that its up is the player's up (`player_up`, also in
-/// the cube's own space).
+/// How a quad has to sit on a surface whose outward normal is `normal` so that
+/// its up is the player's up (`player_up`). Both are read in whichever space the
+/// caller works in; the turn itself is the same either way.
+///
+/// The `+1` a pickup wears is the same problem with the way to the eye for a
+/// normal: a quad that has to be rolled so the player can read it.
 pub fn face_rotation(player_up: Vec3, normal: Vec3) -> Quat {
     look_along(normal, upright(normal, player_up))
 }

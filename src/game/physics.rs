@@ -1,10 +1,11 @@
 //! The physical world: the room's collision, the layers, and the two spaces.
 //!
-//! The cube's own space *is* the physics world's space. The player's hand moves
-//! the cube's pose, and the game hands that pose to the engine as the physics
-//! world's base transform, so the whole physical world turns with the room
-//! while everything inside it — the balls' flight, the grid's geometry — stays
-//! in the cube's own coordinates. Nothing in the rules has to convert anything.
+//! The cube's own space *is* the physics world's space, and it stays there: the
+//! world's base is the identity and nothing in it is ever re-posed. The player
+//! holds the room by moving their own frame around it instead — the rig wears
+//! the inverse of the cube's pose (see [`super::cube::update`]) — so the balls'
+//! flight and the grid's geometry stay in the cube's own coordinates, and
+//! nothing in the rules has to convert anything.
 //!
 //! The room is a cage of six static slabs, one per face. Five are walls; the
 //! window's own slab is there but collides with nothing, which is the whole of

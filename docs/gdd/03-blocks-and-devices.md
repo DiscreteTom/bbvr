@@ -177,9 +177,10 @@ keeps flying keeps hitting.
 
 - Exactly one appears in every generated plane, without exception.
 - It is green, and it is the only green thing in the cube.
-- It wears what it gives: a `+1` marker above it, standing upright and always
-  turned to face the player, so the marker says what the device is however the
-  room is being held.
+- It wears what it gives: a `+1` standing on its own surface, on the side the
+  player is looking from and square on to their line of sight, so the ball it
+  belongs to can never cover the text and the marker says what the device is
+  however the room is being held.
 - Struck by a ball, it is collected, flies to the player, and adds **one ball to
   the magazine**.
 - The ball that collected it flies straight on through, and the pickup is gone

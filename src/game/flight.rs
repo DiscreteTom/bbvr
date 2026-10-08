@@ -7,7 +7,7 @@
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{despawn_recursive, Color, Mesh3D, Sphere3D, Transform, Vec3};
 
-use crate::game::components::Aim;
+use crate::game::components::{Aim, CubePose};
 use crate::game::effects::scaled;
 use crate::game::tuning::*;
 use crate::sim::grid::cell_center;
@@ -92,9 +92,18 @@ pub fn update(world: &mut World, dt: f32) {
 }
 
 /// Where pickups land: in the player's hands, not on their face.
+///
+/// The flight is drawn in the room's own space, like everything else the
+/// simulation owns, and the player is out in the play space. Bringing the
+/// arrival point back into the room is what keeps the reward aimed at the hands:
+/// reading it as a room coordinate instead lands it wherever the room's own
+/// turn happens to put it, which is nowhere near the player once they turn the
+/// room.
 fn arrival_point(world: &World) -> Vec3 {
     let aim = world.resource::<Aim>();
-    aim.head + aim.dir * COLLECT_ARRIVAL_AHEAD + Vec3::Y * COLLECT_ARRIVAL_BELOW
+    let pose = world.resource::<CubePose>();
+    let at = aim.head + aim.dir * COLLECT_ARRIVAL_AHEAD + Vec3::Y * COLLECT_ARRIVAL_BELOW;
+    pose.to_local(at)
 }
 
 /// How many pickups are still in the air, for the tests and the readout.
@@ -117,6 +126,25 @@ pub fn on_event(world: &mut World, event: &Event) -> bool {
 mod tests {
     use super::*;
     use crate::game::effects::test_support::world_with;
+    use draclyn::Quat;
+
+    /// The eye the flight is aimed at, in the play space.
+    fn eye(world: &World) -> Vec3 {
+        world.resource::<Aim>().head
+    }
+
+    /// Where a flying pickup is, in the play space: the flight itself is drawn
+    /// in the room's own space, so what the player sees is the room's own turn
+    /// laid on top of it.
+    fn seen(world: &World, entity: Entity) -> Vec3 {
+        let pose = *world.resource::<CubePose>();
+        pose.to_world(
+            world
+                .get::<Transform>(entity)
+                .expect("a flying pickup")
+                .translation,
+        )
+    }
 
     #[test]
     fn a_flight_ends_at_the_player_and_leaves_nothing_behind() {
@@ -135,7 +163,7 @@ mod tests {
             if let Some(transform) = world.get::<Transform>(entity) {
                 biggest = biggest.max(transform.scale.x);
                 last_scale = transform.scale.x;
-                distance = distance.min(transform.translation.distance(Vec3::new(0.0, 1.6, 0.0)));
+                distance = distance.min(seen(&world, entity).distance(eye(&world)));
             }
         }
 
@@ -160,7 +188,6 @@ mod tests {
         let mut world = world_with(7);
         start(&mut world, (8, 8, 8), PICKUP_COLOR, PICKUP_MESH_RADIUS);
         let entity = world.resource::<Flights>().list[0].entity;
-        let eye = world.resource::<Aim>().head;
 
         let mut widest: f32 = 0.0;
         let mut elapsed = 0.0;
@@ -170,7 +197,7 @@ mod tests {
             let Some(transform) = world.get::<Transform>(entity) else {
                 break;
             };
-            let distance = transform.translation.distance(eye).max(0.05);
+            let distance = seen(&world, entity).distance(eye(&world)).max(0.05);
             let radius = PICKUP_MESH_RADIUS * transform.scale.x;
             widest = widest.max((radius / distance).atan());
         }
@@ -182,5 +209,50 @@ mod tests {
             "a flying reward covered {:.0} degrees of the view",
             widest.to_degrees()
         );
+    }
+
+    /// The flight is drawn in the room's own space and aimed at the player,
+    /// who is out in the play space. Turning the room has to turn the flight's
+    /// start with it and leave its end where the hands are: a reward that
+    /// follows the room's own pose instead lands somewhere the player is not.
+    #[test]
+    fn a_reward_lands_in_the_player_s_hands_however_the_room_is_turned() {
+        for turn in [
+            Quat::IDENTITY,
+            Quat::from_rotation_y(1.1),
+            Quat::from_rotation_y(2.4) * Quat::from_rotation_x(-0.9),
+        ] {
+            let mut world = world_with(3);
+            world.resource_mut::<CubePose>().rotation = turn;
+            let (head, dir) = {
+                let aim = world.resource::<Aim>();
+                (aim.head, aim.dir)
+            };
+            start(&mut world, (4, 4, 4), PICKUP_COLOR, PICKUP_MESH_RADIUS);
+            let entity = world.resource::<Flights>().list[0].entity;
+            assert!(
+                seen(&world, entity)
+                    .distance(world.resource::<CubePose>().to_world(cell_center(4, 4, 4)))
+                    < 1e-4,
+                "the reward starts at the pickup, wherever the room is turned"
+            );
+
+            let mut landed = seen(&world, entity);
+            let mut elapsed = 0.0;
+            while in_flight(&world) > 0 && elapsed < 5.0 {
+                update(&mut world, 1.0 / 60.0);
+                elapsed += 1.0 / 60.0;
+                if world.get::<Transform>(entity).is_some() {
+                    landed = seen(&world, entity);
+                }
+            }
+
+            let hands = head + dir * COLLECT_ARRIVAL_AHEAD + Vec3::Y * COLLECT_ARRIVAL_BELOW;
+            assert!(
+                landed.distance(hands) < 0.06,
+                "the reward ended {:.3} m from the hands with the room turned {turn:?}",
+                landed.distance(hands)
+            );
+        }
     }
 }

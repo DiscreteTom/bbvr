@@ -10,7 +10,7 @@
 use draclyn::ecs::prelude::{Entity, World};
 use draclyn::{InputState, MouseButton, Transform, UiPointer, UiPointerId, UiPointers, Vec2, Vec3};
 
-use crate::game::components::Aim;
+use crate::game::components::{Aim, CubePose};
 
 /// A panel's layout canvas, in logical pixels, and the size it is drawn at.
 pub const CANVAS: Vec2 = Vec2::new(1600.0, 900.0);
@@ -31,13 +31,10 @@ pub fn report_desktop_pointer(world: &mut World, root: Entity) {
     if world.resource::<Aim>().tracked {
         return;
     }
-    let (muzzle, dir) = {
-        let aim = world.resource::<Aim>();
-        (aim.muzzle, aim.dir)
-    };
     let Some(panel) = world.get::<Transform>(root).copied() else {
         return;
     };
+    let (muzzle, dir) = aimed_ray(world);
     let hit = hit(panel, muzzle, dir);
     let (pressed, just_pressed, just_released) = match world.get_resource::<InputState>() {
         Some(input) => (
@@ -65,6 +62,22 @@ pub fn report_desktop_pointer(world: &mut World, root: Entity) {
     });
 }
 
+/// The gun's aim ray, in the space the panels stand in.
+///
+/// The gun's own pose is a play-space one and a panel is placed in front of the
+/// eye as a world node, so the ray wears the rig's pose on top of the gun's —
+/// the same turn the engine's own UI pointer puts on a controller's ray. Reading
+/// the gun's pose as a world one instead aims the pointer at wherever the room's
+/// own turn happens to leave it.
+fn aimed_ray(world: &World) -> (Vec3, Vec3) {
+    let aim = world.resource::<Aim>();
+    let (translation, rotation) = match world.get_resource::<CubePose>().copied() {
+        Some(pose) => pose.rig(),
+        None => (Vec3::ZERO, draclyn::Quat::IDENTITY),
+    };
+    (translation + rotation * aim.muzzle, rotation * aim.dir)
+}
+
 /// Where the ray meets the panel, in the panel's local meters, or `None`.
 fn hit(panel: Transform, origin: Vec3, dir: Vec3) -> Option<Vec3> {
     let normal = panel.rotation * Vec3::Z;
@@ -87,6 +100,8 @@ fn hit(panel: Transform, origin: Vec3, dir: Vec3) -> Option<Vec3> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::game::components::CubePose;
+    use crate::game::tuning::{EYE_HEIGHT, MUZZLE_OFFSET};
     use draclyn::Quat;
 
     fn panel_at(translation: Vec3, rotation: Quat) -> Transform {
@@ -120,5 +135,53 @@ mod tests {
     fn a_ray_behind_the_panel_does_not_hit_the_back() {
         let panel = panel_at(Vec3::new(0.0, 1.5, -1.4), Quat::IDENTITY);
         assert_eq!(hit(panel, Vec3::new(0.0, 1.5, -2.0), Vec3::NEG_Z), None);
+    }
+
+    /// The pointer is the gun's aim ray, and a panel is put in front of the eye
+    /// as a world node. The two have to be read in one space: with the room
+    /// turned, a ray cast from the gun's play-space pose alone points somewhere
+    /// the player is not, and the panel stops answering the mouse.
+    #[test]
+    fn the_pointer_still_reaches_a_panel_in_front_of_the_eye_as_the_room_turns() {
+        // The desktop stand-in: the eye looks slightly down, and the gun points
+        // where the eye does, from a muzzle out in front of it.
+        let eye = Vec3::new(0.0, EYE_HEIGHT, 0.0);
+        let look = Quat::from_rotation_x(-0.22);
+        let dir = look * Vec3::NEG_Z;
+        // Where `place_panel_in_front` leaves the panel, first in the play space
+        // and then as the world node it really is.
+        let in_front = (eye + look * Vec3::new(0.0, HEIGHT, -DISTANCE), look);
+
+        for room in [
+            Quat::IDENTITY,
+            CubePose::default().rotation,
+            Quat::from_rotation_y(2.4) * Quat::from_rotation_x(-0.9),
+        ] {
+            let pose = CubePose {
+                translation: crate::game::tuning::CUBE_HOME,
+                rotation: room,
+                ..Default::default()
+            };
+            let (t, r) = pose.rig();
+            let panel = panel_at(t + r * in_front.0, r * in_front.1);
+
+            let mut world = World::new();
+            world.insert_resource(Aim {
+                muzzle: eye + dir * MUZZLE_OFFSET,
+                dir,
+                head: eye,
+                ..Default::default()
+            });
+            world.insert_resource(pose);
+
+            let (muzzle, ray) = aimed_ray(&world);
+            let Some(local) = hit(panel, muzzle, ray) else {
+                panic!("the pointer missed the panel with the room held at {room:?}");
+            };
+            assert!(
+                local.x.abs() < METERS.x * 0.5 && local.y.abs() < METERS.y * 0.5,
+                "the ray is on the panel: {local:?}"
+            );
+        }
     }
 }

@@ -49,12 +49,12 @@ pub fn build_game(app: &mut App) {
     // The engine's i18n: the locale resource and the system that keeps every
     // `Translated` label on the current language.
     app.add_module(I18nModule::<i18n::Key, Language>::default());
-    // The physical world: the room's collision, its layers, and the base
-    // transform that ties the physics world's space to the cube's pose.
+    // The physical world: the room's collision, its layers, and a gravity-free
+    // space that is the cube's own.
     physics::install(app);
 
     let (origin, camera) = spawn::spawn_xr_rig(app);
-    let light = spawn::spawn_lighting(app);
+    let light = spawn::spawn_lighting(app, origin);
     let pose = CubePose::default();
     let sim = Sim::new(input::fresh_seed());
     let cage = physics::spawn_room(app, sim.window);

@@ -180,14 +180,21 @@ pub const HP_NUMBER_HEIGHT: f32 = 0.038;
 pub const HP_NUMBER_LIFT: f32 = 0.0012;
 pub const HP_NUMBER_COLOR: Color = Color::rgb(1.0, 1.0, 1.0);
 
-/// The `+1` a ball pickup wears: how tall the marker is drawn, how far above the
-/// device it floats, and the colour its ink is tinted with.
+/// The `+1` a ball pickup wears: how tall the marker is drawn, how far off the
+/// pickup's own surface it floats, and the colour its ink is tinted with.
 ///
-/// The marker lies flat — perpendicular to gravity — so the room can be turned
-/// under it without the marker turning with it.
+/// The marker stands on the near side of the pickup, square on to the line of
+/// sight, so the ball it belongs to is always behind it: the ball can no more
+/// eat into the text than it can occlude itself.
 pub const PICKUP_NUMBER_HEIGHT: f32 = 0.038;
-pub const PICKUP_NUMBER_LIFT: f32 = 0.024;
+pub const PICKUP_NUMBER_LIFT: f32 = 0.0012;
 pub const PICKUP_NUMBER_COLOR: Color = Color::rgb(1.0, 1.0, 1.0);
+
+/// How much of its cell a ball pickup's sphere fills.
+///
+/// The sphere is the surface the `+1` stands on, so this is also what decides
+/// how far the marker is lifted off the pickup's own middle.
+pub const PICKUP_FILL: f32 = 0.28;
 
 /// The balls the player has, worn on the gun.
 ///
@@ -312,6 +319,12 @@ pub fn ball_glow_color(ball: crate::sim::BallType) -> Color {
 /// Cube side length for one grid cell.
 pub fn block_size() -> f32 {
     CELL * BLOCK_FILL
+}
+
+/// Radius of the sphere a ball pickup is drawn as. The `+1` sits on its
+/// surface, so this is where the marker is drawn too.
+pub fn pickup_radius() -> f32 {
+    CELL * PICKUP_FILL
 }
 
 #[cfg(test)]

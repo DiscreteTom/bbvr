@@ -99,9 +99,10 @@ complete.
 - Squeezing a hand while it is on the cube takes hold of it. The cube then moves
   and turns exactly as the hand does: the hold is a rigid attachment, not a
   grab point with a spring.
-- Turning the cube turns the whole physical world with it. The room's space is
-  the physics world's own space, so a ball in flight stays exactly where it was
-  in the room however the room is held — nothing is thrown about by the turn.
+- Turning the cube turns the player around it: the room stays in its own space,
+  which is the physics world's own space, and the player's rig wears the inverse
+  of the cube's pose. A ball in flight therefore stays exactly where it was in
+  the room however the room is held — nothing is thrown about by the turn.
 - Opening the hand lets go, and the cube stays where it was left.
 - The cube can be pulled closer, pushed away, or turned to face any of its six
   faces at the player.

@@ -6,9 +6,10 @@
 //!
 //! Everything here lives in the cube's **own space**: the room is centred on
 //! the origin and its grid is axis-aligned, whatever the player is doing with
-//! it in their hands. That space is also the physics world's space — the game
-//! hands the cube's pose to the physics engine as its base transform — so the
-//! rules neither convert coordinates nor know that a physics engine exists.
+//! it in their hands. That space is also the physics world's space, held at the
+//! identity: it is the player's own rig that wears the inverse of the cube's
+//! pose, so nothing inside the world is ever re-posed and the rules neither
+//! convert coordinates nor know that a physics engine exists.
 //!
 //! A ball's *motion* is the physics engine's: this module asks for a ball, the
 //! game puts one into the world, and every frame the world reports back where

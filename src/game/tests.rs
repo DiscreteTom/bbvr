@@ -82,17 +82,16 @@ impl Table {
     /// Rebuild whatever the field's own change calls for: the view's span of
     /// the grid, which is also what puts the blocks into the physics world.
     ///
-    /// The base is placed first, exactly as `drive_world` does: a body's world
-    /// pose is what the engine converts into the physics space, so the world
-    /// has to be where the room is before anything new is put into it.
+    /// The room's own pose is written first, exactly as `drive_world` does: the
+    /// scene draws the room's own space, so where the cube is held has to be
+    /// known before anything new is put into it.
     fn sync_views(&mut self) {
         self.place();
         field::sync(&mut self.app.world);
     }
 
-    /// Put the room where this table says it is: the game's own order, in which
-    /// the resource the view spawns from and the physics world's base are
-    /// written together.
+    /// Put the room where this table says it is: the pose the view reads, which
+    /// is what the player's own things are placed from.
     fn place(&mut self) {
         *self.app.world.resource_mut::<CubePose>() = self.pose;
     }

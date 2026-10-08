@@ -56,7 +56,7 @@ Every tunable number in these documents, in one place. Change the value here and
 
 ## The physical world
 
-A ball's flight and every one of its collisions are the engine's 3D physics world. That world's own space is the cube's own space: the cube's pose is handed to the engine as the physics world's base transform, so turning the cube turns the physical world with it, and nothing in the rules converts a coordinate.
+A ball's flight and every one of its collisions are the engine's 3D physics world. That world's own space is the cube's own space, and it stays there: the world's base is the identity and nothing in it is ever re-posed. The player holds the room by moving their own frame around it — the play-space rig wears the inverse of the cube's pose — so turning the cube turns the player around it, and nothing in the rules converts a coordinate.
 
 | Constant | Value |
 | --- | --- |
@@ -100,10 +100,11 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 
 | Constant | Value |
 | --- | --- |
-| Where it is worn | Above the green pickup device, 2.4 cm up, inside its own cell |
+| Where it is worn | On the green pickup's own surface, 19.6 mm out from its middle (the pickup sphere fills 28% of a cell), on the side the player is standing on |
 | Marker height | 38 mm, on the same page as the numbers, with a `+` drawn in the same stroke |
-| Marker upright | Turned about the vertical to face the player and never tipped off it: the room can be turned under it, the marker does not turn with it |
-| Marker look | White, unlit, single-sided: a readout, not a surface |
+| Marker lift off the ball | 1.2 mm, the same gap a block's number leaves off its own surface |
+| Marker facing | Square on to the player's line of sight — the plane's normal is the way to the eye — and rolled so its up is the player's up, whatever the room is turned to |
+| Marker look | White, unlit, single-sided: a readout, not a surface. It is drawn in the room's own space, so a block between the player and the pickup hides it exactly as it hides the ball |
 
 ### Hit points by plane
 
@@ -175,7 +176,15 @@ Every block is the same material: what a block is, is its hit points.
 | Gun pulse | One per impact, not per shot |
 | Scrambled ball | Unchanged in size and colour: its turn and the warble are the whole read |
 | Laser beam | 12 mm thick, fades over 0.18 s after the sweep |
-| Collected pickup | Flies to the player at 1.6 m/s, shrinking over the last two thirds, and lands 0.35 m in front of the head |
+| Collected pickup | Flies to the player at 1.6 m/s, shrinking over the last two thirds, and lands 0.35 m in front of the head and 0.30 m below it — in the room's own space, so turning the room turns the flight with it and the reward still arrives at the hands |
+
+## The room's light
+
+| Constant | Value |
+| --- | --- |
+| Where it hangs | The player's own play space, not the room: the key light rides the play-space rig, so turning the room turns the room under it rather than swinging the light around with the hand |
+| Key light | 1.25 energy, warm white, from above and over the player's shoulder |
+| End of a run | Drops to 0.25 energy, cold blue |
 
 ## The counter on the gun
 

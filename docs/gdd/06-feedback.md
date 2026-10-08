@@ -135,6 +135,14 @@ The loss presentation must not read as a punishment or a joke. Nothing shakes,
 nothing mocks, nothing explodes. The field simply ran out of room, and the
 summary gives the player a number to beat.
 
+## The room's light
+
+- The key light is a lamp in the player's own space, not a part of the room:
+  turning the cube turns the cube under the light, so the lit side of the field
+  never swings around with the player's hand.
+- The light carries the run's state as much as its look: it is steady while the
+  run lasts, and it drops when the field runs out of room.
+
 ## What the player reads
 
 - The cube is the interface: the window, the field, the ball and the gun are all
@@ -145,8 +153,9 @@ summary gives the player a number to beat.
   draws no number: one the player is looking along, and one the block next door
   is against.
 - A ball pickup wears a `+1`, so the one target that grows the magazine is never
-  mistaken for a laser or a scrambler. The marker stays upright whatever the
-  room is doing: it never turns with the cube and it never tips off the vertical.
+  mistaken for a laser or a scrambler. The marker stands on the ball's own
+  surface, square on to the player's line of sight: the ball is always behind
+  the text and the text is always read head on, whatever the room is doing.
 - The aim line disappears the moment the trigger is pulled.
 - How many balls the player has is worn on the gun, above the barrel: the one
   number that is read while aiming, and the one the run's whole power curve is
