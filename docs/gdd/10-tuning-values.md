@@ -68,7 +68,7 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Wall collision | A slab 20 cm thick reaching outwards from each face. The window's own slab collides with nothing |
 | Device collision | None: a device is a cell the rules watch a ball cross into |
 | An impact | Any contact the ball makes with a block. Grazing a face, brushing a corner and rattling in a one-cell gap all count: the room is stacked against the player, so touches are the player's friend |
-| Impact accounting | One hit point per block per contact, counted as the engine reports it. A ball wedged in a pocket touches its neighbours many times a second, and each of those touches is a hit point |
+| Impact accounting | One hit point per block per **physics step** of contact, counted at the physics world's own 60 Hz whatever the display is doing. A contact the ball begins and a contact it is still in both count, so a ball wedged in a pocket takes a hit point for every step it spends there rather than one for the whole rattle. A contact made and broken inside one step — every clean bounce — is one hit point |
 | Energy check | Twice a second, a ball whose speed has drifted more than 1% from its ball's own speed is put back to it. The engine's bounces are very nearly elastic, not exactly |
 
 ## Field
@@ -263,7 +263,7 @@ Set from the settings panel — left controller menu button, or `O` in the deskt
 | --- | --- |
 | Run length | No round limit: one plane arrives a round for as long as the field has somewhere to grow, clearing an outer plane gives that face back, and the run ends when the field's box is against every wall with material still in it |
 | Round length | A second to about a dozen seconds of flight, plus untimed aiming. A ball wedged in a pocket of the field chews its way out rather than slipping out; with every touch counting, that chewing is quick enough to stay inside the dozen in the measured runs |
-| Round length, measured | One seed and one bot, before and after the physics world took the flight over: 31 s a run and a longest round of 2.8 s, with a best round of 49 damage and a score of 2626, became 54 s and 11.1 s, with 725 damage and 4137. The player deals far more damage a round than they used to |
+| Round length, measured | One seed and one bot, before and after the physics world took the flight over: 31 s a run and a longest round of 2.8 s, with a best round of 49 damage and a score of 2626, became 54 s and 11.1 s, with 725 damage and 4137. Counting the steps a ball spends caught on a block, and not only the step a contact begins on, is worth about half again: the same seed and bot now run 70 s, longest round 9.6 s, best round 338 damage, score 4858 — a ball that wedges in material is grinding it down rather than sliding off it. The count is per physics step, so the grind is the same rate on a 90 Hz headset as in the 60 Hz preview |
 | Restart time after a loss | Under 3 s |
 | Minimum play space | About 1.5 × 1.0 m: the cube is held, not walked to |
 

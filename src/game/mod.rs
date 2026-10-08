@@ -26,6 +26,7 @@ pub mod settings;
 pub mod spawn;
 pub mod summary;
 pub mod sync;
+pub mod touches;
 pub mod tuning;
 
 #[cfg(test)]
@@ -111,6 +112,7 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(Effects::default());
     app.world.insert_resource(laser_fx::Lasers::default());
     app.world.insert_resource(flight::Flights::default());
+    app.world.insert_resource(touches::Touches::default());
     app.world.insert_resource(balls::Balls::default());
     app.world.insert_resource(Sfx::new());
 
@@ -119,6 +121,11 @@ pub fn build_game(app: &mut App) {
     // after the physics step's own per-frame work, which is where this frame's
     // collision events are collected.
     app.add_systems(sync::drive_world.after(PhysicsSet3D::Step));
+    // The touches are the one thing read per *step* rather than per frame: a
+    // ball wedged on a block is in contact for every step it is there, and the
+    // design counts each of them. The world steps at its own rate whatever the
+    // display does, so this has to be a fixed-update system.
+    app.add_fixed_update_systems(touches::sample.after(PhysicsSet3D::Step));
 
     // `BBVR_OPEN_SUMMARY=1` starts with the end-of-run panel up. Reaching it
     // honestly takes a whole run, which is far too slow to iterate on a layout.

@@ -2,19 +2,18 @@
 //!
 //! The physics engine flies the balls. The simulation decides what their flight
 //! *means*. This module is the only place the two touch: it tells the rules
-//! where each ball is and what it touched, carries out the commands that come
-//! back, and keeps every ball at the speed the design gives it.
-
-use std::collections::HashMap;
+//! where each ball is and what it touched — the touches themselves are gathered
+//! step by step in [`super::touches`] — carries out the commands that come back,
+//! and keeps every ball at the speed the design gives it.
 
 use draclyn::ecs::prelude::World;
-use draclyn::{CollisionEvents3D, PhysicsWorld3D, Vec3};
+use draclyn::{PhysicsWorld3D, Vec3};
 
 use crate::sim::{BallCommand, BallReport, Phase};
 
-use super::balls::{self, BallBody, Balls, SpeedCheck};
+use super::balls::{self, Balls, SpeedCheck};
 use super::components::Game;
-use super::field::Cell;
+use super::touches::Touches;
 use super::tuning::*;
 
 /// Hand the rules what the physics world did this frame, and carry out what
@@ -98,8 +97,12 @@ fn check_speeds(world: &mut World, dt: f32) {
 /// space — so the rules never convert a coordinate. A ball whose body the
 /// engine has not made yet is simply left out of the frame: it will be reported
 /// as soon as it is in the world.
+///
+/// The touches are the frame's worth of steps, taken in one piece: a ball that
+/// spent three steps on a block reports three touches, which is three hit
+/// points off it.
 fn report(world: &mut World) -> Vec<BallReport> {
-    let mut hits = hits_by_ball(world);
+    let mut hits = world.resource_mut::<Touches>().take();
     let live = world.resource::<Balls>().live();
     let mut reports = Vec::with_capacity(live.len());
     for (id, entity) in live {
@@ -121,33 +124,6 @@ fn report(world: &mut World) -> Vec<BallReport> {
         });
     }
     reports
-}
-
-/// The blocks each ball touched this frame.
-///
-/// Every contact the engine reports is an impact: the ball is a sphere in a
-/// real room, so it grazes the faces it passes and rattles in the gaps it wedges
-/// into, and each of those touches is a hit point off a block. That is
-/// deliberate — the room is stacked against the player, and a shot that keeps
-/// finding material is a shot that is working. A contact with the room's own
-/// faces has no cell and so no damage.
-fn hits_by_ball(world: &World) -> HashMap<u32, Vec<(i32, i32, i32)>> {
-    let mut hits: HashMap<u32, Vec<(i32, i32, i32)>> = HashMap::new();
-    let Some(events) = world.get_resource::<CollisionEvents3D>() else {
-        return hits;
-    };
-    for (a, b) in events.started() {
-        let (ball, other) = match (world.get::<BallBody>(a), world.get::<BallBody>(b)) {
-            (Some(ball), None) => (ball.0, b),
-            (None, Some(ball)) => (ball.0, a),
-            _ => continue,
-        };
-        let Some(cell) = world.get::<Cell>(other) else {
-            continue;
-        };
-        hits.entry(ball).or_default().push(cell.0);
-    }
-    hits
 }
 
 /// Carry out one command from the rules.

@@ -12,6 +12,7 @@
 //! no sound and no headset.
 
 use draclyn::ecs::prelude::Mut;
+use draclyn::ecs::schedule::IntoScheduleConfigs;
 use draclyn::{App, Quat, Time, Vec3};
 
 use crate::sim::grid::cell_center;
@@ -48,6 +49,9 @@ impl Table {
         app.world.insert_resource(Balls::default());
         app.world.insert_resource(hp_text::HpText::new());
         app.world.insert_resource(pickup_text::PickupText::new());
+        app.world
+            .insert_resource(super::touches::Touches::default());
+        app.add_fixed_update_systems(super::touches::sample.after(draclyn::PhysicsSet3D::Step));
         let mut table = Table { app, pose, cage };
         table.sync_views();
         table
@@ -68,15 +72,34 @@ impl Table {
     ///
     /// This is the same order `drive_world` runs in, minus the drawing.
     fn step(&mut self) {
-        let dt = 1.0 / 60.0;
+        self.step_steps(1);
+    }
+
+    /// One frame that takes `steps` physics steps, the way a frame does when
+    /// the display runs slower than the physics.
+    ///
+    /// Returns how many steps a live ball spent touching a block, counted per
+    /// ball and per step: the number the design's rule turns into hit points,
+    /// measured without going through the code that implements it.
+    fn step_steps(&mut self, steps: u32) -> u32 {
+        let dt = steps as f32 / 60.0;
         self.place();
         let window = self.sim().window;
         physics::set_window(&mut self.app.world, &self.cage, window);
         self.app.world.resource_mut::<Time>().delta_secs = dt;
-        self.app.world.run_schedule(draclyn::schedule::FixedUpdate);
+        let mut touches = 0;
+        for _ in 0..steps {
+            self.app.world.run_schedule(draclyn::schedule::FixedUpdate);
+            let live: Vec<u32> = self.sim().balls.iter().map(|ball| ball.id).collect();
+            touches += live
+                .into_iter()
+                .map(|id| touched_on_step(&self.app.world, id))
+                .sum::<u32>();
+        }
         self.app.world.run_schedule(draclyn::schedule::Update);
         rules::advance(&mut self.app.world, dt);
         self.sync_views();
+        touches
     }
 
     /// Rebuild whatever the field's own change calls for: the view's span of
@@ -294,6 +317,7 @@ fn a_ball_takes_hit_points_off_the_block_it_meets() {
     let mut table = empty_table(11);
     {
         let mut game = table.game_mut();
+        game.0.field.clear();
         game.0
             .field
             .set(4, 4, 4, Entry::Block(crate::sim::Block { hp: 40 }));
@@ -462,4 +486,90 @@ fn nearest_material(sim: &Sim) -> Vec3 {
         }
     }
     best.map(|(_, at)| at).unwrap_or(Vec3::ZERO)
+}
+
+/// Whether this ball touched a block during the step that just ran: it is on
+/// one now, or it began on one during the step and was off it again by the end.
+///
+/// One per block: a ball caught in a corner takes a hit point off each of the
+/// blocks it is caught on, so the count is of touches, not of steps.
+fn touched_on_step(world: &draclyn::ecs::prelude::World, id: u32) -> u32 {
+    let Some(entity) = world.resource::<Balls>().entity(id) else {
+        return 0;
+    };
+    let mut cells: Vec<(i32, i32, i32)> = Vec::new();
+    if let Some(events) = world.get_resource::<draclyn::StepCollisionEvents3D>() {
+        for (a, b) in events.started() {
+            let other = if a == entity {
+                b
+            } else if b == entity {
+                a
+            } else {
+                continue;
+            };
+            if let Some(cell) = world.get::<field::Cell>(other) {
+                cells.push(cell.0);
+            }
+        }
+    }
+    if let Some(physics) = world.get_resource::<draclyn::PhysicsWorld3D>() {
+        for other in physics.contacts(entity) {
+            if let Some(cell) = world.get::<field::Cell>(other) {
+                cells.push(cell.0);
+            }
+        }
+    }
+    cells.sort_unstable();
+    cells.dedup();
+    cells.len() as u32
+}
+
+/// A ball that cannot get free of a block takes a hit point off it for every
+/// frame it spends in contact, not one for the whole rattle.
+///
+/// The engine announces a contact once, on the step it begins. A ball squeezed
+/// into a face stays in that contact while the solver works it free, so with the
+/// announcement alone a rattle worth a dozen steps would be worth a single hit
+/// point — and the design asks for the opposite: a ball wedged in a pocket
+/// touches its neighbours many times a second, and each of those touches is a
+/// hit point.
+#[test]
+fn a_ball_wedged_in_a_block_keeps_taking_hit_points_off_it() {
+    let mut table = Table::new(11);
+    let at = cell_center(4, 4, 4);
+    {
+        let mut game = table.game_mut();
+        game.0
+            .field
+            .set(4, 4, 4, Entry::Block(crate::sim::Block { hp: 40 }));
+        game.0.field_dirty = true;
+    }
+    table.sync_views();
+    // Fired from the middle of the block: the ball starts inside it, and the
+    // solver spends several steps working it back out.
+    table.fire(at, Vec3::Z);
+
+    // Two steps a frame, as a display slower than the physics gives: the
+    // rattle is the same rattle, and it must cost the same hit points as it
+    // would one step a frame.
+    let (mut touches, mut damage) = (0u32, 0u32);
+    for _ in 0..12 {
+        let before = table.sim().damage_this_round;
+        let step_touches = table.step_steps(2);
+        let dealt = table.sim().damage_this_round - before;
+        touches += step_touches;
+        damage += dealt;
+        if table.sim().state != State::Resolving {
+            break;
+        }
+    }
+
+    assert!(
+        touches >= 2,
+        "the ball has to stay caught on the block for this to say anything: {touches} steps"
+    );
+    assert_eq!(
+        damage, touches,
+        "every step spent in contact takes a hit point off the block, whatever the frame rate"
+    );
 }

@@ -139,6 +139,9 @@ its own punishment.
   grinding a wall on the way past — is a shot that is working. Width is real
   here, and so is every contact the ball makes with what it meets.
 - The ball reflects off the block and keeps going.
+- A touch lasts as long as the contact does: a ball that is caught on a block
+  and cannot get free takes a hit point for every step it spends there, not one
+  for the whole rattle.
 - A single ball can damage the same block many times if its path returns to it.
   A ball trapped between a block and a closed face will grind that block down.
   This is intended: it costs the ball the rest of the field.
