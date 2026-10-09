@@ -53,6 +53,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Window during the round | Fixed, even if the gun moves or the cube is turned |
 | Closed faces | Mirrors, from inside and from outside |
 | Balls leave the cube | Only by crossing the window travelling outward |
+| A face the field's box has reached | Drawn red on the inside: a semi-transparent sheet on the inner room's face, one cell in from the glass, where the field stops. The room's own wall is never touched, so the glass is not tinted |
 
 ## The physical world
 
@@ -220,6 +221,7 @@ Every block is the same material: what a block is, is its hit points.
 | Face ribs | 2 each way on a closed face; the window's stand aside |
 | Glass alpha | 0.30 on a closed face, 0.08 on the window |
 | Window frame | Bright cyan, lit; closed faces dark steel |
+| Field's wall | The inner room's face on one side, one cell in from the glass and as wide as the inner room: a red sheet at 30% alpha, out only while the field's box is against it |
 | Desktop stand-in | Middle mouse drag turns it, `R` recentres it |
 
 ## The readout

@@ -128,8 +128,22 @@ marked so the player knows the round is over rather than paused.
 
 ## The end of a run
 
-The cube stops. The light drops, the sound cuts to nothing, and the field
-freezes. Then the summary appears.
+A run ends when the field has grown up against all six walls of its own room,
+and the cube says how close that is without ever stating it.
+
+- Every face of the inner room the field's box has reached is drawn as a
+  semi-transparent red sheet on the inside — one cell in from the glass, exactly
+  where the field stops. The field never touches the room's own wall, so the
+  *inner* face lights, not the glass.
+- The walls light one at a time as the field fills toward them, so the six of
+  them read as a countdown from any angle, without a number and without the
+  player having to count planes.
+- The window keeps its own look: the wall is drawn on the inner room's face
+  rather than on the glass, so a face that is also the round's window still
+  reads red from inside while its glass stays clear.
+
+When the sixth wall is red, the cube stops. The light drops, the sound cuts to
+nothing, and the field freezes. Then the summary appears.
 
 The summary is summoned in front of the player and then left standing in the
 world. It does not ride the head: looking around does not carry it along, so the

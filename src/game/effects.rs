@@ -326,6 +326,7 @@ mod tests {
                     glass: marker,
                     frame: Vec::new(),
                     ribs: Vec::new(),
+                    wall: marker,
                 }),
             },
             cage: crate::game::physics::RoomCage { faces: [marker; 6] },

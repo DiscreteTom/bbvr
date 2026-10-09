@@ -313,6 +313,19 @@ impl Field {
         )
     }
 
+    /// Whether this face of the box has reached the inner room's wall: there is
+    /// no room on it, because the plane just outside the box is beyond the
+    /// inner room.
+    ///
+    /// This is the run's progress as the player can see it: every face that has
+    /// reached a wall is one fewer left to grow onto, and when all six have,
+    /// there is nowhere left to grow and the run ends. The box is the tight
+    /// hull of the material still standing, so a face at the wall is a face with
+    /// material behind it.
+    pub fn at_wall(&self, face: Face) -> bool {
+        !self.can_extend(face)
+    }
+
     /// The cells of the box's cross-section on `axis` at `at`: a plane inside
     /// the box, spanning the other two axes' bounds.
     pub fn slice_cells(&self, axis: usize, at: i32) -> Vec<(i32, i32, i32)> {
@@ -539,5 +552,28 @@ mod tests {
             },
             "and the box it stopped at is the inner room, not the room"
         );
+    }
+
+    /// A face reads as at the wall only once the box reaches that wall, which
+    /// is what the view lights a room face up on: the seed core has room on
+    /// every side, and a box grown only toward +X has reached only that wall.
+    #[test]
+    fn a_face_reads_as_at_the_wall_only_when_the_box_reaches_it() {
+        let mut field = Field::new();
+        assert!(
+            Face::ALL.into_iter().all(|face| !field.at_wall(face)),
+            "the seed core sits in the middle, a cell from every wall"
+        );
+
+        while field.can_extend(Face::PosX) {
+            field.grow_onto(Face::PosX);
+        }
+
+        assert!(field.at_wall(Face::PosX), "the box is against the +X wall");
+        for face in Face::ALL {
+            if face != Face::PosX {
+                assert!(!field.at_wall(face), "{face:?} still has room");
+            }
+        }
     }
 }

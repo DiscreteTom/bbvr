@@ -32,6 +32,18 @@ pub const FACE_RIBS: i32 = 2;
 pub const CAGE_GLASS_ALPHA: f32 = 0.30;
 pub const WINDOW_GLASS_ALPHA: f32 = 0.08;
 
+/// The field's own wall: the inner room's face on one side, drawn as a
+/// semi-transparent red sheet one cell inside the room's glass.
+///
+/// A wall is put out only on a face the field's box has reached, so the player
+/// can see which of the room's six walls the field has grown up against and how
+/// few are left before the run ends. It is drawn on the *inner* room's face,
+/// where the field stops, rather than on the room's own glass: the field never
+/// touches the room's wall, and the window's face keeps its own look.
+pub const FIELD_WALL_SIDE: f32 = crate::sim::tuning::INNER_N as f32 * CELL;
+pub const FIELD_WALL_ALPHA: f32 = 0.30;
+pub const FIELD_WALL_COLOR: Color = Color::rgba(1.0, 0.24, 0.20, FIELD_WALL_ALPHA);
+
 /// Where the cube sits when nobody is holding it: in front of the player and
 /// below eye height, close enough to reach with a hand.
 pub const CUBE_HOME: Vec3 = Vec3::new(0.0, 1.22, -0.92);

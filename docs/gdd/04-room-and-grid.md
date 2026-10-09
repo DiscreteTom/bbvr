@@ -147,6 +147,11 @@ line follows into it.
   field inside is readable from any angle.
 - The window is drawn differently: its frame goes bright and its ribs stand
   aside, so which face is open is legible at a glance.
+- A face of the inner room the field's box has reached is drawn red on the
+  inside. The sheet is one cell in from the glass, where the field stops, so the
+  player can see which of the room's six walls the field has grown up against —
+  and how few are left — without counting the planes. See
+  [06-feedback.md](./06-feedback.md).
 - The cubes inside are drawn at nearly a full cell, so the field reads as a
   lattice of cubes and the holes in it read as holes.
 
