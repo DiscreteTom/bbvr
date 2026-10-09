@@ -215,8 +215,8 @@ Every block is the same material: what a block is, is its hit points.
 | Constant | Value |
 | --- | --- |
 | Where it sits | 0.92 m in front of the player, 1.22 m above the floor |
-| How it is held | Squeeze a hand on it; the cube follows that hand rigidly |
-| Reach to take hold | 0.16 m outside its surface |
+| How it is held | Squeeze a hand; the cube follows that hand rigidly, keeping the offset the hand took it with |
+| Reach to take hold | Anywhere: the grab is remote, so a squeeze takes the cube wherever the hand is and the player never has to touch a surface they cannot feel |
 | Face bars | 12 mm square |
 | Face ribs | 2 each way on a closed face; the window's stand aside |
 | Glass alpha | 0.30 on a closed face, 0.08 on the window |

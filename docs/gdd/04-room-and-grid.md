@@ -111,9 +111,14 @@ complete.
 
 - The cube is a real object in the play space, at arm's length in front of the
   player.
-- Squeezing a hand while it is on the cube takes hold of it. The cube then moves
-  and turns exactly as the hand does: the hold is a rigid attachment, not a
-  grab point with a spring.
+- Squeezing a hand takes hold of it, wherever that hand is: the hold is
+  **remote**, so the player never has to touch the cube. The cube is drawn, not
+  felt — a hand has nothing to land on — so a requirement to touch it would ask
+  the player to judge a distance they cannot sense. A squeeze is the one way to
+  mean "take the cube", so it takes it.
+- The cube then moves and turns exactly as the hand does: the hold is a rigid
+  attachment, not a grab point with a spring. What it keeps is the offset the
+  hand took it with, wherever it was taken from.
 - Turning the cube turns the player around it: the room stays in its own space,
   which is the physics world's own space, and the player's rig wears the inverse
   of the cube's pose. A ball in flight therefore stays exactly where it was in

@@ -11,8 +11,6 @@ use draclyn::{
     XrRuntime, XrTracker,
 };
 
-use crate::sim::tuning::CUBE_HALF;
-
 use super::components::{CubePose, Grab, RigRefs};
 use super::tuning::*;
 
@@ -69,13 +67,15 @@ pub fn hand_index(hand: XrHand) -> usize {
     }
 }
 
-/// Whether a hand is close enough to the cube to take hold of it.
-fn reaches(hand: Vec3, pose: &CubePose) -> bool {
-    pose.to_local(hand).abs().max_element() <= CUBE_HALF + GRAB_MARGIN
-}
-
-/// Take hold of the cube with the first hand that squeezes on it, carry it
-/// while that hand holds on, and let go when it opens.
+/// Take hold of the cube with the first hand that squeezes, carry it while that
+/// hand holds on, and let go when it opens.
+///
+/// The hold is **remote**: the hand does not have to be on the cube. The cube
+/// is drawn, not felt — a hand has nothing to land on — so asking the player to
+/// touch it asks them to judge a distance they cannot sense, and a hand that is
+/// nearly there looks exactly like one that is. A squeeze is the game's one
+/// way to mean "take the cube", and the cube is the only thing it can mean, so
+/// a squeeze takes it from wherever the hand is.
 fn update_grab(hands: &[Option<HandPose>; 2], squeeze: &[f32; 2], pose: &mut CubePose) {
     let held = XrControllerInput::ANALOG_THRESHOLD;
 
@@ -91,9 +91,6 @@ fn update_grab(hands: &[Option<HandPose>; 2], squeeze: &[f32; 2], pose: &mut Cub
                 let (Some(hand_pose), true) = (hands[index], squeeze[index] >= held) else {
                     continue;
                 };
-                if !reaches(hand_pose.translation, pose) {
-                    continue;
-                }
                 pose.grab = Some(Grab {
                     hand,
                     offset_translation: hand_pose.rotation.inverse()
@@ -207,6 +204,7 @@ pub fn update(world: &mut World) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sim::tuning::CUBE_HALF;
 
     #[test]
     fn the_cube_s_own_space_follows_it_around() {
@@ -228,18 +226,56 @@ mod tests {
         }
     }
 
+    /// The hold is remote: a squeeze takes the cube from wherever the hand is,
+    /// and what it keeps is the offset the hand took it with, so the cube then
+    /// follows the hand exactly. The first squeeze wins, and opening the hand
+    /// puts it down.
     #[test]
-    fn a_hand_on_the_cube_can_take_hold_and_a_hand_away_cannot() {
-        let pose = CubePose::default();
-        assert!(reaches(pose.translation, &pose), "a hand on it reaches");
-        assert!(reaches(
-            pose.translation + Vec3::X * (CUBE_HALF + GRAB_MARGIN * 0.5),
-            &pose
-        ));
-        assert!(
-            !reaches(pose.translation + Vec3::X * 2.0, &pose),
-            "a hand across the room does not"
+    fn a_squeeze_takes_the_cube_from_wherever_the_hand_is() {
+        let mut pose = CubePose::default();
+        let far = HandPose {
+            translation: pose.translation + Vec3::new(0.1, -0.6, -0.9),
+            rotation: Quat::from_rotation_y(0.4),
+        };
+        let hands = [Some(far), None];
+
+        // Nothing is squeezing: the cube is left alone.
+        update_grab(&hands, &[0.0, 0.0], &mut pose);
+        assert!(pose.grab.is_none(), "an open hand takes nothing");
+
+        // A squeeze takes it, at a hand's-width distance and further.
+        update_grab(&hands, &[1.0, 0.0], &mut pose);
+        assert_eq!(
+            pose.grab.expect("the squeeze took the cube").hand,
+            XrHand::Right
         );
+
+        // Which hand takes it does not depend on where it is: the other hand
+        // takes it just the same when it is the one squeezing.
+        let mut pose = CubePose::default();
+        update_grab(&[None, Some(far)], &[0.0, 1.0], &mut pose);
+        assert_eq!(
+            pose.grab.expect("the far hand took the cube").hand,
+            XrHand::Left
+        );
+
+        // Once held, the cube moves with the hand and keeps its hold.
+        let held = *pose.grab.as_ref().expect("held");
+        let moved = HandPose {
+            translation: far.translation + Vec3::new(0.2, 0.0, 0.0),
+            rotation: far.rotation * Quat::from_rotation_x(0.5),
+        };
+        update_grab(&[None, Some(moved)], &[0.0, 1.0], &mut pose);
+        assert!(
+            (pose.translation - (moved.translation + moved.rotation * held.offset_translation))
+                .length()
+                < 1e-4,
+            "the cube follows the hand that took it"
+        );
+
+        // Opening the hand lets go, whatever the cube was doing.
+        update_grab(&[None, Some(moved)], &[0.0, 0.0], &mut pose);
+        assert!(pose.grab.is_none(), "the open hand let go");
     }
 
     #[test]

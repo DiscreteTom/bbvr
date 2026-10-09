@@ -24,6 +24,9 @@ space: the cube is held in front of the player, not walked to.
   turns with it: they are read by raising the hand and put away by lowering it.
 - Taking hold of the cube is a squeeze and a rigid attachment: the cube follows
   the hand exactly, with no spring, no drift and no rubber banding.
+- The squeeze is remote: it takes the cube wherever the hand is, so the player
+  never has to reach out and touch a surface their hand cannot feel. Nothing
+  about holding the cube needs the hand to be in any particular place.
 - Letting go leaves the cube where it is. It never flies away, never falls and
   never has to be chased.
 - `R` in the desktop stand-in, and re-grabbing in a headset, is always enough to

@@ -47,8 +47,6 @@ pub const FIELD_WALL_COLOR: Color = Color::rgba(1.0, 0.24, 0.20, FIELD_WALL_ALPH
 /// Where the cube sits when nobody is holding it: in front of the player and
 /// below eye height, close enough to reach with a hand.
 pub const CUBE_HOME: Vec3 = Vec3::new(0.0, 1.22, -0.92);
-/// How far outside the cube a hand can be and still take hold of it.
-pub const GRAB_MARGIN: f32 = 0.16;
 /// How far the desktop stand-in may take the camera from the cube's centre.
 pub const DESKTOP_REACH: f32 = 3.5;
 
