@@ -17,6 +17,9 @@ pub fn drive_world(world: &mut World) {
 
     // The cube first: where it is decides which face the shot will enter by.
     super::cube::update(world);
+    // A recentred headset moved the play space under the room, so anything
+    // anchored in the world goes back in front of the player.
+    super::recenter::follow(world);
     super::aim::update_handedness(world);
     super::aim::update_aim(world);
     super::input::update_fire(world);

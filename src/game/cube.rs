@@ -144,9 +144,28 @@ fn desktop_pose(drag: Vec2, reset: bool, pose: &mut CubePose) {
             * pose.rotation;
     }
     if reset {
-        pose.translation = pose.home;
-        pose.rotation = CubePose::default().rotation;
+        recentre(pose);
     }
+}
+
+/// Put the room back in front of the player, wherever it had got to.
+///
+/// The desktop stand-in's `R` key lands here, and so does a headset recentre
+/// (see [`super::recenter`]): both mean "I have lost the room, put it back
+/// where I can reach it".
+pub(crate) fn recentre(pose: &mut CubePose) {
+    pose.translation = pose.home;
+    pose.rotation = CubePose::default().rotation;
+}
+
+/// Put the room back in front of the player after the play space moved, unless
+/// a hand is holding it: a held room walks with the hand and never moved.
+pub(crate) fn recentre_room(world: &mut World) {
+    let mut pose = world.resource_mut::<CubePose>();
+    if pose.grab.is_some() {
+        return;
+    }
+    recentre(&mut pose);
 }
 
 /// Place the cube for this frame, from whichever hand or input is driving it.

@@ -21,6 +21,7 @@ pub mod panel;
 pub mod physics;
 pub mod pickup_text;
 pub mod readout;
+pub mod recenter;
 pub mod rules;
 pub mod settings;
 pub mod spawn;

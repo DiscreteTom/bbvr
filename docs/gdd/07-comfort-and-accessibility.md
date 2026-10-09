@@ -28,6 +28,10 @@ space: the cube is held in front of the player, not walked to.
   never has to be chased.
 - `R` in the desktop stand-in, and re-grabbing in a headset, is always enough to
   bring it back into a comfortable position.
+- Recentring the headset's play space (the system button's long press) also puts
+  a cube that was left standing back in front of the player, since that moves
+  the player rather than the room. A cube a hand is holding walks with the hand
+  and is left alone.
 
 ## Nothing has a physical presence except the cube
 

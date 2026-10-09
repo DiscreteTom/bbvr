@@ -150,6 +150,21 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
     log::info!("run summary up");
 }
 
+/// Put the open panel back in front of the player.
+///
+/// The panel stands in the world, so nothing moves it while the player looks
+/// around - but a recentred play space (see [`super::recenter`]) moves the
+/// player out from under it, and the run's numbers have to be read from the
+/// front.
+pub(crate) fn replace_in_front(world: &mut World) {
+    let root = world
+        .get_resource::<Summary>()
+        .and_then(|summary| summary.root);
+    if let Some(root) = root {
+        place_panel_in_front(world, root, DISTANCE, HEIGHT);
+    }
+}
+
 fn close(world: &mut World) {
     let root = world.resource_mut::<Summary>().root.take();
     if let Some(root) = root {
@@ -317,6 +332,30 @@ mod tests {
             (after.translation, after.rotation),
             (placed.translation, placed.rotation),
             "the panel is fixed in the world"
+        );
+    }
+
+    /// A recentred play space moves the player out from under a panel that is
+    /// standing in the world, so the open summary goes back in front of them.
+    #[test]
+    fn a_recentred_play_space_puts_the_open_summary_back_in_front() {
+        let (mut world, _camera, root) = world_with_open_summary();
+        // Somewhere off to the side and behind, where a recentre can leave a
+        // panel that was in front of the player a moment ago.
+        *world.get_mut::<Transform>(root).expect("the panel") = Transform {
+            translation: Vec3::new(3.0, 1.0, 2.0),
+            rotation: Quat::from_rotation_y(1.0),
+            ..Default::default()
+        };
+        world.insert_resource(crate::game::recenter::test_support::recentred_play_space());
+
+        crate::game::recenter::follow(&mut world);
+
+        let placed = *world.get::<Transform>(root).expect("the panel");
+        assert!(
+            (placed.translation - Vec3::new(0.0, 1.5, -1.4)).length() < 1e-3,
+            "the panel is back in front of the camera at {:?}",
+            placed.translation
         );
     }
 }
