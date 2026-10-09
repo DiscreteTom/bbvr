@@ -94,8 +94,13 @@ impl I18nKey<Language> for Key {
 
         match self {
             Key::Controls => match locale {
-                En => Cow::Borrowed("TRIGGER FIRES    SQUEEZE TURNS THE CUBE    A / X SWAPS HANDS"),
-                Zh => Cow::Borrowed("扳机开火    抓握转动方块房间    A / X 切换左右手"),
+                En => Cow::Borrowed(
+                    "TRIGGER FIRES    SQUEEZE TURNS THE CUBE    A / X SWAPS HANDS\n\
+                     Y / B SWAPS AR / VR",
+                ),
+                Zh => Cow::Borrowed(
+                    "扳机开火    抓握转动方块房间    A / X 切换左右手\nY / B 切换 AR / VR",
+                ),
             },
             Key::Readout { round, score } => match locale {
                 En => Cow::Owned(format!("ROUND {round}    SCORE {score}")),

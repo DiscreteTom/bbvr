@@ -21,6 +21,7 @@ pub fn drive_world(world: &mut World) {
     // anchored in the world goes back in front of the player.
     super::recenter::follow(world);
     super::aim::update_handedness(world);
+    super::ar::update_mode(world);
     super::aim::update_aim(world);
     super::input::update_fire(world);
     // The rules see the physics world's word for this frame, and hand back what

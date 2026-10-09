@@ -96,11 +96,12 @@ pub const READOUT_FONT: f32 = 26.0;
 /// is.
 pub const READOUT_LINE_Y: f32 = 20.0;
 pub const READOUT_ROW_HEIGHT: f32 = 64.0;
-/// The row under them, carrying the game's controls. It is read once where the
-/// run's numbers are read every round, so it is written smaller and dimmer.
+/// The row under them, carrying the game's controls: a line of them, and a
+/// short second line for the AR / VR view. It is read once where the run's
+/// numbers are read every round, so it is written smaller and dimmer.
 pub const READOUT_HINT_FONT: f32 = 22.0;
-pub const READOUT_HINT_Y: f32 = 106.0;
-pub const READOUT_HINT_HEIGHT: f32 = 48.0;
+pub const READOUT_HINT_Y: f32 = 102.0;
+pub const READOUT_HINT_HEIGHT: f32 = 56.0;
 pub const READOUT_HINT_COLOR: Color = Color::rgb(0.62, 0.72, 0.86);
 /// How far the panel floats off the hand's skin, in the hand's own frame: off
 /// the back of the hand, and toward the wrist rather than out past the fingers.

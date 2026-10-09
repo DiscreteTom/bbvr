@@ -2,6 +2,7 @@
 //! player can hold.
 
 pub mod aim;
+pub mod ar;
 pub mod audio;
 pub mod balls;
 pub mod clips;

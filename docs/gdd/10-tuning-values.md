@@ -231,7 +231,7 @@ Every block is the same material: what a block is, is its hit points.
 | Panel size | 0.30 × 0.0675 m, laid out on an 800 × 180 pixel canvas |
 | Text height | 26 canvas pixels, which is 9.7 mm of panel: arm's-length reading |
 | Line | The round and the score, at 26 canvas pixels |
-| Controls line | A second line under it, at 22 canvas pixels: trigger fires, squeeze turns the cube, `A` / `X` swaps hands |
+| Controls line | A second row under the numbers, at 22 canvas pixels: a line for trigger fires, squeeze turns the cube and `A` / `X` swaps hands, with a short line under it for `Y` / `B` swaps between the VR view and AR passthrough |
 | Not on it | No countdown, no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing |
 | While a panel is up | Not drawn: the settings and the end of a run are the interface while they are up |
