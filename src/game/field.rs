@@ -127,7 +127,10 @@ fn spawn_cell(world: &mut World, at: usize, entry: Entry) -> Entity {
                         ..Default::default()
                     },
                     Collider3D {
-                        shape: ColliderShape3D::Cuboid(Vec3::splat(CELL)),
+                        // A block collides as the cube it is drawn as, so a ball
+                        // reflects off the face the player can see rather than
+                        // off a cell-sized box reaching past it.
+                        shape: ColliderShape3D::Cuboid(Vec3::splat(block_size())),
                         friction: 0.0,
                         restitution: 1.0,
                         sensor: false,
@@ -282,6 +285,41 @@ mod tests {
             scale(&world, fresh),
             Vec3::ONE,
             "and it is still the size of its cell"
+        );
+    }
+
+    /// A block collides as the cube it is drawn as. The collider used to be a
+    /// whole cell, a millimetre and a half proud of every drawn face, so the
+    /// ball bounced off empty space next to the surface the player could see.
+    #[test]
+    fn a_block_bounces_a_ball_off_the_face_it_is_drawn_with() {
+        let mut world = world_with(1);
+        {
+            let mut game = world.resource_mut::<Game>();
+            game.0.field.clear();
+            game.0.field.set(4, 4, 4, Entry::Block(Block { hp: 8 }));
+            game.0.field_dirty = true;
+        }
+
+        sync(&mut world);
+
+        let block = world.resource::<Views>().cells[idx(4, 4, 4)].expect("the block is drawn");
+        let collider = world.get::<Collider3D>(block).expect("a collider");
+        assert_eq!(
+            collider.shape,
+            ColliderShape3D::Cuboid(Vec3::splat(block_size())),
+            "the collision wears the mesh's own measurement"
+        );
+        let mesh = world.get::<Mesh3D>(block).expect("a mesh");
+        let drawn = mesh
+            .vertices
+            .iter()
+            .fold(0.0f32, |widest, v| widest.max(v.position[0].abs()))
+            * 2.0;
+        assert!(
+            (drawn - block_size()).abs() < 1e-5,
+            "and the mesh is the same cube: {drawn} m against {} m",
+            block_size()
         );
     }
 }

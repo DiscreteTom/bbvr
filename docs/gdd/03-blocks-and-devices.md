@@ -8,8 +8,9 @@ and do not settle. They stand where the generator put them and never move again.
 
 ## Blocks
 
-Every block is a cube: it fills its cell, every face is flat and aligned with
-the grid, and a ball reflects off it like a mirror, off the face it struck.
+Every block is a cube standing in one cell: it is drawn at 96% of the cell and
+collides as exactly that cube, every face is flat and aligned with the grid, and
+a ball reflects off it like a mirror, off the face it struck.
 
 There is one block shape, and it never varies. Nothing in the field is
 irregular, so the player never has to work out what a block will do to a shot
@@ -34,9 +35,9 @@ How the player reads hit points:
 - **The ramp holds its ends.** One hit point is the bottom of it and a hundred
   is the top: a block with more than a hundred hit points left wears the same
   deep purple as one that has exactly a hundred.
-- **Size does not change.** Every block fills its cell whatever state it is in:
-  nothing in the cube is drawn at two sizes, so a block is read by its colour
-  and the sound it makes, and never by how big it looks.
+- **Size does not change.** Every block is the same 96% of its cell whatever
+  state it is in: nothing in the cube is drawn at two sizes, so a block is read
+  by its colour and the sound it makes, and never by how big it looks.
 - **Every block wears its hit points as a number.** The number is exact, and it
   is the read the colour cannot give: the colour says how far along a block is
   at a glance and guides the choice of line, the number says how much of it is

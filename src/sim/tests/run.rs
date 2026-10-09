@@ -71,6 +71,49 @@ fn one_trigger_pull_fires_the_whole_magazine() {
     assert_eq!(sim.pending, 0);
 }
 
+/// The magazine has no maximum, so neither has the air the volley is flying
+/// through: a stream puts every ball of the volley out, not the first handful.
+#[test]
+fn there_is_no_cap_on_the_balls_a_volley_can_have_in_the_air() {
+    let mut sim = Sim::new(4);
+    sim.field.clear();
+    sim.magazine = 60;
+    let (muzzle, dir) = shot_at(Face::NegZ);
+    sim.track(muzzle, dir);
+    assert!(sim.fire(muzzle, dir));
+
+    // A flight that never brings a ball home: every ball sits on the cube's own
+    // middle, so nothing frees the air and only a cap on the balls in flight
+    // could stop the stream.
+    let mut guard = 0;
+    while sim.pending > 0 {
+        let reports: Vec<BallReport> = sim
+            .balls
+            .iter()
+            .map(|ball| BallReport {
+                id: ball.id,
+                pos: Vec3::ZERO,
+                dir: Vec3::Z,
+                hits: Vec::new(),
+            })
+            .collect();
+        sim.update(STEP, &reports);
+        guard += 1;
+        assert!(
+            guard < 40_000,
+            "the stream stalled with {} balls out and {} still to leave",
+            sim.balls.len(),
+            sim.pending
+        );
+    }
+
+    assert_eq!(
+        sim.balls.len(),
+        60,
+        "every ball of the magazine is in the air at once"
+    );
+}
+
 #[test]
 fn a_collected_pickup_adds_a_ball_for_the_next_round() {
     let mut sim = Sim::new(4);

@@ -24,7 +24,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Ball pickup bonus | +1 ball, live from the next round |
 | Ball pickups per generated plane | 1, guaranteed |
 | Maximum magazine | None |
-| Balls in flight | 48, so a huge magazine still resolves in bounded time |
+| Balls in flight | None: the whole magazine streams out, one ball every 0.12 s, whether or not the earlier balls are still in the air |
 | Stream interval | 0.12 s between balls |
 | Damage per impact | 1, never changes |
 
@@ -61,10 +61,10 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Constant | Value |
 | --- | --- |
 | Physics step | 60 Hz: the engine's own fixed step |
-| Ball body | A sphere of the ball's own diameter, CCD on, rotation locked |
+| Ball body | A sphere of the ball's own diameter, CCD on, rotation locked. Drawn as the same sphere, fine enough that the mesh sits within a fraction of a millimetre of the collider that flies it |
 | Ball material | Restitution 1, friction 0, no damping |
 | Block and wall material | Restitution 1, friction 0, so a bounce is a mirror |
-| Block collision | One full cell per block, even though the block is drawn at 96% of its cell |
+| Block collision | The cube the block is drawn as: 96% of its cell, so a ball reflects off the face the player can see and never off empty space beside it |
 | Wall collision | A slab 20 cm thick reaching outwards from each face. The window's own slab collides with nothing |
 | Device collision | None: a device is a cell the rules watch a ball cross into |
 | An impact | Any contact the ball makes with a block. Grazing a face, brushing a corner and rattling in a one-cell gap all count: the room is stacked against the player, so contacts are the player's friend |

@@ -16,7 +16,7 @@
 use draclyn::ecs::prelude::{Component, Entity, Resource, World};
 use draclyn::{
     despawn_recursive, Collider3D, ColliderShape3D, FixedStepInterpolation, LayerSet, Mesh3D,
-    PhysicsWorld3D, RigidBody3D, RigidBodyType3D, Sphere3D, Transform, Vec3,
+    PhysicsWorld3D, RigidBody3D, RigidBodyType3D, Transform, Vec3,
 };
 
 use crate::sim::BallType;
@@ -72,18 +72,7 @@ pub fn spawn(world: &mut World, id: u32, muzzle: Vec3, aim: Vec3, ball: BallType
     let entity = world
         .spawn((
             BallBody(id),
-            Mesh3D::sphere_with(
-                Sphere3D {
-                    radius,
-                    height: radius * 2.0,
-                    radial_segments: 10,
-                    rings: 8,
-                    ..Default::default()
-                },
-                ball_color(ball),
-            )
-            .single_sided()
-            .emissive_color(ball_glow_color(ball)),
+            ball_mesh(ball, radius),
             RigidBody3D {
                 body_type: RigidBodyType3D::Dynamic,
                 // A ball is a mirror, not a spinning top: the lock keeps the
@@ -117,6 +106,21 @@ pub fn spawn(world: &mut World, id: u32, muzzle: Vec3, aim: Vec3, ball: BallType
         .id();
     world.resource_mut::<Balls>().live.push((id, entity));
     entity
+}
+
+/// The mesh a ball is drawn with: a sphere of the ball's own radius, so what
+/// the player sees is the body the physics world flies.
+///
+/// The engine builds a UV sphere whose vertices sit exactly on that radius, and
+/// uses its own default tessellation. A coarse sphere's faces are chords inside
+/// the radius, so the silhouette reads as a ball a little smaller than the
+/// collider that actually bounces; the default is fine enough for that to be
+/// under half a millimetre, which is what makes the mesh and the collision line
+/// up. The test `the_drawn_ball_keeps_the_collider_it_flew_with` holds it.
+fn ball_mesh(ball: BallType, radius: f32) -> Mesh3D {
+    Mesh3D::sphere(radius, ball_color(ball))
+        .single_sided()
+        .emissive_color(ball_glow_color(ball))
 }
 
 /// Take a ball out of the world, because it is home.
@@ -281,5 +285,51 @@ mod tests {
             }
         }
         assert_eq!(checks, 20, "ten seconds of flight, two checks a second");
+    }
+
+    /// What the player sees is the ball the physics world flies: the mesh and
+    /// the collider are the same sphere.
+    ///
+    /// A UV sphere's vertices sit on its radius, but its flat faces are chords
+    /// inside it, so a coarse one reads as a ball smaller than the collider that
+    /// bounces it. The mesh is fine enough that the worst direction is within a
+    /// couple of percent of the collider — under half a millimetre for every
+    /// ball in the catalogue.
+    #[test]
+    fn the_drawn_ball_keeps_the_collider_it_flew_with() {
+        for ball in BallType::ALL {
+            let radius = ball.diameter() * 0.5;
+            let mesh = ball_mesh(ball, radius);
+
+            let mut nearest = f32::MAX;
+            let mut farthest = 0.0f32;
+            for vertex in &mesh.vertices {
+                let at = Vec3::from(vertex.position).length();
+                nearest = nearest.min(at);
+                farthest = farthest.max(at);
+            }
+            assert!(
+                (nearest - radius).abs() < 1e-5 && (farthest - radius).abs() < 1e-5,
+                "{ball:?} is drawn between {nearest} and {farthest} m for a {radius} m collider"
+            );
+
+            // The closest a face plane comes to the centre: the worst the drawn
+            // silhouette can read against the perfect sphere the collider is.
+            let mut insphere = f32::MAX;
+            for triangle in mesh.indices.chunks_exact(3) {
+                let at = |i: u32| Vec3::from(mesh.vertices[i as usize].position);
+                let (a, b, c) = (at(triangle[0]), at(triangle[1]), at(triangle[2]));
+                let normal = (b - a).cross(c - a).normalize_or_zero();
+                if normal != Vec3::ZERO {
+                    insphere = insphere.min(normal.dot(a).abs());
+                }
+            }
+            assert!(
+                insphere > radius * 0.98,
+                "{ball:?} is drawn {:.1}% of its {} m collider: the mesh is too coarse",
+                100.0 * insphere / radius,
+                radius
+            );
+        }
     }
 }

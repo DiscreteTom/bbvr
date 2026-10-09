@@ -199,12 +199,16 @@ impl Sim {
     ///
     /// A frame can be long enough for more than one ball to be due, so the
     /// timer is drained rather than sampled once.
+    ///
+    /// There is no cap on how many balls can be in the air: the magazine has no
+    /// maximum, so a run that has grown to a stream has that whole stream out
+    /// at once, one ball every [`STREAM_INTERVAL`].
     fn emit(&mut self, dt: f32, commands: &mut Vec<BallCommand>) {
         if self.pending == 0 {
             return;
         }
         self.emit_timer -= dt;
-        while self.emit_timer <= 0.0 && self.pending > 0 && self.balls.len() < MAX_BALLS_IN_FLIGHT {
+        while self.emit_timer <= 0.0 && self.pending > 0 {
             let id = self.next_ball_id;
             self.next_ball_id += 1;
             self.balls.push(Ball::with_ball_type(

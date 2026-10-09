@@ -97,9 +97,6 @@ pub const MAGAZINE_START: u32 = 1;
 pub const BALL_PICKUP_BONUS: u32 = 1;
 /// Seconds between two balls of the same volley.
 pub const STREAM_INTERVAL: f32 = 0.12;
-/// Balls in flight are capped so a huge magazine still resolves in bounded
-/// time: the rest wait at the muzzle for their turn.
-pub const MAX_BALLS_IN_FLIGHT: usize = 48;
 
 /// Score awards.
 pub const SCORE_PER_DAMAGE: u64 = 1;
