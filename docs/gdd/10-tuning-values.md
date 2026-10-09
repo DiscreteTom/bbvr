@@ -121,9 +121,10 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 
 | Constant | Value |
 | --- | --- |
-| Ball pickup | Exactly one per generated plane |
-| Laser rate | Every 3rd plane |
-| Scrambler rate | Every 7th plane |
+| Ball pickup | Exactly one per generated plane, guaranteed |
+| Lasers and scramblers per plane | At most 3 between them; a plane carries none about 70% of the time |
+| How many once a plane has a device | 1 most of the time, one more on a 30% roll, up to 3 |
+| A device is a laser | About 65% of the time; a scrambler otherwise |
 | Scatter cone | 80° around the line the ball entered the cube on, with the azimuth the whole circle: a scattered ball keeps at least cos 80° ≈ 0.17 of its speed along that line, so it can never be sent back out of the window it came in by |
 | Device volume | None: a ball flies through a device exactly as it does through an empty cell |
 | Laser and scrambler trigger | Once per ball that reaches them, so a volley triggers them as often as it crosses them |

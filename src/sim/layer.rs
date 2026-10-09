@@ -94,19 +94,37 @@ impl Field {
         for cell in &cells {
             self.set(cell.0, cell.1, cell.2, Entry::Empty);
         }
+        if cells.is_empty() {
+            return;
+        }
 
         // Devices first: a device occupies a cell, so no block may take it.
-        let laser = Device::laser(rng);
-        if ordinal % LASER_EVERY == 0 && self.place_device(&cells, rng, laser) {
-            stats.lasers += 1;
-        }
-        if ordinal % SCRAMBLER_EVERY == 0 && self.place_device(&cells, rng, Device::scrambler()) {
-            stats.scramblers += 1;
-        }
-        // The ball pickup is guaranteed: it is the player's power curve, and
-        // every plane has to carry one.
+        // The ball pickup is guaranteed — it is the player's power curve, and
+        // every plane has to carry one — so it goes down before the lasers and
+        // scramblers, which are only ever a find.
         if self.place_device(&cells, rng, Device::BallPickup) {
             stats.pickups += 1;
+        }
+
+        // A plane usually carries no laser and no scrambler at all, and the two
+        // of them together never take more than `DEVICES_PER_PLANE_MAX` cells.
+        // Two cells stay back for the pickup and for a block, so even the
+        // smallest plane still arrives with something in it.
+        let spare = (cells.len() as i32 - 2).max(0) as u32;
+        let devices = roll_device_count(rng).min(spare);
+        for _ in 0..devices {
+            let device = if rng.bool_with(LASER_SHARE) {
+                Device::laser(rng)
+            } else {
+                Device::scrambler()
+            };
+            if !self.place_device(&cells, rng, device) {
+                break;
+            }
+            match device {
+                Device::Laser { .. } => stats.lasers += 1,
+                _ => stats.scramblers += 1,
+            }
         }
 
         for cell in &cells {
@@ -192,15 +210,38 @@ impl Field {
         if cells.is_empty() {
             return false;
         }
-        for _ in 0..24 {
+        // A few random tries, so a device does not always sit in the same
+        // corner, then a scan: one that has anywhere to stand always lands, so
+        // the guaranteed pickup can never be lost to an unlucky roll.
+        for _ in 0..12 {
             let cell = cells[rng.range(0, cells.len() as i32 - 1) as usize];
             if self.get(cell.0, cell.1, cell.2).is_empty() {
                 self.set(cell.0, cell.1, cell.2, Entry::Device(device));
                 return true;
             }
         }
-        false
+        let Some(cell) = cells
+            .iter()
+            .find(|cell| self.get(cell.0, cell.1, cell.2).is_empty())
+        else {
+            return false;
+        };
+        self.set(cell.0, cell.1, cell.2, Entry::Device(device));
+        true
     }
+}
+
+/// How many lasers and scramblers one plane carries between them: usually none,
+/// and never more than [`DEVICES_PER_PLANE_MAX`].
+fn roll_device_count(rng: &mut Rng) -> u32 {
+    if !rng.bool_with(DEVICE_PLANE_CHANCE) {
+        return 0;
+    }
+    let mut count = 1;
+    while count < DEVICES_PER_PLANE_MAX && rng.bool_with(DEVICE_EXTRA_CHANCE) {
+        count += 1;
+    }
+    count
 }
 
 fn seed_block() -> Block {

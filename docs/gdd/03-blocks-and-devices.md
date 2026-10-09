@@ -246,7 +246,10 @@ stopped making progress.
   reads as a structure rather than as noise.
 - Holes must connect. A cavity that no line can enter is wasted content.
 - Devices are placed at the same time as the blocks. The ball pickup is
-  guaranteed; lasers and scramblers are placed according to their own rates.
+  guaranteed: exactly one, in every plane, without exception. Lasers and
+  scramblers are a find rather than the shape of every wall: a plane usually
+  carries none of them, and however many it does carry, the two together never
+  fill more than three cells of that plane.
 - A plane always arrives with at least one block in it.
 
 ### What a good plane pattern does

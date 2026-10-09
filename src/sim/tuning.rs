@@ -80,9 +80,24 @@ pub const AIM_LINE_REFLECTIONS: u32 = 6;
 // the plane it was generated in, one more than the plane before it. See
 // [`crate::sim::grid::layer_hit_points`].
 
-/// How often devices appear, in generated planes.
-pub const LASER_EVERY: u32 = 3;
-pub const SCRAMBLER_EVERY: u32 = 7;
+/// The most lasers and scramblers one generated plane may carry between them.
+///
+/// Two cells are always kept back for the plane's pickup and its block, so a
+/// plane that is too small for this many devices carries fewer.
+pub const DEVICES_PER_PLANE_MAX: u32 = 3;
+/// How often a generated plane carries any laser or scrambler at all.
+///
+/// Most planes carry none: a device is a find the player routes a shot to, not
+/// the shape of every wall.
+pub const DEVICE_PLANE_CHANCE: f32 = 0.3;
+/// Once a plane carries a device, how often it carries one more, up to
+/// [`DEVICES_PER_PLANE_MAX`]. Most device planes carry exactly one.
+pub const DEVICE_EXTRA_CHANCE: f32 = 0.3;
+/// The share of a plane's devices that are lasers rather than scramblers.
+///
+/// The laser is the payoff the player aims for, so it turns up more often than
+/// the scrambler that only throws a shot off.
+pub const LASER_SHARE: f32 = 0.65;
 /// How far a scrambler may turn a ball away from the line it entered on, in
 /// radians: 80°, so the ball keeps at least `cos 80°` of its speed along that
 /// line and is never sent back the way it came.

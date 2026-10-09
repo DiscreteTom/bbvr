@@ -4,6 +4,7 @@ use super::super::face::Face;
 use super::super::grid::{self, in_bounds, Bounds, Entry, Field};
 use super::super::tuning::*;
 use super::super::Device;
+use super::super::LayerGen;
 use super::*;
 
 #[test]
@@ -89,6 +90,70 @@ fn every_generated_plane_carries_exactly_one_ball_pickup() {
             .count();
         assert_eq!(pickups, 1, "and it is really standing in the plane");
     }
+}
+
+/// Every plane a run generates, over a spread of seeds: enough planes that the
+/// rare parts of the generator — a bare plane, a plane with devices — are all
+/// exercised rather than left to chance in one seed.
+fn every_plane_over_many_seeds() -> Vec<LayerGen> {
+    let mut planes = Vec::new();
+    for seed in 0..16u64 {
+        let mut field = Field::new();
+        let mut rng = Rng::new(seed);
+        field.seed_core(&mut rng);
+        let mut ordinal = 1;
+        while !field.is_full() {
+            let face = Face::ALL
+                .into_iter()
+                .find(|face| field.can_extend(*face))
+                .expect("a field that is not full has a face left");
+            ordinal += 1;
+            planes.push(field.extend(face, ordinal, &mut rng));
+        }
+    }
+    assert!(!planes.is_empty(), "a run generates planes");
+    planes
+}
+
+#[test]
+fn every_generated_plane_has_at_least_one_block_and_one_pickup() {
+    for (n, layer) in every_plane_over_many_seeds().iter().enumerate() {
+        assert!(layer.blocks >= 1, "plane {n} arrived with no block");
+        assert_eq!(layer.pickups, 1, "plane {n} did not carry its pickup");
+    }
+}
+
+#[test]
+fn a_plane_never_carries_more_than_three_lasers_and_scramblers() {
+    let planes = every_plane_over_many_seeds();
+    let mut with_devices = 0;
+    for (n, layer) in planes.iter().enumerate() {
+        let devices = layer.lasers + layer.scramblers;
+        assert!(
+            devices <= DEVICES_PER_PLANE_MAX as i32,
+            "plane {n} carried {devices} lasers and scramblers"
+        );
+        with_devices += (devices > 0) as i32;
+    }
+    assert!(
+        with_devices > 0,
+        "the cap is untested if no plane ever carries a device"
+    );
+}
+
+#[test]
+fn most_planes_carry_no_device_at_all() {
+    let planes = every_plane_over_many_seeds();
+    let bare = planes
+        .iter()
+        .filter(|layer| layer.lasers + layer.scramblers == 0)
+        .count();
+    assert!(
+        bare * 2 > planes.len(),
+        "a device is a find, not the shape of every wall: only {bare} of {} \
+         planes are bare",
+        planes.len()
+    );
 }
 
 #[test]
