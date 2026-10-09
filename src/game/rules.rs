@@ -2,7 +2,7 @@
 //!
 //! The physics engine flies the balls. The simulation decides what their flight
 //! *means*. This module is the only place the two touch: it tells the rules
-//! where each ball is and what it touched — the touches themselves are gathered
+//! where each ball is and what it touched — the contacts themselves are gathered
 //! step by step in [`super::touches`] — carries out the commands that come back,
 //! and keeps every ball at the speed the design gives it.
 
@@ -98,9 +98,9 @@ fn check_speeds(world: &mut World, dt: f32) {
 /// engine has not made yet is simply left out of the frame: it will be reported
 /// as soon as it is in the world.
 ///
-/// The touches are the frame's worth of steps, taken in one piece: a ball that
-/// spent three steps on a block reports three touches, which is three hit
-/// points off it.
+/// The touches are the frame's worth of contacts, taken in one piece: each
+/// contact a ball began this frame is one touch, which is one hit point off its
+/// block.
 fn report(world: &mut World) -> Vec<BallReport> {
     let mut hits = world.resource_mut::<Touches>().take();
     let live = world.resource::<Balls>().live();

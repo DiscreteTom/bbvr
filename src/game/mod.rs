@@ -121,10 +121,10 @@ pub fn build_game(app: &mut App) {
     // after the physics step's own per-frame work, which is where this frame's
     // collision events are collected.
     app.add_systems(sync::drive_world.after(PhysicsSet3D::Step));
-    // The touches are the one thing read per *step* rather than per frame: a
-    // ball wedged on a block is in contact for every step it is there, and the
-    // design counts each of them. The world steps at its own rate whatever the
-    // display does, so this has to be a fixed-update system.
+    // The contacts are the one thing read per *step* rather than per frame: the
+    // engine announces a contact on the step it begins, and a frame can run
+    // several steps, so only a fixed-update system sees every contact however
+    // fast the display is running.
     app.add_fixed_update_systems(touches::sample.after(PhysicsSet3D::Step));
 
     // `BBVR_OPEN_SUMMARY=1` starts with the end-of-run panel up. Reaching it

@@ -85,16 +85,15 @@ impl Ball {
 ///
 /// The pose and the direction are in the cube's own space — which is the
 /// physics world's space — so the rules never convert anything. The hits are
-/// the blocks the ball touched this frame, once for every physics step it
-/// touched them on: the view gathers them from the physics world step by step,
-/// and one touch is one impact.
+/// the blocks the ball *began* touching this frame, once per contact: the view
+/// gathers the engine's enter transitions step by step, and one contact is one
+/// impact however many physics steps the ball spends in it.
 #[derive(Clone, Debug, Default)]
 pub struct BallReport {
     pub id: u32,
     pub pos: Vec3,
     pub dir: Vec3,
-    /// The blocks this ball touched this frame, one entry per step it touched
-    /// them on.
+    /// The blocks this ball began touching this frame, one entry per contact.
     pub hits: Vec<(i32, i32, i32)>,
 }
 

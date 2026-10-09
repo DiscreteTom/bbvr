@@ -1,42 +1,40 @@
-//! What the balls are touching, step by step.
+//! What the balls are touching, one contact at a time.
 //!
-//! A touch is a step, not a frame. The physics world takes its own fixed steps
-//! whatever the display is doing — sixty a second in the desktop preview and
-//! sixty a second on a 90 Hz headset — and a ball caught on a block is in
-//! contact for every one of those steps. Reading the contact once a frame would
-//! grind a wedged ball down faster the faster the display ran, which is not
-//! something the player can see in the room. Reading it per step is the design's
-//! own rule: a ball wedged in a pocket touches its neighbours many times a
-//! second, and each of those touches is a hit point.
+//! A touch is a *contact*, not a step and not a frame. The engine counts a
+//! contact as a transition: [`StepCollisionEvents3D::started`] the physics step
+//! a ball and a block begin touching, and `stopped` the step they part. A ball
+//! pressed into a face stays in that contact for several steps while the solver
+//! works it free, but it is still one contact, and the design asks for one hit
+//! point for it. A ball that genuinely rattles leaves and touches again, and
+//! each of those touches is its own contact and its own hit point.
 //!
-//! The engine offers two readings of a step, and a touch needs both:
+//! Reading [`PhysicsWorld3D::contacts`](draclyn::PhysicsWorld3D::contacts)
+//! instead would count the *state*: a fast ball stays "in contact" for the two
+//! or three steps rapier keeps the pair warm after it has already bounced away
+//! (a prediction window of `dt · speed`, plus the contact skin). That is three
+//! hit points for one bounce the player can see happen once, and two balls would
+//! take a six-hit-point block off in a straight shot. So the sample reads the
+//! transitions, and the frame's worth is handed to the rules in one piece.
 //!
-//! - [`StepCollisionEvents3D`] is what that step *began* (and ended): the only
-//!   word on a contact that was made and broken inside one step, which is every
-//!   clean bounce.
-//! - [`PhysicsWorld3D::contacts`] is what is *still* touching at the end of it:
-//!   the ball squeezed into a face, which the engine announced once and then had
-//!   nothing more to say about.
-//!
-//! The two are folded together here, per step, so a block a ball both bounced
-//! off and stayed on counts once for that step, and the frame's worth is handed
-//! to the rules in one piece. The rules never see a frame: they see the touches
-//! of the steps the frame took.
+//! The transitions are read per physics step, in the fixed update, so the count
+//! is the physics world's rather than the display's: the same contact is one hit
+//! on a 90 Hz headset and in the 60 Hz preview.
 
 use std::collections::HashMap;
 
 use draclyn::ecs::prelude::{Resource, World};
-use draclyn::{PhysicsWorld3D, StepCollisionEvents3D};
+use draclyn::StepCollisionEvents3D;
 
-use crate::game::balls::{BallBody, Balls};
+use crate::game::balls::BallBody;
 use crate::game::field::Cell;
 
-/// The touches the frame's steps have produced so far, and the step they are up
+/// The contacts the frame's steps have opened so far, and the step they are up
 /// to date with.
 ///
-/// One entry per step a ball spent on a block, so a ball that stays on one for
-/// three steps is in the list three times: that is three hit points, and the
-/// rules read it that way. Taken — and so emptied — once a frame, by the rules.
+/// One entry per block a ball began touching, so a ball that stays on one for
+/// three steps is in the list once: that is one hit point for the whole
+/// contact, and the rules read it that way. Taken — and so emptied — once a
+/// frame, by the rules.
 #[derive(Resource, Default)]
 pub struct Touches {
     /// The number of the step the list is up to date with, so a fixed step that
@@ -52,11 +50,10 @@ impl Touches {
     }
 }
 
-/// One physics step: note every block each ball touched during it.
+/// One physics step: note every block each ball *began* touching during it.
 ///
 /// A system of the fixed update, ordered after the step, so the engine's own
-/// step batch and the world's contact state both describe this step and no
-/// other.
+/// step batch describes this step and no other.
 pub fn sample(world: &mut World) {
     let Some(step) = world
         .get_resource::<StepCollisionEvents3D>()
@@ -73,8 +70,9 @@ pub fn sample(world: &mut World) {
     }
 
     let mut hits: HashMap<u32, Vec<(i32, i32, i32)>> = HashMap::new();
-    // What the step began. A bounce that was over by the end of the step is
-    // here, and nowhere else.
+    // What the step began. A clean bounce that is over before the step ends —
+    // and a contact that lasts a dozen steps — are each announced here exactly
+    // once.
     if let Some(events) = world.get_resource::<StepCollisionEvents3D>() {
         for (a, b) in events.started() {
             let (ball, other) = match (world.get::<BallBody>(a), world.get::<BallBody>(b)) {
@@ -88,24 +86,12 @@ pub fn sample(world: &mut World) {
             hits.entry(ball).or_default().push(cell.0);
         }
     }
-    // What the step ended with. A ball that is still pressed against a block
-    // has been in contact since the step its contact began on.
-    if let Some(physics) = world.get_resource::<PhysicsWorld3D>() {
-        for (id, entity) in world.resource::<Balls>().live() {
-            for other in physics.contacts(entity) {
-                let Some(cell) = world.get::<Cell>(other) else {
-                    continue;
-                };
-                hits.entry(id).or_default().push(cell.0);
-            }
-        }
-    }
 
     let mut touches = world.resource_mut::<Touches>();
     touches.step = step;
     for (ball, mut cells) in hits {
-        // One touch per block per step: a contact that both began on this step
-        // and is still going is one touch, not two.
+        // One touch per block: the engine announces a contact once, but a step
+        // that reported the same pair twice is still one touch.
         cells.sort_unstable();
         cells.dedup();
         touches.hits.entry(ball).or_default().extend(cells);

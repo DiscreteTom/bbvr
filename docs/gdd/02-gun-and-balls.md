@@ -130,18 +130,20 @@ its own punishment.
 
 ## Hitting a block
 
-- An **impact** is a touch: the ball is a sphere in a real room, so it grazes the
-  faces it passes and rattles in the gaps it wedges into, and every one of those
-  touches takes exactly **1 hit point** off the block. Damage never scales with
-  anything, but the number of touches a shot earns is its own reward.
+- An **impact** is a contact: the engine announces it the step a ball and a
+  block begin touching and reports its end the step they part, and one contact —
+  enter to exit — takes exactly **1 hit point** off the block, however many
+  physics steps the ball spends in it. Damage never scales with anything, but
+  the number of contacts a shot earns is its own reward.
 - This is deliberate. The room is stacked against the player, so a shot that
   keeps finding material — brushing a corner, bouncing in a pocket of the field,
   grinding a wall on the way past — is a shot that is working. Width is real
   here, and so is every contact the ball makes with what it meets.
 - The ball reflects off the block and keeps going.
-- A touch lasts as long as the contact does: a ball that is caught on a block
-  and cannot get free takes a hit point for every step it spends there, not one
-  for the whole rattle.
+- A ball that rattles — leaves a block and comes back to it — touches it again,
+  and each contact pays its own hit point. A ball merely held against a face
+  without separating is one contact, and pays once; a ball that cannot get free
+  but keeps rebounding inside the material keeps paying.
 - A single ball can damage the same block many times if its path returns to it.
   A ball trapped between a block and a closed face will grind that block down.
   This is intended: it costs the ball the rest of the field.
