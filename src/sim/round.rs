@@ -8,7 +8,7 @@
 
 use super::devices::{self, Device};
 use super::face::Face;
-use super::grid::Entry;
+use super::grid::{Entry, Growth};
 use super::tuning::*;
 use super::{balls, Ball, BallCommand, BallReport, Event, Phase, Sim, State};
 
@@ -301,10 +301,9 @@ impl Sim {
         // outer plane the player cleared this round gives that face back.
         self.field.reclaim();
 
-        let Some(face) = self.growth_face() else {
-            // Every face of the box is against the inner room's wall with
-            // material still standing in it: there is nowhere left to grow, and
-            // the run is over.
+        let Some(target) = self.growth_target() else {
+            // No face of the box has room outside it and no empty plane is left
+            // inside it: there is nowhere left to grow, and the run is over.
             self.state = State::Lost;
             events.push(Event::RoundEnded {
                 round: played,
@@ -315,16 +314,23 @@ impl Sim {
 
         self.planes += 1;
         let ordinal = self.planes;
-        let grown = self.field.extend(face, ordinal, &mut self.rng);
+        let grown = match target {
+            Growth::Inside { axis, at } => self.field.fill_inside(axis, at, ordinal, &mut self.rng),
+            Growth::Outside(face) => self.field.extend(face, ordinal, &mut self.rng),
+        };
         self.field_dirty = true;
-        events.push(Event::Grown { face, layer: grown });
+        events.push(Event::Grown {
+            target,
+            layer: grown,
+        });
         events.push(Event::RoundEnded {
             round: played,
             dealt_damage,
         });
-        if self.field.is_full() {
-            // That plane was the last one there was room for: the box now
-            // reaches every wall with material in it, so the run is over.
+        if !self.field.can_grow() {
+            // That plane was the last one there was room for: the box reaches
+            // every wall with material in it and holds no gap, so the run is
+            // over.
             self.state = State::Lost;
             return;
         }

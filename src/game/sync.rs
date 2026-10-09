@@ -119,13 +119,22 @@ fn handle_events(world: &mut World) {
                     dim_the_room(world);
                 }
             }
-            crate::sim::Event::Grown { face, layer } => log::info!(
-                "the field grew onto {}: {} blocks, {} pickups, {} lasers",
-                face.label(),
-                layer.blocks,
-                layer.pickups,
-                layer.lasers
-            ),
+            crate::sim::Event::Grown { target, layer } => match target {
+                crate::sim::Growth::Outside(face) => log::info!(
+                    "the field grew onto {}: {} blocks, {} pickups, {} lasers",
+                    face.label(),
+                    layer.blocks,
+                    layer.pickups,
+                    layer.lasers
+                ),
+                crate::sim::Growth::Inside { axis, at } => log::info!(
+                    "the field filled the gap at axis {axis}, cell {at}: {} blocks, \
+                     {} pickups, {} lasers",
+                    layer.blocks,
+                    layer.pickups,
+                    layer.lasers
+                ),
+            },
             crate::sim::Event::Laser { at, shot } => log::info!(
                 "laser at {at:?} hit {} cells and destroyed {}",
                 shot.cells.len(),

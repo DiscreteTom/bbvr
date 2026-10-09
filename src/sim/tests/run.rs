@@ -6,7 +6,7 @@
 //! left to go.
 
 use super::super::face::Face;
-use super::super::grid::Bounds;
+use super::super::grid::{Bounds, Growth};
 use super::*;
 
 /// Fire one shot at `face` and play the round out.
@@ -176,26 +176,76 @@ fn the_field_grows_one_plane_onto_a_face_that_has_room() {
     );
 }
 
+/// A hollow box grows back into its own middle before it spreads any further:
+/// the gap is a plane the player drilled, and it is room the field can use.
+#[test]
+fn a_gap_inside_the_box_is_filled_before_the_field_grows_outside() {
+    let mut sim = Sim::new(7);
+    // Two slabs of material with an empty gap between them: the box spans the
+    // gap, so the field has an empty plane inside it — and room outside it too.
+    sim.field.clear();
+    for j in 4..=7 {
+        for k in 4..=7 {
+            for i in [4, 7] {
+                sim.field.set(i, j, k, Entry::Block(Block { hp: 1 }));
+            }
+        }
+    }
+    sim.field.reclaim();
+    assert!(
+        sim.field.can_extend(Face::PosX),
+        "the box can still grow outside"
+    );
+
+    let target = sim
+        .growth_target()
+        .expect("the field has somewhere to grow");
+    assert!(
+        matches!(target, Growth::Inside { axis: 0, at } if at == 5 || at == 6),
+        "the gap inside the box comes first, not the face outside it: {target:?}"
+    );
+}
+
 #[test]
 fn one_shot_ends_one_round_and_grows_one_plane() {
     // The player's report of a round that sometimes seems to advance twice: a
-    // shot, a whole run of them, can only ever end one round and add one plane.
+    // shot, a whole run of them, can only ever end one round and add one plane
+    // — whether that plane fills a gap inside the box or grows outside it.
     for seed in 0..24u64 {
         let mut sim = Sim::new(seed);
         let mut rounds = 0;
         while sim.state != State::Lost {
             let before = sim.field.bounds();
+            let seen = sim.events.len();
             play_at(&mut sim, Face::ALL[(rounds as usize) % Face::ALL.len()]);
             rounds += 1;
             let after = sim.field.bounds();
-            let moved = |a: (i32, i32, i32), b: (i32, i32, i32)| {
-                (a.0 - b.0).abs() + (a.1 - b.1).abs() + (a.2 - b.2).abs()
-            };
+            let grew: Vec<Growth> = sim.events[seen..]
+                .iter()
+                .filter_map(|event| match event {
+                    crate::sim::Event::Grown { target, .. } => Some(*target),
+                    _ => None,
+                })
+                .collect();
             assert_eq!(
-                moved(before.min, after.min) + moved(before.max, after.max),
+                grew.len(),
                 1,
                 "seed {seed}, round {rounds}: one shot grew one plane, not two"
             );
+            let moved = |a: (i32, i32, i32), b: (i32, i32, i32)| {
+                (a.0 - b.0).abs() + (a.1 - b.1).abs() + (a.2 - b.2).abs()
+            };
+            let walked = moved(before.min, after.min) + moved(before.max, after.max);
+            match grew[0] {
+                Growth::Outside(_) => assert_eq!(
+                    walked, 1,
+                    "seed {seed}, round {rounds}: a plane outside grows the box by one"
+                ),
+                Growth::Inside { .. } => assert_eq!(
+                    walked, 0,
+                    "seed {seed}, round {rounds}: filling a gap inside leaves the box alone"
+                ),
+            }
             assert_eq!(
                 sim.round,
                 rounds + 1,
@@ -215,7 +265,10 @@ fn growth_spreads_over_every_face_of_the_cube_a_run_has_room_for() {
         while sim.state != State::Lost {
             play_at(&mut sim, Face::ALL[(seed as usize) % Face::ALL.len()]);
             let grew = sim.events.iter().rev().find_map(|event| match event {
-                crate::sim::Event::Grown { face, .. } => Some(*face),
+                crate::sim::Event::Grown {
+                    target: Growth::Outside(face),
+                    ..
+                } => Some(*face),
                 _ => None,
             });
             if let Some(face) = grew {
@@ -241,21 +294,18 @@ fn a_run_ends_only_when_the_field_has_nowhere_left_to_grow() {
         let face = Face::ALL[(rounds as usize) % Face::ALL.len()];
         play_at(&mut sim, face);
         rounds += 1;
-        assert!(
-            rounds <= GROWABLE_PLANES,
-            "the field grew more planes than the inner room has room for"
-        );
+        assert!(rounds < 200, "the run never ran out of room to grow");
         if sim.state == State::Lost {
             break;
         }
         assert!(
-            Face::ALL.iter().any(|face| sim.field.can_extend(*face)),
+            sim.field.can_grow(),
             "round {rounds} ended with the field nowhere left to grow"
         );
     }
 
     assert!(
-        !Face::ALL.iter().any(|face| sim.field.can_extend(*face)),
+        !sim.field.can_grow(),
         "the run ended while the field still had somewhere to grow"
     );
     assert_eq!(sim.field.bounds().min, (INNER_MIN, INNER_MIN, INNER_MIN));

@@ -241,10 +241,14 @@ stopped making progress.
 
 ## Plane generation
 
-- One plane is generated per round, on any face of the field that still has
-  room. The choice is random, so the field spreads as it can rather than burying
-  one approach.
-- A plane covers the whole cross-section of the field at that face.
+- One plane is generated per round. The field grows into the first room it
+  finds: an empty plane inside its own box is filled before it spreads to a
+  face, and only then does it take a face of the box that still has room,
+  picked at random so it spreads as it can rather than burying one approach. A
+  face the player cleared, and a slice the player drilled clean, are both room
+  again.
+- A plane covers the whole cross-section of the field's box, wherever it lands:
+  at a face, or an empty plane inside it. It never reaches past the box.
 - A plane is **never a full wall**. Every plane contains holes, and how large and
   how connected those holes are is the main content of the design.
 - A plane is placed with a pattern rather than per-cell randomness, so it always

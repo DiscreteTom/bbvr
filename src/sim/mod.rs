@@ -37,7 +37,7 @@ pub use ball_types::BallType;
 pub use balls::{Ball, BallReport, Phase};
 pub use devices::Device;
 pub use face::Face;
-pub use grid::{Block, Bounds, Entry, Field};
+pub use grid::{Block, Bounds, Entry, Field, Growth};
 pub use layer::LayerGen;
 pub use options::Options;
 pub use profile::Profile;
@@ -227,14 +227,25 @@ impl Sim {
         self.round.saturating_sub(1)
     }
 
-    /// The face the field will grow onto at the end of this round: any face
-    /// whose outer plane still has room, picked at random.
+    /// Where the field grows at the end of this round.
     ///
-    /// Nothing ties the growth to the way the player shot. The field spreads
-    /// where it can, which is what makes every face of the cube worth shooting
-    /// from at some point in a run — and because the box is re-derived from the
-    /// material still standing, a face the player has cleared is room again.
-    pub fn growth_face(&mut self) -> Option<Face> {
+    /// A gap inside the box comes first: the box is the tight hull of the
+    /// material still standing, so its middle can be hollow, and a hollow
+    /// middle is room the field grows back into before it spreads any further.
+    /// The gap is looked for along all three axes, so a slice the player drilled
+    /// in any direction is found. Only when the box holds no empty plane does
+    /// the field grow onto a face, picked at random among the faces that still
+    /// have room — nothing ties the growth to the way the player shot, which is
+    /// what makes every face worth shooting from at some point in a run.
+    ///
+    /// `None` means there is nowhere left to grow and the run is over.
+    pub fn growth_target(&mut self) -> Option<Growth> {
+        let gaps = self.field.empty_planes();
+        if !gaps.is_empty() {
+            let pick = self.rng.range(0, gaps.len() as i32 - 1) as usize;
+            let (axis, at) = gaps[pick];
+            return Some(Growth::Inside { axis, at });
+        }
         let open: Vec<Face> = Face::ALL
             .into_iter()
             .filter(|face| self.field.can_extend(*face))
@@ -243,7 +254,7 @@ impl Sim {
             return None;
         }
         let pick = self.rng.range(0, open.len() as i32 - 1) as usize;
-        Some(open[pick])
+        Some(Growth::Outside(open[pick]))
     }
 }
 
@@ -281,8 +292,12 @@ pub enum Event {
     },
     /// A ball came home to the gun.
     Collected,
-    /// The round ended and the field grew onto a new face.
-    Grown { face: Face, layer: layer::LayerGen },
+    /// The round ended and the field grew: a gap inside the box filled, or a
+    /// plane added onto one of its faces.
+    Grown {
+        target: Growth,
+        layer: layer::LayerGen,
+    },
     /// The round ended with nowhere left to grow: the field has filled its own
     /// room.
     RoundEnded { round: u32, dealt_damage: bool },

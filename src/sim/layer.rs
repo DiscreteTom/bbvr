@@ -55,43 +55,46 @@ impl Field {
     /// The cells the next plane would occupy on `face`.
     pub fn plane_cells(&self, face: Face) -> Vec<(i32, i32, i32)> {
         let at = self.next_plane_on(face);
-        let bounds = self.bounds();
-        // Only the two axes across the plane: the axis the plane lies on is
-        // fixed by `at`.
-        let (across, along) = match face.axis() {
-            0 => (1, 2),
-            1 => (0, 2),
-            _ => (0, 1),
+        let axis = face.axis();
+        let along = match axis {
+            0 => at.0,
+            1 => at.1,
+            _ => at.2,
         };
-        let span = |axis: usize| match axis {
-            0 => bounds.min.0..=bounds.max.0,
-            1 => bounds.min.1..=bounds.max.1,
-            _ => bounds.min.2..=bounds.max.2,
-        };
-        let mut out = Vec::new();
-        for u in span(across) {
-            for v in span(along) {
-                let mut cell = [at.0, at.1, at.2];
-                cell[across] = u;
-                cell[along] = v;
-                out.push((cell[0], cell[1], cell[2]));
-            }
-        }
-        out
+        self.slice_cells(axis, along)
     }
 
     /// Generate the plane for `ordinal` on `face`, and grow the field onto it.
     pub fn extend(&mut self, face: Face, ordinal: u32, rng: &mut Rng) -> LayerGen {
         let mut stats = LayerGen::default();
-        self.fill_plane(face, ordinal, rng, &mut stats);
+        let cells = self.plane_cells(face);
+        self.fill_cells(face.axis(), &cells, ordinal, rng, &mut stats);
         self.grow_onto(face);
         stats
     }
 
-    fn fill_plane(&mut self, face: Face, ordinal: u32, rng: &mut Rng, stats: &mut LayerGen) {
+    /// Fill an empty plane inside the box: the field grows back into a gap the
+    /// player cleared rather than spreading any further. The box does not move,
+    /// so the plane is the box's own cross-section and never the whole room.
+    pub fn fill_inside(&mut self, axis: usize, at: i32, ordinal: u32, rng: &mut Rng) -> LayerGen {
+        let mut stats = LayerGen::default();
+        let cells = self.slice_cells(axis, at);
+        self.fill_cells(axis, &cells, ordinal, rng, &mut stats);
+        stats
+    }
+
+    /// Fill one plane: the cells it covers, and the axis it lies on (which is
+    /// what the corridors run across).
+    fn fill_cells(
+        &mut self,
+        axis: usize,
+        cells: &[(i32, i32, i32)],
+        ordinal: u32,
+        rng: &mut Rng,
+        stats: &mut LayerGen,
+    ) {
         let hp = layer_hit_points(ordinal);
-        let cells = self.plane_cells(face);
-        for cell in &cells {
+        for cell in cells {
             self.set(cell.0, cell.1, cell.2, Entry::Empty);
         }
         if cells.is_empty() {
@@ -102,7 +105,7 @@ impl Field {
         // The ball pickup is guaranteed — it is the player's power curve, and
         // every plane has to carry one — so it goes down before the lasers and
         // scramblers, which are only ever a find.
-        if self.place_device(&cells, rng, Device::BallPickup) {
+        if self.place_device(cells, rng, Device::BallPickup) {
             stats.pickups += 1;
         }
 
@@ -118,7 +121,7 @@ impl Field {
             } else {
                 Device::scrambler()
             };
-            if !self.place_device(&cells, rng, device) {
+            if !self.place_device(cells, rng, device) {
                 break;
             }
             match device {
@@ -127,7 +130,7 @@ impl Field {
             }
         }
 
-        for cell in &cells {
+        for cell in cells {
             if !self.get(cell.0, cell.1, cell.2).is_empty() {
                 continue;
             }
@@ -158,7 +161,7 @@ impl Field {
         // Carve corridors: a plane with no guaranteed opening is a dead plane.
         // Both corridor axes run across the plane, so an opening always reaches
         // from one edge of the plane to the other.
-        let (across, along) = match face.axis() {
+        let (across, along) = match axis {
             0 => (1, 2),
             1 => (0, 2),
             _ => (0, 1),
@@ -180,7 +183,7 @@ impl Field {
                     (lo.min(value), hi.max(value))
                 });
             let lane = rng.range(lo, hi);
-            for cell in &cells {
+            for cell in cells {
                 if cell_of(*cell, line) != lane {
                     continue;
                 }

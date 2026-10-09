@@ -190,6 +190,26 @@ impl Bounds {
     }
 }
 
+/// Where the field grows at the end of a round: a gap inside its box, or a face
+/// of the box with room outside it.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Growth {
+    /// Fill the empty plane at `at` on `axis`, inside the box. The box does not
+    /// move: the field is healing a hole rather than spreading.
+    Inside { axis: usize, at: i32 },
+    /// Grow a plane onto `face`, outside the box.
+    Outside(Face),
+}
+
+/// The two axes a plane on `axis` spans.
+fn across_axes(axis: usize) -> (usize, usize) {
+    match axis {
+        0 => (1, 2),
+        1 => (0, 2),
+        _ => (0, 1),
+    }
+}
+
 /// The field: every cell in the cube, and the box its content occupies.
 #[derive(Clone)]
 pub struct Field {
@@ -293,9 +313,68 @@ impl Field {
         )
     }
 
-    /// Whether every face of the box has reached the inner room's wall with
-    /// material still standing in it: there is nowhere left to grow, and the
-    /// run is over.
+    /// The cells of the box's cross-section on `axis` at `at`: a plane inside
+    /// the box, spanning the other two axes' bounds.
+    pub fn slice_cells(&self, axis: usize, at: i32) -> Vec<(i32, i32, i32)> {
+        let bounds = self.bounds();
+        let (across, along) = across_axes(axis);
+        let span = |a: usize| match a {
+            0 => bounds.min.0..=bounds.max.0,
+            1 => bounds.min.1..=bounds.max.1,
+            _ => bounds.min.2..=bounds.max.2,
+        };
+        let mut out = Vec::new();
+        for u in span(across) {
+            for v in span(along) {
+                let mut cell = [0; 3];
+                cell[axis] = at;
+                cell[across] = u;
+                cell[along] = v;
+                out.push((cell[0], cell[1], cell[2]));
+            }
+        }
+        out
+    }
+
+    /// The empty planes inside the box: every axis, and every coordinate
+    /// strictly between the box's own faces where the whole cross-section is
+    /// empty.
+    ///
+    /// The box is the tight hull of the material still standing, so its own
+    /// faces always hold something; a plane with the field on both sides of it
+    /// is a gap the field can grow back into. Detection runs on all three axes,
+    /// so a slice the player drilled in any direction is found.
+    pub fn empty_planes(&self) -> Vec<(usize, i32)> {
+        let bounds = self.bounds();
+        let mut out = Vec::new();
+        for axis in 0..3 {
+            let (lo, hi) = match axis {
+                0 => (bounds.min.0, bounds.max.0),
+                1 => (bounds.min.1, bounds.max.1),
+                _ => (bounds.min.2, bounds.max.2),
+            };
+            for at in lo + 1..hi {
+                if self
+                    .slice_cells(axis, at)
+                    .iter()
+                    .all(|cell| self.get(cell.0, cell.1, cell.2).is_empty())
+                {
+                    out.push((axis, at));
+                }
+            }
+        }
+        out
+    }
+
+    /// Whether the field has anywhere left to grow: an empty plane inside the
+    /// box, or a face of the box with room outside it.
+    pub fn can_grow(&self) -> bool {
+        Face::ALL.into_iter().any(|face| self.can_extend(face)) || !self.empty_planes().is_empty()
+    }
+
+    /// Whether every face of the box has reached the inner room's wall: the box
+    /// is as wide as the inner room. The run ends when the box is full *and*
+    /// holds no empty plane — see [`Field::can_grow`].
     pub fn is_full(&self) -> bool {
         Face::ALL.into_iter().all(|face| !self.can_extend(face))
     }

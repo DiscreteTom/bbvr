@@ -77,7 +77,8 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | --- | --- |
 | Planes generated per round | 1 |
 | Field's room | The inner room: 10 × 10 × 10, one cell in from every face of the room |
-| Growth direction | Any face whose outer plane is clear and whose next plane is inside the inner room, picked at random |
+| Growth target | An empty plane inside the box first, on any of the three axes; otherwise any face whose outer plane is clear and whose next plane is inside the inner room, picked at random |
+| Empty plane inside the box | A slice strictly between the box's own faces with no block and no device anywhere on it; the field fills it instead of growing outward |
 | Clear layer in front of the field | Always at least 1 cell: the outer layer is never grown into |
 | Plane fill before carving | 38% of the cross-section |
 | Least of a plane that is filled | 25% of the cross-section, so a small plane is still a plane |

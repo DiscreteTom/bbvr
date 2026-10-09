@@ -72,23 +72,32 @@ complete.
   outward, one plane at a time, onto one of the six faces of the box it
   currently occupies.
 - The field's own box is the measure of the run: it is the tight box around the
-  material still standing, and the run ends when all six of its faces are at the
-  inner room's wall with material still in them.
+  material still standing, so its middle can be hollow, and the run ends when
+  all six of its faces are at the inner room's wall with material still in them
+  and no empty plane left inside it.
 
 ### Growth
 
-- At the end of a round, the field grows onto one of the faces of its own box
-  that still has room. The face is picked at random, and it is never the face
-  the shot came in through for any reason of its own.
 - The box is re-derived from the material still standing before every growth, so
-  a face the player has cleared is room again and can be picked like any other.
+  it is the tight hull of that material: a face the player has cleared is room
+  again, and a slice the player has drilled right through leaves an empty plane
+  inside the box.
+- At the end of a round the field grows into the first room it finds. An empty
+  plane inside the box comes first: the field heals the hole rather than
+  spreading any further. The scan runs along all three axes, so a slice cleared
+  in any direction is found.
+- Only when the box holds no empty plane does the field grow onto one of the
+  faces that still has room. The face is picked at random, and it is never the
+  face the shot came in through for any reason of its own.
 - A face is out of room when its outer plane is against the inner room's wall
   and still holds something: nothing can be grown beyond the wall, and nothing
   is ever grown on top of a block or a device.
 - The field never grows into the outer layer, so the room's own wall is a wall
   the field never touches.
-- A new plane covers the whole cross-section of the field at that face. It is
-  never a solid wall: it always arrives with holes.
+- A new plane covers the whole cross-section of the box, wherever it lands: it
+  never reaches past the box, so a plane filled inside is never a whole
+  room-width plane. It is never a solid wall either — it always arrives with
+  holes.
 - The field's box shrinks only where the player has cleared it: the field itself
   never pulls back on its own.
 

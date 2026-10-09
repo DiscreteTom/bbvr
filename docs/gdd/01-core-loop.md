@@ -61,6 +61,9 @@ The run stays alive because of how planes are built:
   time, so what fills the room is what the player has not cleared.
 - Clearing a whole outer plane of a face opens that face again, so the room the
   field has taken can be bought back a plane at a time.
+- Drilling a slice right through the field does not buy it back for good either:
+  the field's box is the tight hull of what is standing, so a slice cleared
+  inside it is an empty plane the field fills before it spreads any further.
 - The player's line and magazine are what decide how much material comes out
   per round, and so how long the run lasts at all. Two players finish with very
   different cubes, and one of them may still be playing.
@@ -82,7 +85,7 @@ is closest watches the cube fill up with their own missed damage.
   player who keeps clearing can play on indefinitely.
 - The run ends on the one moment the field has nowhere left to grow: every face
   of its box is against the inner room's wall with material still standing in
-  it. That is the only ending there is.
+  it, and no empty plane is left inside it. That is the only ending there is.
 - The later rounds are played in the room's outer layer: the field's own wall is
   not a surface, so a ball still has a clear cell to fly in wherever the field
   has reached. See [04-room-and-grid.md](./04-room-and-grid.md).

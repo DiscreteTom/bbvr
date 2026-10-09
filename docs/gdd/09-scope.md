@@ -23,8 +23,9 @@ In:
   the last one is back in the gun.
 - The ball pickup: one guaranteed in every generated plane, worth one more ball
   from the next round, and flying to the player when struck.
-- The field growing out of a solid seed core, one plane per round, onto any face
-  that still has room, never as a solid wall.
+- The field growing out of a solid seed core, one plane per round, into an empty
+  plane inside its own box or onto any face that still has room, never as a
+  solid wall.
 - The run ending when the field has nowhere left to grow, and the score being
   final.
 - The hit point curve: every plane's blocks arrive one hit point tougher than

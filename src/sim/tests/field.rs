@@ -307,3 +307,64 @@ fn an_empty_field_grows_again_from_the_seed_box() {
         "so the field can grow in any direction again"
     );
 }
+
+/// The box is the tight hull of the material still standing, so its middle can
+/// be hollow. A slice the player drilled right through is found on whichever
+/// axis it was drilled along.
+#[test]
+fn a_slice_cleared_inside_the_box_is_an_empty_plane() {
+    let mut rng = Rng::new(3);
+    let mut field = a_full_field(&mut rng);
+    let bounds = field.bounds();
+
+    for (axis, at) in [(0, 5), (1, 7), (2, 3)] {
+        for cell in field.slice_cells(axis, at) {
+            field.set(cell.0, cell.1, cell.2, Entry::Empty);
+        }
+        assert!(
+            field.empty_planes().contains(&(axis, at)),
+            "a slice cleared on axis {axis} is found there"
+        );
+    }
+
+    // The box's own faces hold the material the box was derived from, so they
+    // are never a gap to grow back into.
+    for (axis, at) in field.empty_planes() {
+        let lo = match axis {
+            0 => bounds.min.0,
+            1 => bounds.min.1,
+            _ => bounds.min.2,
+        };
+        let hi = match axis {
+            0 => bounds.max.0,
+            1 => bounds.max.1,
+            _ => bounds.max.2,
+        };
+        assert!(lo < at && at < hi, "a gap is strictly inside the box");
+    }
+}
+
+#[test]
+fn filling_a_gap_inside_the_box_stocks_it_and_leaves_the_box_alone() {
+    let mut rng = Rng::new(5);
+    let mut field = a_full_field(&mut rng);
+    let at = 5;
+    for cell in field.slice_cells(1, at) {
+        field.set(cell.0, cell.1, cell.2, Entry::Empty);
+    }
+    let before = field.bounds();
+
+    let stats = field.fill_inside(1, at, 6, &mut rng);
+
+    assert_eq!(
+        field.bounds(),
+        before,
+        "filling a gap does not move the box"
+    );
+    assert!(stats.blocks >= 1, "the filled gap arrives as a plane");
+    assert_eq!(stats.pickups, 1, "and it still carries its pickup");
+    assert!(
+        field.empty_planes().is_empty() || !field.empty_planes().contains(&(1, at)),
+        "the gap it filled is no longer empty"
+    );
+}

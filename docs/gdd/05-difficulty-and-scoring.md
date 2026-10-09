@@ -81,9 +81,10 @@ last one but slower. A plane with different holes plays differently.
 ## Losing
 
 The last plane there was room for arrives, every face of the field's box is
-against the inner room's wall with material still standing in it, and the run
-ends immediately. One clear layer of the room is left outside the field: it is
-the ball's, and no plane is ever added to it.
+against the inner room's wall with material still standing in it, no empty
+plane is left inside it, and the run ends immediately. One clear layer of the
+room is left outside the field: it is the ball's, and no plane is ever added to
+it.
 
 This is not a fixed number of rounds. A player who clears a whole outer plane of
 a face before the box closes on it has that face to grow into again, and can
