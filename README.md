@@ -114,8 +114,13 @@ the engine's `draclyn` CLI, installed once from the engine checkout:
 
 ```sh
 cargo install --path ../draclyn/crates/draclyn-app
-draclyn build-xr --package-name com.discretetom.bbvr --vendor pico --hand-tracking --platform 26 --min-sdk 26
+draclyn build-xr
 ```
+
+The APK settings live in [`build-xr.toml`](./build-xr.toml), so the command
+carries no flags: `vendor = "pico"` (the manifest a Pico needs to open a
+session), the application id, hand tracking, and API 26. Any of them can still
+be overridden for a single build, e.g. `draclyn build-xr --vendor quest`.
 
 `draclyn run` is the same tool's development loop (`cargo run` with the engine
 linked as a shared library, so only the game crate recompiles).
@@ -123,8 +128,8 @@ linked as a shared library, so only the game crate recompiles).
 The engine's default features stay on — `gamepad`, `cjk-fallback`, `audio`,
 `audio-vorbis`, `audio-wav`, `builtin-log` and `runtime-png` — and the game adds
 only `xr` on top, so the shipped APK has the same engine as the desktop build.
-`--platform 26` is required by the `audio` feature, whose AAudio backend links
-`-laaudio`, which only exists from API 26.
+API 26, the `platform` in the file, is required by the `audio` feature, whose
+AAudio backend links `-laaudio`, which only exists from API 26.
 
 The APK lands in `target/xr-apk/com.discretetom.bbvr.apk`. Install it with:
 
@@ -150,7 +155,6 @@ The headset has to be **worn** for those logs to say anything: with it off, the
 runtime reports `should_render=false` and publishes no eye views even when the
 app is fine.
 
-`cargo build-xr ... --dry-run` prints every tool invocation without touching the
-disk. The Pico runtime needs the vendor manifest (`--vendor pico`) or it treats
-the app as a flat window and never opens a session, and it needs the bundled
-Khronos `libopenxr_loader.so`, which the packager fetches and stages on its own.
+`draclyn build-xr --dry-run` prints every tool invocation without touching the
+disk. A standalone build bundles the Khronos `libopenxr_loader.so` that ships
+inside the CLI, so it stages the loader with no download.

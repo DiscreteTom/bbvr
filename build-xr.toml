@@ -1,0 +1,14 @@
+# Settings for `draclyn build-xr`, so the APK build is one command with nothing
+# to remember. Every key is a command-line flag without its leading `--`, and
+# anything set here can still be overridden on the command line for one build.
+#
+# `vendor` picks the vendor manifest: a Pico build needs `pico`, or the runtime
+# treats the app as a flat window and never opens a session. `platform` is the
+# NDK API level, which has to be at least 26 for the engine's `audio` feature
+# (its AAudio backend links `-laaudio`, which only exists from API 26).
+
+vendor = "pico"
+package-name = "com.discretetom.bbvr"
+hand-tracking = true
+platform = 26
+min-sdk = 26
