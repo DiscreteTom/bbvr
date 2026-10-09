@@ -128,8 +128,9 @@ marked so the player knows the round is over rather than paused.
 
 ## The end of a run
 
-A run ends when the field has grown up against all six walls of its own room,
-and the cube says how close that is without ever stating it.
+A run ends at the growth that finds nowhere to go, which is when the field has
+grown up against all six walls of its own room and holds no gap. The cube says
+how close that is without ever stating it.
 
 - Every face of the inner room the field's box has reached is drawn as a
   semi-transparent red sheet on the inside — one cell in from the glass, exactly

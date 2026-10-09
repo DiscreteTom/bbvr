@@ -304,6 +304,12 @@ impl Sim {
         let Some(target) = self.growth_target() else {
             // No face of the box has room outside it and no empty plane is left
             // inside it: there is nowhere left to grow, and the run is over.
+            //
+            // This is the run's one ending, and it is measured here, at the
+            // growth, rather than the moment the field filled up. A growth that
+            // closes the last gap still leaves the player a round: they may
+            // shoot the full field open again, and the run only ends when a
+            // growth finds nothing it can do.
             self.state = State::Lost;
             events.push(Event::RoundEnded {
                 round: played,
@@ -327,13 +333,6 @@ impl Sim {
             round: played,
             dealt_damage,
         });
-        if !self.field.can_grow() {
-            // That plane was the last one there was room for: the box reaches
-            // every wall with material in it and holds no gap, so the run is
-            // over.
-            self.state = State::Lost;
-            return;
-        }
         self.state = State::Ready;
     }
 }

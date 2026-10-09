@@ -227,6 +227,16 @@ fn one_shot_ends_one_round_and_grows_one_plane() {
                     _ => None,
                 })
                 .collect();
+            if grew.is_empty() {
+                // The round with nowhere left to grow is the run's last: it
+                // adds no plane, and the run is over.
+                assert_eq!(
+                    sim.state,
+                    State::Lost,
+                    "seed {seed}, round {rounds}: a round that grew no plane ended the run"
+                );
+                break;
+            }
             assert_eq!(
                 grew.len(),
                 1,
@@ -285,22 +295,29 @@ fn growth_spreads_over_every_face_of_the_cube_a_run_has_room_for() {
 }
 
 #[test]
-fn a_run_ends_only_when_the_field_has_nowhere_left_to_grow() {
+fn a_run_ends_only_when_a_growth_finds_nowhere_to_go() {
     let mut sim = Sim::new(21);
     let mut rounds = 0;
     while sim.state != State::Lost {
         // Shoot from a different face every round, the way a player who is
         // spreading the growth around would.
         let face = Face::ALL[(rounds as usize) % Face::ALL.len()];
+        let seen = sim.events.len();
         play_at(&mut sim, face);
         rounds += 1;
         assert!(rounds < 200, "the run never ran out of room to grow");
+        let grew = sim.events[seen..]
+            .iter()
+            .any(|event| matches!(event, crate::sim::Event::Grown { .. }));
         if sim.state == State::Lost {
+            // The run's one ending is a growth that found nothing to do, so no
+            // plane arrived on the round it ended.
+            assert!(!grew, "the run ended on a round that still grew a plane");
             break;
         }
         assert!(
-            sim.field.can_grow(),
-            "round {rounds} ended with the field nowhere left to grow"
+            grew,
+            "round {rounds} ended without growing and without ending"
         );
     }
 
@@ -332,6 +349,78 @@ fn a_run_ends_only_when_the_field_has_nowhere_left_to_grow() {
     assert_eq!(
         ended, rounds,
         "and the event names the round that was played, not the next one"
+    );
+}
+
+/// The ending is measured at the growth, not after it. A growth can close the
+/// last gap in a field that already reaches every wall: the cube is full, but
+/// the run is not over — the player is given the next round to shoot material
+/// out and open room again, and the run only ends when a growth finds nothing.
+#[test]
+fn a_growth_that_fills_the_room_does_not_end_the_run() {
+    let mut sim = Sim::new(7);
+    // A slice drilled clean through a full field, the way a player's shot
+    // leaves one: the box is against all six walls with one gap inside it.
+    sim.field.clear();
+    for i in INNER_MIN..=INNER_MAX {
+        for j in INNER_MIN..=INNER_MAX {
+            for k in INNER_MIN..=INNER_MAX {
+                if i == MID {
+                    continue;
+                }
+                sim.field.set(i, j, k, block(1));
+            }
+        }
+    }
+    sim.field.reclaim();
+    assert!(sim.field.is_full(), "the box is against every wall");
+    assert_eq!(
+        sim.field.empty_planes(),
+        vec![(0, MID)],
+        "and the drilled slice is the one gap left in it"
+    );
+
+    // The round heals that gap. The field that filled its own room is not the
+    // end of the run: the player is handed the round that follows.
+    play_at(&mut sim, Face::NegZ);
+
+    assert_eq!(
+        sim.state,
+        State::Ready,
+        "the run goes on with the field full"
+    );
+    assert!(
+        !sim.field.can_grow(),
+        "even though the field now has nowhere in it left to grow"
+    );
+}
+
+/// A field with no gap and every face against the wall is the ending, and it
+/// comes at the growth that finds nothing: the round it ends grows no plane.
+#[test]
+fn a_run_ends_at_the_growth_that_finds_nothing() {
+    let mut sim = Sim::new(7);
+    // The whole inner room stands solid: no gap inside, no room outside.
+    sim.field.clear();
+    for i in INNER_MIN..=INNER_MAX {
+        for j in INNER_MIN..=INNER_MAX {
+            for k in INNER_MIN..=INNER_MAX {
+                sim.field.set(i, j, k, block(1));
+            }
+        }
+    }
+    sim.field.reclaim();
+    assert!(sim.field.is_full() && sim.field.empty_planes().is_empty());
+
+    let seen = sim.events.len();
+    play_at(&mut sim, Face::NegZ);
+
+    assert_eq!(sim.state, State::Lost, "the run ended with nowhere to grow");
+    assert!(
+        !sim.events[seen..]
+            .iter()
+            .any(|event| matches!(event, crate::sim::Event::Grown { .. })),
+        "and the round that ended it grew no plane"
     );
 }
 

@@ -83,9 +83,13 @@ is closest watches the cube fill up with their own missed damage.
 - Nothing caps the rounds. The room holds 24 planes over the seed core, but that
   is a capacity and not a round limit: clearing outer planes gives it back, so a
   player who keeps clearing can play on indefinitely.
-- The run ends on the one moment the field has nowhere left to grow: every face
-  of its box is against the inner room's wall with material still standing in
-  it, and no empty plane is left inside it. That is the only ending there is.
+- The run ends at the end of the one round whose growth finds nowhere to go:
+  every face of the box is against the inner room's wall with material still
+  standing in it, and no empty plane is left inside it. That is the only ending
+  there is, and it is measured *at the growth*, never the moment the field
+  filled up. A growth that closes the last gap leaves a full cube, but the
+  player still gets the round after it: shoot material out and the field grows
+  again, shoot nothing out and the next growth is the one that finds nothing.
 - The later rounds are played in the room's outer layer: the field's own wall is
   not a surface, so a ball still has a clear cell to fly in wherever the field
   has reached. See [04-room-and-grid.md](./04-room-and-grid.md).

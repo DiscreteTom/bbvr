@@ -72,9 +72,11 @@ complete.
   outward, one plane at a time, onto one of the six faces of the box it
   currently occupies.
 - The field's own box is the measure of the run: it is the tight box around the
-  material still standing, so its middle can be hollow, and the run ends when
-  all six of its faces are at the inner room's wall with material still in them
-  and no empty plane left inside it.
+  material still standing, so its middle can be hollow, and the run ends at the
+  growth that finds all six of its faces at the inner room's wall with material
+  still in them and no empty plane left inside it. The ending is measured at the
+  growth, not the moment the box filled up: the player keeps the round after a
+  full cube and can open it again by shooting it.
 
 ### Growth
 
@@ -92,6 +94,10 @@ complete.
 - A face is out of room when its outer plane is against the inner room's wall
   and still holds something: nothing can be grown beyond the wall, and nothing
   is ever grown on top of a block or a device.
+- A growth that has nowhere to go is the end of the run: the field has filled
+  its own room, and the run is over. A growth that succeeds never ends the run,
+  however full it leaves the cube — the player shoots next, and a face or a gap
+  they open is room the field grows into the round after.
 - The field never grows into the outer layer, so the room's own wall is a wall
   the field never touches.
 - A new plane covers the whole cross-section of the box, wherever it lands: it
