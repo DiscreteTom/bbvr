@@ -130,6 +130,9 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
         );
     world.entity_mut(play).insert(Translated(Key::PlayAgain));
 
+    // The panel is summoned in front of the player and then left there: it is a
+    // thing standing in the world, not a label on the player's face, so looking
+    // around does not carry it along.
     place_panel_in_front(world, root, DISTANCE, HEIGHT);
     let mut summary = world.resource_mut::<Summary>();
     summary.root = Some(root);
@@ -182,11 +185,6 @@ fn forget_views(world: &mut World) {
 pub fn update(world: &mut World) {
     if !world.resource::<Summary>().is_open() {
         return;
-    }
-    // The room moves the player around it now, so a panel left where it was put
-    // would slide away: keep it in front of the player's eyes.
-    if let Some(root) = world.resource::<Summary>().root {
-        place_panel_in_front(world, root, DISTANCE, HEIGHT);
     }
     refresh_text(world);
     if let Some(root) = world.resource::<Summary>().root {
@@ -250,5 +248,75 @@ fn refresh_text(world: &mut World) {
                 text.content = content;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use draclyn::{Camera, Quat, Time, UiEvents, UiPointers, Vec3};
+
+    use crate::game::components::{Aim, CubePose};
+
+    /// A world with a camera and an open summary whose root is already placed,
+    /// plus the resources `update` reads. Nothing else is set up: the test is
+    /// about where the panel is, not what is written on it.
+    fn world_with_open_summary() -> (World, Entity, Entity) {
+        let mut world = World::default();
+        world.init_resource::<Time>();
+        let camera = world
+            .spawn((
+                Camera::default_3d(),
+                Transform {
+                    translation: Vec3::new(0.0, 1.6, 0.0),
+                    ..Default::default()
+                },
+            ))
+            .id();
+        let root = world
+            .spawn((
+                UiPresenter::panel(CANVAS, METERS),
+                Transform {
+                    translation: Vec3::new(0.2, 1.4, -1.3),
+                    rotation: Quat::from_rotation_y(0.6),
+                    ..Default::default()
+                },
+            ))
+            .id();
+        world.insert_resource(Summary {
+            root: Some(root),
+            ..Default::default()
+        });
+        world.insert_resource(Meta::default());
+        world.insert_resource(UiEvents::default());
+        world.insert_resource(UiPointers::default());
+        world.insert_resource(Aim::default());
+        world.insert_resource(CubePose::default());
+        (world, camera, root)
+    }
+
+    /// The panel is a thing standing in the world, not a label on the player's
+    /// face. A frame that follows the head would be carried along by every turn;
+    /// the design's own rule is that nothing the player has to read follows
+    /// their head, so the panel holds the place it was put.
+    #[test]
+    fn an_open_summary_holds_its_place_as_the_head_turns() {
+        let (mut world, camera, root) = world_with_open_summary();
+        let placed = *world.get::<Transform>(root).expect("the panel");
+
+        // The player looks somewhere else and steps aside.
+        *world.get_mut::<Transform>(camera).expect("the camera") = Transform {
+            translation: Vec3::new(1.1, 1.5, 0.4),
+            rotation: Quat::from_rotation_y(-1.0),
+            ..Default::default()
+        };
+        update(&mut world);
+
+        let after = *world.get::<Transform>(root).expect("the panel");
+        assert_eq!(
+            (after.translation, after.rotation),
+            (placed.translation, placed.rotation),
+            "the panel is fixed in the world"
+        );
     }
 }

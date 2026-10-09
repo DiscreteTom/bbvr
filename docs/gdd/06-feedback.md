@@ -131,6 +131,11 @@ marked so the player knows the round is over rather than paused.
 The cube stops. The light drops, the sound cuts to nothing, and the field
 freezes. Then the summary appears.
 
+The summary is summoned in front of the player and then left standing in the
+world. It does not ride the head: looking around does not carry it along, so the
+player reads it the way they read the room, not the way they read a label on
+their face.
+
 The loss presentation must not read as a punishment or a joke. Nothing shakes,
 nothing mocks, nothing explodes. The field simply ran out of room, and the
 summary gives the player a number to beat.
