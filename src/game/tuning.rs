@@ -196,6 +196,18 @@ pub const PICKUP_NUMBER_COLOR: Color = Color::rgb(1.0, 1.0, 1.0);
 /// how far the marker is lifted off the pickup's own middle.
 pub const PICKUP_FILL: f32 = 0.28;
 
+/// The three arrows a scrambler wears: how tall the marker is drawn, how far
+/// off the scrambler's own surface it floats, and the colour its ink is tinted
+/// with. The marker is the same readout the pickup's `+1` is, so it stands on
+/// the near side of the sphere and faces the player the same way.
+pub const SCRAMBLER_ICON_HEIGHT: f32 = 0.036;
+pub const SCRAMBLER_MARKER_LIFT: f32 = 0.0012;
+pub const SCRAMBLER_ICON_COLOR: Color = Color::rgb(1.0, 1.0, 1.0);
+
+/// How much of its cell a scrambler's sphere fills. The arrows sit on its
+/// surface, so this is where the marker is drawn too.
+pub const SCRAMBLER_FILL: f32 = 0.26;
+
 /// The balls the player has, worn on the gun.
 ///
 /// The counter sits above the barrel, near the hand, tipped up toward the eye
@@ -325,6 +337,12 @@ pub fn block_size() -> f32 {
 /// surface, so this is where the marker is drawn too.
 pub fn pickup_radius() -> f32 {
     CELL * PICKUP_FILL
+}
+
+/// Radius of the sphere a scrambler is drawn as. The arrows sit on its surface,
+/// so this is where the marker is drawn too.
+pub fn scrambler_radius() -> f32 {
+    CELL * SCRAMBLER_FILL
 }
 
 #[cfg(test)]

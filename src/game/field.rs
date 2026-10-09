@@ -174,7 +174,7 @@ fn spawn_device(world: &mut World, center: Vec3, device: Device) -> Entity {
     let (radius, color) = match device {
         Device::Laser { .. } => (CELL * 0.30, LASER_COLOR),
         Device::BallPickup => (pickup_radius(), PICKUP_COLOR),
-        Device::Scrambler { .. } => (CELL * 0.26, SCRAMBLER_COLOR),
+        Device::Scrambler { .. } => (scrambler_radius(), SCRAMBLER_COLOR),
     };
     let entity = world
         .spawn((
@@ -199,6 +199,11 @@ fn spawn_device(world: &mut World, center: Vec3, device: Device) -> Entity {
     // The pickup says what it gives: a `+1` lying flat over it.
     if matches!(device, Device::BallPickup) {
         super::pickup_text::dress(world, entity, center);
+    }
+
+    // The scrambler says what it does: three arrows standing up like a trident.
+    if matches!(device, Device::Scrambler { .. }) {
+        super::scrambler_text::dress(world, entity, center);
     }
 
     // A laser wears a bar for each axis it fires along, so the player can read

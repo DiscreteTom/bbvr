@@ -224,6 +224,8 @@ pub(crate) mod test_support {
         world.insert_resource(crate::game::balls::Balls::default());
         world.insert_resource(crate::game::settings::Settings::default());
         world.insert_resource(crate::game::hp_text::HpText::new());
+        world.insert_resource(crate::game::pickup_text::PickupText::new());
+        world.insert_resource(crate::game::scrambler_text::ScramblerIcon::new());
         world.insert_resource(Game(Sim::new(seed)));
         world.insert_resource(Views::default());
         world.insert_resource(CubePose::default());

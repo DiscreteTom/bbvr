@@ -59,6 +59,8 @@ impl Table {
         app.world.insert_resource(hp_text::HpText::new());
         app.world.insert_resource(pickup_text::PickupText::new());
         app.world
+            .insert_resource(super::scrambler_text::ScramblerIcon::new());
+        app.world
             .insert_resource(super::touches::Touches::default());
         app.add_fixed_update_systems(super::touches::sample.after(draclyn::PhysicsSet3D::Step));
         let mut table = Table { app, pose, cage };

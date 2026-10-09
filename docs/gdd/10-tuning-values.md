@@ -106,6 +106,16 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Marker facing | Square on to the player's line of sight — the plane's normal is the way to the eye — and rolled so its up is the player's up, whatever the room is turned to |
 | Marker look | White, unlit, single-sided: a readout, not a surface. It is drawn in the room's own space, so a block between the player and the pickup hides it exactly as it hides the ball |
 
+### The scrambler's arrows
+
+| Constant | Value |
+| --- | --- |
+| Where it is worn | On the cyan scrambler's own surface, 19.4 mm out from its middle (the scrambler sphere fills 26% of a cell), on the side the player is standing on |
+| Marker height | 36 mm, a square; the icon is three arrows standing up like a trident — the middle one straight, the outer two leaning ~23° out — drawn in the same round-capped stroke as the numbers |
+| Marker lift off the ball | 1.2 mm, the same gap a block's number leaves off its own surface |
+| Marker facing | Square on to the player's line of sight, and rolled so its up is the player's up, whatever the room is turned to — the same placement the pickup's `+1` gets |
+| Marker look | White, unlit, single-sided: a readout, not a surface. It is drawn in the room's own space, so a block between the player and the scrambler hides it exactly as it hides the ball |
+
 ### Hit points by plane
 
 | Plane | Hit points |

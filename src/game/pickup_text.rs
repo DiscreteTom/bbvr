@@ -15,14 +15,13 @@
 //! Like the hit-point numbers, the quad is a child of the thing it belongs to,
 //! so it moves with the room and goes when the pickup is collected; only its
 //! step out of the ball and its turn to the eye have to be written, because the
-//! room is free to turn and the marker is not.
+//! room is free to turn and the marker is not. That step and turn are the same
+//! for every marker a device wears, so they live in [`super::marker`].
 
 use draclyn::ecs::prelude::{Component, Entity, QueryState, Resource, World};
 use draclyn::{ChildOf, Mesh3D, Transform, Vec2, Vec3};
 
-use crate::game::components::{Aim, CubePose};
 use crate::game::digits::NumberPage;
-use crate::game::hp_text::face_rotation;
 use crate::game::tuning::*;
 
 /// Every `+1` in the room, on one page.
@@ -88,32 +87,19 @@ pub fn dress(world: &mut World, device: Entity, center: Vec3) {
 
 /// Stand every `+1` on the side of its pickup the player is looking from.
 pub fn update(world: &mut World) {
-    let Some(pose) = world.get_resource::<CubePose>().copied() else {
+    let Some(facing) = super::marker::facing(world) else {
         return;
     };
-    let head = world
-        .get_resource::<Aim>()
-        .map(|aim| aim.head)
-        .unwrap_or(Vec3::Y);
     let pluses = collect(world);
     if pluses.is_empty() {
         return;
     }
-    // The room is free to turn; the marker is not, so the room's own turn is
-    // taken back out of both the step onto the ball and the turn to the eye.
-    let room = pose.rotation.inverse();
     let reach = pickup_radius() + PICKUP_NUMBER_LIFT;
     for plus in pluses {
-        let at = pose.to_world(plus.center);
-        // The way from the pickup to the player, in the play space the eye is
-        // read in. It is the marker's own normal: square on to the line of
-        // sight, and the side of the ball the player can see.
-        let out = (head - at).normalize_or(Vec3::NEG_Z);
+        let (translation, rotation) = facing.place(plus.center, reach);
         if let Some(mut transform) = world.get_mut::<Transform>(plus.label) {
-            transform.translation = room * out * reach;
-            // Upright for the player who is reading it, with the same fallback
-            // the hit-point numbers use when they look along the marker.
-            transform.rotation = room * face_rotation(Vec3::Y, out);
+            transform.translation = translation;
+            transform.rotation = rotation;
         }
     }
 }
@@ -133,6 +119,7 @@ fn number_size(page: &NumberPage) -> Vec2 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::game::components::{Aim, CubePose};
     use draclyn::ecs::prelude::Entity;
     use draclyn::Quat;
 

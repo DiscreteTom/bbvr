@@ -212,6 +212,11 @@ and it should be treated as a real target, not as a bonus.
   magazine is.
 - A scrambler that scrambled is removed at the end of the round, like a laser
   that fired.
+- It wears what it does: three arrows standing up from one base like a trident,
+  the middle one straight and the two outer ones leaning out, on the side the
+  player is looking from and square on to their line of sight. All three point
+  up, because a scramble never sends a ball back out of the window it came in
+  by, so the one device that takes control away reads before it is spent.
 - Intended use: sweeping a wide part of the cube instead of drilling one line. It
   costs control and buys coverage, because the ball carries on into the field
   rather than being thrown away out of the window.
