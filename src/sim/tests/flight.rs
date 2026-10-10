@@ -209,3 +209,67 @@ fn a_volley_leaves_from_the_point_the_trigger_was_pulled_at() {
         );
     }
 }
+
+#[test]
+fn every_ball_that_comes_home_on_one_frame_leaves() {
+    // A ball that came home on an earlier frame was taken out with
+    // `swap_remove`, which drops the ball at the back of the list into the
+    // freed slot: the list is no longer in id order, and neither are the slots
+    // a later frame collects. Taking those out in the order they were found
+    // would shift a later slot out from under the ball sitting in it.
+    let mut sim = at_rest_sim();
+    sim.state = State::Resolving;
+    sim.pending = 0;
+    let muzzle = sim.muzzle;
+    let inside = cell_center(4, 4, 4);
+    sim.balls = (0..4)
+        .map(|id| Ball::with_ball_type(id, inside, Vec3::X, BallType::Standard))
+        .collect();
+
+    let report = |id: u32, pos: Vec3| BallReport {
+        id,
+        pos,
+        dir: Vec3::X,
+        hits: Vec::new(),
+    };
+
+    // Id 0 comes home, and id 3 takes its slot: the list reads 3, 1, 2.
+    sim.update(
+        STEP,
+        &[
+            report(0, muzzle),
+            report(1, inside),
+            report(2, inside),
+            report(3, inside),
+        ],
+    );
+    assert_eq!(sim.balls.len(), 3, "the first ball came home");
+
+    // Ids 2 and 3 come home together, out of the list's own order.
+    let commands = sim.update(
+        STEP,
+        &[report(1, inside), report(2, muzzle), report(3, muzzle)],
+    );
+    let mut home: Vec<u32> = commands
+        .iter()
+        .filter_map(|command| match command {
+            BallCommand::Despawn { id } => Some(*id),
+            _ => None,
+        })
+        .collect();
+    home.sort_unstable();
+    assert_eq!(home, vec![2, 3], "both balls were sent home");
+    assert_eq!(
+        sim.balls.iter().map(|ball| ball.id).collect::<Vec<_>>(),
+        vec![1],
+        "the ball still flying was left in the air"
+    );
+    assert_eq!(
+        sim.events
+            .iter()
+            .filter(|event| matches!(event, Event::Collected))
+            .count(),
+        3,
+        "every ball that came home was counted home"
+    );
+}

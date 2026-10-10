@@ -30,11 +30,14 @@ impl Sim {
         let mut events = std::mem::take(&mut self.events);
 
         // The physics world's word first: what a ball touched, and where it is.
-        for slot in self
-            .apply_reports(reports, &mut commands, &mut events)
-            .into_iter()
-            .rev()
-        {
+        let mut home = self.apply_reports(reports, &mut commands, &mut events);
+        // The slots come back in the order the physics world named the balls,
+        // and taking one out with `swap_remove` moves the ball at the back of
+        // the list into the freed slot. Nothing keeps the two orders the same,
+        // so the slots are taken from the back: a slot can only be pulled out
+        // from under its ball by a removal below it.
+        home.sort_unstable();
+        for slot in home.into_iter().rev() {
             let ball = self.balls.swap_remove(slot);
             commands.push(BallCommand::Despawn { id: ball.id });
         }
