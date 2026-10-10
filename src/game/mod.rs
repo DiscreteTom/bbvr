@@ -12,6 +12,7 @@ pub mod digits;
 pub mod effects;
 pub mod field;
 pub mod flight;
+pub mod hold;
 pub mod hp_text;
 pub mod i18n;
 pub mod input;
@@ -42,7 +43,9 @@ use draclyn::{App, I18n, I18nModule, PhysicsSet3D};
 use crate::sim::options::Language;
 use crate::sim::Sim;
 use audio::Sfx;
-use components::{Aim, CubePose, DesktopRig, Game, PreferredHand, Recoil, RigRefs, Views};
+use components::{
+    Aim, CubePose, DesktopRig, Game, PreferredHand, Recoil, RigRefs, RoomMotion, Views,
+};
 use effects::Effects;
 use meta::Meta;
 
@@ -83,6 +86,7 @@ pub fn build_game(app: &mut App) {
         laser_beams,
     });
     app.world.insert_resource(pose);
+    app.world.insert_resource(RoomMotion::default());
     let profile = meta::load(&app.world);
     // The player picked their language once, so the game opens in it.
     app.world

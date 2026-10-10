@@ -1,117 +1,18 @@
-//! The cube room in the player's hands.
+//! Where the cube room is, and how the frame places the player's rig around it.
 //!
 //! The simulation never knows this module exists: it thinks in the cube's own
 //! axis-aligned space. Everything here is about where that space is in the play
-//! space, and how a hand takes hold of it — the "play with the cube" half of the
-//! game's core loop.
+//! space — the "play with the cube" half of the game's core loop. How the player
+//! *works* the room, with a squeeze or a thumbstick, is [`super::hold`]; this
+//! module keeps the room's own place, turns and recentres it, and drives the
+//! desktop stand-in's mouse and keyboard.
 
 use draclyn::ecs::prelude::World;
-use draclyn::{
-    InputState, KeyCode, MouseButton, Quat, Transform, Vec2, Vec3, XrControllerInput, XrHand,
-    XrRuntime, XrTracker,
-};
+use draclyn::{InputState, KeyCode, MouseButton, Quat, Transform, Vec2, XrRuntime};
 
-use super::components::{CubePose, Grab, RigRefs};
+use super::components::{CubePose, RigRefs};
+use super::hold;
 use super::tuning::*;
-
-/// A hand's pose in the play space.
-#[derive(Clone, Copy, Debug)]
-pub struct HandPose {
-    pub translation: Vec3,
-    pub rotation: Quat,
-}
-
-/// The grip pose of each hand: index 0 is the right hand, 1 the left.
-pub fn grip_poses(world: &World) -> [Option<HandPose>; 2] {
-    let Some(frame) = world
-        .get_resource::<XrRuntime>()
-        .and_then(|runtime| runtime.frame())
-    else {
-        return [None, None];
-    };
-    let pose = |hand: XrHand| {
-        frame
-            .controller_poses
-            .get(&XrTracker::Hand(hand))
-            .map(|pose| HandPose {
-                translation: pose.translation,
-                rotation: pose.rotation,
-            })
-    };
-    [pose(XrHand::Right), pose(XrHand::Left)]
-}
-
-/// How hard each hand is squeezing: index 0 is the right hand, 1 the left.
-pub fn squeezes(world: &World) -> [f32; 2] {
-    let Some(frame) = world
-        .get_resource::<XrRuntime>()
-        .and_then(|runtime| runtime.frame())
-    else {
-        return [0.0, 0.0];
-    };
-    let value = |hand: XrHand| {
-        frame
-            .controller_input
-            .get(&XrTracker::Hand(hand))
-            .map(|input| input.squeeze)
-            .unwrap_or(0.0)
-    };
-    [value(XrHand::Right), value(XrHand::Left)]
-}
-
-/// The index a hand's pose lives at in the arrays above.
-pub fn hand_index(hand: XrHand) -> usize {
-    match hand {
-        XrHand::Right => 0,
-        XrHand::Left => 1,
-    }
-}
-
-/// Take hold of the cube with the first hand that squeezes, carry it while that
-/// hand holds on, and let go when it opens.
-///
-/// The hold is **remote**: the hand does not have to be on the cube. The cube
-/// is drawn, not felt — a hand has nothing to land on — so asking the player to
-/// touch it asks them to judge a distance they cannot sense, and a hand that is
-/// nearly there looks exactly like one that is. A squeeze is the game's one
-/// way to mean "take the cube", and the cube is the only thing it can mean, so
-/// a squeeze takes it from wherever the hand is.
-fn update_grab(hands: &[Option<HandPose>; 2], squeeze: &[f32; 2], pose: &mut CubePose) {
-    let held = XrControllerInput::ANALOG_THRESHOLD;
-
-    match pose.grab {
-        Some(grab) => {
-            let index = hand_index(grab.hand);
-            if squeeze[index] < held || hands[index].is_none() {
-                pose.grab = None;
-            }
-        }
-        None => {
-            for (index, hand) in [XrHand::Right, XrHand::Left].into_iter().enumerate() {
-                let (Some(hand_pose), true) = (hands[index], squeeze[index] >= held) else {
-                    continue;
-                };
-                pose.grab = Some(Grab {
-                    hand,
-                    offset_translation: hand_pose.rotation.inverse()
-                        * (pose.translation - hand_pose.translation),
-                    offset_rotation: hand_pose.rotation.inverse() * pose.rotation,
-                });
-                break;
-            }
-        }
-    }
-
-    let Some(grab) = pose.grab else {
-        return;
-    };
-    let index = hand_index(grab.hand);
-    let Some(hand) = hands[index] else {
-        return;
-    };
-    pose.translation = hand.translation + hand.rotation * grab.offset_translation;
-    pose.rotation = hand.rotation * grab.offset_rotation;
-}
 
 /// The desktop stand-in's own input: how far the mouse dragged with the middle
 /// button down this frame, and whether the recentre key was pressed.
@@ -158,11 +59,25 @@ pub(crate) fn recentre(pose: &mut CubePose) {
 /// Put the room back in front of the player after the play space moved, unless
 /// a hand is holding it: a held room walks with the hand and never moved.
 pub(crate) fn recentre_room(world: &mut World) {
-    let mut pose = world.resource_mut::<CubePose>();
-    if pose.grab.is_some() {
-        return;
+    {
+        let mut pose = world.resource_mut::<CubePose>();
+        if pose.grab.is_some() {
+            return;
+        }
+        recentre(&mut pose);
     }
-    recentre(&mut pose);
+    // The room jumped rather than moved: the jump is the play space moving, not
+    // the room flying, so a ball on its way home is left with nothing to take
+    // out of its flight.
+    settle_motion(world);
+}
+
+/// Read the room's motion as standing still from here on.
+fn settle_motion(world: &mut World) {
+    let pose = *world.resource::<CubePose>();
+    if let Some(mut motion) = world.get_resource_mut::<super::components::RoomMotion>() {
+        motion.settle(pose);
+    }
 }
 
 /// Place the cube for this frame, from whichever hand or input is driving it.
@@ -176,13 +91,20 @@ pub fn update(world: &mut World) {
         .unwrap_or(false);
     // Read every input before the cube is borrowed: what the hands are doing
     // and where the cube is are two different resources' worth of state.
-    let hands = grip_poses(world);
-    let squeeze = squeezes(world);
+    let hands = hold::grip_poses(world);
+    let squeeze = hold::squeezes(world);
+    let sticks = hold::thumbsticks(world);
+    let facing = hold::head_facing(world);
+    let dt = world
+        .get_resource::<draclyn::Time>()
+        .map(|time| time.delta_secs)
+        .unwrap_or(0.0);
     let (drag, reset) = desktop_input(world);
     {
         let mut pose = world.resource_mut::<CubePose>();
         if tracked {
-            update_grab(&hands, &squeeze, &mut pose);
+            hold::update_grab(&hands, &squeeze, &mut pose);
+            hold::update_sticks(&sticks, facing, dt, &mut pose);
         } else {
             desktop_pose(drag, reset, &mut pose);
         }
@@ -194,6 +116,17 @@ pub fn update(world: &mut World) {
     // instead would make every static body's world pose stale and rewrite them
     // all every frame; this is one `Transform`.
     let pose = *world.resource::<CubePose>();
+    // Note how the room moved this frame, for the ball on its way home: its
+    // flight is measured in the play space, and the room's own motion is taken
+    // out of it.
+    if reset && !tracked {
+        // `R` is a recentre: the room jumped, it did not fly.
+        settle_motion(world);
+    } else {
+        world
+            .resource_mut::<super::components::RoomMotion>()
+            .record(pose, dt);
+    }
     let (translation, rotation) = pose.rig();
     if let Some(mut transform) = world.get_mut::<Transform>(refs.origin) {
         transform.translation = translation;
@@ -205,6 +138,7 @@ pub fn update(world: &mut World) {
 mod tests {
     use super::*;
     use crate::sim::tuning::CUBE_HALF;
+    use draclyn::Vec3;
 
     #[test]
     fn the_cube_s_own_space_follows_it_around() {
@@ -224,92 +158,5 @@ mod tests {
                 "{local:?} did not survive the round trip"
             );
         }
-    }
-
-    /// The hold is remote: a squeeze takes the cube from wherever the hand is,
-    /// and what it keeps is the offset the hand took it with, so the cube then
-    /// follows the hand exactly. The first squeeze wins, and opening the hand
-    /// puts it down.
-    #[test]
-    fn a_squeeze_takes_the_cube_from_wherever_the_hand_is() {
-        let mut pose = CubePose::default();
-        let far = HandPose {
-            translation: pose.translation + Vec3::new(0.1, -0.6, -0.9),
-            rotation: Quat::from_rotation_y(0.4),
-        };
-        let hands = [Some(far), None];
-
-        // Nothing is squeezing: the cube is left alone.
-        update_grab(&hands, &[0.0, 0.0], &mut pose);
-        assert!(pose.grab.is_none(), "an open hand takes nothing");
-
-        // A squeeze takes it, at a hand's-width distance and further.
-        update_grab(&hands, &[1.0, 0.0], &mut pose);
-        assert_eq!(
-            pose.grab.expect("the squeeze took the cube").hand,
-            XrHand::Right
-        );
-
-        // Which hand takes it does not depend on where it is: the other hand
-        // takes it just the same when it is the one squeezing.
-        let mut pose = CubePose::default();
-        update_grab(&[None, Some(far)], &[0.0, 1.0], &mut pose);
-        assert_eq!(
-            pose.grab.expect("the far hand took the cube").hand,
-            XrHand::Left
-        );
-
-        // Once held, the cube moves with the hand and keeps its hold.
-        let held = *pose.grab.as_ref().expect("held");
-        let moved = HandPose {
-            translation: far.translation + Vec3::new(0.2, 0.0, 0.0),
-            rotation: far.rotation * Quat::from_rotation_x(0.5),
-        };
-        update_grab(&[None, Some(moved)], &[0.0, 1.0], &mut pose);
-        assert!(
-            (pose.translation - (moved.translation + moved.rotation * held.offset_translation))
-                .length()
-                < 1e-4,
-            "the cube follows the hand that took it"
-        );
-
-        // Opening the hand lets go, whatever the cube was doing.
-        update_grab(&[None, Some(moved)], &[0.0, 0.0], &mut pose);
-        assert!(pose.grab.is_none(), "the open hand let go");
-    }
-
-    #[test]
-    fn carrying_the_cube_keeps_the_hold_it_was_grabbed_with() {
-        let mut pose = CubePose::default();
-        let hand = HandPose {
-            translation: pose.translation + Vec3::new(0.05, -0.05, 0.05),
-            rotation: Quat::from_rotation_y(0.3),
-        };
-        pose.grab = Some(Grab {
-            hand: XrHand::Right,
-            offset_translation: hand.rotation.inverse() * (pose.translation - hand.translation),
-            offset_rotation: hand.rotation.inverse() * pose.rotation,
-        });
-        let before = (pose.to_local(Vec3::ZERO), pose.rotation * Vec3::X);
-
-        // The hand turns half a turn: the cube turns with it, keeping the hold.
-        let moved = HandPose {
-            translation: hand.translation + Vec3::new(0.1, 0.0, 0.0),
-            rotation: hand.rotation * Quat::from_rotation_y(core::f32::consts::PI),
-        };
-        let grab = pose.grab.expect("held");
-        pose.translation = moved.translation + moved.rotation * grab.offset_translation;
-        pose.rotation = moved.rotation * grab.offset_rotation;
-
-        let after_local = pose.to_local(Vec3::ZERO);
-        let after_axis = pose.rotation * Vec3::X;
-        assert!(
-            (after_local - before.0).length() > 1e-3,
-            "the cube moved with the hand"
-        );
-        assert!(
-            (after_axis - before.1).length() > 0.5,
-            "and it turned with it"
-        );
     }
 }

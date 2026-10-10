@@ -131,6 +131,20 @@ impl Flight {
             }
         }
 
+        // The rules say when a ball is home; the flight itself belongs to the
+        // play space and the world flies it. Here the room never moves, so it
+        // is a straight run at the gun.
+        let muzzle = sim.muzzle;
+        for ball in &mut self.balls {
+            if sim
+                .balls
+                .iter()
+                .any(|model| model.id == ball.id && model.phase == Phase::Home)
+            {
+                ball.dir = (muzzle - ball.pos).normalize_or_zero();
+            }
+        }
+
         for ball in &mut self.balls {
             ball.pos += ball.dir * ball.speed * dt;
         }

@@ -24,7 +24,7 @@ use draclyn::{
 
 use crate::game::aim::{other_hand, preferred_hand};
 use crate::game::components::{CubePose, DesktopRig, Game};
-use crate::game::cube::{grip_poses, hand_index, HandPose};
+use crate::game::hold::{grip_poses, hand_index, HandPose};
 use crate::game::i18n::{self, Key};
 use crate::game::summary::Summary;
 use crate::game::tuning::*;

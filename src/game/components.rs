@@ -145,6 +145,56 @@ impl CubePose {
     }
 }
 
+/// How the room's own space is being moved through the play space, this frame.
+///
+/// A ball flying home has left the room, and the flight back to the gun is
+/// measured in the play space, not the room's own: the player works the room
+/// with a hand or a stick, and a room that slides and turns under a ball would
+/// drag it off its line — a player spinning the room can outrun a ball, and a
+/// ball that cannot catch up never comes home. Taking that motion out of the
+/// flight (see the game's `rules::fly_home`) needs where the room is now and
+/// where it was the frame before, which is what this keeps.
+#[derive(Resource, Clone, Copy, Default)]
+pub struct RoomMotion {
+    /// Where the room sat this frame and the frame before it, and the seconds
+    /// between the two. The first frame has nothing to compare against, so its
+    /// motion reads as standing still.
+    prev: Option<CubePose>,
+    now: Option<CubePose>,
+    dt: f32,
+}
+
+impl RoomMotion {
+    /// Note where the room is this frame, once a frame, from the system that
+    /// places it.
+    pub fn record(&mut self, pose: CubePose, dt: f32) {
+        self.prev = self.now;
+        self.now = Some(pose);
+        self.dt = dt;
+    }
+
+    /// Note that the room jumped here rather than moved. A recentre puts the
+    /// room back in front of the player without the player ever working it, and
+    /// an instant jump must not read as the room flying through the play space.
+    pub fn settle(&mut self, pose: CubePose) {
+        self.prev = Some(pose);
+        self.now = Some(pose);
+    }
+
+    /// How fast the room's space is moving, in the play space, at the local
+    /// point `at`: metres per second. Zero while the room stands still, and
+    /// until two frames have been recorded.
+    pub fn velocity_at(&self, at: Vec3) -> Vec3 {
+        let (Some(now), Some(prev)) = (self.now, self.prev) else {
+            return Vec3::ZERO;
+        };
+        if self.dt <= 0.0 {
+            return Vec3::ZERO;
+        }
+        ((now.rotation * at + now.translation) - (prev.rotation * at + prev.translation)) / self.dt
+    }
+}
+
 /// The desktop-only stand-in for a tracked head and hand.
 ///
 /// Used when no OpenXR session is running, so the game is playable and

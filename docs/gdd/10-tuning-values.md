@@ -35,7 +35,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | --- | --- |
 | Ball speed, slow / standard / fast | 1.2 / 1.8 / 3.0 m/s |
 | Ball diameter, small / standard / large | 26 / 42 / 98 mm |
-| Ball comes home | By leaving through the window, or from outside the room on a line that no longer points into it. Never by time or by a count of bounces |
+| Ball comes home | By leaving through the window, or from outside the room on a line that no longer points into it. Never by time or by a count of bounces. The last leg is flown in the play space, absolute of how the room is being worked, so a player turning or sliding the room cannot drag the ball off its line |
 | Ball look in flight | Fixed: no change of size, colour or brightness at any point |
 | Ball size in a run | One size for every ball: 42 mm |
 | Ball collected when | It reaches the gun outside the window |
@@ -218,6 +218,9 @@ Every block is the same material: what a block is, is its hit points.
 | Where it sits | 0.92 m in front of the player, 1.22 m above the floor |
 | How it is held | Squeeze a hand; the cube follows that hand rigidly, keeping the offset the hand took it with |
 | Reach to take hold | Anywhere: the grab is remote, so a squeeze takes the cube wherever the hand is and the player never has to touch a surface they cannot feel |
+| Left stick | Turns the room about its own middle, its near face going the way the stick is pushed: right swings it right, up tips it up. 2.5 rad/s at a full push |
+| Right stick | Moves the room along the way the player faces: forward pushes it away, back pulls it closer, sideways slides it left or right. 1.0 m/s at a full push |
+| Stick dead zone | 0.05 of a full push: below it a stick reads as resting, and a resting stick never drifts the room. A hand that is holding the room is the control, so the sticks are read only while no hand has it |
 | Face bars | 12 mm square |
 | Face ribs | 2 each way on a closed face; the window's stand aside |
 | Glass alpha | 0.30 on a closed face, 0.08 on the window |
@@ -234,7 +237,7 @@ Every block is the same material: what a block is, is its hit points.
 | Panel size | 0.30 × 0.0675 m, laid out on an 800 × 180 pixel canvas |
 | Text height | 26 canvas pixels, which is 9.7 mm of panel: arm's-length reading |
 | Line | The round and the score, at 26 canvas pixels |
-| Controls line | A second row under the numbers, at 22 canvas pixels: a line for trigger fires, squeeze turns the cube and `A` / `X` swaps hands, with a short line under it for `Y` / `B` swaps between the VR view and AR passthrough |
+| Controls line | A second row under the numbers, at 22 canvas pixels: a line for trigger fires, squeeze turns the cube and `A` / `X` swaps hands, with a short line under it for the left stick turning the room, the right stick moving it and `Y` / `B` swapping between the VR view and AR passthrough |
 | Not on it | No countdown, no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing |
 | While a panel is up | Not drawn: the settings and the end of a run are the interface while they are up |

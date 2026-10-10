@@ -181,6 +181,10 @@ the outside.
   Nothing else lets it out.
 - Once outside, the ball flies to the gun, wherever the player is holding it.
   The last stretch of the flight is not physics: the ball is caught.
+- That last leg is measured in the play space, not the room's own: the ball has
+  left the cube, so the player turning or sliding the room carries the room out
+  from under it rather than dragging the ball off its line. A ball on its way
+  home always reaches the gun, however hard the room is being worked.
 - The player never has to pick anything up and never has to catch.
 - The round ends when the last ball is in the gun again.
 

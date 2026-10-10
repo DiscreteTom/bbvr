@@ -70,7 +70,7 @@ impl Sim {
                 self.damage(*cell, events);
             }
 
-            let (id, from, pos, phase, speed) = {
+            let (from, pos, phase) = {
                 let ball = &mut self.balls[slot];
                 let from = ball.pos;
                 ball.pos = report.pos;
@@ -102,7 +102,7 @@ impl Sim {
                     }
                     Phase::Home => {}
                 }
-                (ball.id, from, ball.pos, ball.phase, ball.speed)
+                (from, ball.pos, ball.phase)
             };
 
             // A device has no volume: crossing into its cell is the trigger.
@@ -112,20 +112,14 @@ impl Sim {
                 }
             }
 
-            // Home is the one leg of the journey the rules fly.
-            if phase == Phase::Home {
-                let to_home = self.muzzle - pos;
-                let distance = to_home.length();
-                if distance <= RETURN_ARRIVAL {
-                    collected.push(slot);
-                    events.push(Event::Collected);
-                } else {
-                    commands.push(BallCommand::Steer {
-                        id,
-                        dir: to_home / distance,
-                        speed,
-                    });
-                }
+            // A ball on its way home has left the room: it is the game that
+            // flies it, in the play space, so that a room the player is still
+            // working cannot drag it off its line (see the game's
+            // `rules::fly_home`). The rules say when a ball is home, and when it
+            // has arrived; the distance is the same in either space.
+            if phase == Phase::Home && (self.muzzle - pos).length() <= RETURN_ARRIVAL {
+                collected.push(slot);
+                events.push(Event::Collected);
             }
         }
         collected

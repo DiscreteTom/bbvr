@@ -74,8 +74,7 @@ pub enum BallCommand {
         aim: Vec3,
         ball_type: BallType,
     },
-    /// Fly this ball along `dir` at `speed`: a scrambler turned it, or it is on
-    /// its way home.
+    /// Fly this ball along `dir` at `speed`, because a scrambler turned it.
     Steer { id: u32, dir: Vec3, speed: f32 },
     /// The ball is home: take it out of the world.
     Despawn { id: u32 },

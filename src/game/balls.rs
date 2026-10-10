@@ -146,16 +146,28 @@ pub fn forget(world: &mut World) {
 
 /// Fly a ball along `dir` at `speed`, in the cube's own space.
 ///
-/// This is how a scrambler turns a ball, and how the last leg home is flown:
-/// the direction changes, the speed the design gives the ball never does.
+/// This is how a scrambler turns a ball: the direction changes, the speed the
+/// design gives the ball never does.
 pub fn steer(world: &mut World, id: u32, dir: Vec3, speed: f32) {
+    fly(world, id, dir.normalize_or_zero() * speed);
+}
+
+/// Set a ball's velocity outright, in the cube's own space.
+///
+/// A scrambler and the speed check both fly a ball along a direction at the
+/// ball's own speed, and go through [`steer`]. The last leg home is the one
+/// flight measured in the play space rather than the room's own, so it is the
+/// one caller that needs the whole velocity: take the room's own motion out of
+/// the run at the gun and hand the rest over in the room's own axes (see the
+/// game's `rules::fly_home`).
+pub fn fly(world: &mut World, id: u32, velocity: Vec3) {
     let Some(entity) = world.resource::<Balls>().entity(id) else {
         return;
     };
     let Some(mut physics) = world.get_resource_mut::<PhysicsWorld3D>() else {
         return;
     };
-    physics.set_velocity(entity, dir.normalize_or_zero() * speed, Vec3::ZERO);
+    physics.set_velocity(entity, velocity, Vec3::ZERO);
 }
 
 /// Start or stop a ball colliding with the room and the blocks.

@@ -17,10 +17,10 @@ use draclyn::{App, Quat, Time, Vec3};
 
 use crate::sim::grid::cell_center;
 use crate::sim::tuning::*;
-use crate::sim::{BallType, Entry, Event, Face, Sim, State};
+use crate::sim::{BallType, Entry, Event, Face, Phase, Sim, State};
 
 use super::balls::Balls;
-use super::components::{CubePose, Game, Views};
+use super::components::{CubePose, Game, RoomMotion, Views};
 use super::physics::{self, RoomCage};
 use super::{field, hp_text, pickup_text, rules};
 
@@ -53,6 +53,7 @@ impl Table {
         let sim = Sim::new(seed);
         let cage = physics::spawn_room(&mut app, sim.window);
         app.world.insert_resource(pose);
+        app.world.insert_resource(RoomMotion::default());
         app.world.insert_resource(Game(sim));
         app.world.insert_resource(Views::default());
         app.world.insert_resource(Balls::default());
@@ -95,7 +96,6 @@ impl Table {
     /// spent in contact (the state that lingers after a bounce).
     fn step_steps(&mut self, steps: u32) -> Tracked {
         let dt = steps as f32 / 60.0;
-        self.place();
         let window = self.sim().window;
         physics::set_window(&mut self.app.world, &self.cage, window);
         self.app.world.resource_mut::<Time>().delta_secs = dt;
@@ -110,6 +110,13 @@ impl Table {
             }
         }
         self.app.world.run_schedule(draclyn::schedule::Update);
+        // Place the room *after* the step, as `drive_world` does: the step
+        // flies the balls in the pose the frame before left, and the systems
+        // that follow read where the room is now — including how it moved, which
+        // is what a ball on its way home is flown against.
+        self.place();
+        let pose = self.pose;
+        self.app.world.resource_mut::<RoomMotion>().record(pose, dt);
         rules::advance(&mut self.app.world, dt);
         self.sync_views();
         tracked
@@ -411,6 +418,64 @@ fn holding_the_room_differently_does_not_change_the_shot() {
         "and it takes the same time: {}s against {}s",
         upright.1,
         turned.1
+    );
+}
+
+/// A ball on its way home is flown in the play space, absolute of the room: the
+/// player can keep working the room while it is out, and it still comes back.
+///
+/// A flight measured in the room's own space would chase the gun around the
+/// room instead. The gun sits about a metre from the room's middle, so a stick
+/// turned all the way carries it through the room's own space faster than a
+/// ball flies — the ball could never catch up, it would never be collected, and
+/// the round would never end.
+#[test]
+fn a_room_worked_under_a_ball_on_its_way_home_does_not_keep_it_from_coming_back() {
+    let mut table = empty_table(4);
+    let (muzzle, dir) = table.aim_at(Face::NegZ);
+    // The gun, in the play space: it stays where the player holds it while the
+    // room is worked under the ball.
+    let gun = table.pose.to_world(muzzle);
+    let gun_dir = table.pose.rotation * dir;
+    table.fire(muzzle, dir);
+
+    let mut caught_home = false;
+    let mut frames = 0;
+    while table.sim().state == State::Resolving {
+        if table
+            .sim()
+            .balls
+            .iter()
+            .any(|ball| ball.phase == Phase::Home)
+        {
+            caught_home = true;
+            // Work the room as hard as the left stick and the right one can,
+            // while the ball is out: a full-rate turn, and a full-rate slide.
+            table.pose.rotation = Quat::from_rotation_y(0.05) * table.pose.rotation;
+            table.pose.translation += Vec3::new(0.02, 0.0, 0.0);
+            // Track the gun into the room's own space, exactly as the aiming
+            // system does every frame.
+            let aim = (
+                table.pose.to_local(gun),
+                table.pose.rotation.inverse() * gun_dir,
+            );
+            table.game_mut().0.track(aim.0, aim.1);
+        }
+        table.step();
+        frames += 1;
+        assert!(frames < PATIENCE, "the round never finished");
+    }
+
+    assert!(
+        caught_home,
+        "the test never caught the ball on its way home"
+    );
+    assert!(
+        table
+            .events()
+            .iter()
+            .any(|event| matches!(event, Event::Collected)),
+        "the ball came home with the room still being worked"
     );
 }
 
