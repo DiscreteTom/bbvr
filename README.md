@@ -134,8 +134,8 @@ the `platform` in the file, is required by the `audio` feature, whose AAudio
 backend links `-laaudio`, which only exists from API 26. The game also asks for
 `panic-names` — off by default in the engine's entry crate, because the names
 stay in the binary and a shipped game should not carry its internals, but a
-crash log read off a sideloaded headset wants `bevy_ecs`'s "a panic in system
-`<name>`" line to say a name. It costs ~92 KB; see `draclyn::guide::crash`.
+crash log read off a sideloaded headset wants the report to name the system that
+failed. It costs ~92 KB; see `draclyn::guide::crash`.
 
 The APK lands in `target/xr-apk/com.discretetom.bbvr.apk`. Install it with:
 
@@ -161,12 +161,12 @@ The headset has to be **worn** for those logs to say anything: with it off, the
 runtime reports `should_render=false` and publishes no eye views even when the
 app is fine.
 
-A crash is not a signal death any more: the engine catches the panicking frame,
-logs the report (`panic:` with the message, the `file:line` and a backtrace, plus
-the phase of the frame and — with `panic-names` — the system), and stops the app
+A crash is not a signal death any more: the engine logs the report (`panic:` with
+the message, the `file:line` and a backtrace, then `the frame loop caught a
+crash:` with the system — under `panic-names` — and the phase), and stops the app
 with exit code 101, tearing the XR session down on the way out instead of being
 killed by the host. There is no on-screen report: the log is the report. The line
-to grep in `adb logcat` is `the frame loop caught a panic:`.
+to grep in `adb logcat` is `the frame loop caught a crash:`.
 
 `draclyn build-xr --dry-run` prints every tool invocation without touching the
 disk. A standalone build bundles the Khronos `libopenxr_loader.so` that ships
