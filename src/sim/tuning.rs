@@ -66,7 +66,8 @@ pub const CORRIDORS_MAX: i32 = 2;
 /// How close a ball has to get to the muzzle to be collected.
 pub const RETURN_ARRIVAL: f32 = 0.08;
 
-/// No impact for this long and the cube nudges a stalled ball somewhere new.
+/// No impact for this long while a ball is in the room, and the cube nudges the
+/// stalled ball somewhere new.
 pub const LOOP_TIMEOUT: f32 = 2.5;
 /// How far ahead of a stalled ball the intervention looks for a free cell.
 pub const LOOP_SEARCH_CELLS: i32 = 6;

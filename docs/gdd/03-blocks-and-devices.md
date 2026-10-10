@@ -228,6 +228,11 @@ The cube has one intervention, and this is it.
 - If the ball has not hit anything for a set period, a scrambler is placed
   directly on the ball's path and the ball is scattered — the same cone around
   the same line a scrambler would scatter it into.
+- The count only runs while a ball is in the room. The intervention is the
+  room's, so a ball still on its way in from a room the player holds far away —
+  or one on its way home — is left alone, and there is nothing legal to place
+  out there anyway. The count waits with the ball, so it gets the whole period
+  once it arrives.
 - If it happens again, another one is added. The intervention repeats until the
   ball is moving and hitting again.
 - Spawned scramblers behave exactly like any other scrambler.

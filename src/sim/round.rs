@@ -230,17 +230,24 @@ impl Sim {
         }
     }
 
-    /// If nothing has been hit for a while, put a scrambler in the way and send
-    /// a ball somewhere new. Done again on every further stall.
+    /// If a ball in the room has hit nothing for a while, put a scrambler in
+    /// the way and send it somewhere new. Done again on every further stall.
+    ///
+    /// The intervention belongs to the room, so it only runs while a ball is in
+    /// it: a ball still outside — on its way in from a room the player holds
+    /// far away, or on its way home — has nothing out there to reach, and
+    /// nowhere legal for a device to go. The count waits with the ball, so a
+    /// shot that takes a while to arrive still gets the whole timeout.
     fn watch_for_stall(
         &mut self,
         dt: f32,
         commands: &mut Vec<BallCommand>,
         events: &mut Vec<Event>,
     ) {
-        if self.balls.is_empty() {
+        let Some(stalled) = self.balls.iter().position(Ball::inside) else {
+            self.since_impact = 0.0;
             return;
-        }
+        };
         self.since_impact += dt;
         if self.since_impact < LOOP_TIMEOUT {
             return;
@@ -248,7 +255,7 @@ impl Sim {
         self.since_impact = 0.0;
 
         let mut spawned_at = None;
-        let probe = self.balls[0].clone();
+        let probe = self.balls[stalled].clone();
         if let Some(cell) = balls::free_cell_ahead(&self.field, &probe) {
             self.field.set(
                 cell.0,
@@ -261,10 +268,10 @@ impl Sim {
         }
         // The stalled ball is scattered around the line its shot came in on,
         // exactly as a scrambler would do to it.
-        let pos = self.balls[0].pos;
-        let entry = self.balls[0].entry;
+        let pos = self.balls[stalled].pos;
+        let entry = self.balls[stalled].entry;
         let dir = devices::scattered_direction(entry, &mut self.rng);
-        let ball = &mut self.balls[0];
+        let ball = &mut self.balls[stalled];
         ball.dir = dir;
         commands.push(BallCommand::Steer {
             id: ball.id,

@@ -264,8 +264,8 @@ Set from the settings panel — left controller menu button, or `O` in the deskt
 
 | Constant | Value |
 | --- | --- |
-| Trigger | No ball has hit anything for 2.5 s |
-| Response | Spawn one scrambler on the path of a ball in flight, and scatter that ball the same way a scrambler does |
+| Trigger | No ball in the room has hit anything for 2.5 s. The count waits while every ball is outside the room, so a shot that is still on its way in gets the whole 2.5 s once it arrives |
+| Response | Spawn one scrambler on the path of the ball in the room, and scatter that ball the same way a scrambler does |
 | Repeat | Spawn another if it happens again |
 | Spawned scrambler behaviour | Exactly like a scrambler the planes placed: it scrambles every ball that reaches it |
 | Spawned scrambler lifetime | Until the end of the round, whether or not it was reached |

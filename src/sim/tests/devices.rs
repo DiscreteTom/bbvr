@@ -296,6 +296,40 @@ fn the_anti_loop_scrambler_leaves_with_its_round() {
 }
 
 #[test]
+fn the_anti_loop_waits_for_a_ball_to_be_in_the_room() {
+    let mut sim = at_rest_sim();
+    // A ball on its way in from a room the player holds far away, with the
+    // count already long past the timeout: there is nothing out there for the
+    // cube to nudge, and nowhere legal for a scrambler to go.
+    sim.since_impact = LOOP_TIMEOUT * 4.0;
+    sim.balls.push(Ball::with_ball_type(
+        0,
+        Face::NegZ.normal() * (CUBE_HALF + 0.2),
+        Vec3::Z,
+        BallType::Standard,
+    ));
+    sim.state = State::Resolving;
+
+    sim.update(STEP, &[]);
+
+    assert!(
+        !sim.events
+            .iter()
+            .any(|event| matches!(event, Event::Scrambled { .. })),
+        "a ball still outside the room is left alone"
+    );
+    assert_eq!(
+        sim.balls[0].phase,
+        Phase::Approach,
+        "and it is still on its way in"
+    );
+    assert_eq!(
+        sim.since_impact, 0.0,
+        "the count waits for the ball, so it gets the whole timeout on arrival"
+    );
+}
+
+#[test]
 fn the_anti_loop_never_places_anything_in_the_outer_layer() {
     let mut sim = at_rest_sim();
     // A ball bouncing around the layer the field never grows into.
