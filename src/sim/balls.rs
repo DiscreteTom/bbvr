@@ -3,9 +3,8 @@
 //! The ball's motion and every one of its collisions belong to the physics
 //! engine: the cube's own space is the physics world's space, and the game reads
 //! a pose back out of it each frame. What stays here is everything the rules
-//! decide about a ball — which leg of its journey it is on, how fast it flies,
-//! how far outside the room it has been — plus the mirror of the reported pose
-//! that those rules read.
+//! decide about a ball — which leg of its journey it is on and how fast it
+//! flies — plus the mirror of the reported pose that those rules read.
 //!
 //! A ball's journey has three legs. It leaves the muzzle outside the cube and
 //! flies at the window; it bounces around inside, off the blocks and the five
@@ -52,8 +51,6 @@ pub struct Ball {
     pub diameter: f32,
     /// Which leg of the journey this ball is on.
     pub phase: Phase,
-    /// How far this ball has travelled outside the cube since it was fired.
-    pub outside: f32,
 }
 
 impl Ball {
@@ -71,7 +68,6 @@ impl Ball {
             } else {
                 Phase::Approach
             },
-            outside: 0.0,
         }
     }
 

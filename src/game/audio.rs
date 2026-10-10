@@ -149,6 +149,16 @@ pub fn play(world: &mut World, events: &[Event]) {
                         speed: 1.0,
                     });
                 }
+                Event::Refused => {
+                    // A refused trigger makes the same knock the field's
+                    // advance makes: the player reads it as the game saying the
+                    // shot did not happen, not as a shot that missed.
+                    queued.push(Play::Flat {
+                        clip: sfx.advance.clone(),
+                        volume: Volume::Decibels(-5.0),
+                        speed: 1.0,
+                    });
+                }
                 Event::RoundEnded { dealt_damage, .. } => {
                     sfx.chain = 0;
                     if lost {

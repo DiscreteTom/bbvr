@@ -4,10 +4,10 @@
 
 1. **Read** — the player looks into the cube through whichever face they are
    about to use, and turns the cube to a face that gives a better line.
-2. **Fire** — one trigger pull. The muzzle and the direction lock, and the whole
-   magazine pours out along that line like a machine gun. The balls leave the
-   gun outside the cube and fly at the face it is aimed at, which becomes the
-   window for the rest of the round.
+2. **Fire** — one trigger pull, refused unless the shot goes into the room. The
+   muzzle and the direction lock, and the whole magazine pours out along that
+   line like a machine gun. The balls leave the gun outside the cube and fly at
+   the face it is aimed at, which becomes the window for the rest of the round.
 3. **Flight** — the balls enter, bounce off the five closed faces, the blocks
    and the devices, and take a hit point off each block they meet.
 4. **Home** — each ball finds the window again, leaves the cube, and flies back

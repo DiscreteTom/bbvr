@@ -27,6 +27,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Balls in flight | None: the whole magazine streams out, one ball every 0.12 s, whether or not the earlier balls are still in the air |
 | Stream interval | 0.12 s between balls |
 | Damage per impact | 1, never changes |
+| A shot that would leave the room | Refused: the growth's knock plays, and no ball is spent |
 
 ## Balls
 
@@ -34,11 +35,10 @@ Every tunable number in these documents, in one place. Change the value here and
 | --- | --- |
 | Ball speed, slow / standard / fast | 1.2 / 1.8 / 3.0 m/s |
 | Ball diameter, small / standard / large | 26 / 42 / 98 mm |
-| Ball comes home | Only by leaving through the window; never by time or by a count of bounces |
+| Ball comes home | By leaving through the window, or from outside the room on a line that no longer points into it. Never by time or by a count of bounces |
 | Ball look in flight | Fixed: no change of size, colour or brightness at any point |
 | Ball size in a run | One size for every ball: 42 mm |
 | Ball collected when | It reaches the gun outside the window |
-| Distance a shot may travel outside the cube | 1.4 m before being called home |
 | Aim line reflections shown | 6 |
 | Aim line thickness | 3.5 mm |
 | Aim line starts | 8 cm in front of the muzzle |

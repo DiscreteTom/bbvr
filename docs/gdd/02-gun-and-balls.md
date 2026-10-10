@@ -10,8 +10,9 @@
 - A button swaps which hand the gun is kept in: `A` on the right controller,
   `X` on the left, or `X` in the desktop preview. That button is the only thing
   that moves the gun between hands.
-- The gun can be pointed anywhere the arm can point. Nothing about the cube
-  restricts the aim.
+- The gun can be pointed anywhere the arm can point, but it only fires into the
+  room: a trigger pull whose line would leave the cube is refused, and nothing
+  is spent on it.
 
 The gun exists to make the shot physical, not to be a resource. It is always
 there, always loaded, and never the reason a round fails.
@@ -64,15 +65,23 @@ cube's surface, and how much of the cube it covers on the way is the shot.
 
 - The cube is a physical object in the play space, and the ball is fired at it
   from outside.
-- A ball that misses the cube entirely is called home: it flies back to the gun
-  instead of being lost. A shot can be wasted by geometry, never by arithmetic.
+- There is no shot outside the room: the trigger is refused unless the line goes
+  into the cube, so no ball is ever fired off into the play space. A shot can be
+  wasted by geometry, never by arithmetic.
 - A ball bounces off the outside of the closed faces, which means the outside of
   the cube is a mirror too. Banking a shot off the outside into the window is
   allowed and occasionally useful.
+- A ball out there is on its way in or on its way home. A bounce that leaves it
+  on a line that misses the room is the one dead end: it is called home, because
+  there is nothing out there to hit.
 
 ## Firing
 
 - One trigger pull fires the **whole magazine**.
+- The shot has to go into the room. A pull that would send the line past the
+  cube and off into the play space is refused: no ball leaves the gun, and the
+  round is still the player's to take. The trigger answers with the knock the
+  growth makes, so a refused pull is heard rather than only not seen.
 - The muzzle and the direction are locked at the moment of the pull, and every
   ball of the volley starts from the same point along the same line.
 - The balls leave in a stream: one every 0.12 seconds, so a full magazine reads
@@ -181,8 +190,9 @@ the outside.
   many times it has bounced.
 - A ball looks the same from the moment it leaves the muzzle to the moment it is
   caught: the same size, the same colour, no dimming as its flight goes on.
-- A shot that misses the cube entirely is called home, because there is nothing
-  out there to bounce it back and no window to find.
+- A shot is only fired into the room, so there is no shot to call home from open
+  space. A ball a bounce has turned off across the play space is called home
+  instead, since out there it has nothing left to reach.
 - A ball that is bouncing without reaching anything is what the cube's
   intervention is for: it nudges the shot rather than ending it. See
   [03-blocks-and-devices.md](./03-blocks-and-devices.md).

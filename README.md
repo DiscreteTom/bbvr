@@ -86,7 +86,7 @@ cargo run -- --headless --frames 600
 
 | Input | Action |
 | --- | --- |
-| Trigger | Fire. The gun stays in the hand the player keeps it in |
+| Trigger | Fire into the room. A shot that would leave the room is refused |
 | Squeeze a hand on the cube | Take hold of the cube: it moves and turns with the hand |
 | Squeeze, then open | Put the cube down where it is |
 | A (right hand) or X (left hand) | Swap the hand the gun is in |

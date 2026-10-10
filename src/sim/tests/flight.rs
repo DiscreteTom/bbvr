@@ -161,27 +161,93 @@ fn a_ball_inside_is_never_called_home_by_a_clock() {
     );
 }
 
+/// The gun only fires into the room: a trigger pull that would send the ball
+/// off into the play space does nothing at all, and the round is still the
+/// player's to take.
 #[test]
-fn a_ball_fired_away_from_the_cube_is_called_home() {
+fn a_shot_that_would_leave_the_room_is_refused() {
     let mut sim = at_rest_sim();
-    sim.field.clear();
+    // The room behind the gun, and the gun pointed away from it.
+    let away = Vec3::new(0.0, 0.0, -4.0);
+    assert!(!sim.fire(away, Vec3::NEG_Z), "a shot away from the room");
+    // Beside the room and aimed past it: the line never reaches the cube
+    // either, so it is not a shot.
+    let beside = Vec3::new(CUBE_HALF + 0.4, 0.0, -CUBE_HALF - 0.4);
+    assert!(!sim.fire(beside, Vec3::Z), "a shot past the room");
+
+    assert_eq!(sim.state, State::Ready, "the round never started");
+    assert_eq!(sim.magazine, 1, "and no ball was spent");
+    assert!(sim.balls.is_empty(), "and nothing left the gun");
+    assert!(
+        sim.events
+            .iter()
+            .any(|event| matches!(event, Event::Refused)),
+        "and the refusal is reported, so the view can answer it"
+    );
+}
+
+/// Nothing cuts a shot off outside the room: fired at the room from far out,
+/// the ball crosses the gap and goes in.
+#[test]
+fn a_shot_from_far_outside_reaches_the_room() {
+    let mut sim = at_rest_sim();
     let muzzle = Vec3::new(0.0, 0.0, -4.0);
-    assert!(sim.fire(muzzle, Vec3::NEG_Z));
+    assert!(sim.fire(muzzle, Vec3::Z));
 
     let mut flight = Flight::default();
-    let mut home = false;
+    let mut entered = false;
     for _ in 0..20_000 {
         flight.step(&mut sim, STEP);
         if sim
-            .events
-            .iter()
-            .any(|event| matches!(event, Event::Collected))
+            .balls
+            .first()
+            .is_some_and(|ball| ball.phase == Phase::Inside)
         {
-            home = true;
+            entered = true;
             break;
         }
     }
-    assert!(home, "a shot that misses the cube still comes back");
+    assert!(entered, "the ball crossed the gap and went in");
+}
+
+/// A ball outside the room has to be on a line into it. The shot's own line is
+/// one; a line a bounce has turned across the play space is not, and there is
+/// nothing out there for the ball to reach, so it is called home.
+#[test]
+fn a_ball_outside_the_room_has_to_be_on_a_line_into_it() {
+    let mut sim = at_rest_sim();
+    let muzzle = Vec3::new(0.0, 0.0, -CUBE_HALF - 0.4);
+    assert!(sim.fire(muzzle, Vec3::Z), "a shot into the room");
+
+    let mut flight = Flight::default();
+    flight.step(&mut sim, STEP);
+    let (id, _) = flight.spawned[0];
+
+    let outside = Vec3::new(0.0, 0.0, -CUBE_HALF - 0.5);
+    let report = |dir| {
+        [BallReport {
+            id,
+            pos: outside,
+            dir,
+            hits: Vec::new(),
+        }]
+    };
+
+    sim.update(STEP, &report(Vec3::Z));
+    assert_eq!(
+        sim.balls[0].phase,
+        Phase::Approach,
+        "outside, still on its way in"
+    );
+
+    // Bounced off the closed -Z face: the line it is on now runs away from the
+    // room, where there is nothing to hit.
+    sim.update(STEP, &report(Vec3::NEG_Z));
+    assert_eq!(
+        sim.balls[0].phase,
+        Phase::Home,
+        "a ball outside the room that is not heading into it comes home"
+    );
 }
 
 #[test]

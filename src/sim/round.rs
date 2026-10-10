@@ -10,7 +10,7 @@ use super::devices::{self, Device};
 use super::face::Face;
 use super::grid::{Entry, Growth};
 use super::tuning::*;
-use super::{balls, Ball, BallCommand, BallReport, Event, Phase, Sim, State};
+use super::{balls, line_enters_the_room, Ball, BallCommand, BallReport, Event, Phase, Sim, State};
 
 impl Sim {
     /// Advance the rules one frame, against what the physics world reports.
@@ -85,13 +85,12 @@ impl Sim {
                             // scatters it around this direction.
                             ball.entry = ball.dir;
                             ball.phase = Phase::Inside;
-                        } else {
-                            ball.outside += (ball.pos - from).length();
-                            if ball.outside > OUTSIDE_RANGE {
-                                // A shot that never got in: call it home rather
-                                // than let it fly away forever.
-                                ball.phase = Phase::Home;
-                            }
+                        } else if !line_enters_the_room(ball.pos, ball.dir) {
+                            // Outside the room and no longer on a line into it:
+                            // a bounce off the outside has sent the ball off
+                            // across the play space, where there is nothing to
+                            // hit. Call it home rather than let it fly away.
+                            ball.phase = Phase::Home;
                         }
                     }
                     // Only the window lets a ball out, so a ball outside the

@@ -201,12 +201,21 @@ impl Sim {
     /// The muzzle and the direction are locked here and never re-read, which is
     /// the whole shooting mechanic: one trigger pull, and the volley pours out
     /// of the same point along the same line, like a machine gun.
+    ///
+    /// A trigger pull that would not go into the room is refused, and nothing
+    /// is spent on it: the player shoots into the room or not at all, so no
+    /// ball is ever fired into the play space around them. The refusal is
+    /// reported as [`Event::Refused`], which is what the view answers with.
     pub fn fire(&mut self, muzzle: Vec3, dir: Vec3) -> bool {
         if self.state != State::Ready || self.magazine == 0 {
             return false;
         }
         let dir = dir.normalize_or_zero();
         if dir == Vec3::ZERO {
+            return false;
+        }
+        if !line_enters_the_room(muzzle, dir) {
+            self.events.push(Event::Refused);
             return false;
         }
         self.muzzle = muzzle;
@@ -270,6 +279,17 @@ fn window_for(muzzle: Vec3, dir: Vec3) -> Face {
         .unwrap_or_else(|| Face::facing(muzzle))
 }
 
+/// Whether a line from `from` along `dir` goes into the room.
+///
+/// A point already inside the cube is in the room whichever way the line runs;
+/// from outside, the line has to reach the cube. Nothing that is outside the
+/// room and not on a line into it has any business being there, and two rules
+/// stand on that: the trigger refuses a shot that would leave the room, and a
+/// ball that a bounce has sent off across the play space is called home.
+fn line_enters_the_room(from: Vec3, dir: Vec3) -> bool {
+    Face::contains_point(from) || Face::entered_by(from, dir).is_some()
+}
+
 /// Something the simulation did, for the view to show.
 #[derive(Clone, Debug)]
 pub enum Event {
@@ -292,6 +312,9 @@ pub enum Event {
     },
     /// A ball came home to the gun.
     Collected,
+    /// The trigger was refused: the shot would not have gone into the room, so
+    /// no round started and nothing was spent.
+    Refused,
     /// The round ended and the field grew: a gap inside the box filled, or a
     /// plane added onto one of its faces.
     Grown {

@@ -65,8 +65,6 @@ pub const CORRIDORS_MAX: i32 = 2;
 
 /// How close a ball has to get to the muzzle to be collected.
 pub const RETURN_ARRIVAL: f32 = 0.08;
-/// How far outside the cube a shot may travel before it is called home.
-pub const OUTSIDE_RANGE: f32 = 1.4;
 
 /// No impact for this long and the cube nudges a stalled ball somewhere new.
 pub const LOOP_TIMEOUT: f32 = 2.5;

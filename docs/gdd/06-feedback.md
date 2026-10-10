@@ -96,12 +96,17 @@ decoration.
 | Closed face | A flat, dull thud, so the player can tell a bounce off the cube from a hit on a block |
 | Ball home | A short, unmistakable catch, so the player knows the round is over |
 | Growth | A single heavy mechanical sound, identical every round |
+| Refused trigger | The growth's own knock, borrowed: the shot did not happen, and it must not sound like one that missed |
 | Laser | The beam sweep is the loudest event in the game |
 | Loss | One falling tone, and then nothing |
 
 The growth sound is the most important single sound in the game. It is the
 beat of the run, and the player should be able to feel how fast the field is
 advancing by ear alone.
+
+The refusal is the one sound that is a copy: a trigger pull the room will not
+take makes the growth's knock, so the player hears the game say no rather than
+hearing a shot go somewhere.
 
 The whole soundtrack is synthesised: an impact, a shatter, the growth, a laser,
 a pickup and the loss tone.
