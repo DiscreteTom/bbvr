@@ -282,11 +282,11 @@ fn window_for(muzzle: Vec3, dir: Vec3) -> Face {
 /// Whether a line from `from` along `dir` goes into the room.
 ///
 /// A point already inside the cube is in the room whichever way the line runs;
-/// from outside, the line has to reach the cube. Nothing that is outside the
-/// room and not on a line into it has any business being there, and two rules
-/// stand on that: the trigger refuses a shot that would leave the room, and a
+/// from outside, the line has to reach the cube. Everything that says a ball
+/// out there has no business being there stands on this one answer: the trigger
+/// is refused, the view draws the aim line as refused before the pull, and a
 /// ball that a bounce has sent off across the play space is called home.
-fn line_enters_the_room(from: Vec3, dir: Vec3) -> bool {
+pub fn line_enters_the_room(from: Vec3, dir: Vec3) -> bool {
     Face::contains_point(from) || Face::entered_by(from, dir).is_some()
 }
 

@@ -80,8 +80,9 @@ cube's surface, and how much of the cube it covers on the way is the shot.
 - One trigger pull fires the **whole magazine**.
 - The shot has to go into the room. A pull that would send the line past the
   cube and off into the play space is refused: no ball leaves the gun, and the
-  round is still the player's to take. The trigger answers with the knock the
-  growth makes, so a refused pull is heard rather than only not seen.
+  round is still the player's to take. The aim line turns red while the shot
+  would be refused, and the pull answers with the knock the growth makes, so a
+  refused pull is both seen and heard.
 - The muzzle and the direction are locked at the moment of the pull, and every
   ball of the volley starts from the same point along the same line.
 - The balls leave in a stream: one every 0.12 seconds, so a full magazine reads

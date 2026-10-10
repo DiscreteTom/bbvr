@@ -243,7 +243,7 @@ fn sync_gun(world: &mut World, dt: f32) {
         return;
     };
 
-    let (path, root, shooting, options) = {
+    let (path, root, shooting, refused, options) = {
         let game = world.resource::<Game>();
         let aim = world.resource::<Aim>();
         let pose = *world.resource::<CubePose>();
@@ -258,9 +258,12 @@ fn sync_gun(world: &mut World, dt: f32) {
             .into_iter()
             .map(|point| pose.to_world(point))
             .collect();
-        (path, root, game.0.state != State::Ready, options)
+        // The line is also the player's read on the trigger, so it wears the
+        // refusal itself: the view asks the same question the rules ask.
+        let refused = !crate::sim::line_enters_the_room(aim.local_muzzle, aim.local_dir);
+        (path, root, game.0.state != State::Ready, refused, options)
     };
-    draw_aim_line(world, &refs, &root, &path, shooting, &options);
+    draw_aim_line(world, &refs, &root, &path, shooting, refused, &options);
 
     let mut recoil = world.resource_mut::<Recoil>();
     recoil.0 = (recoil.0 - dt * 1.6).max(0.0);
@@ -277,12 +280,17 @@ fn sync_gun(world: &mut World, dt: f32) {
 /// free; only their length and direction are computed here. The line is hidden
 /// while the shot is out: once the trigger is pulled, the shot is locked and the
 /// line has nothing left to say.
+///
+/// `refused` is the rules' own answer for the trigger. While the line would
+/// leave the room it is drawn in the refused colour, so the player sees that the
+/// pull will not be taken before they make it.
 fn draw_aim_line(
     world: &mut World,
     refs: &RigRefs,
     root: &Transform,
     path: &[Vec3],
     shooting: bool,
+    refused: bool,
     options: &crate::sim::Options,
 ) {
     let shapes = aim_segments(path, root, AIM_LINE_START, shooting);
@@ -290,7 +298,12 @@ fn draw_aim_line(
     // multiplier on the mesh they were spawned with, and the brightness setting
     // is a multiplier on its colour.
     let width = options.aim_width.radius() / AIM_LINE_RADIUS;
-    let colour = scaled(AIM_LINE_COLOR, options.aim_brightness.scale());
+    let base = if refused {
+        AIM_LINE_REFUSED_COLOR
+    } else {
+        AIM_LINE_COLOR
+    };
+    let colour = scaled(base, options.aim_brightness.scale());
     for (entity, shape) in refs.aim_line.iter().zip(shapes) {
         if let Some(mut mesh) = world.get_mut::<Mesh3D>(*entity) {
             mesh.color = colour;

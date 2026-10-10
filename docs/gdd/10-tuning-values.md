@@ -42,6 +42,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Aim line reflections shown | 6 |
 | Aim line thickness | 3.5 mm |
 | Aim line starts | 8 cm in front of the muzzle |
+| Aim line colour | The shot's own blue into the room; the room's red while the trigger would be refused |
 
 ## The window and the faces
 

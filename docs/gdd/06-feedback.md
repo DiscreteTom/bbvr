@@ -47,6 +47,20 @@ readable without being counted.
 - While the player is aiming, the face the shot would enter by is the lit one.
   What the player is pointing at is what is open.
 
+## The refused shot
+
+The trigger is refused while the shot would leave the room (see
+[02-gun-and-balls.md](./02-gun-and-balls.md)), so the player has to be able to
+tell before they pull, not only after.
+
+- While the shot would be refused, the aim line is drawn in the room's own red
+  instead of the shot's blue. The line is what the player is looking along
+  anyway, so the answer arrives where their attention already is, and the same
+  red means "as far as it goes" on the walls the field has reached.
+- A refused pull still makes a sound — the growth's knock — so a player who
+  pulls without watching the line hears that no shot happened rather than
+  hearing a shot go somewhere.
+
 ## Devices
 
 Devices are not blocks, and they must not sound or look like blocks. Each device

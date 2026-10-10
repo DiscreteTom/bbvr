@@ -250,6 +250,10 @@ pub const BALL_COLOR: Color = Color::rgb(0.85, 0.97, 1.0);
 pub const BALL_GLOW_COLOR: Color = Color::rgb(0.45, 0.62, 0.80);
 pub const GUN_COLOR: Color = Color::rgb(0.09, 0.09, 0.12);
 pub const AIM_LINE_COLOR: Color = Color::rgb(0.20, 0.75, 1.0);
+/// The aim line's colour while the trigger would be refused. It is the red the
+/// room's own walls wear when the field has reached them, so the game has one
+/// colour that means "this is as far as it goes".
+pub const AIM_LINE_REFUSED_COLOR: Color = Color::rgb(1.0, 0.24, 0.20);
 pub const LASER_COLOR: Color = Color::rgb(1.0, 0.35, 0.95);
 pub const LASER_BEAM_COLOR: Color = Color::rgb(1.0, 0.55, 0.98);
 pub const PICKUP_COLOR: Color = Color::rgb(0.35, 1.0, 0.45);
