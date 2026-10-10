@@ -48,23 +48,12 @@ pub fn path(sim: &Sim, aim: &Aim, options: &Options) -> Vec<Vec3> {
     .points
 }
 
-/// Which hand is holding the gun: the one the player keeps it in, unless that
-/// hand is busy holding the cube.
-pub fn gun_hand(world: &World) -> XrHand {
-    let preferred = preferred_hand(world);
-    let holding = world
-        .get_resource::<CubePose>()
-        .and_then(|pose| pose.grab)
-        .map(|grab| grab.hand);
-    if holding == Some(preferred) {
-        other_hand(preferred)
-    } else {
-        preferred
-    }
-}
-
 /// The hand the player keeps the gun in, which is the right one until they say
 /// otherwise.
+///
+/// Only the swap button changes it. Taking hold of the cube with this hand, or
+/// with the other one, leaves the gun where it is: a squeeze moves the cube and
+/// nothing else.
 pub fn preferred_hand(world: &World) -> XrHand {
     world
         .get_resource::<PreferredHand>()
@@ -169,7 +158,7 @@ pub fn update_aim(world: &mut World) {
         transform.rotation = rotation;
         transform.scale = Vec3::ONE;
     }
-    place_gun_art(world, !tracked, gun_hand(world));
+    place_gun_art(world, !tracked, preferred_hand(world));
     set_gun_visible(world, true);
 }
 
@@ -198,7 +187,7 @@ fn gun_from_hand(pos: Vec3, rotation: Quat) -> (Vec3, Vec3, Quat) {
 /// Read the aiming controller's pose. `None` when there is nothing to aim with
 /// yet.
 fn aim_from_headset(world: &World, refs: &RigRefs) -> Option<Placed> {
-    let hand = gun_hand(world);
+    let hand = preferred_hand(world);
     let frame = world
         .get_resource::<XrRuntime>()
         .and_then(|runtime| runtime.frame())?;
@@ -359,10 +348,10 @@ mod tests {
         input
     }
 
-    /// The gun is in the hand the player chose, and a hand on the cube always
-    /// takes it over: the cube is held, so the gun has to go somewhere.
+    /// Taking hold of the cube does not change which hand the gun is in: the
+    /// squeeze moves the cube, and only `A` / `X` moves the gun.
     #[test]
-    fn the_gun_is_in_the_hand_the_player_kept_it_in() {
+    fn taking_hold_of_the_cube_leaves_the_gun_in_its_hand() {
         let mut world = World::new();
         world.insert_resource(PreferredHand(XrHand::Left));
         world.insert_resource(CubePose::default());
@@ -372,20 +361,20 @@ mod tests {
             offset_rotation: Quat::IDENTITY,
         };
 
-        assert_eq!(gun_hand(&world), XrHand::Left);
+        assert_eq!(preferred_hand(&world), XrHand::Left);
 
         world.resource_mut::<CubePose>().grab = Some(grabbed_by(XrHand::Left));
         assert_eq!(
-            gun_hand(&world),
-            XrHand::Right,
-            "the hand holding the cube hands the gun over"
+            preferred_hand(&world),
+            XrHand::Left,
+            "the gun's own hand taking the cube does not hand the gun over"
         );
 
         world.resource_mut::<CubePose>().grab = Some(grabbed_by(XrHand::Right));
         assert_eq!(
-            gun_hand(&world),
+            preferred_hand(&world),
             XrHand::Left,
-            "and the other hand holding it changes nothing"
+            "and the other hand taking it changes nothing either"
         );
     }
 

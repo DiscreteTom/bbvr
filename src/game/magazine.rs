@@ -13,7 +13,7 @@
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{ChildOf, Mesh3D, Quat, Transform, Vec2, Vec3, XrHand, XrRuntime};
 
-use crate::game::aim::gun_hand;
+use crate::game::aim::preferred_hand;
 use crate::game::components::Game;
 use crate::game::digits::NumberPage;
 use crate::game::tuning::*;
@@ -92,7 +92,7 @@ fn counter_offset(world: &World) -> Vec3 {
     if tracked {
         return MAGAZINE_NUMBER_OFFSET;
     }
-    let side = match gun_hand(world) {
+    let side = match preferred_hand(world) {
         XrHand::Right => 1.0,
         XrHand::Left => -1.0,
     };

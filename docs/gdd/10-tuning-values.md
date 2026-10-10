@@ -243,7 +243,7 @@ Every block is the same material: what a block is, is its hit points.
 
 | Constant | Value |
 | --- | --- |
-| The gun's hand | The right hand, unless that hand is holding the cube |
+| The gun's hand | The right hand, until `A` / `X` swaps it |
 | Swap | `A` on the right controller or `X` on the left; `X` in the desktop preview |
 | The readout's hand | Whichever hand the gun is not in |
 

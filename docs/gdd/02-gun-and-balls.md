@@ -4,13 +4,12 @@
 
 - The gun is in the player's hand for the whole run. There is no zone to stand
   in and nothing that takes it away.
-- The gun is held in whichever hand is not holding the cube.
-- At the start of a run the gun is in the right hand; taking the cube in the
-  right hand passes the gun to the left, and vice versa.
-- A button swaps which hand the gun is kept in: `A` on the right controller or
-  `X` on the left. The cube still takes the gun's place whenever a held hand
-  needs it, so the swap decides which hand the gun comes back to, not whether it
-  is ever there.
+- The gun stays in the hand the player keeps it in. Taking hold of the cube is a
+  squeeze and nothing else: it never passes the gun to the other hand.
+- At the start of a run the gun is in the right hand.
+- A button swaps which hand the gun is kept in: `A` on the right controller,
+  `X` on the left, or `X` in the desktop preview. That button is the only thing
+  that moves the gun between hands.
 - The gun can be pointed anywhere the arm can point. Nothing about the cube
   restricts the aim.
 

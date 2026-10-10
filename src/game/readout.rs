@@ -22,7 +22,7 @@ use draclyn::{
     UiPresenter, UiText, Vec2, Vec3, Visibility, XrHand, XrRuntime,
 };
 
-use crate::game::aim::{gun_hand, other_hand};
+use crate::game::aim::{other_hand, preferred_hand};
 use crate::game::components::{CubePose, DesktopRig, Game};
 use crate::game::cube::{grip_poses, hand_index, HandPose};
 use crate::game::i18n::{self, Key};
@@ -159,7 +159,7 @@ fn shown(world: &World, hand: Option<HandPose>) -> bool {
 ///
 /// `None` while a session is running but that hand has not been seen yet.
 fn free_hand(world: &World) -> Option<HandPose> {
-    let hand = other_hand(gun_hand(world));
+    let hand = other_hand(preferred_hand(world));
     let tracked = world
         .get_resource::<XrRuntime>()
         .map(|runtime| runtime.is_running())

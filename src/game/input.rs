@@ -55,7 +55,7 @@ pub fn update_fire(world: &mut World) {
     if !armed {
         return;
     }
-    let hand = super::aim::gun_hand(world);
+    let hand = super::aim::preferred_hand(world);
     if !fire_pressed(world, hand) {
         return;
     }
