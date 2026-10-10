@@ -114,11 +114,15 @@ pub const READOUT_HINT_Y: f32 = 102.0;
 pub const READOUT_HINT_HEIGHT: f32 = 56.0;
 pub const READOUT_HINT_COLOR: Color = Color::rgb(0.62, 0.72, 0.86);
 /// How far the panel floats off the hand's skin, in the hand's own frame: off
-/// the back of the hand, and toward the wrist rather than out past the fingers.
-pub const READOUT_OFFSET: Vec3 = Vec3::new(0.0, 0.07, 0.05);
+/// the back of the hand — kept close to the skin — and **out past the fingers**
+/// rather than back toward the wrist. That second term is what puts the readout
+/// in front of the hand instead of above it: the hand's own `-Z` is the way it
+/// points.
+pub const READOUT_OFFSET: Vec3 = Vec3::new(0.0, 0.03, -0.16);
 /// How the panel is turned from the hand's own frame: a quarter turn about the
 /// hand's own X, which puts the panel's face out of the back of the hand and its
-/// top edge toward the fingers.
+/// top edge toward the fingers. The readout is held in the hand and turns with
+/// it, rather than keeping turned to the player.
 pub const READOUT_FACE_TILT: f32 = -core::f32::consts::FRAC_PI_2;
 /// The readout's own look: a dark slate the light text reads on, wherever the
 /// hand is and whatever the room's light is doing.

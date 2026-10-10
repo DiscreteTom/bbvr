@@ -5,8 +5,8 @@
 //! put down: it sits the same distance in front of the eye whatever they do, and
 //! reading it costs them the field. The same numbers now ride the hand the gun
 //! is not in — a panel in the play space that moves and turns exactly as that
-//! hand does, so the player raises the hand to read it and lowers the hand to be
-//! rid of it.
+//! hand does, held out in front of it, so the player raises the hand to read it
+//! and lowers the hand to be rid of it.
 //!
 //! The panel is a world panel, the same kind of thing the menus are: a UI
 //! subtree presented on a quad in the play space, drawn through the camera at
@@ -190,7 +190,8 @@ fn desktop_hand(rig: &DesktopRig, hand: XrHand) -> HandPose {
 /// Where the panel goes, from the hand that carries it.
 ///
 /// Both its place and its turn are read in the hand's own frame, so the panel
-/// moves and turns exactly as the hand does.
+/// moves and turns exactly as the hand does: it is a readout held clear of the
+/// hand, not a label that keeps turned to the player.
 fn panel_pose(hand: HandPose) -> (Vec3, Quat) {
     (
         hand.translation + hand.rotation * READOUT_OFFSET,
@@ -366,6 +367,39 @@ mod tests {
         );
     }
 
+    /// The readout is held in the hand, so the wrist turns it and swings it: it
+    /// is not a label that keeps turned to the player.
+    #[test]
+    fn the_readout_turns_with_the_wrist() {
+        let held = HandPose {
+            translation: Vec3::new(-0.30, 1.25, -0.45),
+            rotation: Quat::IDENTITY,
+        };
+        let rolled = HandPose {
+            rotation: Quat::from_rotation_x(1.1) * Quat::from_rotation_z(-0.7),
+            ..held
+        };
+
+        let (at, turn) = panel_pose(held);
+        let (swung, turned) = panel_pose(rolled);
+
+        assert!(
+            (turned * Vec3::Z - turn * Vec3::Z).length() > 0.5,
+            "the wrist turns the panel: {:?} vs {:?}",
+            turn * Vec3::Z,
+            turned * Vec3::Z
+        );
+        assert!(
+            (swung - at).length() > 0.02,
+            "and swings it about the hand: {swung:?} vs {at:?}"
+        );
+        assert!(
+            (at - held.translation).length() >= READOUT_OFFSET.length() - 1e-5,
+            "it is held clear of the hand: {:?}",
+            at - held.translation
+        );
+    }
+
     /// With a session running the hand is the one the runtime reports, not the
     /// stand-in: this is the pose the player actually reads the run off.
     #[test]
@@ -446,7 +480,10 @@ mod tests {
                 held.x * side > 0.1,
                 "the hand is out on the side it is on: {held:?}"
             );
-            assert!(held.y < -0.2, "and below the eye line: {held:?}");
+            // The panel floats out past the stand-in's fingers, which point up
+            // in the pose the window is read in, so it rides higher than the
+            // hand it hangs off — but it stays below the eye.
+            assert!(held.y < -0.1, "and below the eye line: {held:?}");
         }
     }
 

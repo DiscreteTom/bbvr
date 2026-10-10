@@ -202,9 +202,9 @@ summary gives the player a number to beat.
 - The run's numbers — the round, and the score — are on a panel riding the hand
   the gun is not in. The player raises that hand to read them and lowers it to
   put them away.
-- The panel moves and turns with the hand: it is an object with a place in the
-  room, not a label on the player's face. Nothing the player has to read ever
-  follows their head.
+- The panel moves and turns with the hand, held out in front of it rather than
+  above it: it is an object with a place in the room, not a label on the
+  player's face. Nothing the player has to read ever follows their head.
 - The panel is the whole of the interface, and it is deliberately thin: the round
   and the score, and nothing else but the controls. No countdown to the end of
   the run, no name for the window, no magazine and no state word. A run has no

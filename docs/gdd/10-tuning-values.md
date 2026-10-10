@@ -229,8 +229,8 @@ Every block is the same material: what a block is, is its hit points.
 
 | Constant | Value |
 | --- | --- |
-| Where it is | On the hand the gun is not in: off the back of that hand, 7 cm out and 5 cm back toward the wrist |
-| How it is turned | A quarter turn in the hand's own frame: the panel's face comes out of the back of the hand, its top edge runs toward the fingers |
+| Where it is | On the hand the gun is not in: close to the back of that hand, 3 cm out and 16 cm out past the fingers — in front of the hand rather than above it, and not back toward the wrist |
+| How it is turned | A quarter turn in the hand's own frame: the panel's face comes out of the back of the hand, its top edge runs toward the fingers. So the readout turns with the wrist |
 | Panel size | 0.30 × 0.0675 m, laid out on an 800 × 180 pixel canvas |
 | Text height | 26 canvas pixels, which is 9.7 mm of panel: arm's-length reading |
 | Line | The round and the score, at 26 canvas pixels |
