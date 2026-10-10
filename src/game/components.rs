@@ -94,7 +94,8 @@ pub struct CubePose {
     /// How the cube is turned. The grid inside stays axis-aligned: this is the
     /// whole of "the player can turn the room".
     pub rotation: Quat,
-    /// Where the cube goes back to when it is put down and recentred.
+    /// Where the cube goes back to when it is recentred and there is no head to
+    /// put it in front of: the play space's own default spot.
     pub home: Vec3,
     /// The hand holding the cube, if one is.
     pub grab: Option<Grab>,

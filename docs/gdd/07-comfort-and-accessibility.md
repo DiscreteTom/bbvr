@@ -42,8 +42,11 @@ space: the cube is held in front of the player, not walked to.
   for the room.
 - Recentring the headset's play space (the system button's long press) also puts
   a cube that was left standing back in front of the player, since that moves
-  the player rather than the room. A cube a hand is holding walks with the hand
-  and is left alone.
+  the player rather than the room. The player ends up wherever they are standing
+  in the base the recentre resets, so the room is placed in front of their own
+  head rather than at the play space's origin: it comes back to the eye that is
+  looking for it, turned to meet them. A cube a hand is holding walks with the
+  hand and is left alone.
 
 ## Nothing has a physical presence except the cube
 

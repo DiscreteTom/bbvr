@@ -39,12 +39,14 @@ pub fn follow(world: &mut World) {
 
 #[cfg(test)]
 pub(crate) mod test_support {
-    use draclyn::{XrError, XrFrame, XrInterface, XrRuntime, XrSessionState};
+    use draclyn::{Quat, Vec3, XrError, XrFrame, XrInterface, XrPose, XrRuntime, XrSessionState};
 
     /// An [`XrRuntime`] that has just reported a *system* recentre, the way the
-    /// headset's long press does.
-    pub fn recentred_play_space() -> XrRuntime {
-        struct Recentring;
+    /// headset's long press does, with the player's head at `head` — or with no
+    /// head pose at all, which is what a runtime hands over before tracking is
+    /// established.
+    pub fn recentred_play_space(head: Option<XrPose>) -> XrRuntime {
+        struct Recentring(Option<XrPose>);
         impl XrInterface for Recentring {
             fn view_count(&self) -> u32 {
                 2
@@ -58,6 +60,8 @@ pub(crate) mod test_support {
             fn process(&mut self) -> Result<(XrSessionState, Option<XrFrame>), XrError> {
                 let frame = XrFrame {
                     pose_recentered: true,
+                    head_pose: self.0.unwrap_or_default(),
+                    head_pose_valid: self.0.is_some(),
                     ..Default::default()
                 };
                 Ok((XrSessionState::Focused, Some(frame)))
@@ -66,24 +70,34 @@ pub(crate) mod test_support {
                 Ok(())
             }
         }
-        let mut runtime = XrRuntime::new(Box::new(Recentring));
+        let mut runtime = XrRuntime::new(Box::new(Recentring(head)));
         runtime.process().expect("the stub runtime");
         runtime
+    }
+
+    /// The head pose of a player standing at the play space's origin and facing
+    /// forward: the recentre that leaves the room's own home where it was.
+    pub fn standing_at_the_origin() -> XrPose {
+        XrPose {
+            translation: Vec3::new(0.0, crate::game::tuning::EYE_HEIGHT, 0.0),
+            rotation: Quat::IDENTITY,
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use draclyn::{Quat, Vec3, XrHand, XrRuntime};
+    use draclyn::{Quat, Vec3, XrHand, XrPose, XrRuntime};
 
     use crate::game::components::{CubePose, Grab};
-    use crate::game::recenter::test_support::recentred_play_space;
+    use crate::game::recenter::test_support::{recentred_play_space, standing_at_the_origin};
+    use crate::game::tuning::{CUBE_HOME, CUBE_HOME_OFFSET, EYE_HEIGHT};
 
     /// A world with a recentred play space and a room in it.
     fn world_with(pose: CubePose) -> World {
         let mut world = World::new();
-        world.insert_resource(recentred_play_space());
+        world.insert_resource(recentred_play_space(Some(standing_at_the_origin())));
         world.insert_resource(pose);
         world
     }
@@ -103,6 +117,77 @@ mod tests {
         let pose = *world.resource::<CubePose>();
         assert_eq!(pose.translation, pose.home);
         assert_eq!(pose.rotation, CubePose::default().rotation);
+    }
+
+    /// A recentre resets the play space's *base*, and the player is left
+    /// wherever they are standing in it. The room has to come back in front of
+    /// the player's own head, not to the play space's own origin, or a player
+    /// standing anywhere but the middle has lost it behind them.
+    #[test]
+    fn a_recentre_puts_the_room_in_front_of_the_player_not_the_play_space_s_origin() {
+        // The player is off to one side of the reset base, and turned.
+        let head = XrPose {
+            translation: Vec3::new(0.8, 1.35, 0.6),
+            rotation: Quat::from_rotation_y(-0.9),
+        };
+        let mut world = World::new();
+        world.insert_resource(recentred_play_space(Some(head)));
+        world.insert_resource(CubePose {
+            translation: Vec3::new(0.9, 0.7, 0.4),
+            rotation: Quat::from_rotation_y(2.0),
+            ..Default::default()
+        });
+
+        follow(&mut world);
+
+        let pose = *world.resource::<CubePose>();
+        let ahead = head.translation + Quat::from_rotation_y(-0.9) * CUBE_HOME_OFFSET;
+        assert!(
+            (pose.translation - ahead).length() < 1e-4,
+            "the room is where the head's own frame puts it: {:?} vs {ahead:?}",
+            pose.translation
+        );
+        // Which is not the play space's own origin: the player is not there.
+        let origin = Vec3::new(CUBE_HOME.x, CUBE_HOME.y, CUBE_HOME.z);
+        assert!(
+            (pose.translation - origin).length() > 0.5,
+            "a room put back at the origin would be behind them: {:?} vs {origin:?}",
+            pose.translation
+        );
+        // It is in front of the eye, below it, and turned back to face them.
+        let forward = head.rotation * Vec3::NEG_Z;
+        let to_room = pose.translation - head.translation;
+        assert!(
+            to_room.dot(forward) > 0.5,
+            "the room is in front of the player: {to_room:?} against {forward:?}"
+        );
+        assert!(to_room.y < -0.2, "and below the eye line: {to_room:?}");
+        assert!(
+            (pose.rotation * Vec3::Z).dot(forward) < -0.9,
+            "and its near face is turned back to the player: {:?}",
+            pose.rotation * Vec3::Z
+        );
+    }
+
+    /// With no head to read, the room falls back to the play space's own home
+    /// rather than being left wherever it was: a runtime with no tracking has no
+    /// "in front of the player" to place it by.
+    #[test]
+    fn a_recentre_with_no_head_puts_the_room_back_at_its_own_home() {
+        let mut world = World::new();
+        world.insert_resource(recentred_play_space(None));
+        world.insert_resource(CubePose {
+            translation: Vec3::new(0.9, 0.7, 0.4),
+            rotation: Quat::from_rotation_y(2.0),
+            ..Default::default()
+        });
+
+        follow(&mut world);
+
+        let pose = *world.resource::<CubePose>();
+        assert_eq!(pose.translation, pose.home);
+        assert_eq!(pose.translation, CUBE_HOME);
+        assert_eq!(pose.translation.y, EYE_HEIGHT + CUBE_HOME_OFFSET.y);
     }
 
     /// A room in the player's hand walked with it: recentring is not a way to

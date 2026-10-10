@@ -137,7 +137,10 @@ complete.
 - The desktop stand-in turns the cube with the middle mouse button and puts it
   back in front of the player with `R`; in a headset the left controller's `Y`
   does the same, so a room the player has lost is one press from being back
-  where they can reach it.
+  where they can reach it. Resetting puts the room in front of the player's own
+  head — out past the eye and below it, turned to meet them — rather than back
+  at the play space's origin, because a headset recentre resets the play space's
+  base and leaves the player wherever they are standing in it.
 
 Turning the cube is the whole of "choosing the way in". The player is not
 turning the world: they are turning a box in their hands, and the gun's aim

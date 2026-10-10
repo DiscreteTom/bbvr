@@ -44,9 +44,24 @@ pub const FIELD_WALL_SIDE: f32 = crate::sim::tuning::INNER_N as f32 * CELL;
 pub const FIELD_WALL_ALPHA: f32 = 0.30;
 pub const FIELD_WALL_COLOR: Color = Color::rgba(1.0, 0.24, 0.20, FIELD_WALL_ALPHA);
 
-/// Where the cube sits when nobody is holding it: in front of the player and
-/// below eye height, close enough to reach with a hand.
-pub const CUBE_HOME: Vec3 = Vec3::new(0.0, 1.22, -0.92);
+/// Where the room sits when it is put back in front of the player, relative to
+/// their own eye: a little less than a metre out, and below the eye line, so it
+/// is held at chest height rather than in the face.
+///
+/// This is what a recentre places the room by — in front of the player's own
+/// head, wherever the play space's base has left them — and it is what
+/// [`CUBE_HOME`] is built from.
+pub const CUBE_HOME_OFFSET: Vec3 = Vec3::new(0.0, -0.38, -0.92);
+
+/// Where the cube sits when nobody is holding it and no head has been read:
+/// where [`CUBE_HOME_OFFSET`] lands for a player standing at the play space's
+/// origin — a standing eye height of [`EYE_HEIGHT`] less 38 cm, out 92 cm in
+/// front, close enough to reach with a hand.
+pub const CUBE_HOME: Vec3 = Vec3::new(
+    CUBE_HOME_OFFSET.x,
+    EYE_HEIGHT + CUBE_HOME_OFFSET.y,
+    CUBE_HOME_OFFSET.z,
+);
 /// How far the desktop stand-in may take the camera from the cube's centre.
 pub const DESKTOP_REACH: f32 = 3.5;
 

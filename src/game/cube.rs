@@ -8,7 +8,7 @@
 //! desktop stand-in's mouse and keyboard.
 
 use draclyn::ecs::prelude::World;
-use draclyn::{InputState, KeyCode, MouseButton, Quat, Transform, Vec2, XrRuntime};
+use draclyn::{InputState, KeyCode, MouseButton, Quat, Transform, Vec2, Vec3, XrRuntime};
 
 use super::components::{CubePose, RigRefs};
 use super::hold;
@@ -32,7 +32,7 @@ fn desktop_input(world: &World) -> (Vec2, bool) {
 
 /// The desktop stand-in: the middle mouse button turns the cube where it
 /// stands, and `R` puts it back in front of the player.
-fn desktop_pose(drag: Vec2, reset: bool, pose: &mut CubePose) {
+fn desktop_pose(drag: Vec2, reset: bool, head: Option<HeadPose>, pose: &mut CubePose) {
     pose.grab = None;
     if drag != Vec2::ZERO {
         // Turning in the play space's own axes, so the same drag always turns
@@ -42,29 +42,85 @@ fn desktop_pose(drag: Vec2, reset: bool, pose: &mut CubePose) {
             * pose.rotation;
     }
     if reset {
-        recentre(pose);
+        recentre(pose, head);
     }
+}
+
+/// Where the player's head is, in the play space, and which way it is turned:
+/// what a recentre puts the room in front of.
+///
+/// The runtime's own head pose while it is reporting one, and the place the
+/// engine has put the camera when it is not — the camera is the rig's child, so
+/// its own transform is the head's pose in the play space, and it is there from
+/// the first frame.
+fn head_pose(world: &World) -> Option<HeadPose> {
+    if let Some(frame) = world
+        .get_resource::<XrRuntime>()
+        .and_then(|runtime| runtime.frame())
+    {
+        if frame.head_pose_valid {
+            return Some(HeadPose {
+                translation: frame.head_pose.translation,
+                rotation: frame.head_pose.rotation,
+            });
+        }
+    }
+    let camera = world.get_resource::<RigRefs>()?.camera;
+    let transform = world.get::<Transform>(camera)?;
+    Some(HeadPose {
+        translation: transform.translation,
+        rotation: transform.rotation,
+    })
+}
+
+/// Where the player's head is and which way it is turned, in the play space.
+struct HeadPose {
+    translation: Vec3,
+    rotation: Quat,
+}
+
+/// How far a rotation has been turned about the vertical, with its pitch and
+/// roll dropped, so the room lands the right way up whatever the head is doing.
+fn yaw_of(rotation: Quat) -> f32 {
+    let forward = rotation * Vec3::NEG_Z;
+    f32::atan2(-forward.x, -forward.z)
 }
 
 /// Put the room back in front of the player, wherever it had got to.
 ///
+/// The room goes in front of the player's own head, not back to the play
+/// space's own origin. A headset recentre — the system button's long press —
+/// resets the play space's *base*, and the player is left wherever they happen
+/// to be standing in it: a room put back at the origin would be behind them or
+/// off to one side. The room is placed in the head's own frame instead — out in
+/// front of the eye, below the eye line, and turned to meet the player the way
+/// it meets one standing at the origin. With no head to read it lands on its
+/// plain home.
+///
 /// The desktop stand-in's `R` key lands here, and so does a headset recentre
-/// (see [`super::recenter`]): both mean "I have lost the room, put it back
-/// where I can reach it".
-pub(crate) fn recentre(pose: &mut CubePose) {
-    pose.translation = pose.home;
-    pose.rotation = CubePose::default().rotation;
+/// (see [`super::recenter`]) and the left hand's `Y` (see [`super::hold`]):
+/// all mean "I have lost the room, put it back where I can reach it".
+fn recentre(pose: &mut CubePose, head: Option<HeadPose>) {
+    let Some(head) = head else {
+        pose.translation = pose.home;
+        pose.rotation = CubePose::default().rotation;
+        return;
+    };
+    let facing = Quat::from_rotation_y(yaw_of(head.rotation));
+    pose.translation = head.translation + facing * CUBE_HOME_OFFSET;
+    pose.rotation = facing * CubePose::default().rotation;
 }
 
 /// Put the room back in front of the player after the play space moved, unless
 /// a hand is holding it: a held room walks with the hand and never moved.
 pub(crate) fn recentre_room(world: &mut World) {
+    let head = head_pose(world);
     {
         let mut pose = world.resource_mut::<CubePose>();
         if pose.grab.is_some() {
             return;
         }
-        recentre(&mut pose);
+        recentre(&mut pose, head);
     }
     // The room jumped rather than moved: the jump is the play space moving, not
     // the room flying, so a ball on its way home is left with nothing to take
@@ -95,6 +151,7 @@ pub fn update(world: &mut World) {
     let squeeze = hold::squeezes(world);
     let sticks = hold::thumbsticks(world);
     let facing = hold::head_facing(world);
+    let head = head_pose(world);
     let dt = world
         .get_resource::<draclyn::Time>()
         .map(|time| time.delta_secs)
@@ -106,7 +163,7 @@ pub fn update(world: &mut World) {
             hold::update_grab(&hands, &squeeze, &mut pose);
             hold::update_sticks(&sticks, facing, dt, &mut pose);
         } else {
-            desktop_pose(drag, reset, &mut pose);
+            desktop_pose(drag, reset, head, &mut pose);
         }
     }
     // The room stays in its own space, at the origin; what moves is the player

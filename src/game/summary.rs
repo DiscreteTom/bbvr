@@ -347,7 +347,9 @@ mod tests {
             rotation: Quat::from_rotation_y(1.0),
             ..Default::default()
         };
-        world.insert_resource(crate::game::recenter::test_support::recentred_play_space());
+        world.insert_resource(crate::game::recenter::test_support::recentred_play_space(
+            Some(crate::game::recenter::test_support::standing_at_the_origin()),
+        ));
 
         crate::game::recenter::follow(&mut world);
 

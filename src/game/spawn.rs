@@ -36,8 +36,11 @@ pub struct CubeParts {
 /// Spawn the tracked origin and the headset camera under it.
 ///
 /// Everything the game places lives in the play space: the origin is where the
-/// player is standing, and the camera and the cube are both children of it, so
-/// recentring the play space moves the player and the cube together.
+/// player is standing, and the camera is its child, so the head's own transform
+/// is the pose the game reads the player by. The room is not a child of it —
+/// the world *is* the cube's own space, and the rig wears the inverse of the
+/// cube's pose instead (see [`super::cube::update`]), so turning the room turns
+/// the player around it.
 pub fn spawn_xr_rig(app: &mut App) -> (Entity, Entity) {
     let origin = app
         .world

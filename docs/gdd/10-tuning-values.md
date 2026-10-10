@@ -215,12 +215,13 @@ Every block is the same material: what a block is, is its hit points.
 
 | Constant | Value |
 | --- | --- |
-| Where it sits | 0.92 m in front of the player, 1.22 m above the floor |
+| Where it sits | 92 cm in front of the player's eye and 38 cm below it, in the head's own frame: 1.22 m above the floor for a player standing at the play space's origin |
 | How it is held | Squeeze a hand; the cube follows that hand rigidly, keeping the offset the hand took it with |
 | Reach to take hold | Anywhere: the grab is remote, so a squeeze takes the cube wherever the hand is and the player never has to touch a surface they cannot feel |
 | Left stick | Turns the room about its own middle, its near face going the way the stick is pushed: right swings it right, up tips it up. 2.5 rad/s at a full push |
 | Right stick | Moves the room along the way the player faces: forward pushes it away, back pulls it closer, sideways slides it left or right. 1.0 m/s at a full push |
 | Stick dead zone | 0.05 of a full push: below it a stick reads as resting, and a resting stick never drifts the room. A hand that is holding the room is the control, so the sticks are read only while no hand has it |
+| Reset | A headset recentre, the left controller's `Y`, or `R` in the desktop stand-in puts the room back in front of the player's own head, wherever the reset base has left them: 92 cm ahead of the eye and 38 cm below it, turned to meet them. A room a hand is holding is left alone, and with no head pose to read the room falls back to the play space's own home |
 | Face bars | 12 mm square |
 | Face ribs | 2 each way on a closed face; the window's stand aside |
 | Glass alpha | 0.30 on a closed face, 0.08 on the window |
