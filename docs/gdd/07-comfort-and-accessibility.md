@@ -35,8 +35,11 @@ space: the cube is held in front of the player, not walked to.
   locomotion to lose balance over.
 - Letting go leaves the cube where it is. It never flies away, never falls and
   never has to be chased.
-- `R` in the desktop stand-in, and re-grabbing in a headset, is always enough to
-  bring it back into a comfortable position.
+- `Y` on the left controller in a headset, and `R` in the desktop stand-in, put
+  the cube back in front of the player from wherever it has got to; re-grabbing
+  it is always enough as well. The reset button is the left hand's own, next to
+  the readout, so the hand that is not holding the gun is the one that reaches
+  for the room.
 - Recentring the headset's play space (the system button's long press) also puts
   a cube that was left standing back in front of the player, since that moves
   the player rather than the room. A cube a hand is holding walks with the hand

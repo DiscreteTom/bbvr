@@ -50,20 +50,15 @@ pub fn update_mode(world: &mut World) {
     }
 }
 
-/// Whether the player asked for the other view this frame: `Y` on the left
-/// controller, `B` on the right, or `P` in the desktop preview.
+/// Whether the player asked for the other view this frame: `B` on the right
+/// controller, or `P` in the desktop preview.
 ///
 /// The keyboard is read whichever platform is driving, so the desktop preview
 /// can swap the view while a headset is mirroring it.
 fn toggle_pressed(world: &World) -> bool {
     if let Some(runtime) = world.get_resource::<XrRuntime>() {
         if runtime.is_running()
-            && [
-                (XrHand::Left, XrControllerButton::Y),
-                (XrHand::Right, XrControllerButton::B),
-            ]
-            .into_iter()
-            .any(|(hand, button)| runtime.just_pressed(&XrTracker::Hand(hand), button))
+            && runtime.just_pressed(&XrTracker::Hand(XrHand::Right), XrControllerButton::B)
         {
             return true;
         }
@@ -169,17 +164,19 @@ mod tests {
             "B turns the real room on"
         );
 
+        // The same button turns it back off: the view toggle is `B`'s own now
+        // that the left hand's `Y` resets the room.
         let mut world = World::new();
         world.insert_resource(pressing(
-            XrHand::Left,
-            XrControllerButton::Y,
+            XrHand::Right,
+            XrControllerButton::B,
             XrEnvironmentBlendMode::AlphaBlend,
         ));
         update_mode(&mut world);
         assert_eq!(
             mode_of(&world),
             XrEnvironmentBlendMode::Opaque,
-            "and Y turns it off again"
+            "and B turns it off again"
         );
     }
 

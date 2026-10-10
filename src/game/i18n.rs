@@ -95,12 +95,12 @@ impl I18nKey<Language> for Key {
         match self {
             Key::Controls => match locale {
                 En => Cow::Borrowed(
-                    "TRIGGER FIRES    SQUEEZE TURNS THE CUBE    A / X SWAPS HANDS\n\
-                     LEFT STICK TURNS    RIGHT STICK MOVES    Y / B SWAPS AR / VR",
+                    "TRIGGER FIRES   SQUEEZE GRABS   A/X SWAPS HANDS   Y RESETS\n\
+                     LEFT STICK TURNS   RIGHT STICK MOVES   B SWAPS AR / VR",
                 ),
                 Zh => Cow::Borrowed(
-                    "扳机开火    抓握转动方块房间    A / X 切换左右手\n\
-                     左摇杆旋转    右摇杆平移    Y / B 切换 AR / VR",
+                    "扳机开火   抓握抓取方块   A/X 切换左右手   Y 复位方块房间\n\
+                     左摇杆旋转   右摇杆平移   B 切换 AR / VR",
                 ),
             },
             Key::Readout { round, score } => match locale {

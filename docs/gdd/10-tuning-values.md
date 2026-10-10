@@ -237,7 +237,7 @@ Every block is the same material: what a block is, is its hit points.
 | Panel size | 0.30 × 0.0675 m, laid out on an 800 × 180 pixel canvas |
 | Text height | 26 canvas pixels, which is 9.7 mm of panel: arm's-length reading |
 | Line | The round and the score, at 26 canvas pixels |
-| Controls line | A second row under the numbers, at 22 canvas pixels: a line for trigger fires, squeeze turns the cube and `A` / `X` swaps hands, with a short line under it for the left stick turning the room, the right stick moving it and `Y` / `B` swapping between the VR view and AR passthrough |
+| Controls line | A second row under the numbers, at 22 canvas pixels: a line for trigger fires, squeeze grabs the cube, `A` / `X` swaps hands and `Y` resets the room, with a short line under it for the left stick turning the room, the right stick moving it and `B` swapping between the VR view and AR passthrough |
 | Not on it | No countdown, no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing |
 | While a panel is up | Not drawn: the settings and the end of a run are the interface while they are up |
@@ -249,6 +249,7 @@ Every block is the same material: what a block is, is its hit points.
 | --- | --- |
 | The gun's hand | The right hand, until `A` / `X` swaps it |
 | Swap | `A` on the right controller or `X` on the left; `X` in the desktop preview |
+| Reset the room | `Y` on the left controller; `R` in the desktop stand-in |
 | The readout's hand | Whichever hand the gun is not in |
 
 ## Player options

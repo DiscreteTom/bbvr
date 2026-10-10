@@ -135,7 +135,9 @@ complete.
   the room is the control while it holds, so the sticks are read only when no
   hand has it.
 - The desktop stand-in turns the cube with the middle mouse button and puts it
-  back in front of the player with `R`.
+  back in front of the player with `R`; in a headset the left controller's `Y`
+  does the same, so a room the player has lost is one press from being back
+  where they can reach it.
 
 Turning the cube is the whole of "choosing the way in". The player is not
 turning the world: they are turning a box in their hands, and the gun's aim

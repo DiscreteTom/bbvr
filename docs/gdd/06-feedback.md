@@ -212,9 +212,9 @@ summary gives the player a number to beat.
   nothing to count down to, and what is left in the cube and in the gun is read
   off the cube and the volley themselves.
 - The panel carries the game's controls under the numbers — trigger fires,
-  squeeze turns the cube, `A` / `X` swaps the hands, and `Y` / `B` swaps between
-  the opaque VR view and AR passthrough, where the real room shows through around
-  the cube — so the game can be played without being told anything and without a
-  tutorial.
+  squeeze grabs the cube, `A` / `X` swaps the hands, `Y` puts the room back in
+  front of the player, and `B` swaps between the opaque VR view and AR
+  passthrough, where the real room shows through around the cube — so the game
+  can be played without being told anything and without a tutorial.
 - The numbers are written there because the physical alternatives are not built
   yet. The end state replaces the panel with objects in the room.

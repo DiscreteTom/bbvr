@@ -92,7 +92,8 @@ cargo run -- --headless --frames 600
 | Left thumbstick | Turn the room about its own middle, its near face going the way you push: right swings it right, up tips it up |
 | Right thumbstick | Move the room along the way you face: forward pushes it away, back pulls it closer, sideways slides it left or right |
 | A (right hand) or X (left hand) | Swap the hand the gun is in |
-| Y (left hand) or B (right hand) | Swap between the VR view and AR passthrough |
+| Y (left hand) | Put the room back in front of you |
+| B (right hand) | Swap between the VR view and AR passthrough |
 
 ## Tests
 

@@ -13,7 +13,9 @@
 //! own pose.
 
 use draclyn::ecs::prelude::World;
-use draclyn::{Quat, Vec2, Vec3, XrControllerInput, XrHand, XrRuntime, XrTracker};
+use draclyn::{
+    Quat, Vec2, Vec3, XrControllerButton, XrControllerInput, XrHand, XrRuntime, XrTracker,
+};
 
 use super::components::{CubePose, Grab};
 use super::tuning::*;
@@ -199,10 +201,58 @@ fn level(v: Vec3) -> Vec3 {
     Vec3::new(v.x, 0.0, v.z).normalize_or_zero()
 }
 
+/// Put the room back in front of the player when the left controller's `Y` goes
+/// down.
+///
+/// The headset's own "I have lost the room, put it back where I can reach it" —
+/// the same thing `R` is in the desktop stand-in. The swap and the view toggle
+/// each keep one of their two face buttons (`A` / `X` swaps the gun's hand, `B`
+/// swaps the view), and `Y` is the one that had nothing of its own. A room a
+/// hand is holding is left alone: it walks with the hand and has not gone
+/// anywhere (see [`super::cube::recentre_room`]).
+pub fn update_reset(world: &mut World) {
+    if !reset_pressed(world) {
+        return;
+    }
+    log::info!("the room goes back in front of the player");
+    super::cube::recentre_room(world);
+}
+
+/// Whether the player asked for the room back this frame: `Y` on the left
+/// controller.
+fn reset_pressed(world: &World) -> bool {
+    let Some(runtime) = world.get_resource::<XrRuntime>() else {
+        return false;
+    };
+    runtime.is_running()
+        && runtime.just_pressed(&XrTracker::Hand(XrHand::Left), XrControllerButton::Y)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use draclyn::{XrControllerInput, XrFrame, XrSessionState};
+
+    /// A frame in which `button` went down on `hand`, and nothing else.
+    fn pressing(hand: XrHand, button: XrControllerButton) -> XrRuntime {
+        let mut input = XrControllerInput::default();
+        input.buttons.insert(button, true);
+        let mut frame = XrFrame::default();
+        frame.controller_input.insert(XrTracker::Hand(hand), input);
+        let mut runtime = XrRuntime::default();
+        runtime.state = XrSessionState::Focused;
+        runtime.frame = Some(frame);
+        runtime
+    }
+
+    /// A room the player has left somewhere else in the play space.
+    fn room_left_behind() -> CubePose {
+        CubePose {
+            translation: Vec3::new(0.8, 0.6, 0.3),
+            rotation: Quat::from_rotation_y(2.0),
+            ..Default::default()
+        }
+    }
 
     /// The hold is remote: a squeeze takes the cube from wherever the hand is,
     /// and what it keeps is the offset the hand took it with, so the cube then
@@ -443,5 +493,69 @@ mod tests {
             "a hand that is holding the room is the control"
         );
         assert_eq!(held.rotation, still.rotation);
+    }
+
+    /// The left controller's `Y` puts a room the player has lost back in front
+    /// of them: the one face button that was spare once the hand swap and the
+    /// view toggle each kept one of their pair.
+    #[test]
+    fn the_left_hand_s_y_button_puts_the_room_back_in_front() {
+        let mut world = World::new();
+        world.insert_resource(room_left_behind());
+        world.insert_resource(pressing(XrHand::Left, XrControllerButton::Y));
+
+        update_reset(&mut world);
+
+        let pose = *world.resource::<CubePose>();
+        assert_eq!(
+            pose.translation, pose.home,
+            "the room is back where it goes"
+        );
+        assert_eq!(pose.rotation, CubePose::default().rotation);
+    }
+
+    /// Nothing else puts the room back: a frame with no press leaves it, the
+    /// right hand's `B` is still the view toggle, and a hand holding the room
+    /// keeps it.
+    #[test]
+    fn only_the_left_hand_s_y_button_puts_the_room_back() {
+        let left = room_left_behind();
+
+        let mut idle = World::new();
+        idle.insert_resource(left);
+        idle.insert_resource(XrRuntime::default());
+        update_reset(&mut idle);
+        assert_eq!(
+            idle.resource::<CubePose>().translation,
+            left.translation,
+            "a frame with no press is nothing to act on"
+        );
+
+        let mut other = World::new();
+        other.insert_resource(left);
+        other.insert_resource(pressing(XrHand::Right, XrControllerButton::B));
+        update_reset(&mut other);
+        assert_eq!(
+            other.resource::<CubePose>().translation,
+            left.translation,
+            "B is the view toggle, not the room's own button"
+        );
+
+        let mut held = World::new();
+        held.insert_resource(CubePose {
+            grab: Some(Grab {
+                hand: XrHand::Right,
+                offset_translation: Vec3::ZERO,
+                offset_rotation: Quat::IDENTITY,
+            }),
+            ..left
+        });
+        held.insert_resource(pressing(XrHand::Left, XrControllerButton::Y));
+        update_reset(&mut held);
+        assert_eq!(
+            held.resource::<CubePose>().translation,
+            left.translation,
+            "a room in a hand has not gone anywhere"
+        );
     }
 }
