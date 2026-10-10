@@ -17,7 +17,17 @@ default = []
 # game adds `xr` (the headset) and `physics3d` (the collision) on top: the
 # balls' flight and every one of their collisions is the engine's physics
 # world, and the game's own module only decides what a flight means.
-draclyn = { path = "../draclyn/crates/draclyn", features = ["xr", "physics3d"] }
+#
+# `panic-names` is off in the engine's entry crate (the names stay in the
+# binary, and a shipped game should not carry its internals); this game turns it
+# back on because a crash is read off a sideloaded headset, where
+# `Encountered a panic in system \`bbvr::game::sync::drive_world\`!` is worth
+# more than the ~92 KB it costs. Drop it for a store build.
+draclyn = { path = "../draclyn/crates/draclyn", features = [
+    "xr",
+    "physics3d",
+    "panic-names",
+] }
 # The simulation is a plain library over `glam`, which is the same vector type
 # the engine re-exports as `draclyn::Vec3`.
 glam = "0.33"

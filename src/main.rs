@@ -1,7 +1,11 @@
 //! Desktop entry point.
 
+/// The desktop build runs the engine's loop and hands its exit status back to
+/// the shell. `AppExit` is a process exit code: a run that panicked leaves `101`
+/// (see the engine's `crash` guide page), so a script or a CI smoke test reads a
+/// crashed run as a failed one instead of a green one.
 #[cfg(not(target_os = "android"))]
-fn main() {
+fn main() -> draclyn::AppExit {
     let _ = env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"))
         .try_init();
 
@@ -14,9 +18,10 @@ fn main() {
             desktop_preview: std::env::var_os("BBVR_NO_PREVIEW").is_none(),
             ..Default::default()
         });
-    draclyn::AppBuilder::new()
+    let mut app = draclyn::AppBuilder::new()
         .game_config(config)
-        .run_xr(bbvr::build_game);
+        .build_xr_with(bbvr::build_game);
+    app.run()
 }
 
 #[cfg(target_os = "android")]
