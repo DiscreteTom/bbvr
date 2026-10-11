@@ -49,9 +49,9 @@ readable without being counted.
 
 ## The refused shot
 
-The trigger is refused while the shot would leave the room (see
-[02-gun-and-balls.md](./02-gun-and-balls.md)), so the player has to be able to
-tell before they pull, not only after.
+The trigger is refused while the shot would leave the room, or while the muzzle
+is already inside it (see [02-gun-and-balls.md](./02-gun-and-balls.md)), so the
+player has to be able to tell before they pull, not only after.
 
 - While the shot would be refused, the aim line is drawn in the room's own red
   instead of the shot's blue. The line is what the player is looking along

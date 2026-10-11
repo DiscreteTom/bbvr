@@ -614,17 +614,16 @@ fn step_readings(world: &draclyn::ecs::prelude::World, id: u32) -> (u32, u32) {
     (entered.len() as u32, still.len() as u32)
 }
 
-/// A ball that cannot get free of a block takes one hit point off it for the
-/// whole contact, however many steps the solver spends working it free.
+/// A ball that meets a block takes one hit point off it for the whole contact,
+/// however many steps the engine spends holding the pair together.
 ///
 /// The engine announces a contact once, on the step it begins, and then keeps
 /// the pair "in contact" for a couple of steps after the ball has already
 /// bounced away. Reading that state instead of the announcement would take
 /// three hit points off a block for one bounce the player saw happen once.
 #[test]
-fn a_ball_wedged_in_a_block_takes_one_hit_point_for_the_whole_contact() {
+fn a_ball_takes_one_hit_point_for_the_whole_contact() {
     let mut table = empty_table(11);
-    let at = cell_center(4, 4, 4);
     {
         let mut game = table.game_mut();
         game.0
@@ -633,18 +632,20 @@ fn a_ball_wedged_in_a_block_takes_one_hit_point_for_the_whole_contact() {
         game.0.field_dirty = true;
     }
     table.sync_views();
-    // Fired from the middle of the block: the ball starts inside it, and the
-    // engine spends several steps working it back out.
-    table.fire(at, Vec3::Z);
+
+    let muzzle = Vec3::new(
+        cell_center(4, 4, 0).x,
+        cell_center(4, 4, 0).y,
+        -CUBE_HALF - 0.4,
+    );
+    table.fire(muzzle, Vec3::Z);
 
     // One step a frame, so each reading is the engine's own and not a frame's.
-    let (mut enters, mut contact_steps, mut damage) = (0u32, 0u32, 0u32);
-    for _ in 0..12 {
-        let before = table.sim().damage_this_round;
+    let (mut enters, mut contact_steps) = (0u32, 0u32);
+    for _ in 0..PATIENCE {
         let tracked = table.step_steps(1);
         enters += tracked.enters;
         contact_steps += tracked.contacts;
-        damage += table.sim().damage_this_round - before;
         if table.sim().state != State::Resolving {
             break;
         }
@@ -652,11 +653,12 @@ fn a_ball_wedged_in_a_block_takes_one_hit_point_for_the_whole_contact() {
 
     assert!(
         contact_steps > 1,
-        "the ball has to stay in contact for this to say anything: {contact_steps} steps"
+        "the contact has to outlast a step for this to say anything: {contact_steps} steps"
     );
     assert_eq!(enters, 1, "the whole contact is one enter: {enters}");
     assert_eq!(
-        damage, 1,
+        table.sim().best_round_damage,
+        1,
         "one contact is one hit point, not one per step spent in contact"
     );
 }

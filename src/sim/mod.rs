@@ -201,10 +201,12 @@ impl Sim {
     /// the whole shooting mechanic: one trigger pull, and the volley pours out
     /// of the same point along the same line, like a machine gun.
     ///
-    /// A trigger pull that would not go into the room is refused, and nothing
-    /// is spent on it: the player shoots into the room or not at all, so no
-    /// ball is ever fired into the play space around them. The refusal is
-    /// reported as [`Event::Refused`], which is what the view answers with.
+    /// A trigger pull the room will not take is refused, and nothing is spent
+    /// on it: the shot has to be fired from outside the room and go into it, so
+    /// a muzzle already inside the cube, or a line that misses it, is no shot
+    /// at all. The player shoots into the room or not at all, so no ball is
+    /// ever fired into the play space around them. The refusal is reported as
+    /// [`Event::Refused`], which is what the view answers with.
     pub fn fire(&mut self, muzzle: Vec3, dir: Vec3) -> bool {
         if self.state != State::Ready || self.magazine == 0 {
             return false;
@@ -213,7 +215,7 @@ impl Sim {
         if dir == Vec3::ZERO {
             return false;
         }
-        if !line_enters_the_room(muzzle, dir) {
+        if !enters_the_room(muzzle, dir) {
             self.events.push(Event::Refused);
             return false;
         }
@@ -278,15 +280,17 @@ fn window_for(muzzle: Vec3, dir: Vec3) -> Face {
         .unwrap_or_else(|| Face::facing(muzzle))
 }
 
-/// Whether a line from `from` along `dir` goes into the room.
+/// Whether a line from `from` along `dir` is on its way into the room.
 ///
-/// A point already inside the cube is in the room whichever way the line runs;
-/// from outside, the line has to reach the cube. Everything that says a ball
-/// out there has no business being there stands on this one answer: the trigger
-/// is refused, the view draws the aim line as refused before the pull, and a
-/// ball that a bounce has sent off across the play space is called home.
-pub fn line_enters_the_room(from: Vec3, dir: Vec3) -> bool {
-    Face::contains_point(from) || Face::entered_by(from, dir).is_some()
+/// The room is entered from outside it: a point already inside the cube has no
+/// face to enter by, and from outside the line has to reach the cube. Everything
+/// that says a ball out there has no business being there stands on this one
+/// answer: the trigger is refused — a muzzle already inside the room is no more
+/// a shot than a line that misses it — the view draws the aim line as refused
+/// before the pull, and a ball that a bounce has sent off across the play space
+/// is called home.
+pub fn enters_the_room(from: Vec3, dir: Vec3) -> bool {
+    !Face::contains_point(from) && Face::entered_by(from, dir).is_some()
 }
 
 /// Something the simulation did, for the view to show.
@@ -311,8 +315,9 @@ pub enum Event {
     },
     /// A ball came home to the gun.
     Collected,
-    /// The trigger was refused: the shot would not have gone into the room, so
-    /// no round started and nothing was spent.
+    /// The trigger was refused: the shot would not have gone into the room — a
+    /// line that misses the cube, or a muzzle already inside it — so no round
+    /// started and nothing was spent.
     Refused,
     /// The round ended and the field grew: a gap inside the box filled, or a
     /// plane added onto one of its faces.

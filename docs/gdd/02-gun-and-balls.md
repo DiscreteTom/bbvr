@@ -11,8 +11,9 @@
   `X` on the left, or `X` in the desktop preview. That button is the only thing
   that moves the gun between hands.
 - The gun can be pointed anywhere the arm can point, but it only fires into the
-  room: a trigger pull whose line would leave the cube is refused, and nothing
-  is spent on it.
+  room from outside it: a trigger pull whose line would leave the cube, or one
+  made with the muzzle already inside the cube, is refused, and nothing is spent
+  on it.
 
 The gun exists to make the shot physical, not to be a resource. It is always
 there, always loaded, and never the reason a round fails.
@@ -65,9 +66,10 @@ cube's surface, and how much of the cube it covers on the way is the shot.
 
 - The cube is a physical object in the play space, and the ball is fired at it
   from outside.
-- There is no shot outside the room: the trigger is refused unless the line goes
-  into the cube, so no ball is ever fired off into the play space. A shot can be
-  wasted by geometry, never by arithmetic.
+- The shot comes from outside the room: the trigger is refused unless the muzzle
+  is outside the cube and the line goes into it, so no ball is ever fired off
+  into the play space, and none is ever fired from inside the room. A shot can
+  be wasted by geometry, never by arithmetic.
 - A ball bounces off the outside of the closed faces, which means the outside of
   the cube is a mirror too. Banking a shot off the outside into the window is
   allowed and occasionally useful.
@@ -78,11 +80,12 @@ cube's surface, and how much of the cube it covers on the way is the shot.
 ## Firing
 
 - One trigger pull fires the **whole magazine**.
-- The shot has to go into the room. A pull that would send the line past the
-  cube and off into the play space is refused: no ball leaves the gun, and the
-  round is still the player's to take. The aim line turns red while the shot
-  would be refused, and the pull answers with the knock the growth makes, so a
-  refused pull is both seen and heard.
+- The shot has to go into the room, from outside it. A pull that would send the
+  line past the cube and off into the play space, or one made with the muzzle
+  already inside the cube, is refused: no ball leaves the gun, and the round is
+  still the player's to take. The aim line turns red while the shot would be
+  refused, and the pull answers with the knock the growth makes, so a refused
+  pull is both seen and heard.
 - The muzzle and the direction are locked at the moment of the pull, and every
   ball of the volley starts from the same point along the same line.
 - The balls leave in a stream: one every 0.12 seconds, so a full magazine reads

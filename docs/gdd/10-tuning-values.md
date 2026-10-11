@@ -27,7 +27,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Balls in flight | None: the whole magazine streams out, one ball every 0.12 s, whether or not the earlier balls are still in the air |
 | Stream interval | 0.12 s between balls |
 | Damage per impact | 1, never changes |
-| A shot that would leave the room | Refused: the growth's knock plays, and no ball is spent |
+| A shot the room will not take | Refused: the growth's knock plays, and no ball is spent. The room will not take a line that misses the cube, or a muzzle already inside it |
 
 ## Balls
 

@@ -86,7 +86,7 @@ cargo run -- --headless --frames 600
 
 | Input | Action |
 | --- | --- |
-| Trigger | Fire into the room. A shot that would leave the room is refused |
+| Trigger | Fire into the room, from outside it. A shot the room will not take is refused |
 | Squeeze a hand on the cube | Take hold of the cube: it moves and turns with the hand |
 | Squeeze, then open | Put the cube down where it is |
 | Left thumbstick | Turn the room about its own middle, its near face going the way you push: right swings it right, up tips it up |

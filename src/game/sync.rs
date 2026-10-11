@@ -262,8 +262,9 @@ fn sync_gun(world: &mut World, dt: f32) {
             .map(|point| pose.to_world(point))
             .collect();
         // The line is also the player's read on the trigger, so it wears the
-        // refusal itself: the view asks the same question the rules ask.
-        let refused = !crate::sim::line_enters_the_room(aim.local_muzzle, aim.local_dir);
+        // refusal itself: the view asks the same question the rules ask, so a
+        // muzzle inside the room is red here for the same reason it is refused.
+        let refused = !crate::sim::enters_the_room(aim.local_muzzle, aim.local_dir);
         (path, root, game.0.state != State::Ready, refused, options)
     };
     draw_aim_line(world, &refs, &root, &path, shooting, refused, &options);
@@ -284,9 +285,10 @@ fn sync_gun(world: &mut World, dt: f32) {
 /// while the shot is out: once the trigger is pulled, the shot is locked and the
 /// line has nothing left to say.
 ///
-/// `refused` is the rules' own answer for the trigger. While the line would
-/// leave the room it is drawn in the refused colour, so the player sees that the
-/// pull will not be taken before they make it.
+/// `refused` is the rules' own answer for the trigger. While the room would not
+/// take the shot — the line misses it, or the muzzle is already inside it — the
+/// line is drawn in the refused colour, so the player sees that the pull will
+/// not be taken before they make it.
 fn draw_aim_line(
     world: &mut World,
     refs: &RigRefs,

@@ -49,17 +49,13 @@ fn a_ball_fired_at_the_window_enters_the_cube() {
     assert!(entered, "the ball went in through the window");
 }
 
+/// A ball that has gone in leaves the room again — by the window, the one way
+/// out — and coming home is what ends the round.
 #[test]
-fn a_ball_inside_leaves_and_comes_home() {
+fn a_ball_that_leaves_the_room_comes_home() {
     let mut sim = at_rest_sim();
-    let muzzle = Vec3::new(
-        cell_center(0, MID, MID).x,
-        cell_center(0, MID, MID).y,
-        cell_center(0, MID, MID).z,
-    );
-    // A ball already inside, sent out of the cube: the only way out is the
-    // window, so leaving is what sends it home.
-    assert!(sim.fire(muzzle, Vec3::NEG_X));
+    let (muzzle, dir) = shot_at(Face::NegZ);
+    assert!(sim.fire(muzzle, dir), "the shot went in through the window");
 
     let mut flight = Flight::default();
     flight.play_round(&mut sim, STEP);
@@ -68,7 +64,7 @@ fn a_ball_inside_leaves_and_comes_home() {
         sim.events
             .iter()
             .any(|event| matches!(event, Event::Collected)),
-        "the round heard the ball come home"
+        "the ball left the room and came home"
     );
     assert_eq!(sim.state, State::Ready, "and the round ended");
 }
@@ -161,11 +157,12 @@ fn a_ball_inside_is_never_called_home_by_a_clock() {
     );
 }
 
-/// The gun only fires into the room: a trigger pull that would send the ball
-/// off into the play space does nothing at all, and the round is still the
-/// player's to take.
+/// The gun only fires into the room, from outside it: a trigger pull that would
+/// send the ball off into the play space does nothing at all, and neither does
+/// one whose muzzle is already in the cube. The round is still the player's to
+/// take either way.
 #[test]
-fn a_shot_that_would_leave_the_room_is_refused() {
+fn a_shot_the_room_will_not_take_is_refused() {
     let mut sim = at_rest_sim();
     // The room behind the gun, and the gun pointed away from it.
     let away = Vec3::new(0.0, 0.0, -4.0);
@@ -174,15 +171,22 @@ fn a_shot_that_would_leave_the_room_is_refused() {
     // either, so it is not a shot.
     let beside = Vec3::new(CUBE_HALF + 0.4, 0.0, -CUBE_HALF - 0.4);
     assert!(!sim.fire(beside, Vec3::Z), "a shot past the room");
+    // Inside the cube, aimed at a face: there is no window for it to enter by.
+    let inside = cell_center(MID, MID, MID);
+    assert!(!sim.fire(inside, Vec3::Z), "a shot from inside the room");
 
     assert_eq!(sim.state, State::Ready, "the round never started");
     assert_eq!(sim.magazine, 1, "and no ball was spent");
     assert!(sim.balls.is_empty(), "and nothing left the gun");
-    assert!(
+    let refusals = sim
+        .events
+        .iter()
+        .filter(|event| matches!(event, Event::Refused))
+        .count();
+    assert_eq!(
+        refusals, 3,
+        "and every refusal is reported, so the view can answer it: {:?}",
         sim.events
-            .iter()
-            .any(|event| matches!(event, Event::Refused)),
-        "and the refusal is reported, so the view can answer it"
     );
 }
 
