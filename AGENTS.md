@@ -21,3 +21,14 @@ If implementation changes a design decision, update the affected file in `docs/g
 ## 5. Do not commit without permission
 
 Never run `git commit` (or any other history-changing command) unless the user explicitly approves it. Finish the work, report what changed, and wait for confirmation.
+
+## 6. Package the APK when a change is done
+
+When a change is finished, package the APK with `draclyn build-xr`. If `adb devices` lists a connected headset — a Pico, a Quest, or anything else the tooling can install to — install the APK to it as well, so the device runs the change rather than the last build:
+
+```sh
+draclyn build-xr
+adb install -r target/xr-apk/com.discretetom.bbvr.apk
+```
+
+The APK only needs repackaging when the build could have changed; a change to the docs alone needs no rebuild. Report the APK path and whether it was installed.
