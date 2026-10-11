@@ -92,6 +92,7 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | --- | --- |
 | Where a number is worn | On the three faces facing the player — one per axis — just off the block's own surface. Each moves to the other face of its axis when the player walks around the block |
 | Number height | 38 mm of a 67 mm face |
+| Number digits | Seven-segment, one cell wide enough for three marks: a two-digit value, and the `99+` a value past the page wears. Two digits are spaced so their ink never touches: the gap between them is a quarter of a digit's own width |
 | Number lift off the face | 1.2 mm |
 | Number look | White seven-segment digits with a dark edge, unlit, so they read on any material |
 | Number upright | Rolled about its own face's normal until its up is the player's up, whatever the room is turned to |
@@ -163,7 +164,7 @@ Every block is the same material: what a block is, is its hit points.
 | Voices | One impact and one shatter, shared by every block |
 | Block colour | One ramp over the hit-point range, low to high: green, yellow, amber, red, crimson, deep purple |
 | Colour ceiling | 100 hit points: every block above it wears the same deep purple, because a colour cannot keep saying "more" |
-| Number ceiling | 99 hit points: the page a number is painted on holds two digits, so every block above it wears 99 |
+| Number ceiling | 99 hit points: the page a number is painted on holds two digits, so every block above it wears the top value with a plus — `99+` |
 | Colour steps | The ramp is drawn finely at the bottom and coarsely at the top, because the cheap material is what the player meets first: the first ten hit points already walk from green to yellow |
 | Ball appearance | Standard pale blue |
 
@@ -206,7 +207,7 @@ Every block is the same material: what a block is, is its hit points.
 | Where it is | Above the barrel, 5.5 cm off the gun's axis and 7.5 cm back toward the hand |
 | How it is turned | Tipped 0.6 rad up toward the eye looking along the gun |
 | Height | 30 mm of a number, seven-segment, unlit, in the ball's own pale blue |
-| Numbers it holds | 0 to 99; a longer run than that reads as 99 rather than as nothing |
+| Numbers it holds | 0 to 99; a longer run than that reads as `99+` rather than as nothing |
 | Desktop stand-in | Moved 13 cm out and 11 cm down, because that stand-in holds the gun at the eye and the counter would otherwise sit in the middle of the view |
 
 ## The mark a shot leaves

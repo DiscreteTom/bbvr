@@ -203,19 +203,24 @@ mod tests {
         assert!(page_top >= 7, "the page holds every count a run reaches");
     }
 
-    /// A magazine past the page's own range reads as the top of the page rather
-    /// than as nothing at all.
+    /// A magazine past the page's own range says so: it wears the top value
+    /// with a `+`, rather than reading as a count of exactly the top value.
     #[test]
-    fn a_count_past_the_page_still_wears_a_number() {
+    fn a_count_past_the_page_wears_the_top_value_with_a_plus() {
         let (mut world, quad) = world_with_counter();
         world.resource_mut::<Game>().0.magazine = MAGAZINE_PAGE_TOP as u32 + 500;
 
         update(&mut world);
 
-        assert_eq!(
+        assert_ne!(
             worn_cell(&world, quad),
             page_cell(&world, MAGAZINE_PAGE_TOP),
-            "the counter holds at the last number it knows"
+            "it is not the top number itself"
+        );
+        assert_eq!(
+            worn_cell(&world, quad),
+            page_cell(&world, MAGAZINE_PAGE_TOP + 1),
+            "a value past the page wears the page's `+` mark"
         );
     }
 

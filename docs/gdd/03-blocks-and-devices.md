@@ -42,9 +42,10 @@ How the player reads hit points:
   is the read the colour cannot give: the colour says how far along a block is
   at a glance and guides the choice of line, the number says how much of it is
   left.
-- **The number tops out like the colour does.** The page holds two digits, so a
-  block with more than 99 hit points left wears 99: one round can add one hit
-  point forever, but a face can only state so much.
+- **The number tops out like the colour does.** A block with more than 99 hit
+  points left wears `99+`: the top value the page holds, with a plus saying it
+  has outgrown the page. One round can add one hit point forever, but a face can
+  only state so much — and a `+` is the honest way to say "more".
 - **The three faces the player can see wear the number.** A block is a solid
   cube, so exactly one face per axis is on the player's side, and all three of
   them carry the number. Which three they are changes as the player moves around
