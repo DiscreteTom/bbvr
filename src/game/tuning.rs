@@ -139,11 +139,10 @@ pub const READOUT_TEXT_COLOR: Color = Color::rgb(0.88, 0.94, 1.0);
 pub const MOUSE_SENS: f32 = 0.0032;
 /// How fast the desktop stand-in turns the cube, radians per pixel of drag.
 pub const DESKTOP_SPIN: f32 = 0.008;
-/// How fast the left stick turns the room, radians per second at a full push in
-/// one axis.
+/// How fast a thumbstick turns the room, radians per second at a full push in
+/// one axis. Both sticks turn it, and doing the same on both is capped at a
+/// full push, so this is the top rate however they are worked.
 pub const STICK_TURN_SPEED: f32 = 2.5;
-/// How fast the right stick moves the room, metres per second at a full push.
-pub const STICK_MOVE_SPEED: f32 = 1.0;
 /// How far a thumbstick may sit from the middle before it does anything.
 pub const STICK_DEADZONE: f32 = 0.05;
 /// How fast the desktop rig walks, m/s.

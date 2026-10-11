@@ -106,13 +106,14 @@ holds, and how many blocks a round scatters into it.
 - Opening the hand lets go, and the cube stays where it was left.
 - The cube can be pulled closer, pushed away, or turned to face any of its six
   faces at the player.
-- The two thumbsticks work the room as well, so it can be placed without a
-  squeeze. The **left stick turns it**: it spins about its own middle where it
+- The two thumbsticks turn the room as well, so it can be turned without a
+  squeeze. **Either stick turns it**: it spins about its own middle where it
   stands, and its near face goes the way the stick is pushed — right swings it
-  right, up tips it up. The **right stick moves it** across the player's view:
-  forward pushes it away, back pulls it closer, and sideways slides it left or
-  right along the way the player faces. A hand that is holding the room is the
+  right, up tips it up. Both sticks do the same thing, and working them together
+  is no faster than one at full push. A hand that is holding the room is the
   control while it holds, so the sticks are read only when no hand has it.
+- Moving the room is the squeeze's job alone: it is what a hand that holds the
+  room does, and no stick translates it.
 - The desktop stand-in turns the cube with the middle mouse button and puts it
   back in front of the player with `R`; in a headset the left controller's `Y`
   does the same, so a room the player has lost is one press from being back

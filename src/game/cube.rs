@@ -150,7 +150,6 @@ pub fn update(world: &mut World) {
     let hands = hold::grip_poses(world);
     let squeeze = hold::squeezes(world);
     let sticks = hold::thumbsticks(world);
-    let facing = hold::head_facing(world);
     let head = head_pose(world);
     let dt = world
         .get_resource::<draclyn::Time>()
@@ -161,7 +160,7 @@ pub fn update(world: &mut World) {
         let mut pose = world.resource_mut::<CubePose>();
         if tracked {
             hold::update_grab(&hands, &squeeze, &mut pose);
-            hold::update_sticks(&sticks, facing, dt, &mut pose);
+            hold::update_sticks(&sticks, dt, &mut pose);
         } else {
             desktop_pose(drag, reset, head, &mut pose);
         }

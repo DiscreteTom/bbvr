@@ -28,11 +28,10 @@ space: the cube is held in front of the player, not walked to.
 - The squeeze is remote: it takes the cube wherever the hand is, so the player
   never has to reach out and touch a surface their hand cannot feel. Nothing
   about holding the cube needs the hand to be in any particular place.
-- The two thumbsticks work the room as well as a squeeze does: the left stick
-  turns it and the right stick moves it. Both work the *held room* — a small
-  object in front of the player — and neither moves the player, so they are the
-  same "move the board, not the body" the squeeze already is, and add no
-  locomotion to lose balance over.
+- The two thumbsticks turn the room, as a squeeze does, and a squeeze moves it:
+  both work the *held room* — a small object in front of the player — and
+  neither moves the player, so they are the same "move the board, not the body"
+  the squeeze already is, and add no locomotion to lose balance over.
 - Letting go leaves the cube where it is. It never flies away, never falls and
   never has to be chased.
 - `Y` on the left controller in a headset, and `R` in the desktop stand-in, put

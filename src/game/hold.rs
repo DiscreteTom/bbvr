@@ -6,11 +6,12 @@
 //! move the room with them.
 //!
 //! A **squeeze** takes hold of the room and carries it rigidly, wherever the
-//! hand is. The two **thumbsticks** turn the room and move it across the
-//! player's view, so it can be worked without a hand on it. Both are the
-//! headset's; the desktop stand-in reads the mouse and keyboard instead, because
-//! a window has no hands — that half lives in [`super::cube`] with the room's
-//! own pose.
+//! hand is, which is both turn and translation. The two **thumbsticks** turn
+//! the room where it stands, so it can be turned without a hand on it. Moving
+//! the room is the squeeze's job alone: it is what a hand that has it does.
+//! Both are the headset's; the desktop stand-in reads the mouse and keyboard
+//! instead, because a window has no hands — that half lives in
+//! [`super::cube`] with the room's own pose.
 
 use draclyn::ecs::prelude::World;
 use draclyn::{
@@ -138,67 +139,56 @@ pub(crate) fn update_grab(hands: &[Option<HandPose>; 2], squeeze: &[f32; 2], pos
     pose.rotation = hand.rotation * grab.offset_rotation;
 }
 
-/// Where the player's head is looking, in the play space: the frame the right
-/// stick's push is measured in. `None` while there is no tracked head to read,
-/// in which case the play space's own axes stand in.
-pub(crate) fn head_facing(world: &World) -> Option<Quat> {
-    let frame = world.get_resource::<XrRuntime>()?.frame()?;
-    frame.head_pose_valid.then_some(frame.head_pose.rotation)
-}
-
-/// Work the room with the thumbsticks: the left one turns it, the right one
-/// pushes, pulls and slides it.
+/// Work the room with the thumbsticks: either one turns it, and both turn it
+/// the same way.
 ///
 /// The sticks are a second way to work the room, beside the squeeze: a hand
 /// that is already holding the room is the control while it holds, so the
 /// sticks are read only while no hand has it.
 ///
+/// A stick pushed the way the room's near face should go turns that face that
+/// way: pushing right swings it to the player's right, pushing up tips it up.
 /// The turn is about the room's own middle, so the room spins where it stands
-/// rather than swinging around the player. The move is along the way the player
-/// faces — the head's own level axes — so pushing forward always sends the room
-/// away from them and pushing sideways always slides it across their view,
-/// whichever way the room itself is turned.
-pub(crate) fn update_sticks(
-    sticks: &[Vec2; 2],
-    facing: Option<Quat>,
-    dt: f32,
-    pose: &mut CubePose,
-) {
+/// rather than swinging around the player.
+///
+/// Nothing here moves the room. A squeeze is what carries it, so the hand that
+/// has it is the only thing that translates it.
+pub(crate) fn update_sticks(sticks: &[Vec2; 2], dt: f32, pose: &mut CubePose) {
     if pose.grab.is_some() || dt <= 0.0 {
         return;
     }
 
-    // The left stick turns the room: push it the way the room's near face
-    // should go. Pushing right swings that face to the player's right; pushing
-    // up tips it up.
-    let turn = sticks[hand_index(XrHand::Left)];
-    if let Some(turn) = pushing(turn) {
+    if let Some(turn) = stick_turn(sticks) {
         pose.rotation = Quat::from_rotation_y(turn.x * STICK_TURN_SPEED * dt)
             * Quat::from_rotation_x(-turn.y * STICK_TURN_SPEED * dt)
             * pose.rotation;
     }
+}
 
-    // The right stick moves the room: forward pushes it away, back pulls it
-    // closer, and sideways slides it across the view.
-    let push = sticks[hand_index(XrHand::Right)];
-    if let Some(push) = pushing(push) {
-        let head = facing.unwrap_or(Quat::IDENTITY);
-        let forward = level(head * Vec3::NEG_Z);
-        let right = level(head * Vec3::X);
-        pose.translation += (forward * push.y + right * push.x) * STICK_MOVE_SPEED * dt;
+/// The turn the two sticks are asking for between them, with the dead zone
+/// taken out: `None` while both rest near the middle, otherwise the push
+/// itself, its size the speed. Both sticks mean the same thing, so a push on
+/// each adds up — and a full push on both is capped at a full push, so working
+/// the sticks together is never faster than the top rate.
+fn stick_turn(sticks: &[Vec2; 2]) -> Option<Vec2> {
+    let mut turn = Vec2::ZERO;
+    for hand in [XrHand::Left, XrHand::Right] {
+        if let Some(push) = pushing(sticks[hand_index(hand)]) {
+            turn += push;
+        }
     }
+    let turn = pushing(turn)?;
+    Some(if turn.length() > 1.0 {
+        turn.normalize()
+    } else {
+        turn
+    })
 }
 
 /// A stick's push with the dead zone taken out: `None` while it rests near the
 /// middle, and the push itself — its size the speed — once it is out.
 fn pushing(stick: Vec2) -> Option<Vec2> {
     (stick.length() >= STICK_DEADZONE).then_some(stick)
-}
-
-/// A direction flattened to the level: the room is pushed and pulled across the
-/// floor, never up into the player's face.
-fn level(v: Vec3) -> Vec3 {
-    Vec3::new(v.x, 0.0, v.z).normalize_or_zero()
 }
 
 /// Put the room back in front of the player when the left controller's `Y` goes
@@ -369,17 +359,17 @@ mod tests {
         );
     }
 
-    /// The left stick turns the room where it stands, pushing the room's near
-    /// face the way the stick goes: right swings it right, and up tips it up.
+    /// A stick turns the room where it stands, pushing the room's near face the
+    /// way the stick goes: right swings it right, and up tips it up.
     #[test]
-    fn the_left_stick_turns_the_room_where_it_stands() {
+    fn a_stick_turns_the_room_where_it_stands() {
         let still = CubePose {
             rotation: Quat::IDENTITY,
             ..Default::default()
         };
 
         let mut turned = still;
-        update_sticks(&[Vec2::ZERO, Vec2::new(1.0, 0.0)], None, 0.1, &mut turned);
+        update_sticks(&[Vec2::ZERO, Vec2::new(1.0, 0.0)], 0.1, &mut turned);
         assert_eq!(
             turned.translation, still.translation,
             "a turn spins the room where it stands, it does not move it"
@@ -391,7 +381,7 @@ mod tests {
         );
 
         let mut tipped = still;
-        update_sticks(&[Vec2::ZERO, Vec2::new(0.0, 1.0)], None, 0.1, &mut tipped);
+        update_sticks(&[Vec2::ZERO, Vec2::new(0.0, 1.0)], 0.1, &mut tipped);
         let near_face = tipped.rotation * Vec3::Z;
         assert!(
             near_face.y > 0.05,
@@ -399,53 +389,40 @@ mod tests {
         );
     }
 
-    /// The right stick moves the room along the way the player faces: forward
-    /// pushes it away, sideways slides it across the view, and turning the head
-    /// turns the push with it.
+    /// Both sticks do the same thing — turn the room — and neither moves it:
+    /// moving the room is the squeeze's job, not a stick's.
     #[test]
-    fn the_right_stick_moves_the_room_along_the_player_s_facing() {
+    fn either_stick_turns_the_room_and_neither_moves_it() {
         let still = CubePose::default();
 
-        let mut pushed = still;
-        update_sticks(
-            &[Vec2::new(0.0, 1.0), Vec2::ZERO],
-            Some(Quat::IDENTITY),
-            0.5,
-            &mut pushed,
-        );
-        let away = pushed.translation - still.translation;
+        let mut left = still;
+        update_sticks(&[Vec2::ZERO, Vec2::new(1.0, 0.0)], 0.1, &mut left);
+        let mut right = still;
+        update_sticks(&[Vec2::new(1.0, 0.0), Vec2::ZERO], 0.1, &mut right);
+
         assert!(
-            away.z < -0.1 && away.x.abs() < 1e-5 && away.y.abs() < 1e-5,
-            "pushing forward sends the room away from the player: {away:?}"
+            left.rotation != still.rotation,
+            "the left stick turns the room"
         );
         assert_eq!(
-            pushed.rotation, still.rotation,
-            "a move does not turn the room"
+            left.rotation, right.rotation,
+            "the right stick turns it exactly the same way"
         );
+        assert_eq!(
+            left.translation, still.translation,
+            "and a turn moves the room nowhere"
+        );
+        assert_eq!(right.translation, still.translation);
 
-        let mut slid = still;
-        update_sticks(
-            &[Vec2::new(1.0, 0.0), Vec2::ZERO],
-            Some(Quat::IDENTITY),
-            0.5,
-            &mut slid,
-        );
-        let across = slid.translation - still.translation;
-        assert!(
-            across.x > 0.1 && across.z.abs() < 1e-5,
-            "pushing right slides the room to the player's right: {across:?}"
-        );
-
-        let mut turned_head = still;
-        update_sticks(
-            &[Vec2::new(0.0, 1.0), Vec2::ZERO],
-            Some(Quat::from_rotation_y(core::f32::consts::FRAC_PI_2)),
-            0.5,
-            &mut turned_head,
-        );
-        assert!(
-            (turned_head.translation - still.translation).x < -0.1,
-            "with the head turned a quarter turn, forward is the player's left"
+        // Both sticks doing the same thing add up, but only up to a full push:
+        // working them together is never faster than the top rate.
+        let mut both = still;
+        update_sticks(&[Vec2::new(1.0, 0.0), Vec2::new(1.0, 0.0)], 0.1, &mut both);
+        let mut one = still;
+        update_sticks(&[Vec2::new(1.0, 0.0), Vec2::ZERO], 0.1, &mut one);
+        assert_eq!(
+            both.rotation, one.rotation,
+            "two full pushes are the same as one"
         );
     }
 
@@ -460,14 +437,13 @@ mod tests {
         ];
 
         let mut resting_pose = still;
-        update_sticks(&resting, Some(Quat::IDENTITY), 1.0, &mut resting_pose);
+        update_sticks(&resting, 1.0, &mut resting_pose);
         assert_eq!(resting_pose.translation, still.translation);
         assert_eq!(resting_pose.rotation, still.rotation);
 
         let mut still_pose = still;
         update_sticks(
             &[Vec2::new(1.0, 1.0), Vec2::new(1.0, 1.0)],
-            Some(Quat::IDENTITY),
             0.0,
             &mut still_pose,
         );
@@ -482,12 +458,7 @@ mod tests {
             }),
             ..Default::default()
         };
-        update_sticks(
-            &[Vec2::new(1.0, 1.0), Vec2::new(1.0, 1.0)],
-            Some(Quat::IDENTITY),
-            0.5,
-            &mut held,
-        );
+        update_sticks(&[Vec2::new(1.0, 1.0), Vec2::new(1.0, 1.0)], 0.5, &mut held);
         assert_eq!(
             held.translation, still.translation,
             "a hand that is holding the room is the control"
