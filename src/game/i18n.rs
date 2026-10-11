@@ -48,10 +48,12 @@ pub fn tr(world: &World, key: Key) -> String {
 pub enum Key {
     /// The three controls, under the run's numbers on the readout.
     Controls,
-    /// The run's numbers themselves.
+    /// The run's numbers themselves: the round, the score, and how long the run
+    /// has been going.
     Readout {
         round: u32,
         score: u64,
+        secs: u32,
     },
 
     /// The settings panel, and every row in it.
@@ -88,6 +90,12 @@ pub enum Key {
     PlayAgain,
 }
 
+/// Seconds as a clock face, `m:ss` — what the run's own timer wears. Minutes
+/// are not capped, so a long run reads `123:45` rather than wrapping.
+fn clock(secs: u32) -> String {
+    format!("{}:{:02}", secs / 60, secs % 60)
+}
+
 impl I18nKey<Language> for Key {
     fn tr(self, locale: Language) -> Cow<'static, str> {
         use Language::{En, Zh};
@@ -103,9 +111,15 @@ impl I18nKey<Language> for Key {
                      任意摇杆旋转   抓握平移   B 切换 AR / VR",
                 ),
             },
-            Key::Readout { round, score } => match locale {
-                En => Cow::Owned(format!("ROUND {round}    SCORE {score}")),
-                Zh => Cow::Owned(format!("回合 {round}    得分 {score}")),
+            Key::Readout { round, score, secs } => match locale {
+                En => Cow::Owned(format!(
+                    "ROUND {round}    SCORE {score}    TIME {}",
+                    clock(secs)
+                )),
+                Zh => Cow::Owned(format!(
+                    "回合 {round}    得分 {score}    时间 {}",
+                    clock(secs)
+                )),
             },
 
             Key::Settings => match locale {
@@ -216,6 +230,7 @@ mod tests {
         Key::Readout {
             round: 3,
             score: 1200,
+            secs: 83,
         },
         Key::Settings,
         Key::SettingsNote,
@@ -288,18 +303,20 @@ mod tests {
         assert_eq!(
             Key::Readout {
                 round: 7,
-                score: 2400
+                score: 2400,
+                secs: 5
             }
             .tr(Language::En),
-            "ROUND 7    SCORE 2400"
+            "ROUND 7    SCORE 2400    TIME 0:05"
         );
         assert_eq!(
             Key::Readout {
                 round: 7,
-                score: 2400
+                score: 2400,
+                secs: 754
             }
             .tr(Language::Zh),
-            "回合 7    得分 2400"
+            "回合 7    得分 2400    时间 12:34"
         );
         assert_eq!(
             Key::RoundsAndBest {

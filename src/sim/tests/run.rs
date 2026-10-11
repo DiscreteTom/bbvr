@@ -140,6 +140,41 @@ fn a_collected_pickup_adds_a_ball_for_the_next_round() {
     assert_eq!(pickups, 1, "the collected pickup is gone");
 }
 
+/// The run's own clock counts every live frame — aiming included — and stops
+/// with the run. It is the readout's timer, not the round's flight time.
+#[test]
+fn the_run_clock_counts_every_live_frame() {
+    let mut sim = Sim::new(4);
+    assert_eq!(sim.run_secs, 0.0, "a fresh run starts at zero");
+
+    // Time passes while the player is still aiming.
+    sim.update(0.2, &[]);
+    assert!(
+        (sim.run_secs - 0.2).abs() < 1e-6,
+        "aiming counts, not only flight: {}",
+        sim.run_secs
+    );
+
+    // And while a volley is out.
+    let (muzzle, dir) = shot_at(Face::NegZ);
+    assert!(sim.fire(muzzle, dir));
+    sim.update(0.2, &[]);
+    assert!(
+        (sim.run_secs - 0.4).abs() < 1e-6,
+        "the flight counts too: {}",
+        sim.run_secs
+    );
+
+    // Once the room is full the run is over, and so is its clock.
+    sim.state = State::Lost;
+    sim.update(0.2, &[]);
+    assert!(
+        (sim.run_secs - 0.4).abs() < 1e-6,
+        "a finished run's clock stops: {}",
+        sim.run_secs
+    );
+}
+
 #[test]
 fn the_event_names_the_round_that_was_played() {
     let mut sim = Sim::new(4);
@@ -300,6 +335,7 @@ fn restarting_clears_everything_the_last_run_left_behind() {
     assert_eq!(sim.round, 1);
     assert_eq!(sim.score, 0);
     assert_eq!(sim.magazine, 1);
+    assert_eq!(sim.run_secs, 0.0, "and the run's clock starts over");
     assert!(sim.balls.is_empty());
     assert_eq!(
         sim.field.count_blocks(),

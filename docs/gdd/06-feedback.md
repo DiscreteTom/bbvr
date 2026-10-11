@@ -188,18 +188,20 @@ summary gives the player a number to beat.
 - How many balls the player has is worn on the gun, above the barrel: the one
   number that is read while aiming, and the one the run's whole power curve is
   about.
-- The run's numbers — the round, and the score — are on a panel riding the hand
-  the gun is not in. The player raises that hand to read them and lowers it to
-  put them away.
+- The run's numbers — the round, the score and how long the run has been going —
+  are on a panel riding the hand the gun is not in. The player raises that hand
+  to read them and lowers it to put them away.
 - The panel moves and turns with the hand, held out in front of it rather than
   above it: it is an object with a place in the room, not a label on the
   player's face. Nothing the player has to read ever follows their head.
-- The panel is the whole of the interface, and it is deliberately thin: the round
-  and the score, and nothing else but the controls. No countdown to the end of
-  the run, no name for the window, no magazine and no state word. A run has no
-  round limit — it lasts while the room has an empty cell — so there is nothing
-  to count down to, and what is left in the cube and in the gun is read off the
-  cube and the volley themselves.
+- The panel is the whole of the interface, and it is deliberately thin: the
+  round, the score and the run's own timer, and nothing else but the controls.
+  The timer counts *up*, from the moment the run starts: it is a measurement of
+  the run, not a budget to spend, and it goes on rising while the player thinks.
+  There is no countdown to the end of the run, no name for the window, no
+  magazine and no state word. A run has no round limit — it lasts while the room
+  has an empty cell — so there is nothing to count down to, and what is left in
+  the cube and in the gun is read off the cube and the volley themselves.
 - The panel carries the game's controls under the numbers — trigger fires,
   squeeze grabs the cube, `A` / `X` swaps the hands, `Y` puts the room back in
   front of the player, and `B` swaps between the opaque VR view and AR

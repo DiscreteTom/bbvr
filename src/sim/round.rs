@@ -21,8 +21,13 @@ impl Sim {
     pub fn update(&mut self, dt: f32, reports: &[BallReport]) -> Vec<BallCommand> {
         let dt = dt.clamp(0.0, 0.25);
         let mut commands = Vec::new();
-        // Only a volley in flight moves the clock: aiming waits for the player,
-        // and a finished run waits for them too.
+        // The run's own clock ticks on every live frame, whether the player is
+        // still aiming or a volley is out; it stops with the run.
+        if self.state != State::Lost {
+            self.run_secs += dt;
+        }
+        // Only a volley in flight moves the simulation's own clock: aiming
+        // waits for the player, and a finished run waits for them too.
         if self.state != State::Resolving {
             return commands;
         }

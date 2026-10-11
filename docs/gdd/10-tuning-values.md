@@ -234,9 +234,10 @@ Every block is the same material: what a block is, is its hit points.
 | How it is turned | A quarter turn in the hand's own frame: the panel's face comes out of the back of the hand, its top edge runs toward the fingers. So the readout turns with the wrist |
 | Panel size | 0.30 × 0.0675 m, laid out on an 800 × 180 pixel canvas |
 | Text height | 26 canvas pixels, which is 9.7 mm of panel: arm's-length reading |
-| Line | The round and the score, at 26 canvas pixels |
+| Line | The round, the score and the run's timer, at 26 canvas pixels |
+| Run timer | The run's own clock, `m:ss`, counting up from the first frame: wall-clock seconds, aiming included, and it stops when the room is full. Minutes are not capped, so a long run reads `123:45` rather than wrapping |
 | Controls line | A second row under the numbers, at 22 canvas pixels: a line for trigger fires, squeeze grabs the cube, `A` / `X` swaps hands and `Y` resets the room, with a short line under it for either stick turning the room and `B` swapping between the VR view and AR passthrough |
-| Not on it | No countdown, no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
+| Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing |
 | While a panel is up | Not drawn: the settings and the end of a run are the interface while they are up |
 | Desktop stand-in | A hand held 22 cm out to the side its arm is on, 34 cm below the eye and 42 cm in front, turned so the panel faces the eye |

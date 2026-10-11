@@ -37,7 +37,7 @@ use crate::sim::Sim;
 pub struct Readout {
     /// The panel itself: hidden whenever something else is the interface.
     root: Entity,
-    /// The run's numbers: the round and the score.
+    /// The run's numbers: the round, the score and the run's own timer.
     numbers: Entity,
 }
 
@@ -49,10 +49,15 @@ pub struct Readout {
 /// window, no magazine and no state — the run lasts as long as the cube has
 /// room, a volley is visible in the cube while it flies, and the gun is in the
 /// player's own hand.
+///
+/// The timer counts *up*, from the moment the run starts, and it is the one
+/// number on the panel that goes on rising while the player thinks: it is the
+/// run's own clock (see [`Sim::run_secs`]), not a budget to spend.
 pub fn text(sim: &Sim, language: Language) -> String {
     Key::Readout {
         round: sim.round,
         score: sim.score,
+        secs: sim.run_secs.max(0.0) as u32,
     }
     .tr(language)
     .into_owned()
@@ -281,7 +286,10 @@ mod tests {
 
         let line = text(&sim, Language::En);
 
-        assert_eq!(line, "ROUND 1    SCORE 0", "the run's numbers, and no more");
+        assert_eq!(
+            line, "ROUND 1    SCORE 0    TIME 0:00",
+            "the run's numbers, and no more"
+        );
         assert!(
             !line.contains("AIM"),
             "the readout carries the run, not a readout of what the gun points at: {line}"
@@ -307,7 +315,22 @@ mod tests {
     fn the_readout_is_written_in_the_language_the_player_picked() {
         let sim = Sim::new(1);
 
-        assert_eq!(text(&sim, Language::Zh), "回合 1    得分 0");
+        assert_eq!(text(&sim, Language::Zh), "回合 1    得分 0    时间 0:00");
+    }
+
+    /// The timer is the run's own clock, counting up in `m:ss` from the moment
+    /// the run started — a real duration, not a fraction of a round.
+    #[test]
+    fn the_readout_counts_the_run_up_as_a_clock() {
+        let mut sim = Sim::new(1);
+        sim.run_secs = 754.0;
+
+        let line = text(&sim, Language::En);
+
+        assert!(
+            line.ends_with("TIME 12:34"),
+            "twelve minutes thirty-four seconds reads as 12:34: {line}"
+        );
     }
 
     /// What the panel wears is what the run says, and it says it in one line.

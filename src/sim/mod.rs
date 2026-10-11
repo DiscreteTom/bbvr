@@ -114,8 +114,15 @@ pub struct Sim {
     pub events: Vec<Event>,
     /// Set when the field changed, so the view knows to re-read it.
     pub field_dirty: bool,
-    /// Total simulated seconds since the run started.
+    /// Simulated seconds spent with a volley in flight, since the run started.
+    /// Aiming time is not in it, so it is the run's flight time, not its length.
     pub elapsed: f32,
+    /// Wall-clock seconds the run has been going, aiming included.
+    ///
+    /// This is the run's own clock, not [`Sim::elapsed`]: it ticks on every
+    /// frame the run is live, whether the player is aiming or a volley is out,
+    /// and it stops with the run. The readout is what shows it.
+    pub run_secs: f32,
     /// Simulated seconds the round that just ended took, volley included.
     pub last_round_secs: f32,
     /// Hit points taken off blocks in the round being played.
@@ -160,6 +167,7 @@ impl Sim {
             events: Vec::new(),
             field_dirty: true,
             elapsed: 0.0,
+            run_secs: 0.0,
             last_round_secs: 0.0,
             damage_this_round: 0,
             best_round_damage: 0,
