@@ -209,6 +209,15 @@ Every block is the same material: what a block is, is its hit points.
 | Numbers it holds | 0 to 99; a longer run than that reads as 99 rather than as nothing |
 | Desktop stand-in | Moved 13 cm out and 11 cm down, because that stand-in holds the gun at the eye and the counter would otherwise sit in the middle of the view |
 
+## The mark a shot leaves
+
+| Constant | Value |
+| --- | --- |
+| What it is | A copy of the gun's body, left standing where the volley was fired from |
+| When it shows | From the trigger pull until the whole volley has left the muzzle: it marks the shot, not the flight, and nothing is marked before the run's first shot |
+| Where it stands | The gun's own fire pose, read in the room's own space: the point the balls leave from, turning with the room |
+| Look | The gun's own body in a paler colour (35% alpha), blended, with no number and no aim line |
+
 ## The cube as an object
 
 | Constant | Value |

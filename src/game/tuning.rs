@@ -262,6 +262,14 @@ pub const BALL_COLOR: Color = Color::rgb(0.85, 0.97, 1.0);
 /// ball wears it: a ball never changes colour, whatever happens to it.
 pub const BALL_GLOW_COLOR: Color = Color::rgb(0.45, 0.62, 0.80);
 pub const GUN_COLOR: Color = Color::rgb(0.09, 0.09, 0.12);
+/// The grip's own shade, a little lighter than the barrel so the two read as
+/// two pieces of one tool.
+pub const GUN_GRIP_COLOR: Color = Color::rgb(0.15, 0.15, 0.19);
+/// The copy of the gun a shot leaves at the spot it was fired from: the same
+/// body in the same colour, only paler, so it reads as a marker rather than as
+/// a second gun in the player's hands.
+pub const GUN_GHOST_COLOR: Color = Color::rgba(0.09, 0.09, 0.12, GUN_GHOST_ALPHA);
+pub const GUN_GHOST_ALPHA: f32 = 0.35;
 pub const AIM_LINE_COLOR: Color = Color::rgb(0.20, 0.75, 1.0);
 /// The aim line's colour while the trigger would be refused. It is the red the
 /// room's own walls wear when the field has reached them, so the game has one

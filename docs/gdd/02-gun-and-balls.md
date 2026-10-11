@@ -236,3 +236,12 @@ device design should make all of them available.
   balls the player has. Everything else about the gun is body.
 - That number is the magazine, not a countdown of the volley. The balls come
   home, so what the player needs to know is how many they have grown to.
+- The gun leaves a **copy of itself** where a shot was fired. The gun rides the
+  hand, so the round's balls keep leaving the point the trigger was pulled at
+  while the gun itself moves on; the copy is what marks that point.
+- The copy is the gun's own body in a paler colour, and it carries no number and
+  no aim line: it is a marker, not a second gun.
+- It goes up the instant the trigger is pulled and is gone once the whole volley
+  has left the muzzle: it marks the moment of firing, not the flight.
+- It stands in the room's own space, so it stays on the spot the volley came from
+  however the player works the room afterwards.

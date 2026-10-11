@@ -185,6 +185,10 @@ summary gives the player a number to beat.
   surface, square on to the player's line of sight: the ball is always behind
   the text and the text is always read head on, whatever the room is doing.
 - The aim line disappears the moment the trigger is pulled.
+- A shot leaves a paler copy of the gun on the spot it was fired from, so a
+  player whose hand has already moved on can still see where the volley left
+  from — the marker is up for as long as the volley is still leaving the muzzle,
+  and no longer.
 - How many balls the player has is worn on the gun, above the barrel: the one
   number that is read while aiming, and the one the run's whole power curve is
   about.

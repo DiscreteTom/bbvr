@@ -43,6 +43,7 @@ pub fn update_fire(world: &mut World) {
         if let Some((muzzle, dir)) = shot {
             if world.resource_mut::<Game>().0.fire(muzzle, dir) {
                 world.resource_mut::<Recoil>().0 = 1.0;
+                super::ghost::mark(world);
             }
         }
         return;
@@ -61,6 +62,7 @@ pub fn update_fire(world: &mut World) {
     }
     if world.resource_mut::<Game>().0.fire(local_muzzle, local_dir) {
         world.resource_mut::<Recoil>().0 = 1.0;
+        super::ghost::mark(world);
     }
 }
 

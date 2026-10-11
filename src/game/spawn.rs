@@ -262,30 +262,8 @@ pub fn spawn_gun(app: &mut App, origin: Entity) -> GunParts {
         .spawn((GunRoot, Transform::default(), ChildOf(origin)))
         .id();
 
-    let barrel = app
-        .world
-        .spawn((
-            GunBarrel,
-            Mesh3D::cuboid(Vec3::new(0.045, 0.045, BARREL_LEN), GUN_COLOR).single_sided(),
-            Transform {
-                translation: Vec3::new(0.0, 0.0, BARREL_Z),
-                ..Default::default()
-            },
-            ChildOf(root),
-        ))
-        .id();
-
-    // The grip hangs under the breech, which is where the hand is: the barrel
-    // is a child of the root at the muzzle, so its centre is BARREL_Z back from
-    // the muzzle and the hand is MUZZLE_OFFSET back from it.
-    app.world.spawn((
-        Mesh3D::cuboid(Vec3::new(0.055, 0.13, 0.06), Color::rgb(0.15, 0.15, 0.19)).single_sided(),
-        Transform {
-            translation: Vec3::new(0.0, -0.08, MUZZLE_OFFSET - BARREL_Z),
-            ..Default::default()
-        },
-        ChildOf(barrel),
-    ));
+    let barrel = spawn_gun_body(app, root, GUN_COLOR, GUN_GRIP_COLOR, false);
+    app.world.entity_mut(barrel).insert(GunBarrel);
 
     // One segment per run of the line between two surfaces. The line reflects
     // off the cube, inside and out, so it is a chain of short beams rather than
@@ -319,10 +297,82 @@ pub fn spawn_gun(app: &mut App, origin: Entity) -> GunParts {
     }
 }
 
+/// The gun's body: the barrel that runs from the muzzle back into the hand, and
+/// the grip that hangs under its breech. Returns the barrel.
+///
+/// `barrel` and `grip` are the colours the two pieces are drawn in — the gun
+/// itself wears two close shades — and `blended` draws a paler copy of it as
+/// the marker a shot leaves behind (see [`super::ghost`]) rather than the gun
+/// the player is holding.
+fn spawn_gun_body(
+    app: &mut App,
+    root: Entity,
+    barrel: Color,
+    grip: Color,
+    blended: bool,
+) -> Entity {
+    let piece = |size: Vec3, color: Color| {
+        let mesh = Mesh3D::cuboid(size, color).single_sided();
+        if blended {
+            mesh.blended()
+        } else {
+            mesh
+        }
+    };
+    let barrel = app
+        .world
+        .spawn((
+            piece(Vec3::new(0.045, 0.045, BARREL_LEN), barrel),
+            Transform {
+                translation: Vec3::new(0.0, 0.0, BARREL_Z),
+                ..Default::default()
+            },
+            ChildOf(root),
+        ))
+        .id();
+
+    // The grip hangs under the breech, which is where the hand is: the barrel
+    // is a child of the root at the muzzle, so its centre is BARREL_Z back from
+    // the muzzle and the hand is MUZZLE_OFFSET back from it.
+    app.world.spawn((
+        piece(Vec3::new(0.055, 0.13, 0.06), grip),
+        Transform {
+            translation: Vec3::new(0.0, -0.08, MUZZLE_OFFSET - BARREL_Z),
+            ..Default::default()
+        },
+        ChildOf(barrel),
+    ));
+    barrel
+}
+
+/// A copy of the gun's body, to stand where a shot was fired from.
+///
+/// It is the gun's own shape in a paler colour, with no aim line and no number:
+/// the marker is only there to say where the volley came from, and it is placed
+/// by [`super::ghost`].
+pub fn spawn_gun_ghost(app: &mut App, room: Entity) -> Entity {
+    let root = app
+        .world
+        .spawn((
+            // The copy marks a spot in the room, so it lives in the room's own
+            // space and turns with it. It starts put away: there is no shot to
+            // mark until the first trigger pull.
+            Transform {
+                scale: Vec3::ZERO,
+                ..Default::default()
+            },
+            ChildOf(room),
+        ))
+        .id();
+    spawn_gun_body(app, root, GUN_GHOST_COLOR, GUN_GHOST_COLOR, true);
+    root
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::game::components::CubePose;
+    use draclyn::ecs::prelude::QueryState;
 
     /// The world pose of an entity, composed down from the root the way the
     /// renderer reads it.
@@ -413,5 +463,62 @@ mod tests {
             "the hand holds the breech, not a gun floating in mid air: {} m of gap",
             MUZZLE_OFFSET - breech
         );
+    }
+
+    /// The copy a shot leaves is the gun's own body — a barrel and the grip
+    /// under it — in a paler, blended colour, with no aim line and no number on
+    /// it. It lives in the room and starts put away.
+    #[test]
+    fn the_shot_s_marker_is_a_paler_copy_of_the_gun() {
+        let mut app = App::new_frame_loop();
+        let room = app.world.spawn(()).id();
+        let ghost = spawn_gun_ghost(&mut app, room);
+
+        assert_eq!(
+            app.world
+                .get::<ChildOf>(ghost)
+                .expect("the copy is in the room")
+                .0,
+            room,
+            "the marker lives in the room's own space"
+        );
+        assert_eq!(
+            app.world
+                .get::<Transform>(ghost)
+                .expect("a placed copy")
+                .scale,
+            Vec3::ZERO,
+            "and it starts put away"
+        );
+
+        let mut pieces = QueryState::<(Entity, &ChildOf, &Mesh3D)>::new(&mut app.world);
+        let mut barrel = None;
+        for (entity, child_of, mesh) in pieces.iter(&app.world) {
+            if child_of.0 != ghost {
+                continue;
+            }
+            barrel = Some(entity);
+            assert_eq!(mesh.alpha_mode, draclyn::AlphaMode3D::Blend, "see-through");
+            assert!(mesh.color.a < 1.0, "paler than the gun: {:?}", mesh.color);
+            assert!(mesh.texture.is_none(), "the copy wears no number");
+        }
+        let barrel = barrel.expect("the copy has a barrel");
+
+        // The grip under the breech is part of the copy, and the barrel has no
+        // other child: there is no aim line hanging off the marker.
+        let mut grip = 0;
+        let mut children = QueryState::<(&ChildOf, &Mesh3D)>::new(&mut app.world);
+        for (child_of, mesh) in children.iter(&app.world) {
+            if child_of.0 != barrel {
+                continue;
+            }
+            grip += 1;
+            assert!(
+                mesh.color.a < 1.0,
+                "the grip is part of the pale copy: {:?}",
+                mesh.color
+            );
+        }
+        assert_eq!(grip, 1, "the grip hangs under the barrel");
     }
 }
