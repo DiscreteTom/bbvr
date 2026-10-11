@@ -25,8 +25,8 @@ pub mod ball_types;
 pub mod balls;
 pub mod devices;
 pub mod face;
+pub mod generate;
 pub mod grid;
-pub mod layer;
 pub mod options;
 pub mod profile;
 pub mod rng;
@@ -37,8 +37,8 @@ pub use ball_types::BallType;
 pub use balls::{Ball, BallReport, Phase};
 pub use devices::Device;
 pub use face::Face;
-pub use grid::{Block, Bounds, Entry, Field, Growth};
-pub use layer::LayerGen;
+pub use generate::RoundGen;
+pub use grid::{Block, Entry, Field};
 pub use options::Options;
 pub use profile::Profile;
 pub use rng::Rng;
@@ -59,8 +59,8 @@ pub enum State {
     Ready,
     /// The volley is out, or still leaving the muzzle.
     Resolving,
-    /// Every face of the field's box is against the inner room's wall with
-    /// material still standing in it: there is nowhere left to grow.
+    /// The inner room is full: every cell holds a block or a device, and the
+    /// field has nowhere left to stand.
     Lost,
 }
 
@@ -124,8 +124,9 @@ pub struct Sim {
     pub best_round_damage: u32,
     /// Which ball the player is firing.
     pub ball_type: BallType,
-    /// The plane ordinal of the last plane generated. The seed core is 1.
-    planes: u32,
+    /// The ordinal of the last batch scattered into the room. The seed core is
+    /// batch 1, and every round after it scatters one batch tougher.
+    batches: u32,
     /// The next id to hand a ball. Ids are never reused within a run, so the
     /// game can keep one physics entity per id however the list reorders.
     next_ball_id: u32,
@@ -163,14 +164,14 @@ impl Sim {
             damage_this_round: 0,
             best_round_damage: 0,
             ball_type: ball,
-            planes: 1,
+            batches: 1,
             next_ball_id: 0,
             emit_timer: 0.0,
             round_started_at: 0.0,
             since_impact: 0.0,
             rng: Rng::new(seed),
         };
-        sim.field.seed_core(&mut sim.rng);
+        sim.field.seed_core();
         sim
     }
 
@@ -236,36 +237,6 @@ impl Sim {
     pub fn rounds_survived(&self) -> u32 {
         self.round.saturating_sub(1)
     }
-
-    /// Where the field grows at the end of this round.
-    ///
-    /// A gap inside the box comes first: the box is the tight hull of the
-    /// material still standing, so its middle can be hollow, and a hollow
-    /// middle is room the field grows back into before it spreads any further.
-    /// The gap is looked for along all three axes, so a slice the player drilled
-    /// in any direction is found. Only when the box holds no empty plane does
-    /// the field grow onto a face, picked at random among the faces that still
-    /// have room — nothing ties the growth to the way the player shot, which is
-    /// what makes every face worth shooting from at some point in a run.
-    ///
-    /// `None` means there is nowhere left to grow and the run is over.
-    pub fn growth_target(&mut self) -> Option<Growth> {
-        let gaps = self.field.empty_planes();
-        if !gaps.is_empty() {
-            let pick = self.rng.range(0, gaps.len() as i32 - 1) as usize;
-            let (axis, at) = gaps[pick];
-            return Some(Growth::Inside { axis, at });
-        }
-        let open: Vec<Face> = Face::ALL
-            .into_iter()
-            .filter(|face| self.field.can_extend(*face))
-            .collect();
-        if open.is_empty() {
-            return None;
-        }
-        let pick = self.rng.range(0, open.len() as i32 - 1) as usize;
-        Some(Growth::Outside(open[pick]))
-    }
 }
 
 /// Which face of the cube a shot from `muzzle` along `dir` would go in through.
@@ -319,13 +290,9 @@ pub enum Event {
     /// line that misses the cube, or a muzzle already inside it — so no round
     /// started and nothing was spent.
     Refused,
-    /// The round ended and the field grew: a gap inside the box filled, or a
-    /// plane added onto one of its faces.
-    Grown {
-        target: Growth,
-        layer: layer::LayerGen,
-    },
-    /// The round ended with nowhere left to grow: the field has filled its own
-    /// room.
+    /// The round ended and the field grew: this round's blocks and devices
+    /// landed at random positions in the room.
+    Grown { gen: generate::RoundGen },
+    /// The round ended with the room full: the field has nowhere left to stand.
     RoundEnded { round: u32, dealt_damage: bool },
 }

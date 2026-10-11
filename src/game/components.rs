@@ -12,7 +12,8 @@ pub struct Game(pub Sim);
 /// Which entity draws which cell, and what that cell held last time we looked.
 ///
 /// Keeping the previous contents means one linear pass re-syncs the whole cube,
-/// which also covers a whole new plane arriving without any special case.
+/// which also covers a whole round of new blocks arriving without any special
+/// case.
 #[derive(Resource, Default)]
 pub struct Views {
     pub cells: Vec<Option<Entity>>,

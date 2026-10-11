@@ -7,21 +7,18 @@ use draclyn::{
 };
 
 use crate::sim::face::Face;
-use crate::sim::tuning::{CELL, CUBE_SIDE};
+use crate::sim::tuning::CUBE_SIDE;
 
 use super::components::{CubeRoot, GunBarrel, GunRoot, HeadCamera};
 use super::tuning::*;
 
-/// The meshes of one face of the cube: its glass, its edge bars, the ribs that
-/// read as a closed surface, and the field's own wall inside it.
+/// The meshes of one face of the cube: its glass, its edge bars, and the ribs
+/// that read as a closed surface.
 #[derive(Clone, Debug)]
 pub struct FaceParts {
     pub glass: Entity,
     pub frame: Vec<Entity>,
     pub ribs: Vec<Entity>,
-    /// The inner room's face on this side, one cell in from the glass: drawn
-    /// as a semi-transparent red sheet when the field's box has reached it.
-    pub wall: Entity,
 }
 
 /// The cube room: the root everything the simulation owns is parented to, and
@@ -192,27 +189,6 @@ pub fn spawn_cube(app: &mut App) -> CubeParts {
             ))
             .id();
 
-        // The field's own wall, one cell in from the glass: the inner room's
-        // face the box grows up against. It is drawn only on a face the field
-        // has reached (see [`super::sync`]), so the player can watch the walls
-        // close in.
-        let wall = app
-            .world
-            .spawn((
-                Mesh3D::quad(Vec2::splat(FIELD_WALL_SIDE), FIELD_WALL_COLOR)
-                    .blended()
-                    .unlit(),
-                Transform {
-                    // The face node's own +Z runs outward along the normal, so
-                    // one cell inward is a negative local z.
-                    translation: Vec3::new(0.0, 0.0, -CELL),
-                    scale: Vec3::ZERO,
-                    ..Default::default()
-                },
-                ChildOf(node),
-            ))
-            .id();
-
         let mut frame = Vec::new();
         let inset = half - bar * 0.5;
         for (translation, size) in [
@@ -262,7 +238,6 @@ pub fn spawn_cube(app: &mut App) -> CubeParts {
             glass,
             frame,
             ribs: rib_bars,
-            wall,
         });
     }
 

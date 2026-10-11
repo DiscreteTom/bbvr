@@ -43,7 +43,7 @@ How the player reads hit points:
   at a glance and guides the choice of line, the number says how much of it is
   left.
 - **The number tops out like the colour does.** The page holds two digits, so a
-  block with more than 99 hit points left wears 99: one plane can add one hit
+  block with more than 99 hit points left wears 99: one round can add one hit
   point forever, but a face can only state so much.
 - **The three faces the player can see wear the number.** A block is a solid
   cube, so exactly one face per axis is on the player's side, and all three of
@@ -65,11 +65,11 @@ How the player reads hit points:
 
 ### The hit point curve
 
-A block's hit points come from the ordinal of the plane it was generated in:
-the plane's own number, in hit points. The seed core is plane 1, and every plane
-after it arrives one hit point tougher than the plane before it.
+A block's hit points come from the ordinal of the round it was scattered in: the
+round's own number, in hit points. The seed core is round 1, and every round
+after it scatters its blocks one hit point tougher than the round before.
 
-| Plane | Hit points |
+| Round | Hit points |
 | --- | --- |
 | 1 (the seed core) | 1 |
 | 2 | 2 |
@@ -81,12 +81,12 @@ after it arrives one hit point tougher than the plane before it.
 Two consequences the design depends on:
 
 - The oldest material in the cube is the cheapest, so a shot that reaches deep
-  is worth more than one that grazes the outside.
-- The curve never levels off, so the material the field grows late in a run is
-  hard enough that clearing a face back is a decision rather than a chore.
+  is worth more than one that grazes the newest blocks.
+- The curve never levels off, so the blocks the field scatters late in a run are
+  hard enough that clearing them back is a decision rather than a chore.
 
-The table has no last row because a run has no last plane: the curve is a
-formula, and it goes on for as long as the field has anywhere to grow.
+The table has no last row because a run has no last round: the curve is a
+formula, and it goes on for as long as the room has an empty cell.
 
 ### Reading the field
 
@@ -176,7 +176,7 @@ keeps flying keeps hitting.
 
 ### Ball pickup
 
-- Exactly one appears in every generated plane, without exception.
+- Exactly one appears in every round, without exception.
 - It is green, and it is the only green thing in the cube.
 - It wears what it gives: a `+1` standing on its own surface, on the side the
   player is looking from and square on to their line of sight, so the ball it
@@ -188,8 +188,8 @@ keeps flying keeps hitting.
   by the time the next ball arrives.
 - The extra ball is live from the next round.
 - It disappears once collected.
-- The pickup is part of the plane it was generated in and stays there: it is not
-  consumed by time, and it does not move on its own as the field grows.
+- The pickup stays where the scatter put it: it is not consumed by time, and it
+  does not move on its own as later rounds fill the room around it.
 
 Because it is guaranteed, the player's power grows at a predictable rate as long
 as they make the effort to reach it. It is the most reliable thing in the cube
@@ -244,31 +244,28 @@ The intent is that the game never takes the round away from the player. The shot
 always resolves on its own terms; the cube only nudges it when it has genuinely
 stopped making progress.
 
-## Plane generation
+## Round generation
 
-- One plane is generated per round. The field grows into the first room it
-  finds: an empty plane inside its own box is filled before it spreads to a
-  face, and only then does it take a face of the box that still has room,
-  picked at random so it spreads as it can rather than burying one approach. A
-  face the player cleared, and a slice the player drilled clean, are both room
-  again.
-- A plane covers the whole cross-section of the field's box, wherever it lands:
-  at a face, or an empty plane inside it. It never reaches past the box.
-- A plane is **never a full wall**. Every plane contains holes, and how large and
-  how connected those holes are is the main content of the design.
-- A plane is placed with a pattern rather than per-cell randomness, so it always
-  reads as a structure rather than as noise.
-- Holes must connect. A cavity that no line can enter is wasted content.
-- Devices are placed at the same time as the blocks. The ball pickup is
-  guaranteed: exactly one, in every plane, without exception. Lasers and
-  scramblers are a find rather than the shape of every wall: a plane usually
-  carries none of them, and however many it does carry, the two together never
-  fill more than three cells of that plane.
-- A plane always arrives with at least one block in it.
+- One scatter is generated per round. The field takes empty cells wherever they
+  are: eight blocks, plus the round's devices, each dropped into a cell picked
+  at random from the inner room's empty cells. A cell that still holds a block
+  or a device is never taken, and a cell the player cleared is as free as one
+  that was always empty.
+- The blocks are not placed as a structure. They land one at a time in random
+  cells, so the room fills as a growing scatter of cubes rather than a wall
+  advancing from one side.
+- Devices are placed before the blocks, in the same pass: the ball pickup is
+  guaranteed — exactly one, in every round, without exception — and lasers and
+  scramblers are a find rather than the shape of every round, never more than
+  three of the two together.
+- A round of scatter always arrives with something in it, even if the room is
+  nearly full: a scatter that finds fewer empty cells takes the ones that are
+  left, and the round that takes the last one ends the run.
 
-### What a good plane pattern does
+### What a good round of scatter does
 
-- Gives the player at least one line that passes through the plane without
-  touching anything.
-- Leaves enough material in it that ignoring it has a cost.
-- Places its pickup so that reaching it requires threading, not luck.
+- Leaves room somewhere for a line to pass, whatever the player has cleared.
+- Puts material where the player has not been looking, so reading the room beats
+  remembering where the blocks used to be.
+- Places its pickup where it can be reached by threading the field the player
+  has already made, not by luck.

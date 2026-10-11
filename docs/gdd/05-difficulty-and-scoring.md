@@ -2,56 +2,55 @@
 
 ## There is no win
 
-The field only gives back what the player clears, and it is always growing into
-whatever is left. The run ends one way only: every face of the field's box has
-reached the inner room's wall with material still standing in it, so there is
-nowhere left to grow. Everything below is about how long the player can put
-that off, and how much they got out of the cube before it happened.
+The room fills whether the player keeps up or not, and it only gives cells back
+when the volley clears them. The run ends one way only: the moment every cell of
+the inner room holds a block or a device. Everything below is about how long the
+player can put that off, and how much they got out of the cube before it
+happened.
 
 ## The pressure model
 
 Three things decide a run, and all three are visible in the cube.
 
-**Room.** The inner room holds a fixed number of cells. Every round adds one
-plane to it, and the only way to make the field smaller is to clear one of its
-outer planes: the box then pulls in on that face and the field has somewhere to
-grow again. There is no round limit — 24 planes is what one filling of the room
-costs, not a budget the player is given. What runs out is room, and the player
-can see how much of it is left by looking at how far the field has spread.
+**Room.** The inner room holds 1000 cells. Every round scatters eight blocks and
+some devices into cells that are free, taking every one of them out of play. The
+only way to put cells back is to destroy the material standing in them, and only
+the cells the volley actually clears come back. What runs out is room, and the
+player can see how much is left by looking at how full the cube is.
 
 The outer layer is not part of that budget. It is one clear cell around the
-field that the field never grows into, so the ball keeps its flight room even
-when the field has spread as far as the inner room allows: the run gets denser,
-not tighter.
+field that the field never enters, so the ball keeps its flight room even when
+the room is nearly full: the run gets denser, not tighter.
 
 **Magazine.** The player starts with one ball and grows by one for every ball
 pickup they strike. The later rounds of a run are fought with a stream, which is
 the only power the player ever gains.
 
-**The hit point curve.** Each generated plane is tougher than the last, so the
-cost of opening a line through the newest material rises every round while
-damage per impact stays at one.
+**The hit point curve.** Each round scatters blocks tougher than the round
+before, so the material the player has not cleared keeps getting more expensive
+while damage per impact stays at one.
 
 Put together: the player's damage per round climbs through the run because the
-magazine climbs, while the blocks in every new plane arrive one hit point
-tougher than the plane before. The field fills its own room whether the player
-is ready or not, and what varies is how much material came out of it on the way
-— and whether the player cleared fast enough to keep a face open and play on.
+magazine climbs, while every round adds eight blocks one hit point tougher than
+the last scatter. The player's damage is the only thing between the room and
+full. A volley that clears as many cells as the scatter fills holds the room
+where it is; one that clears more buys the run back; one that clears less watches
+the free cells run out.
 
 ## The two curves
 
 | | Grows by | Cap |
 | --- | --- | --- |
 | **Player power** | One ball per ball pickup struck, live from the next round | None |
-| **Field pressure** | Hit points per block in each new plane (one more every plane), and the field filling its own room | The inner room's own size, until the player clears a face and buys room back |
+| **Field pressure** | Eight blocks and a few devices a round, one hit point tougher every round | The room's 1000 cells |
 
 Damage per impact never increases. Ball count is the only power the player ever
 gains, and this is deliberate: it keeps the arithmetic of the game to one
 number.
 
 The player's side of the contest is not only ball count. It is also aim, which
-is what decides whether the stream reaches the pickup in the newest plane or
-spends itself on the outside wall of the field.
+is what decides whether the stream reaches the pickup or spends itself on
+material that was already standing there.
 
 ## Where the difficulty lives
 
@@ -60,35 +59,35 @@ emergency levers.
 
 | Knob | Notes |
 | --- | --- |
-| **Plane density** | The most interesting dial. A denser plane is harder not because of hit points but because fewer lines pass through it |
-| **Plane hit point curve** | The spine of the difficulty; it should not be tuned away |
+| **Scatter size** | The most interesting dial. More blocks a round is a faster-filling room; this and the room's size together set how many rounds a run has |
+| **Hit point curve** | The spine of the difficulty; it should not be tuned away |
 | **Room size** | Cells per edge, against the size of the seed core. This is how much room the field can take before the player has to start clearing it back |
 | **Cell size** | Larger cells mean larger openings: a coarser, more forgiving cube |
+| **Devices per round** | How often a laser or a scrambler turns up: more of them is more disruption, not more pressure |
 
 Discipline: **difficulty should change the shape of the problem, not just the
-size of the numbers.** A plane with twice the hit points plays the same as the
-last one but slower. A plane with different holes plays differently.
+size of the numbers.** A round of twice the blocks fills the room twice as fast,
+which is a different game. Device frequency changes what a shot has to route
+around, not how long the run is.
 
 ## Escalation schedule
 
-| Planes | Introduces | Design goal |
+| Rounds | Introduces | Design goal |
 | --- | --- | --- |
-| 1–4 | A solid core, generous holes | Teach that a ball in a one-window box comes back out of the window |
-| 5–8 | The guaranteed pickup, the first laser | Teach that the pickup is the thing worth routing for |
-| 9–15 | Scramblers, tighter planes | Teach that the field contains things that are not blocks |
-| 16+ | Everything at once, on material that is now very hard | The player has to route the whole volley rather than pick one line, and start clearing faces back to keep a way in |
+| 1–8 | A solid core, then a handful of blocks a round | Teach that a ball in a one-window box comes back out of the window |
+| 9–20 | The guaranteed pickup, the first laser, a field that starts to crowd | Teach that the pickup is the thing worth routing for |
+| 21–60 | Scramblers, a room that is visibly filling | Teach that the field contains things that are not blocks, and that clearing is the only way to keep room |
+| 60+ | Everything at once, on material that is now very hard | The player has to route the whole volley rather than pick one line, and keep the damage ahead of the scatter |
 
 ## Losing
 
-The last plane there was room for arrives, every face of the field's box is
-against the inner room's wall with material still standing in it, no empty
-plane is left inside it, and the run ends immediately. One clear layer of the
-room is left outside the field: it is the ball's, and no plane is ever added to
-it.
+The scatter takes the last empty cell, the room is full, and the run ends on
+that round. One clear layer of the room is left outside the field: it is the
+ball's, and nothing is ever placed in it.
 
-This is not a fixed number of rounds. A player who clears a whole outer plane of
-a face before the box closes on it has that face to grow into again, and can
-hold the end off indefinitely.
+This is not a fixed number of rounds. A player who destroys material faster than
+the scatter adds it keeps empty cells in the room, and can hold the end off for
+as long as their volley keeps clearing what the rounds scatter.
 
 - No continue, no revive, no second chance.
 - The loss is shown as the cube stopping, not as a punishment. The light drops,

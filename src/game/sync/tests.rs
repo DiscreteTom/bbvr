@@ -34,7 +34,6 @@ fn empty_cube(entity: Entity) -> CubeParts {
             glass: entity,
             frame: Vec::new(),
             ribs: Vec::new(),
-            wall: entity,
         }),
     }
 }
@@ -180,8 +179,8 @@ fn the_line_is_hidden_once_the_trigger_is_pulled() {
     assert!(segments.iter().all(|segment| segment.is_none()));
 }
 
-/// Build six faces of one glass, one rib and one inner wall each, so the face
-/// look can be checked without a renderer.
+/// Build six faces of one glass, one rib and one frame each, so the face look
+/// can be checked without a renderer.
 fn world_with_faces() -> (World, Vec<(Entity, Entity, Entity)>) {
     let mut world = World::new();
     let mut pairs = Vec::new();
@@ -197,23 +196,11 @@ fn world_with_faces() -> (World, Vec<(Entity, Entity, Entity)>) {
                 Transform::default(),
             ))
             .id();
-        let wall = world
-            .spawn((
-                Mesh3D::quad(Vec2::splat(FIELD_WALL_SIDE), FIELD_WALL_COLOR)
-                    .blended()
-                    .unlit(),
-                Transform {
-                    scale: Vec3::ZERO,
-                    ..Default::default()
-                },
-            ))
-            .id();
-        pairs.push((glass, rib, wall));
+        pairs.push((glass, rib, frame));
         parts.push(FaceParts {
             glass,
             frame: vec![frame],
             ribs: vec![rib],
-            wall,
         });
     }
     let root = world.spawn(Transform::default()).id();
@@ -266,39 +253,6 @@ fn the_window_is_the_face_that_reads_as_open() {
             );
             let scale = world.get::<Transform>(*rib).expect("rib").scale;
             assert_eq!(scale, Vec3::ONE, "and its ribs are drawn");
-        }
-    }
-}
-
-/// A face of the inner room the field's box has reached reads as a red wall on
-/// the inside; a face with room left is put away. This is the player's view of
-/// the run running out of room: one wall at a time, and all six mean the end.
-#[test]
-fn a_face_the_field_has_reached_reads_as_a_red_wall() {
-    let (mut world, parts) = world_with_faces();
-    let mut game = crate::sim::Sim::new(1);
-    while !game.field.at_wall(crate::sim::Face::PosX) {
-        game.field.grow_onto(crate::sim::Face::PosX);
-    }
-    world.insert_resource(Game(game));
-
-    sync_faces(&mut world);
-
-    let reached_index = crate::sim::Face::ALL
-        .iter()
-        .position(|face| *face == crate::sim::Face::PosX)
-        .expect("the face is in the list");
-    for (index, (_glass, _rib, wall)) in parts.iter().enumerate() {
-        let scale = world.get::<Transform>(*wall).expect("the inner wall").scale;
-        let colour = world.get::<Mesh3D>(*wall).expect("the inner wall").color;
-        assert!(
-            colour.a > 0.0,
-            "a reached wall is drawn as a tint, not an opaque sheet: {colour:?}"
-        );
-        if index == reached_index {
-            assert_eq!(scale, Vec3::ONE, "the wall the field has reached is out");
-        } else {
-            assert_eq!(scale, Vec3::ZERO, "a wall with room left is put away");
         }
     }
 }

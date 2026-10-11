@@ -479,17 +479,23 @@ fn a_room_worked_under_a_ball_on_its_way_home_does_not_keep_it_from_coming_back(
     );
 }
 
-/// A whole run, played by a bot that aims at the material: every round has to
-/// finish in a time a player would sit through, and the run has to end.
+/// A slice of a run, played by a bot that aims at the material: every round has
+/// to finish in a time a player would sit through.
+///
+/// The room holds 1000 cells and every round scatters only eight of them, so a
+/// whole run is a hundred-odd rounds — far too heavy to play out through the
+/// physics world in a test. The bot plays a bounded slice here, and the rule
+/// that a run ends only when the room is full is proven against the rules
+/// directly, in `crate::sim::tests`.
 #[test]
 fn every_round_of_a_bot_run_finishes_in_a_time_a_player_would_sit_through() {
+    const ROUNDS: usize = 24;
     let mut table = Table::new(5);
     let report = std::env::var_os("BBVR_BOT_REPORT").is_some();
     let mut total = 0.0f32;
     let mut longest = 0.0f32;
-    let mut rounds = 0;
 
-    while table.sim().state != State::Lost {
+    for round in 0..ROUNDS {
         let face = Face::ALL[(table.sim().round as usize * 5) % Face::ALL.len()];
         let target = nearest_material(table.sim());
         let (muzzle, dir) = table.bot_shot(face, target);
@@ -498,7 +504,6 @@ fn every_round_of_a_bot_run_finishes_in_a_time_a_player_would_sit_through() {
 
         total += table.sim().last_round_secs;
         longest = longest.max(table.sim().last_round_secs);
-        rounds += 1;
         if report {
             println!(
                 "round {:>2} on {:?}: {:.1}s, best damage {}, {} blocks left, score {}",
@@ -510,31 +515,25 @@ fn every_round_of_a_bot_run_finishes_in_a_time_a_player_would_sit_through() {
                 table.sim().score
             );
         }
-        // The room holds 24 planes over the seed core, but the field also grows
-        // back into a slice the bot drilled clean, so a run can take a few
-        // rounds past the capacity. This is only a guard against a run that
-        // never ends.
-        assert!(
-            rounds <= GROWABLE_PLANES as usize * 3,
-            "the run never ended"
+        assert_eq!(
+            table.sim().state,
+            State::Ready,
+            "round {} did not finish",
+            round + 1
         );
     }
     if report {
-        println!(
-            "run over after {} rounds, {total:.1}s, score {}",
-            table.sim().rounds_survived(),
-            table.sim().score
-        );
+        println!("{ROUNDS} rounds, {total:.1}s, score {}", table.sim().score);
     }
 
     // The design asks for "a second to about a dozen seconds of flight". A ball
     // wedged in a pocket of the field chews its way out rather than slipping
-    // out the way the old grid stepper's point-ball did; with every touch
-    // counting as a hit, the measured worst case on this seed is 11.1 s. The
-    // numbers are in `docs/gdd/10-tuning-values.md`.
+    // out. The numbers are in `docs/gdd/10-tuning-values.md`.
     assert!(longest < 15.0, "a round took {longest:.1}s");
-    assert!(total < 300.0, "a whole run should not take five minutes");
-    assert_eq!(table.sim().state, State::Lost);
+    assert!(
+        !table.sim().field.is_full(),
+        "the room is nowhere near full after {ROUNDS} rounds"
+    );
 }
 
 impl Table {

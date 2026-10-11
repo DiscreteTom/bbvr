@@ -55,8 +55,7 @@ player has to be able to tell before they pull, not only after.
 
 - While the shot would be refused, the aim line is drawn in the room's own red
   instead of the shot's blue. The line is what the player is looking along
-  anyway, so the answer arrives where their attention already is, and the same
-  red means "as far as it goes" on the walls the field has reached.
+  anyway, so the answer arrives where their attention already is.
 - A refused pull still makes a sound — the growth's knock — so a player who
   pulls without watching the line hears that no shot happened rather than
   hearing a shot go somewhere.
@@ -140,30 +139,20 @@ A round ends when the ball is back in the gun. That moment needs to be clearly
 marked so the player knows the round is over rather than paused.
 
 - The catch is audible.
-- The growth follows immediately, with the new plane arriving on whichever face
-  the field found room on.
-- The new plane's sound is identical every round: the beat the run is counted
-  in.
+- The growth follows immediately, with the round's blocks arriving in whichever
+  cells the room had empty.
+- The growth's sound is identical every round: the beat the run is counted in.
 
 ## The end of a run
 
-A run ends at the growth that finds nowhere to go, which is when the field has
-grown up against all six walls of its own room and holds no gap. The cube says
-how close that is without ever stating it.
+A run ends at the scatter that takes the last empty cell, which is when the room
+is full of blocks and devices. The player reads how close that is off the field
+itself: the room's free cells are visible, and they are the run's clock.
 
-- Every face of the inner room the field's box has reached is drawn as a
-  semi-transparent red sheet on the inside — one cell in from the glass, exactly
-  where the field stops. The field never touches the room's own wall, so the
-  *inner* face lights, not the glass.
-- The walls light one at a time as the field fills toward them, so the six of
-  them read as a countdown from any angle, without a number and without the
-  player having to count planes.
-- The window keeps its own look: the wall is drawn on the inner room's face
-  rather than on the glass, so a face that is also the round's window still
-  reads red from inside while its glass stays clear.
-
-When the sixth wall is red, the cube stops. The light drops, the sound cuts to
-nothing, and the field freezes. Then the summary appears.
+There is no extra warning and no countdown: the room filling is the one signal,
+and it is the same one the player has been reading all run. When it is full, the
+cube stops. The light drops, the sound cuts to nothing, and the field freezes.
+Then the summary appears.
 
 The summary is summoned in front of the player and then left standing in the
 world. It does not ride the head: looking around does not carry it along, so the
@@ -208,9 +197,9 @@ summary gives the player a number to beat.
 - The panel is the whole of the interface, and it is deliberately thin: the round
   and the score, and nothing else but the controls. No countdown to the end of
   the run, no name for the window, no magazine and no state word. A run has no
-  round limit — it lasts while the field has somewhere to grow — so there is
-  nothing to count down to, and what is left in the cube and in the gun is read
-  off the cube and the volley themselves.
+  round limit — it lasts while the room has an empty cell — so there is nothing
+  to count down to, and what is left in the cube and in the gun is read off the
+  cube and the volley themselves.
 - The panel carries the game's controls under the numbers — trigger fires,
   squeeze grabs the cube, `A` / `X` swaps the hands, `Y` puts the room back in
   front of the player, and `B` swaps between the opaque VR view and AR

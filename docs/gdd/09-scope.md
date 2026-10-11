@@ -9,7 +9,7 @@ actually interesting?**
 In:
 
 - The cube: equal on every axis, held and turned by either hand, with one face
-  open and five that bounce. Two layers: the inner room the field grows in, and
+  open and five that bounce. Two layers: the inner room the field fills, and
   a one-cell layer around it that only the ball flies in.
 - The gun, the aim line into the cube, and the rule that the face the volley
   enters by becomes the window for the round.
@@ -21,20 +21,19 @@ In:
   pose instead.
 - Balls coming home to the gun by leaving the window, and the round ending when
   the last one is back in the gun.
-- The ball pickup: one guaranteed in every generated plane, worth one more ball
-  from the next round, and flying to the player when struck.
-- The field growing out of a solid seed core, one plane per round, into an empty
-  plane inside its own box or onto any face that still has room, never as a
-  solid wall.
-- The run ending when the field has nowhere left to grow, and the score being
-  final.
-- The hit point curve: every plane's blocks arrive one hit point tougher than
-  the plane before, with no ceiling.
+- The ball pickup: one guaranteed in every round, worth one more ball from the
+  next round, and flying to the player when struck.
+- The field growing out of a solid seed core: eight blocks scattered into random
+  empty cells of the room every round, along with the round's pickup and up to
+  three random devices.
+- The run ending when the room is full, and the score being final.
+- The hit point curve: every round's blocks arrive one hit point tougher than
+  the round before, with no ceiling.
 - Every block wearing its hit points as a number on the three faces facing the
   player, kept upright to the player's own up however the room is turned.
 - One block shape: a full cube, sized to its cell, that mirrors a shot.
 - One device besides the pickup: the laser, all three variants.
-- Scramblers as generated plane content.
+- Scramblers as scattered round content.
 - The anti-loop scrambler intervention.
 - Synthesised sound: impacts with a rising phrase, the growth thud, lasers,
   pickups and the loss tone, placed in the cube's own space.
@@ -54,7 +53,7 @@ Out:
 - Coins and the shop. There is no currency in the game yet.
 - Balls other than the standard one.
 - Blocks that print their own hit points.
-- The solo entrance a new type used to get: a new thing now joins its plane
+- The solo entrance a new type used to get: a new thing now joins its round
   with everything else in it, and the player finds it while playing.
 
 ## Third phase
@@ -66,11 +65,10 @@ Out:
 
 ## Constraints that apply to every phase
 
-- No win condition is ever added. The run ends when the field's box is against
-  every wall of its own room with material still in it, and that is the only
-  ending.
-- Nothing the player has not cleared ever retreats. The field only grows into
-  the room the player has given back to it.
+- No win condition is ever added. The run ends when the room is full, and that is
+  the only ending.
+- Nothing the player has not cleared ever retreats. The field only takes empty
+  cells, and only the player's own damage ever clears one.
 - Damage per impact stays at 1 forever.
 - The player always has at least one ball, and the magazine has no maximum.
 - The cube is never bigger than something the player can hold and turn.

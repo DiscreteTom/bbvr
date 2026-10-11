@@ -35,8 +35,8 @@ pub struct Cell(pub (i32, i32, i32));
 /// One linear pass over the grid.
 ///
 /// Because the snapshot holds what was drawn last time, this covers damage,
-/// destruction, devices being consumed and a whole new plane arriving without
-/// any of those needing a case of its own.
+/// destruction, devices being consumed and a whole round of new blocks arriving
+/// without any of those needing a case of its own.
 pub fn sync(world: &mut World) {
     let len = (GRID_N * GRID_N * GRID_N) as usize;
     {

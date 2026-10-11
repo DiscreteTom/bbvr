@@ -1,10 +1,9 @@
-//! The cube, the seed core, and the planes that grow the field.
+//! The cube, the seed core, and the blocks and devices a round scatters.
 
-use super::super::face::Face;
-use super::super::grid::{self, in_bounds, Bounds, Entry, Field};
+use super::super::grid::{self, Block, Entry, Field};
 use super::super::tuning::*;
 use super::super::Device;
-use super::super::LayerGen;
+use super::super::RoundGen;
 use super::*;
 
 #[test]
@@ -17,215 +16,221 @@ fn every_axis_of_the_room_is_the_same_length() {
     assert!((grid::cell_center(0, 0, GRID_N - 1).z - x).abs() < 1e-6);
 }
 
+/// The run starts as it always has: a solid 2 × 2 × 2 core of blocks in the
+/// middle of the inner room, eight of them, all on one hit point.
 #[test]
-fn the_seed_core_is_a_small_cluster_in_the_middle_of_the_cube() {
+fn the_seed_core_is_eight_one_hit_point_blocks_in_the_middle_of_the_room() {
+    let mut field = Field::new();
+    field.seed_core();
+
+    assert_eq!(
+        field.count_blocks(),
+        SEED_BLOCKS as usize,
+        "the room starts with eight blocks"
+    );
+    let blocks: Vec<(i32, i32, i32)> = (0..GRID_N)
+        .flat_map(|k| (0..GRID_N).flat_map(move |j| (0..GRID_N).map(move |i| (i, j, k))))
+        .filter(|(i, j, k)| field.get(*i, *j, *k).block().is_some())
+        .collect();
+    assert_eq!(blocks.len(), SEED_BLOCKS as usize);
+
+    let lo = blocks.iter().map(|c| c.0).min().unwrap();
+    let hi = blocks.iter().map(|c| c.0).max().unwrap();
+    assert_eq!(hi - lo + 1, SEED_SIDE, "the core is SEED_SIDE cells a side");
+    assert!(
+        (lo + hi - (INNER_MIN + INNER_MAX)).abs() <= 1,
+        "and it sits in the middle of the inner room"
+    );
+    for cell in blocks {
+        assert_eq!(
+            field.get(cell.0, cell.1, cell.2).block().map(|b| b.hp),
+            Some(1),
+            "every seed block is one hit point"
+        );
+    }
+}
+
+/// A round's scatter puts eight blocks, exactly one pickup and up to three
+/// lasers and scramblers into the room.
+#[test]
+fn a_scattered_round_adds_eight_blocks_a_pickup_and_up_to_three_devices() {
+    let mut field = Field::new();
+    let mut rng = Rng::new(11);
+    field.seed_core();
+    let before = field.count_blocks();
+
+    let gen: RoundGen = field.scatter(2, &mut rng);
+
+    assert_eq!(gen.blocks, BLOCKS_PER_ROUND, "eight blocks a round");
+    assert_eq!(
+        field.count_blocks(),
+        before + BLOCKS_PER_ROUND as usize,
+        "and they are really standing in the room"
+    );
+    assert_eq!(gen.pickups, 1, "exactly one pickup a round");
+    assert!(
+        gen.lasers + gen.scramblers <= DEVICES_PER_ROUND_MAX as i32,
+        "no more than three lasers and scramblers: {} lasers, {} scramblers",
+        gen.lasers,
+        gen.scramblers
+    );
+    let pickups = field
+        .entries()
+        .iter()
+        .filter(|entry| matches!(entry, Entry::Device(Device::BallPickup)))
+        .count();
+    assert_eq!(pickups, 1, "the pickup is really standing in the room");
+}
+
+/// A batch of blocks arrives one hit point tougher for every round the run has
+/// scattered, so the newest material is always the hardest.
+#[test]
+fn blocks_arrive_at_their_own_round_s_hit_points() {
     let mut field = Field::new();
     let mut rng = Rng::new(3);
-    field.seed_core(&mut rng);
+    field.seed_core();
 
-    assert!(
-        field.count_blocks() > 0,
-        "the run starts with something to shoot"
-    );
-    let bounds = field.bounds();
-    assert_eq!(bounds.max.0 - bounds.min.0 + 1, SEED_SIDE);
-    for k in 0..GRID_N {
-        for j in 0..GRID_N {
-            for i in 0..GRID_N {
-                if !bounds.contains((i, j, k)) {
-                    assert!(
-                        field.get(i, j, k).is_empty(),
-                        "nothing stands outside the seed core"
-                    );
-                }
+    for ordinal in 2..=6u32 {
+        let gen = field.scatter(ordinal, &mut rng);
+        assert_eq!(gen.blocks, BLOCKS_PER_ROUND);
+    }
+
+    // Every block standing holds the hit points of the batch it was scattered
+    // in, and every batch of the run is present.
+    let mut seen: Vec<i32> = Vec::new();
+    for entry in field.entries() {
+        if let Some(block) = entry.block() {
+            if !seen.contains(&block.hp) {
+                seen.push(block.hp);
             }
         }
     }
-}
-
-#[test]
-fn a_generated_plane_is_a_wall_with_holes_and_never_a_full_wall() {
-    let mut field = Field::new();
-    let mut rng = Rng::new(11);
-    field.seed_core(&mut rng);
-    for (n, face) in Face::ALL.into_iter().enumerate() {
-        let cells = field.plane_cells(face);
-        let stats = field.extend(face, n as u32 + 2, &mut rng);
-        let standing = cells
-            .iter()
-            .filter(|cell| matches!(field.get(cell.0, cell.1, cell.2), Entry::Block(_)))
-            .count();
-        assert_eq!(
-            stats.blocks as usize, standing,
-            "the count is what is really standing there"
-        );
-        assert!(
-            stats.blocks as usize > 0,
-            "a plane arrives with something in it"
-        );
-        assert!(
-            (stats.blocks as usize) < cells.len(),
-            "a plane is a wall with holes, never a solid wall"
-        );
-    }
-}
-
-#[test]
-fn every_generated_plane_carries_exactly_one_ball_pickup() {
-    let mut field = Field::new();
-    let mut rng = Rng::new(17);
-    field.seed_core(&mut rng);
-    for (n, face) in Face::ALL.into_iter().enumerate() {
-        let cells = field.plane_cells(face);
-        let stats = field.extend(face, n as u32 + 2, &mut rng);
-        assert_eq!(stats.pickups, 1, "plane {} has one pickup", n + 2);
-        let pickups = cells
-            .iter()
-            .filter(|cell| {
-                matches!(
-                    field.get(cell.0, cell.1, cell.2),
-                    Entry::Device(Device::BallPickup)
-                )
-            })
-            .count();
-        assert_eq!(pickups, 1, "and it is really standing in the plane");
-    }
-}
-
-/// Every plane a run generates, over a spread of seeds: enough planes that the
-/// rare parts of the generator — a bare plane, a plane with devices — are all
-/// exercised rather than left to chance in one seed.
-fn every_plane_over_many_seeds() -> Vec<LayerGen> {
-    let mut planes = Vec::new();
-    for seed in 0..16u64 {
-        let mut field = Field::new();
-        let mut rng = Rng::new(seed);
-        field.seed_core(&mut rng);
-        let mut ordinal = 1;
-        while !field.is_full() {
-            let face = Face::ALL
-                .into_iter()
-                .find(|face| field.can_extend(*face))
-                .expect("a field that is not full has a face left");
-            ordinal += 1;
-            planes.push(field.extend(face, ordinal, &mut rng));
-        }
-    }
-    assert!(!planes.is_empty(), "a run generates planes");
-    planes
-}
-
-#[test]
-fn every_generated_plane_has_at_least_one_block_and_one_pickup() {
-    for (n, layer) in every_plane_over_many_seeds().iter().enumerate() {
-        assert!(layer.blocks >= 1, "plane {n} arrived with no block");
-        assert_eq!(layer.pickups, 1, "plane {n} did not carry its pickup");
-    }
-}
-
-#[test]
-fn a_plane_never_carries_more_than_three_lasers_and_scramblers() {
-    let planes = every_plane_over_many_seeds();
-    let mut with_devices = 0;
-    for (n, layer) in planes.iter().enumerate() {
-        let devices = layer.lasers + layer.scramblers;
-        assert!(
-            devices <= DEVICES_PER_PLANE_MAX as i32,
-            "plane {n} carried {devices} lasers and scramblers"
-        );
-        with_devices += (devices > 0) as i32;
-    }
-    assert!(
-        with_devices > 0,
-        "the cap is untested if no plane ever carries a device"
+    seen.sort_unstable();
+    assert_eq!(
+        seen,
+        (1..=6).collect::<Vec<i32>>(),
+        "the run has material of every age, one hit point apart"
     );
 }
 
+/// A scatter never lands on a cell that is already taken: it takes empty cells,
+/// and the material already standing is left exactly where it is.
 #[test]
-fn most_planes_carry_no_device_at_all() {
-    let planes = every_plane_over_many_seeds();
-    let bare = planes
-        .iter()
-        .filter(|layer| layer.lasers + layer.scramblers == 0)
-        .count();
-    assert!(
-        bare * 2 > planes.len(),
-        "a device is a find, not the shape of every wall: only {bare} of {} \
-         planes are bare",
-        planes.len()
-    );
-}
-
-#[test]
-fn growing_a_plane_moves_the_fields_bounds_one_cell() {
+fn a_scatter_only_fills_cells_that_are_empty() {
     let mut field = Field::new();
     let mut rng = Rng::new(7);
-    field.seed_core(&mut rng);
-    let before = field.bounds();
+    field.seed_core();
 
-    let cells = field.plane_cells(Face::PosX);
-    assert!(
-        cells
-            .iter()
-            .all(|cell| !in_bounds(cell.0, cell.1, cell.2) || cell.0 > before.max.0),
-        "the new plane stands outside the field"
+    let gen = field.scatter(2, &mut rng);
+
+    // The seed core is still whole: eight one-hit-point blocks nobody touched.
+    let seed_blocks = field
+        .entries()
+        .iter()
+        .filter(|entry| entry.block().is_some_and(|b| b.hp == 1))
+        .count();
+    assert_eq!(
+        seed_blocks, SEED_BLOCKS as usize,
+        "no seed block was overwritten"
     );
-    field.extend(Face::PosX, 2, &mut rng);
+    assert_eq!(
+        field.count_blocks(),
+        SEED_BLOCKS as usize + gen.blocks as usize,
+        "the scatter only added to what was already there"
+    );
+}
 
-    let after = field.bounds();
-    assert_eq!(after.max.0, before.max.0 + 1);
-    assert_eq!(after.min, before.min);
-    assert_eq!(after.max.1, before.max.1);
-    assert_eq!(after.max.2, before.max.2);
+/// The scatter is random: over a run's worth of rounds the blocks land across
+/// the whole room, not in one spot.
+#[test]
+fn a_run_s_scatters_spread_across_the_whole_room() {
+    let mut field = Field::new();
+    let mut rng = Rng::new(5);
+    field.seed_core();
+    for ordinal in 2..=40u32 {
+        field.scatter(ordinal, &mut rng);
+    }
+
+    let mut lo = (i32::MAX, i32::MAX, i32::MAX);
+    let mut hi = (i32::MIN, i32::MIN, i32::MIN);
+    for k in INNER_MIN..=INNER_MAX {
+        for j in INNER_MIN..=INNER_MAX {
+            for i in INNER_MIN..=INNER_MAX {
+                if field.get(i, j, k).is_empty() {
+                    continue;
+                }
+                lo = (lo.0.min(i), lo.1.min(j), lo.2.min(k));
+                hi = (hi.0.max(i), hi.1.max(j), hi.2.max(k));
+            }
+        }
+    }
+    for axis in 0..3 {
+        let span = [hi.0 - lo.0, hi.1 - lo.1, hi.2 - lo.2][axis];
+        assert!(
+            span >= INNER_N - 2,
+            "axis {axis} only spread across {span} cells of the room"
+        );
+    }
 }
 
 #[test]
-fn the_field_grows_until_every_face_of_its_own_room_is_reached() {
+fn most_rounds_carry_no_laser_or_scrambler_at_all() {
     let mut field = Field::new();
-    let mut rng = Rng::new(5);
-    field.seed_core(&mut rng);
-
-    let mut grown = 0;
-    while !field.is_full() {
-        let face = Face::ALL
-            .into_iter()
-            .find(|face| field.can_extend(*face))
-            .expect("a field that is not full has a face left");
-        field.extend(face, grown + 2, &mut rng);
-        grown += 1;
-        assert!(grown < 100, "the field never fills its own room");
+    let mut rng = Rng::new(13);
+    let mut bare = 0;
+    let mut rounds = 0;
+    for ordinal in 2..=200u32 {
+        field.clear();
+        field.seed_core();
+        let gen = field.scatter(ordinal, &mut rng);
+        rounds += 1;
+        if gen.lasers + gen.scramblers == 0 {
+            bare += 1;
+        }
     }
-    assert_eq!(
-        grown, GROWABLE_PLANES,
-        "the field's own room has room for exactly this many planes"
+    assert!(
+        bare * 3 > rounds * 2,
+        "a device is a find, not the shape of every round: {bare} of {rounds} \
+         rounds are bare"
     );
-    assert!(!Face::ALL.iter().any(|face| field.can_extend(*face)));
-    assert_eq!(
-        field.bounds(),
-        grid::Bounds {
-            min: (INNER_MIN, INNER_MIN, INNER_MIN),
-            max: (INNER_MAX, INNER_MAX, INNER_MAX),
-        },
-        "and the box it filled is the inner room, one layer inside the room"
+}
+
+#[test]
+fn a_scatter_into_a_nearly_full_room_fills_it() {
+    let mut field = Field::new();
+    let mut rng = Rng::new(3);
+    // Leave exactly two cells free, fewer than a round wants.
+    for k in INNER_MIN..=INNER_MAX {
+        for j in INNER_MIN..=INNER_MAX {
+            for i in INNER_MIN..=INNER_MAX {
+                field.set(i, j, k, Entry::Block(Block { hp: 1 }));
+            }
+        }
+    }
+    field.set(INNER_MIN, INNER_MIN, INNER_MIN, Entry::Empty);
+    field.set(INNER_MIN, INNER_MIN, INNER_MIN + 1, Entry::Empty);
+    assert!(!field.is_full());
+
+    field.scatter(2, &mut rng);
+
+    assert!(
+        field.is_full(),
+        "a scatter into a nearly full room fills what is left"
     );
 }
 
 #[test]
 fn the_outer_layer_of_the_room_stays_empty_for_the_whole_run() {
-    // The field grows in the inner room, and the layer around it is the ball's
+    // The field sits in the inner room, and the layer around it is the ball's
     // own flight space: nothing may ever stand in it, however full the run is.
     let mut field = Field::new();
     let mut rng = Rng::new(13);
-    field.seed_core(&mut rng);
+    field.seed_core();
 
     let mut ordinal = 1;
     while !field.is_full() {
-        let face = Face::ALL
-            .into_iter()
-            .find(|face| field.can_extend(*face))
-            .expect("a field that is not full has a face left");
         ordinal += 1;
-        field.extend(face, ordinal, &mut rng);
+        field.scatter(ordinal, &mut rng);
     }
 
     for k in 0..GRID_N {
@@ -241,130 +246,4 @@ fn the_outer_layer_of_the_room_stays_empty_for_the_whole_run() {
             }
         }
     }
-}
-
-/// A field grown out to every wall of the inner room, with material standing
-/// in all six of its outer planes.
-fn a_full_field(rng: &mut Rng) -> Field {
-    let mut field = Field::new();
-    field.seed_core(rng);
-    let mut ordinal = 1;
-    while !field.is_full() {
-        let face = Face::ALL
-            .into_iter()
-            .find(|face| field.can_extend(*face))
-            .expect("a field that is not full has a face left");
-        ordinal += 1;
-        field.extend(face, ordinal, rng);
-    }
-    field
-}
-
-#[test]
-fn a_face_the_player_cleared_is_room_again() {
-    let mut rng = Rng::new(21);
-    let mut field = a_full_field(&mut rng);
-    assert!(!field.can_extend(Face::PosX), "the box is against the wall");
-
-    // The player clears the whole plane standing at that wall.
-    for j in INNER_MIN..=INNER_MAX {
-        for k in INNER_MIN..=INNER_MAX {
-            field.set(INNER_MAX, j, k, Entry::Empty);
-        }
-    }
-
-    assert!(field.reclaim(), "the box pulls in on the cleared face");
-    assert_eq!(
-        field.bounds().max.0,
-        INNER_MAX - 1,
-        "one cleared plane is one cell of room"
-    );
-    assert!(field.can_extend(Face::PosX), "and the face can grow again");
-    assert!(
-        !field.can_extend(Face::NegX),
-        "the faces that still hold material are untouched"
-    );
-    assert!(
-        !field.reclaim(),
-        "reclaiming an unchanged field moves nothing"
-    );
-}
-
-#[test]
-fn an_empty_field_grows_again_from_the_seed_box() {
-    let mut rng = Rng::new(3);
-    let mut field = a_full_field(&mut rng);
-    field.clear();
-
-    assert!(field.reclaim(), "the box comes back from an empty field");
-    assert_eq!(
-        field.bounds(),
-        Bounds::seed(),
-        "and it comes back to where the run started"
-    );
-    assert!(
-        Face::ALL.into_iter().all(|face| field.can_extend(face)),
-        "so the field can grow in any direction again"
-    );
-}
-
-/// The box is the tight hull of the material still standing, so its middle can
-/// be hollow. A slice the player drilled right through is found on whichever
-/// axis it was drilled along.
-#[test]
-fn a_slice_cleared_inside_the_box_is_an_empty_plane() {
-    let mut rng = Rng::new(3);
-    let mut field = a_full_field(&mut rng);
-    let bounds = field.bounds();
-
-    for (axis, at) in [(0, 5), (1, 7), (2, 3)] {
-        for cell in field.slice_cells(axis, at) {
-            field.set(cell.0, cell.1, cell.2, Entry::Empty);
-        }
-        assert!(
-            field.empty_planes().contains(&(axis, at)),
-            "a slice cleared on axis {axis} is found there"
-        );
-    }
-
-    // The box's own faces hold the material the box was derived from, so they
-    // are never a gap to grow back into.
-    for (axis, at) in field.empty_planes() {
-        let lo = match axis {
-            0 => bounds.min.0,
-            1 => bounds.min.1,
-            _ => bounds.min.2,
-        };
-        let hi = match axis {
-            0 => bounds.max.0,
-            1 => bounds.max.1,
-            _ => bounds.max.2,
-        };
-        assert!(lo < at && at < hi, "a gap is strictly inside the box");
-    }
-}
-
-#[test]
-fn filling_a_gap_inside_the_box_stocks_it_and_leaves_the_box_alone() {
-    let mut rng = Rng::new(5);
-    let mut field = a_full_field(&mut rng);
-    let at = 5;
-    for cell in field.slice_cells(1, at) {
-        field.set(cell.0, cell.1, cell.2, Entry::Empty);
-    }
-    let before = field.bounds();
-
-    let stats = field.fill_inside(1, at, 6, &mut rng);
-
-    assert_eq!(
-        field.bounds(),
-        before,
-        "filling a gap does not move the box"
-    );
-    assert!(stats.blocks >= 1, "the filled gap arrives as a plane");
-    assert_eq!(stats.pickups, 1, "and it still carries its pickup");
-    assert!(
-        field.empty_planes().is_empty() || !field.empty_planes().contains(&(1, at)),
-        "the gap it filled is no longer empty"
-    );
 }

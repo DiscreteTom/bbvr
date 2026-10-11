@@ -9,21 +9,20 @@ out along that locked line, like a machine gun. The balls fly in through that
 face, ricochet off the five closed ones, take hit points off the blocks they
 meet, and find their way back out of the window and home to the gun.
 
-Every plane carries a green pickup. Strike it and you get one more ball, live
+Every round carries a green pickup. Strike it and you get one more ball, live
 from the next round, so a run that keeps finding the pickups grows from one ball
 to a stream.
 
-The room is two layers: an inner room the blocks grow in, and a one-cell layer
+The room is two layers: an inner room the blocks fill, and a one-cell layer
 around it that never fills. The blocks' own wall is not a surface, so a ball
 crosses it freely and always has that layer to fly in.
 
-Every round ends with the field growing one plane deeper, on any face whose
-outer plane is clear. The field's own room holds 24 planes over the seed core,
-but that is a capacity and not a round limit: clearing a whole outer plane of a
-face opens it again, so the room the field has taken can be bought back. When
-every face of the field's box is against the inner room's wall with material
-still in it, there is nowhere left to grow, the run is over and the score is
-final.
+Every round ends with the field growing: eight new blocks land at random empty
+cells of the room, along with the round's pickup and up to three random devices,
+one hit point tougher than the round before. The inner room holds 1000 cells.
+Clearing cells buys room back only until a later scatter wants them again, and
+when every cell holds a block or a device the room is full, the run is over and
+the score is final.
 
 There is no launch zone and no reload: the decision the game asks for is which
 face of the cube to open, and with which line.
@@ -34,7 +33,7 @@ The design is in [`docs/gdd/`](./docs/gdd/README.md).
 
 | Path | Contents |
 | --- | --- |
-| `src/sim/` | The whole rule set as plain Rust: the cube, plane generation, what a flight means, lasers, the round flow. No engine dependency, tested headlessly |
+| `src/sim/` | The whole rule set as plain Rust: the cube, field generation, what a flight means, lasers, the round flow. No engine dependency, tested headlessly |
 | `src/game/` | The engine side: the physical world the balls fly in, the blocks and the room's collision, the gun, the grab, the readout on the player's hand, and the synthesised sound |
 | `docs/gdd/` | The design document |
 
@@ -106,9 +105,9 @@ against them for the things that need a real solver: the window, the closed
 faces, gaps, impacts, and turning the room. Two tests are worth knowing about:
 
 - `every_round_of_a_bot_run_finishes_in_a_time_a_player_would_sit_through`
-  plays a whole run with a bot and asserts that no round takes longer than a
-  player would sit through. Set `BBVR_BOT_REPORT=1` and add `--nocapture` to
-  print the per-round balance.
+  plays a 24-round slice of a run with a bot and asserts that no round takes
+  longer than a player would sit through. Set `BBVR_BOT_REPORT=1` and add
+  `--nocapture` to print the per-round balance.
 - `generated_clips_are_valid_wavs` checks the synthesised sound effects.
 
 ## Pico / Quest

@@ -6,15 +6,16 @@ Every tunable number in these documents, in one place. Change the value here and
 
 | Constant | Value |
 | --- | --- |
-| Layers | Two: the inner room the field grows in, and a one-cell outer layer around it that the field never enters |
+| Layers | Two: the inner room the field fills, and a one-cell outer layer around it that the field never enters |
 | Cells per edge | 12: the inner room's 10 plus one clear cell on each side |
 | Cell size | 7 cm |
 | Block size | Fixed at 96% of a cell, whatever state the block is in: damage is read by colour and by its number, never by size |
 | Cube edge | 84 cm |
 | Room | 12 × 12 × 12 = 1728 cells |
 | Inner room | 10 × 10 × 10 = 1000 cells, one cell in from every face of the room |
-| Seed core | 2 × 2 × 2 cells in the middle, solid |
-| Planes the inner room has room for | 3 × (10 − 2) = 24: what one filling of the room costs, not a round limit. Clearing an outer plane gives that face back |
+| Seed core | 2 × 2 × 2 cells in the middle, solid: 8 blocks, all on 1 hit point |
+| Blocks scattered per round | 8, into random empty cells of the inner room |
+| Cells the inner room holds | 10 × 10 × 10 = 1000: the run ends when every one of them is taken |
 
 ## The magazine and the volley
 
@@ -22,7 +23,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | --- | --- |
 | Starting magazine | 1 ball |
 | Ball pickup bonus | +1 ball, live from the next round |
-| Ball pickups per generated plane | 1, guaranteed |
+| Ball pickups per round | 1, guaranteed |
 | Maximum magazine | None |
 | Balls in flight | None: the whole magazine streams out, one ball every 0.12 s, whether or not the earlier balls are still in the air |
 | Stream interval | 0.12 s between balls |
@@ -54,7 +55,6 @@ Every tunable number in these documents, in one place. Change the value here and
 | Window during the round | Fixed, even if the gun moves or the cube is turned |
 | Closed faces | Mirrors, from inside and from outside |
 | Balls leave the cube | Only by crossing the window travelling outward |
-| A face the field's box has reached | Drawn red on the inside: a semi-transparent sheet on the inner room's face, one cell in from the glass, where the field stops. The room's own wall is never touched, so the glass is not tinted |
 
 ## The physical world
 
@@ -77,16 +77,14 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 
 | Constant | Value |
 | --- | --- |
-| Planes generated per round | 1 |
+| Scatters per round | 1 |
 | Field's room | The inner room: 10 × 10 × 10, one cell in from every face of the room |
-| Growth target | An empty plane inside the box first, on any of the three axes; otherwise any face whose outer plane is clear and whose next plane is inside the inner room, picked at random |
-| Empty plane inside the box | A slice strictly between the box's own faces with no block and no device anywhere on it; the field fills it instead of growing outward |
-| Clear layer in front of the field | Always at least 1 cell: the outer layer is never grown into |
-| Plane fill before carving | 38% of the cross-section |
-| Least of a plane that is filled | 25% of the cross-section, so a small plane is still a plane |
-| Corridors carved per plane | 1–2, straight across the plane |
-| Minimum blocks in a plane | 1: a plane never arrives empty |
-| Hit points per block | The plane's ordinal: the seed core is plane 1 with 1 hit point, and every plane after it arrives one tougher. No ceiling |
+| Blocks per scatter | 8, dropped into random empty cells |
+| Where a scatter lands | Any empty cell of the inner room, picked at random. A cell that already holds a block or a device is never taken |
+| Cells the player cleared | Room again: a scatter fills empty cells first, wherever they are |
+| Clear layer in front of the field | Always at least 1 cell: the outer layer is never entered |
+| A scatter into a nearly full room | Takes the empty cells that are left; the round that takes the last one ends the run |
+| Hit points per block | The round's ordinal: the seed core is round 1 with 1 hit point, and every round after it scatters its blocks one tougher. No ceiling |
 
 ### Hit point numbers
 
@@ -106,7 +104,7 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Where it is worn | On the green pickup's own surface, 19.6 mm out from its middle (the pickup sphere fills 28% of a cell), on the side the player is standing on |
 | Marker height | 38 mm, on the same page as the numbers, with a `+` drawn in the same stroke |
 | Marker lift off the ball | 1.2 mm, the same gap a block's number leaves off its own surface |
-| Marker facing | Square on to the player's line of sight — the plane's normal is the way to the eye — and rolled so its up is the player's up, whatever the room is turned to |
+| Marker facing | Square on to the player's line of sight — the marker's own normal is the way to the eye — and rolled so its up is the player's up, whatever the room is turned to |
 | Marker look | White, unlit, single-sided: a readout, not a surface. It is drawn in the room's own space, so a block between the player and the pickup hides it exactly as it hides the ball |
 
 ### The scrambler's arrows
@@ -119,9 +117,9 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Marker facing | Square on to the player's line of sight, and rolled so its up is the player's up, whatever the room is turned to — the same placement the pickup's `+1` gets |
 | Marker look | White, unlit, single-sided: a readout, not a surface. It is drawn in the room's own space, so a block between the player and the scrambler hides it exactly as it hides the ball |
 
-### Hit points by plane
+### Hit points by round
 
-| Plane | Hit points |
+| Round | Hit points |
 | --- | --- |
 | 1 (the seed core) | 1 |
 | 2 | 2 |
@@ -134,9 +132,9 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 
 | Constant | Value |
 | --- | --- |
-| Ball pickup | Exactly one per generated plane, guaranteed |
-| Lasers and scramblers per plane | At most 3 between them; a plane carries none about 70% of the time |
-| How many once a plane has a device | 1 most of the time, one more on a 30% roll, up to 3 |
+| Ball pickup | Exactly one per round, guaranteed |
+| Lasers and scramblers per round | At most 3 between them; a round scatters none about 70% of the time |
+| How many once a round has a device | 1 most of the time, one more on a 30% roll, up to 3 |
 | A device is a laser | About 65% of the time; a scrambler otherwise |
 | Scatter cone | 80° around the line the ball entered the cube on, with the azimuth the whole circle: a scattered ball keeps at least cos 80° ≈ 0.17 of its speed along that line, so it can never be sent back out of the window it came in by |
 | Device volume | None: a ball flies through a device exactly as it does through an empty cell |
@@ -226,7 +224,6 @@ Every block is the same material: what a block is, is its hit points.
 | Face ribs | 2 each way on a closed face; the window's stand aside |
 | Glass alpha | 0.30 on a closed face, 0.08 on the window |
 | Window frame | Bright cyan, lit; closed faces dark steel |
-| Field's wall | The inner room's face on one side, one cell in from the glass and as wide as the inner room: a red sheet at 30% alpha, out only while the field's box is against it |
 | Desktop stand-in | Middle mouse drag turns it, `R` recentres it |
 
 ## The readout
@@ -273,7 +270,7 @@ Set from the settings panel — left controller menu button, or `O` in the deskt
 | Trigger | No ball in the room has hit anything for 2.5 s. The count waits while every ball is outside the room, so a shot that is still on its way in gets the whole 2.5 s once it arrives |
 | Response | Spawn one scrambler on the path of the ball in the room, and scatter that ball the same way a scrambler does |
 | Repeat | Spawn another if it happens again |
-| Spawned scrambler behaviour | Exactly like a scrambler the planes placed: it scrambles every ball that reaches it |
+| Spawned scrambler behaviour | Exactly like a scrambler the rounds scatter: it scrambles every ball that reaches it |
 | Spawned scrambler lifetime | Until the end of the round, whether or not it was reached |
 | Scattered direction | The same cone as a scrambler's, around the line that ball entered the cube on |
 
@@ -281,9 +278,9 @@ Set from the settings panel — left controller menu button, or `O` in the deskt
 
 | Constant | Value |
 | --- | --- |
-| Run length | No round limit: one plane arrives a round for as long as the field has somewhere to grow, and clearing an outer plane gives that face back. The run ends at the end of the one round whose growth finds nowhere to go: the box against every wall with material still in it and no empty plane inside. Measured at the growth, never the moment the field filled up, so a growth that fills the room still leaves the player the round after it to shoot it open again |
+| Run length | No round limit: eight blocks arrive a round for as long as the room has an empty cell. The run ends on the round whose scatter takes the last one: the room full of blocks and devices. How long a run lasts is set by whether the player's volley clears as much material as the scatter adds |
 | Round length | A second to about a dozen seconds of flight, plus untimed aiming. A ball wedged in a pocket of the field chews its way out rather than slipping out; with every contact counting, that chewing is quick enough to stay inside the dozen in the measured runs |
-| Round length, measured | One seed and one bot, before and after the physics world took the flight over: 31 s a run and a longest round of 2.8 s, with a best round of 49 damage and a score of 2626, became 54 s and 11.1 s, with 725 damage and 4137. Counting every physics step a ball spends caught on a block pushed that to 70 s a run with a longest round of 9.6 s, a best round of 338 damage and a score of 4858 — but a clean bounce is three such steps, so it paid three hit points for one bounce. Counting one hit point per contact, as of now: the same seed and bot run 24 rounds in 46.3 s, longest round 6.5 s, best round 193 damage, score 3230. A ball that keeps rebounding in the material still grinds it down; a ball that is merely held against a face pays once |
+| Round length, measured | One seed and one bot, as its own physics world took the flight over: 31 s a run and a longest round of 2.8 s, with a best round of 49 damage and a score of 2626, became 54 s and 11.1 s, with 725 damage and 4137; counting one hit point per contact brought it to 24 rounds in 46.3 s, longest round 6.5 s, best round 193 damage, score 3230. Scattering blocks at random rather than growing planes, same seed and bot: a 24-round slice runs 38.5 s of flight with a longest round of 10.1 s, a best round of 184 damage and a score of 2889. A ball that keeps rebounding in the material still grinds it down; a ball that is merely held against a face pays once. A whole run is a hundred-odd rounds and is not measured here |
 | Restart time after a loss | Under 3 s |
 | Minimum play space | About 1.5 × 1.0 m: the cube is held, not walked to |
 

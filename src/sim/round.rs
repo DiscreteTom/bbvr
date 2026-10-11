@@ -8,7 +8,7 @@
 
 use super::devices::{self, Device};
 use super::face::Face;
-use super::grid::{Entry, Growth};
+use super::grid::Entry;
 use super::tuning::*;
 use super::{balls, enters_the_room, Ball, BallCommand, BallReport, Event, Phase, Sim, State};
 
@@ -300,42 +300,25 @@ impl Sim {
         self.magazine += self.bonus;
         self.bonus = 0;
 
-        // The box is re-derived from the material still standing, so a whole
-        // outer plane the player cleared this round gives that face back.
-        self.field.reclaim();
-
-        let Some(target) = self.growth_target() else {
-            // No face of the box has room outside it and no empty plane is left
-            // inside it: there is nowhere left to grow, and the run is over.
-            //
-            // This is the run's one ending, and it is measured here, at the
-            // growth, rather than the moment the field filled up. A growth that
-            // closes the last gap still leaves the player a round: they may
-            // shoot the full field open again, and the run only ends when a
-            // growth finds nothing it can do.
-            self.state = State::Lost;
-            events.push(Event::RoundEnded {
-                round: played,
-                dealt_damage,
-            });
-            return;
-        };
-
-        self.planes += 1;
-        let ordinal = self.planes;
-        let grown = match target {
-            Growth::Inside { axis, at } => self.field.fill_inside(axis, at, ordinal, &mut self.rng),
-            Growth::Outside(face) => self.field.extend(face, ordinal, &mut self.rng),
-        };
+        // The field grows: this round's blocks land at random positions in the
+        // room, one hit point tougher than the round before, along with a
+        // guaranteed ball pickup and up to three devices.
+        self.batches += 1;
+        let ordinal = self.batches;
+        let gen = self.field.scatter(ordinal, &mut self.rng);
         self.field_dirty = true;
-        events.push(Event::Grown {
-            target,
-            layer: grown,
-        });
+        events.push(Event::Grown { gen });
         events.push(Event::RoundEnded {
             round: played,
             dealt_damage,
         });
-        self.state = State::Ready;
+
+        // The room is full: every cell of the inner room holds something, so
+        // there is nowhere left for the field to stand and the run is over.
+        self.state = if self.field.is_full() {
+            State::Lost
+        } else {
+            State::Ready
+        };
     }
 }

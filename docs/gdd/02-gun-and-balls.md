@@ -104,8 +104,8 @@ cube's surface, and how much of the cube it covers on the way is the shot.
   exactly as fast on its twentieth bounce as on its first — the engine's bounces
   are very nearly elastic, so the rules check a ball's speed twice a second and
   put it back if it has really drifted.
-- **The field's own wall is not a surface.** The field grows in the room's inner
-  layer, and the boundary of that layer is nothing at all: a ball crosses it
+- **The field's own boundary is not a surface.** The field fills the room's
+  inner layer, and the boundary of that layer is nothing at all: a ball crosses it
   exactly as it crosses any other empty cell face. Only the room's own six faces
   and the blocks turn a ball around, so a ball always has the room's clear outer
   layer to fly in, however full the field is.
@@ -164,9 +164,9 @@ its own punishment.
 ## The magazine
 
 - The magazine starts at one ball.
-- Every generated plane carries exactly one **ball pickup**, and every one of
-  them is reachable: it sits in the plane's open structure, not sealed behind
-  blocks.
+- Every round carries exactly one **ball pickup**, dropped into an empty cell
+  like the round's blocks. It is placed before the blocks, so there is always a
+  cell for it and a way to reach it.
 - A ball that strikes a pickup collects it. The pickup is worth one more ball in
   the magazine.
 - It takes effect from the next round. A pickup struck by the third ball of a
@@ -207,11 +207,11 @@ the outside.
 
 ## Reading a shot
 
-These are the intended shapes of high-skill play. Plane generation and device
-design should make all of them available.
+These are the intended shapes of high-skill play. The round's scatter and the
+device design should make all of them available.
 
-1. **Threading** — finding the line that passes through several planes' holes in
-   a row, so the ball reaches the far side of the cube.
+1. **Threading** — finding a line that stays clear across the room, so the ball
+   reaches the far side of the cube.
 2. **Banking** — using the closed faces to reach a part of the field that has no
    straight line to it.
 3. **Priming** — striking a laser early, so the damage it deals opens the gaps

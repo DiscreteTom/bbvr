@@ -12,8 +12,9 @@
    and the devices, and take a hit point off each block they meet.
 4. **Home** — each ball finds the window again, leaves the cube, and flies back
    to the gun. The round is over when the last one is in the gun.
-5. **Grow** — one new plane is added to the field, on any face of the field that
-   still has room. The plane has holes in it, and it carries a ball pickup.
+5. **Scatter** — the field grows: eight new blocks land in eight random empty
+   cells of the room, one hit point tougher than the round before, with the
+   round's ball pickup and up to three random devices.
 
 Steps 1–2 take as long as the player wants: there is no clock. Steps 3–4 take a
 second to about a dozen seconds, depending on the line and the size of the
@@ -22,8 +23,8 @@ magazine. Step 5 takes about two.
 ## One volley per round
 
 This is the core design commitment. A round contains exactly one action
-decision — which face to open, and with which line — and one consequence: a new
-plane arrives somewhere in the cube, and the field gets one plane closer to full.
+decision — which face to open, and with which line — and one consequence: eight
+more blocks are scattered into the room, wherever there is empty space.
 
 Everything else is automatic. There is no reloading, no ammo management, no
 mid-round re-aiming, no abilities and no second volley.
@@ -38,83 +39,80 @@ reading when they choose it.
 A round has no timer. The player can study the cube for as long as they like
 before firing.
 
-Pressure is spatial and structural, not temporal. The cube has a finite number
-of cells in it, and every round fills some of them: the run is a budget of
-volleys, and the player can see how much of it is left by looking at the field —
-and buy it back a plane at a time by clearing the faces the field has grown to.
+Pressure is spatial and structural, not temporal. The room has a finite number
+of cells — 1000 of them — and every scatter takes eight of the cells that are
+free and fills them with blocks, plus the round's pickup and devices. The run is
+a budget of volleys, and the player can see how much of it is left by looking at
+the field.
 
 The magazine is the other half of that. It starts at one ball and grows by one
-every time a ball pickup is struck, so the run's second half is played with a
-stream rather than a single shot.
+every time a ball pickup is struck, so the run's later rounds are played with a
+stream rather than a single shot — and a bigger stream is what lets the player
+clear material faster than the scatter adds it.
 
-## The endless engine
+## The room fills; the player's damage holds it off
 
-There is no win condition and no retreat, but the field is not one-way either:
-it gives back the ground the player clears. Nothing about it falls away on its
-own, and nothing moves away that has not been shot out.
+There is no win condition and no retreat: the room fills whether the player
+keeps up or not, and what varies is how fast. That is the player's damage.
 
-The run stays alive because of how planes are built:
+Every round the scatter adds a net one round's worth of content: eight blocks,
+plus the round's pickup and up to three devices, minus whatever the round's
+volley destroyed. So a player whose volley clears as much material as the
+scatter adds holds the room where it is; a player who out-damages the scatter
+buys the run back; a player who falls behind watches the free cells disappear.
 
-- Every generated plane has holes carved through it, so a single well-placed
-  shot can pass through several planes and destroy material deep inside.
-- The field only grows onto a face whose outer plane is clear, and one cell at a
-  time, so what fills the room is what the player has not cleared.
-- Clearing a whole outer plane of a face opens that face again, so the room the
-  field has taken can be bought back a plane at a time.
-- Drilling a slice right through the field does not buy it back for good either:
-  the field's box is the tight hull of what is standing, so a slice cleared
-  inside it is an empty plane the field fills before it spreads any further.
-- The player's line and magazine are what decide how much material comes out
-  per round, and so how long the run lasts at all. Two players finish with very
-  different cubes, and one of them may still be playing.
+- Every round scatters **eight blocks** into random empty cells, wherever they
+  are. Clearing one part of the room does not keep it clear, because the next
+  scatter may take those cells back. What the player does with a round is what
+  decides whether the room shrinks or grows.
+- Every scattered block arrives **one hit point tougher** than the round before,
+  so material the player has not cleared is the material that costs the most to
+  clear later. Damage per impact never rises; only the magazine does.
+- A pickup struck buys the future: one more ball each round is one more impact
+  each round on everything the shot meets.
 
 So the run has no fixed number of *interesting* rounds. A player who keeps
-finding lines through the newest planes scores; a player who shoots at whatever
-is closest watches the cube fill up with their own missed damage.
+finding lines through the newest material and clearing cells faster than the
+scatter fills them plays on; a player who shoots at whatever is closest watches
+the room fill up with their own missed damage.
 
 ## Run structure
 
-- A run starts with a 2 × 2 × 2 solid core of blocks in the middle of the cube,
+- A run starts with a 2 × 2 × 2 solid core of blocks in the middle of the room,
   one ball in the magazine, and a gun in the player's hand.
-- Every generated plane carries one ball pickup. Striking it adds one ball to
-  the magazine, live from the next round.
+- Every round scatters eight blocks and carries one ball pickup. Striking the
+  pickup adds one ball to the magazine, live from the next round.
 - There is no cap on the magazine.
-- One plane arrives per round, for as long as the field has somewhere to grow.
-- Nothing caps the rounds. The room holds 24 planes over the seed core, but that
-  is a capacity and not a round limit: clearing outer planes gives it back, so a
-  player who keeps clearing can play on indefinitely.
-- The run ends at the end of the one round whose growth finds nowhere to go:
-  every face of the box is against the inner room's wall with material still
-  standing in it, and no empty plane is left inside it. That is the only ending
-  there is, and it is measured *at the growth*, never the moment the field
-  filled up. A growth that closes the last gap leaves a full cube, but the
-  player still gets the round after it: shoot material out and the field grows
-  again, shoot nothing out and the next growth is the one that finds nothing.
-- The later rounds are played in the room's outer layer: the field's own wall is
-  not a surface, so a ball still has a clear cell to fly in wherever the field
-  has reached. See [04-room-and-grid.md](./04-room-and-grid.md).
+- The room holds 1000 cells. Every round takes some of them, and the volley is
+  what takes some back.
+- The run ends the moment the room is full: every cell of the inner room holds a
+  block or a device, and the scatter that put the last one there is the round
+  the run ends on. That is the only ending there is.
+- The room's outer layer is never filled: it is the ball's own flight space, one
+  clear cell deep, wherever the field has spread. See
+  [04-room-and-grid.md](./04-room-and-grid.md).
 
 ## What the player is doing minute to minute
 
 | Phase of the run | Player's main activity |
 | --- | --- |
 | Learning | Finding out how a straight ball behaves inside a box with one open face |
-| Reading | Working out which face has the thinnest material in front of it |
+| Reading | Working out which line still has a gap in it, and where the newest material is |
 | Hunting | Routing shots at the guaranteed pickup and at lasers rather than at the nearest blocks |
-| Holding | Turning the cube so the newest planes are not always the ones in the way |
+| Holding | Keeping the volley's damage ahead of the eight blocks the next round scatters |
 
 The transition from Reading to Hunting is the real skill curve of the game. A
 player who is still shooting at whatever is closest has not started playing it
 yet.
 
-## Why the growth is not tied to the shot
+## Why the scatter is not tied to the shot
 
-The new plane goes wherever there is room, chosen at random. That is one rule
-doing three jobs:
+The round's blocks land in random empty cells, wherever they are. That is one
+rule doing three jobs:
 
-- It keeps the cube from becoming a single wall in front of the face the player
-  likes best: every approach fills up at its own pace.
-- It makes reading the cube, rather than remembering a rule, the way the player
-  finds the thinnest line.
+- It keeps the room from becoming a single wall in front of the face the player
+  likes best: every part of the room fills at its own pace.
+- It makes reading the room, rather than remembering a rule, the way the player
+  finds the newest material and the thinnest line.
 - It means the run cannot be steered into a shape the generator does not want,
   so the pressure stays on the field's own terms.

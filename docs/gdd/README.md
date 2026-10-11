@@ -8,8 +8,9 @@ Scope: gameplay only. No engine, rendering, networking or performance details.
 
 The player holds a cube room: a sealed, gravity-free box with exactly one open
 face, small enough to turn in one hand. The room is two layers: an inner room
-the field grows in, and a one-cell layer around it that stays clear. Blocks fill
-the inner room, growing outward from the middle one plane at a time.
+the field fills, and a one-cell layer around it that stays clear. The field
+starts as a small core in the middle of the inner room and fills it cell by
+cell.
 
 The other hand holds a gun. The player aims at one of the cube's six faces and
 pulls the trigger. That face becomes the round's **window**: the whole magazine
@@ -18,24 +19,26 @@ and off everything standing in the cube, takes one hit point off every block it
 touches, and eventually finds its way back out of the window and home to the
 gun.
 
-Every generated plane carries one green **ball pickup**. Strike it and the
-magazine grows by one, live from the next round. That is the whole power curve:
-a run starts with one ball and ends with a stream.
+Every round carries one green **ball pickup**. Strike it and the magazine grows
+by one, live from the next round. That is the whole power curve: a run starts
+with one ball and ends with a stream.
 
-When the last ball is home the round is over, and the field grows one plane
-deeper on any face whose outer plane is clear. A plane is a wall with holes:
-always gaps, never a solid wall.
+When the last ball is home the round is over, and the field grows: eight new
+blocks land at random positions in the room, one hit point tougher than the
+round before, along with the round's pickup and up to three random devices. A
+scatter lands wherever there is an empty cell, so clearing cells buys them back
+only until the next scatter wants them again.
 
-The field can only grow while its own room has room. When every face of its box
-is against the inner room's wall with material still standing in it, there is
-nowhere left to grow, the run is over, and the score is final. One clear cell of
-the room is left outside it, so a ball always has a layer to fly in. The player
-can always turn the cube to choose which way in the next round uses.
+The field can only grow while its room has room. When every one of the inner
+room's 1000 cells holds a block or a device, there is nowhere left for the field
+to stand, the run is over, and the score is final. One clear cell of the room is
+left outside the field, so a ball always has a layer to fly in. The player can
+always turn the cube to choose which way in the next round uses.
 
-There is no win condition — and no round limit either. Clearing a whole outer
-plane of a face opens that face again, so the room the field has taken can be
-bought back a plane at a time. Balls are never scarce; the only thing that runs
-out is room the player has not cleared.
+There is no win condition — and no round limit either. A run is a hundred-odd
+rounds long, and the room fills whether the player keeps up or not; what varies
+is how much material comes out of it on the way. Balls are never scarce; the
+only thing that runs out is room.
 
 ## Documents
 
@@ -43,7 +46,7 @@ out is room the player has not cleared.
 | --- | --- |
 | [01-core-loop.md](./01-core-loop.md) | Round anatomy, the endless loop, run structure |
 | [02-gun-and-balls.md](./02-gun-and-balls.md) | The window, the gun, aiming, firing, ball flight, coming home |
-| [03-blocks-and-devices.md](./03-blocks-and-devices.md) | Blocks and hit points, lasers, pickups, scramblers, plane generation |
+| [03-blocks-and-devices.md](./03-blocks-and-devices.md) | Blocks and hit points, lasers, pickups, scramblers, round scatter |
 | [04-room-and-grid.md](./04-room-and-grid.md) | The cube, the grid, holding and turning it |
 | [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md) | Pressure model, the hit point curve, the ending, scoring |
 | [06-feedback.md](./06-feedback.md) | Hit feedback, device payoff, sound, the loss sequence |
@@ -69,12 +72,11 @@ out is room the player has not cleared.
 | Window | The cube's open face for this round: the face the volley enters by, and the only way out |
 | Closed face | Any of the other five. Balls bounce off it from inside and from outside |
 | Field | Everything standing on the grid of the inner room: blocks and devices |
-| Plane | One cross-section of the field, one cell deep. The field grows one plane per round |
+| Scatter | The end-of-round growth: eight blocks, one pickup and up to three devices, dropped into random empty cells |
 | Cell | One position on the room's 12 × 12 × 12 grid |
 | Round | One volley: aim, fire, flight, home |
 | Magazine | The balls one trigger pull fires. It starts at 1 and grows with every ball pickup |
-| Ball pickup | The guaranteed green device in every generated plane: worth one more ball, live from the next round |
+| Ball pickup | The guaranteed green device in every round: worth one more ball, live from the next round |
 | Block | A destructible grid object with hit points |
 | Device | A grid object that is not a block: lasers, ball pickups, scramblers |
-| Growth direction | The face of the field the next plane is added to: any face whose outer plane is clear |
-| Run | One session, from the first shot to the field having nowhere left to grow |
+| Run | One session, from the first shot to the room being full of blocks and devices |

@@ -1,0 +1,111 @@
+//! Building the field: the seed core it starts from, and the blocks and devices
+//! every round scatters into the room.
+//!
+//! There is no plane and no box. The field is a lattice of cells, and the round
+//! drops its own content into empty cells picked at random wherever they are in
+//! the inner room. The room fills the longer a run goes on, whatever the player
+//! does with it: clearing a cell buys it back only until the next scatter wants
+//! it again.
+
+use super::devices::Device;
+use super::grid::{batch_hit_points, Block, Entry, Field};
+use super::rng::Rng;
+use super::tuning::*;
+
+/// What one round's scatter put into the room, for the view and for tests.
+#[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
+pub struct RoundGen {
+    pub blocks: i32,
+    pub pickups: i32,
+    pub lasers: i32,
+    pub scramblers: i32,
+}
+
+impl Field {
+    /// Put the seed core down: a solid [`SEED_SIDE`]-cells-on-a-side block of
+    /// material in the middle of the inner room, the first thing the run has to
+    /// shoot. Every block of it is [`batch_hit_points`] for batch 1.
+    pub fn seed_core(&mut self) {
+        let low = INNER_MIN + (INNER_N - SEED_SIDE) / 2;
+        let hp = batch_hit_points(1);
+        for k in low..low + SEED_SIDE {
+            for j in low..low + SEED_SIDE {
+                for i in low..low + SEED_SIDE {
+                    self.set(i, j, k, Entry::Block(Block { hp }));
+                }
+            }
+        }
+    }
+
+    /// Scatter one round's content into the room's empty cells: blocks of the
+    /// round's own hit points, one guaranteed ball pickup, and up to
+    /// [`DEVICES_PER_ROUND_MAX`] lasers and scramblers, every one of them in a
+    /// random cell of the inner room.
+    ///
+    /// If the room has fewer empty cells left than the round wants to use, the
+    /// scatter fills what it can: the round that fills the last cell is the
+    /// round the run ends on, and the stats say what actually landed.
+    pub fn scatter(&mut self, ordinal: u32, rng: &mut Rng) -> RoundGen {
+        let mut stats = RoundGen::default();
+        let mut free = self.empty_cells();
+
+        // Devices first: a device occupies a cell, so no block may take it. The
+        // ball pickup is guaranteed — it is the player's power curve, and every
+        // round carries one — so it goes down before the lasers and scramblers,
+        // which are only ever a find.
+        if let Some(cell) = take_random(&mut free, rng) {
+            self.set(cell.0, cell.1, cell.2, Entry::Device(Device::BallPickup));
+            stats.pickups += 1;
+        }
+        let devices = roll_device_count(rng);
+        for _ in 0..devices {
+            let Some(cell) = take_random(&mut free, rng) else {
+                break;
+            };
+            let device = if rng.bool_with(LASER_SHARE) {
+                Device::laser(rng)
+            } else {
+                Device::scrambler()
+            };
+            match device {
+                Device::Laser { .. } => stats.lasers += 1,
+                _ => stats.scramblers += 1,
+            }
+            self.set(cell.0, cell.1, cell.2, Entry::Device(device));
+        }
+
+        // Then the round's blocks, at the round's own hit points.
+        let hp = batch_hit_points(ordinal);
+        for _ in 0..BLOCKS_PER_ROUND {
+            let Some(cell) = take_random(&mut free, rng) else {
+                break;
+            };
+            self.set(cell.0, cell.1, cell.2, Entry::Block(Block { hp }));
+            stats.blocks += 1;
+        }
+        stats
+    }
+}
+
+/// Take one cell out of the free list at random, or `None` when the room has
+/// nothing left to give.
+fn take_random(free: &mut Vec<(i32, i32, i32)>, rng: &mut Rng) -> Option<(i32, i32, i32)> {
+    if free.is_empty() {
+        return None;
+    }
+    let pick = rng.range(0, free.len() as i32 - 1) as usize;
+    Some(free.swap_remove(pick))
+}
+
+/// How many lasers and scramblers one round scatters between them: usually
+/// none, and never more than [`DEVICES_PER_ROUND_MAX`].
+fn roll_device_count(rng: &mut Rng) -> u32 {
+    if !rng.bool_with(DEVICE_ROUND_CHANCE) {
+        return 0;
+    }
+    let mut count = 1;
+    while count < DEVICES_PER_ROUND_MAX && rng.bool_with(DEVICE_EXTRA_CHANCE) {
+        count += 1;
+    }
+    count
+}

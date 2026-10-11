@@ -179,7 +179,7 @@ fn cell_origin(index: u32, columns: u32, cell: Vec2) -> Vec2 {
 
 /// The most hit points a block's number states.
 ///
-/// A plane's blocks arrive one hit point tougher than the plane before, with no
+/// A round's blocks arrive one hit point tougher than the round before, with no
 /// ceiling, so a page holding every value the curve can produce could never be
 /// finished. The read tops out instead: past this many hit points a block wears
 /// this number, exactly as it wears the top of the colour ramp.

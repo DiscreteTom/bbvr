@@ -40,28 +40,26 @@ pub const INNER_MIN: i32 = SHELL;
 pub const INNER_MAX: i32 = GRID_N - 1 - SHELL;
 
 /// The core the field starts from, in cells on a side.
+///
+/// The core is solid, so it is [`SEED_BLOCKS`] blocks in the middle of the room
+/// on the first round.
 pub const SEED_SIDE: i32 = 2;
-/// How many planes the inner room has room for, over the seed core.
-///
-/// This is the room's own capacity — `3 * (INNER_N - SEED_SIDE)` — for one
-/// filling, and not a round budget: nothing anywhere counts rounds. One plane
-/// arrives a round, and clearing a whole outer plane of a face gives the field
-/// somewhere to grow again, so a run has no fixed length. It ends on the moment
-/// no face of the field's box has room left to reach into.
-pub const GROWABLE_PLANES: u32 = 3 * (INNER_N - SEED_SIDE) as u32;
+/// Blocks the seed core holds: `SEED_SIDE^3` of them, in the middle of the room.
+pub const SEED_BLOCKS: i32 = SEED_SIDE * SEED_SIDE * SEED_SIDE;
 
-/// Fraction of a new plane filled with blocks before the corridors are carved.
-/// Higher is denser: a plane is a wall with holes, never a solid wall.
-pub const LAYER_FILL: f32 = 0.38;
-/// The least of a plane that is filled, however small the plane is.
+/// Cells the inner room holds: what the field fills before a run is over.
 ///
-/// The noise alone leaves the first few planes — which are only a few cells
-/// across — nearly empty, and a plane that reads as one block is not a plane.
-pub const LAYER_FILL_FLOOR: f32 = 0.25;
-/// Corridors carved straight through each new plane, so every plane has an
-/// opening a ball can get through.
-pub const CORRIDORS_MIN: i32 = 1;
-pub const CORRIDORS_MAX: i32 = 2;
+/// The room is a cube, so this is `INNER_N^3` — 1000 cells. The run ends when
+/// every one of them is taken: the room is full of blocks and devices, and the
+/// field has nowhere left to stand.
+pub const ROOM_CAPACITY: usize = (INNER_N * INNER_N * INNER_N) as usize;
+
+/// Blocks the field scatters at random into the room at the end of every round.
+///
+/// They fill cells the player has cleared as readily as cells that were always
+/// empty, so the room fills the longer a run goes on whatever the player does
+/// with it. The last round is the one whose scatter fills the room.
+pub const BLOCKS_PER_ROUND: i32 = 8;
 
 /// How close a ball has to get to the muzzle to be collected.
 pub const RETURN_ARRIVAL: f32 = 0.08;
@@ -75,24 +73,21 @@ pub const LOOP_SEARCH_CELLS: i32 = 6;
 /// How many surfaces the aim line reflects off before it stops.
 pub const AIM_LINE_REFLECTIONS: u32 = 6;
 
-// Hit points are not a constant: a block arrives with as many as the ordinal of
-// the plane it was generated in, one more than the plane before it. See
-// [`crate::sim::grid::layer_hit_points`].
+// Hit points are not a constant: a block arrives with as many as the round it
+// was scattered in, one more than the round before it. See
+// [`crate::sim::grid::batch_hit_points`].
 
-/// The most lasers and scramblers one generated plane may carry between them.
+/// The most lasers and scramblers one round may scatter between them.
+pub const DEVICES_PER_ROUND_MAX: u32 = 3;
+/// How often a round scatters any laser or scrambler at all.
 ///
-/// Two cells are always kept back for the plane's pickup and its block, so a
-/// plane that is too small for this many devices carries fewer.
-pub const DEVICES_PER_PLANE_MAX: u32 = 3;
-/// How often a generated plane carries any laser or scrambler at all.
-///
-/// Most planes carry none: a device is a find the player routes a shot to, not
-/// the shape of every wall.
-pub const DEVICE_PLANE_CHANCE: f32 = 0.3;
-/// Once a plane carries a device, how often it carries one more, up to
-/// [`DEVICES_PER_PLANE_MAX`]. Most device planes carry exactly one.
+/// Most rounds scatter none: a device is a find the player routes a shot to,
+/// not something waiting in every pocket of the room.
+pub const DEVICE_ROUND_CHANCE: f32 = 0.3;
+/// Once a round has a device, how often it has one more, up to
+/// [`DEVICES_PER_ROUND_MAX`]. Most device rounds scatter exactly one.
 pub const DEVICE_EXTRA_CHANCE: f32 = 0.3;
-/// The share of a plane's devices that are lasers rather than scramblers.
+/// The share of a round's devices that are lasers rather than scramblers.
 ///
 /// The laser is the payoff the player aims for, so it turns up more often than
 /// the scrambler that only throws a shot off.

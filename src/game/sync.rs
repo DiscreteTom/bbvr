@@ -123,22 +123,13 @@ fn handle_events(world: &mut World) {
                     dim_the_room(world);
                 }
             }
-            crate::sim::Event::Grown { target, layer } => match target {
-                crate::sim::Growth::Outside(face) => log::info!(
-                    "the field grew onto {}: {} blocks, {} pickups, {} lasers",
-                    face.label(),
-                    layer.blocks,
-                    layer.pickups,
-                    layer.lasers
-                ),
-                crate::sim::Growth::Inside { axis, at } => log::info!(
-                    "the field filled the gap at axis {axis}, cell {at}: {} blocks, \
-                     {} pickups, {} lasers",
-                    layer.blocks,
-                    layer.pickups,
-                    layer.lasers
-                ),
-            },
+            crate::sim::Event::Grown { gen } => log::info!(
+                "the field grew: {} blocks, {} pickups, {} lasers, {} scramblers",
+                gen.blocks,
+                gen.pickups,
+                gen.lasers,
+                gen.scramblers
+            ),
             crate::sim::Event::Laser { at, shot } => log::info!(
                 "laser at {at:?} hit {} cells and destroyed {}",
                 shot.cells.len(),
@@ -183,20 +174,11 @@ pub(super) fn restore_the_room(world: &mut World) {
 /// faces keep their ribs and their dark glass. The player reads the rule — one
 /// way in, five ways to bounce — off the cube itself, from any angle.
 ///
-/// The same pass shows the field's own walls: a face of the inner room the
-/// field's box has reached is drawn red on the inside, so the six walls the
-/// field has to fill read as a countdown whoever is looking where.
 fn sync_faces(world: &mut World) {
     let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
         return;
     };
-    let (window, reached): (Face, [bool; 6]) = {
-        let game = world.resource::<Game>();
-        (
-            game.0.window,
-            std::array::from_fn(|index| game.0.field.at_wall(Face::ALL[index])),
-        )
-    };
+    let window = world.resource::<Game>().0.window;
     // The room's collision follows the drawing: five faces bounce, and the one
     // the next shot opens is the one a ball can leave by.
     super::physics::set_window(world, &refs.cage, window);
@@ -229,13 +211,6 @@ fn sync_faces(world: &mut World) {
             if let Some(mut transform) = world.get_mut::<Transform>(*entity) {
                 transform.scale = if open { Vec3::ZERO } else { Vec3::ONE };
             }
-        }
-        if let Some(mut transform) = world.get_mut::<Transform>(parts.wall) {
-            transform.scale = if reached[index] {
-                Vec3::ONE
-            } else {
-                Vec3::ZERO
-            };
         }
     }
 }

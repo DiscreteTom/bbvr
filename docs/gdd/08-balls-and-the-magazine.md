@@ -3,7 +3,7 @@
 ## The magazine
 
 - The magazine starts at one ball.
-- Every generated plane carries one ball pickup. Striking it adds one ball.
+- Every round carries one ball pickup. Striking it adds one ball.
 - The extra ball is live from the next round.
 - There is no maximum, and there is no way to lose a ball.
 - One trigger pull fires the whole magazine along one locked line.

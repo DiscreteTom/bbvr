@@ -182,7 +182,13 @@ fn a_laser_that_fired_is_gone_by_the_next_round() {
         "the shot reached the laser"
     );
     assert!(
-        sim.field.get(4, 4, 4).is_empty(),
+        !matches!(
+            sim.field.get(4, 4, 4),
+            Entry::Device(Device::Laser {
+                triggered: true,
+                ..
+            })
+        ),
         "the laser that fired leaves with the round that fired it"
     );
     assert!(
@@ -214,7 +220,10 @@ fn a_scrambler_that_scrambled_is_gone_by_the_next_round() {
         "the shot reached the scrambler"
     );
     assert!(
-        sim.field.get(4, 4, 4).is_empty(),
+        !matches!(
+            sim.field.get(4, 4, 4),
+            Entry::Device(Device::Scrambler { triggered: true })
+        ),
         "and it leaves with the round"
     );
 }
@@ -283,7 +292,10 @@ fn the_anti_loop_scrambler_leaves_with_its_round() {
 
     assert_eq!(sim.round, 2, "the round ended");
     assert!(
-        sim.field.get(4, 4, 4).is_empty(),
+        !matches!(
+            sim.field.get(4, 4, 4),
+            Entry::Device(Device::Scrambler { triggered: true })
+        ),
         "the scrambler the cube put on the path leaves with the round"
     );
     assert!(
