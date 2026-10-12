@@ -15,6 +15,7 @@ pub mod field;
 pub mod flight;
 pub mod flow;
 pub mod ghost;
+pub mod haptics;
 pub mod hold;
 pub mod hp_text;
 pub mod i18n;

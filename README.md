@@ -70,9 +70,15 @@ seconds before anything moves.
 
 The game opens on the main menu — `O`/`Esc`, or the left controller's menu
 button. It is where a run is started or continued, and where the settings panel
-(the language, the aim line and the rest) and the credits live. Opening it over
-a run pauses the run: its clock and the room both stop, so a pause mid-volley
-resumes exactly where it was. The settings are saved with the profile.
+(the language, the aim line, the controller vibration and the rest) and the
+credits live. Opening it over a run pauses the run: its clock and the room both
+stop, so a pause mid-volley resumes exactly where it was. The settings are saved
+with the profile.
+
+The controllers buzz with the game: the trigger taking, ball hits, bounces, the
+laser, the pickup, the round's growth and the end of the run each have their own
+pulse, felt in the hand doing the work. It can be turned off in the settings,
+and the desktop preview (no controllers) simply drops every pulse.
 
 `BBVR_NO_PREVIEW=1` stops drawing the window while a session is running, which
 removes the third scene draw (the window plus one pass per eye) when measuring.

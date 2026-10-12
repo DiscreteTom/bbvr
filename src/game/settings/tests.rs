@@ -4,7 +4,7 @@ use super::*;
 use crate::game::i18n::{self, Key};
 use crate::game::meta::Meta;
 
-use crate::sim::options::{AimLine, AimWidth, Language, RoomLight};
+use crate::sim::options::{AimLine, AimWidth, Haptics, Language, RoomLight};
 use draclyn::ecs::prelude::World;
 use draclyn::{
     App, Camera, Fs, I18n, I18nModule, InputModule, SceneModule, UiEvents, UiModule, Vec3,
@@ -71,6 +71,7 @@ fn the_panel_offers_every_setting_the_design_lists() {
             + AimBrightness::ALL.len()
             + LaserSweep::ALL.len()
             + RoomLight::ALL.len()
+            + Haptics::ALL.len()
             + Language::ALL.len()
     );
 }

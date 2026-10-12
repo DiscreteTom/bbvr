@@ -15,7 +15,9 @@ use draclyn::{
 use crate::game::i18n::{self, Key};
 use crate::game::meta::{flush, Meta};
 use crate::game::panel::{self, CANVAS, DISTANCE, HEIGHT, METERS};
-use crate::sim::options::{AimBrightness, AimLine, AimWidth, Language, LaserSweep, RoomLight};
+use crate::sim::options::{
+    AimBrightness, AimLine, AimWidth, Haptics, Language, LaserSweep, RoomLight,
+};
 use crate::sim::Options;
 
 /// The current settings, as the view reads them.
@@ -30,6 +32,7 @@ enum Choice {
     AimBrightness(AimBrightness),
     LaserSweep(LaserSweep),
     RoomLight(RoomLight),
+    Haptics(Haptics),
     Language(Language),
 }
 
@@ -127,6 +130,13 @@ pub(crate) fn open(world: &mut World) {
                 .collect(),
         ),
         (
+            Key::HapticsRow,
+            Haptics::ALL
+                .iter()
+                .map(|value| Choice::Haptics(*value))
+                .collect(),
+        ),
+        (
             Key::LanguageRow,
             Language::ALL
                 .iter()
@@ -134,9 +144,9 @@ pub(crate) fn open(world: &mut World) {
                 .collect(),
         ),
     ] {
-        // Six rows now, so they sit a little closer together than they used to:
-        // the last one still clears the way out of the panel.
-        let y = 170.0 + row * 108.0;
+        // Seven rows now, so they sit closer together than they used to: the
+        // last one still clears the way out of the panel.
+        let y = 150.0 + row * 92.0;
         row += 1.0;
         panel::translated_label(
             world,
@@ -261,6 +271,7 @@ fn describe(choice: &Choice) -> String {
         Choice::AimBrightness(value) => format!("line brightness -> {}", value.name()),
         Choice::LaserSweep(value) => format!("laser sweep -> {}", value.name()),
         Choice::RoomLight(value) => format!("room light -> {}", value.name()),
+        Choice::Haptics(value) => format!("vibration -> {}", value.name()),
         Choice::Language(value) => format!("language -> {}", value.name()),
     }
 }
@@ -274,6 +285,7 @@ fn apply(options: &mut Options, choice: &Choice) -> bool {
         Choice::AimBrightness(value) => options.aim_brightness = *value,
         Choice::LaserSweep(value) => options.laser_sweep = *value,
         Choice::RoomLight(value) => options.room_light = *value,
+        Choice::Haptics(value) => options.haptics = *value,
         Choice::Language(value) => options.language = *value,
     }
     *options != before
@@ -300,6 +312,7 @@ fn refresh(world: &mut World, options: &Options) {
                     Choice::RoomLight(value) => {
                         (Key::RoomLight(*value), *value == options.room_light)
                     }
+                    Choice::Haptics(value) => (Key::Haptics(*value), *value == options.haptics),
                     Choice::Language(value) => (Key::Language(*value), *value == options.language),
                 };
                 let label = key.tr(language);

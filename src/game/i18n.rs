@@ -23,7 +23,9 @@ use std::borrow::Cow;
 use draclyn::ecs::prelude::World;
 use draclyn::{I18n, I18nKey};
 
-use crate::sim::options::{AimBrightness, AimLine, AimWidth, Language, LaserSweep, RoomLight};
+use crate::sim::options::{
+    AimBrightness, AimLine, AimWidth, Haptics, Language, LaserSweep, RoomLight,
+};
 
 /// The language the interface is speaking: the resource the engine keeps, or the
 /// default until one is set.
@@ -76,12 +78,14 @@ pub enum Key {
     LineBrightnessRow,
     LaserSweepRow,
     RoomLightRow,
+    HapticsRow,
     LanguageRow,
     AimLine(AimLine),
     AimWidth(AimWidth),
     AimBrightness(AimBrightness),
     LaserSweep(LaserSweep),
     RoomLight(RoomLight),
+    Haptics(Haptics),
     /// A language's own name for itself, which is what a language picker shows:
     /// a player looking for their language looks for these words, whichever
     /// language the game is currently speaking.
@@ -202,6 +206,10 @@ impl I18nKey<Language> for Key {
                 En => Cow::Borrowed("ROOM LIGHT"),
                 Zh => Cow::Borrowed("房间灯光"),
             },
+            Key::HapticsRow => match locale {
+                En => Cow::Borrowed("VIBRATION"),
+                Zh => Cow::Borrowed("手柄震动"),
+            },
             Key::LanguageRow => match locale {
                 En => Cow::Borrowed("LANGUAGE"),
                 Zh => Cow::Borrowed("语言"),
@@ -240,6 +248,12 @@ impl I18nKey<Language> for Key {
                 (RoomLight::Calm, En) => Cow::Borrowed("CALM"),
                 (RoomLight::Calm, Zh) => Cow::Borrowed("平静"),
             },
+            Key::Haptics(value) => match (value, locale) {
+                (Haptics::On, En) => Cow::Borrowed("ON"),
+                (Haptics::On, Zh) => Cow::Borrowed("开"),
+                (Haptics::Off, En) => Cow::Borrowed("OFF"),
+                (Haptics::Off, Zh) => Cow::Borrowed("关"),
+            },
             Key::Language(value) => match value {
                 Language::En => Cow::Borrowed("ENGLISH"),
                 Language::Zh => Cow::Borrowed("中文"),
@@ -273,7 +287,7 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 36] = [
+    const ALL: [Key; 39] = [
         Key::Controls,
         Key::Readout {
             round: 3,
@@ -295,6 +309,7 @@ mod tests {
         Key::LineBrightnessRow,
         Key::LaserSweepRow,
         Key::RoomLightRow,
+        Key::HapticsRow,
         Key::LanguageRow,
         Key::AimLine(AimLine::Reflected),
         Key::AimLine(AimLine::Short),
@@ -308,6 +323,8 @@ mod tests {
         Key::LaserSweep(LaserSweep::Quick),
         Key::RoomLight(RoomLight::Full),
         Key::RoomLight(RoomLight::Calm),
+        Key::Haptics(Haptics::On),
+        Key::Haptics(Haptics::Off),
         Key::Language(Language::En),
         Key::Language(Language::Zh),
         Key::RoundsAndBest {

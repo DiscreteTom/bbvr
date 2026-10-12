@@ -123,6 +123,9 @@ fn handle_events(world: &mut World, walls: &[Vec3]) {
     };
     super::audio::play(world, &events, walls);
     super::effects::on_events(world, &events);
+    // And the same events in the hands: the one channel that reaches the
+    // player with their eyes on the cube.
+    super::haptics::on_events(world, &events, walls);
     for event in &events {
         match event {
             crate::sim::Event::RoundEnded { round, .. } => {

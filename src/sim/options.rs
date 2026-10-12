@@ -185,6 +185,49 @@ impl RoomLight {
     }
 }
 
+/// Whether the controllers buzz.
+///
+/// The one option that is felt rather than seen: every impact, the shot itself
+/// and the ball's return can be read with the hands instead of the eyes. Some
+/// players want that and some very much do not, so it is a switch of its own.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Haptics {
+    /// The controllers buzz with the game.
+    #[default]
+    On,
+    /// Silent hands: every buzz is dropped before it reaches a controller.
+    Off,
+}
+
+impl Haptics {
+    pub const ALL: [Haptics; 2] = [Haptics::On, Haptics::Off];
+
+    /// The strength every pulse is scaled by: full when the buzz is on, and
+    /// nothing when it is off.
+    pub fn scale(self) -> f32 {
+        match self {
+            Haptics::On => 1.0,
+            Haptics::Off => 0.0,
+        }
+    }
+
+    /// Whether a pulse can be felt at all.
+    pub fn on(self) -> bool {
+        self.scale() > 0.0
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Haptics::On => "on",
+            Haptics::Off => "off",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Haptics::ALL.into_iter().find(|value| value.name() == text)
+    }
+}
+
 /// The languages the game speaks.
 ///
 /// This is the game's locale type: the view's translation keys resolve against
@@ -221,6 +264,9 @@ pub struct Options {
     pub aim_brightness: AimBrightness,
     pub laser_sweep: LaserSweep,
     pub room_light: RoomLight,
+    /// Whether the controllers buzz (see [`Haptics`]). It is felt rather than
+    /// seen, and it is saved with the rest so a player only ever picks it once.
+    pub haptics: Haptics,
     /// The language the game speaks. It is the one option that changes the
     /// interface rather than the room, and it is saved with the rest so a player
     /// only ever picks it once.
@@ -231,12 +277,13 @@ impl Options {
     /// The profile lines for these options.
     pub fn to_text(&self) -> String {
         format!(
-            "aim_line={}\naim_width={}\naim_brightness={}\nlaser_sweep={}\nroom_light={}\nlanguage={}\n",
+            "aim_line={}\naim_width={}\naim_brightness={}\nlaser_sweep={}\nroom_light={}\nhaptics={}\nlanguage={}\n",
             self.aim_line.name(),
             self.aim_width.name(),
             self.aim_brightness.name(),
             self.laser_sweep.name(),
             self.room_light.name(),
+            self.haptics.name(),
             self.language.name(),
         )
     }
@@ -254,6 +301,7 @@ impl Options {
                 self.laser_sweep = LaserSweep::parse(value).unwrap_or(self.laser_sweep)
             }
             "room_light" => self.room_light = RoomLight::parse(value).unwrap_or(self.room_light),
+            "haptics" => self.haptics = Haptics::parse(value).unwrap_or(self.haptics),
             "language" => self.language = Language::parse(value).unwrap_or(self.language),
             _ => {}
         }
@@ -272,6 +320,7 @@ mod tests {
         assert_eq!(options.aim_brightness, AimBrightness::Standard);
         assert_eq!(options.laser_sweep, LaserSweep::Standard);
         assert_eq!(options.room_light, RoomLight::Full);
+        assert_eq!(options.haptics, Haptics::On);
         assert_eq!(options.language, Language::En);
     }
 
@@ -290,6 +339,7 @@ mod tests {
             aim_brightness: AimBrightness::Dim,
             laser_sweep: LaserSweep::Quick,
             room_light: RoomLight::Calm,
+            haptics: Haptics::Off,
             language: Language::Zh,
         };
         let mut restored = Options::default();
@@ -306,5 +356,13 @@ mod tests {
         options.read("aim_line", "teleport");
         options.read("nonsense", "1");
         assert_eq!(options, Options::default());
+    }
+
+    #[test]
+    fn haptics_off_turns_every_pulse_down_to_nothing() {
+        assert_eq!(Haptics::On.scale(), 1.0);
+        assert!(Haptics::On.on());
+        assert_eq!(Haptics::Off.scale(), 0.0);
+        assert!(!Haptics::Off.on(), "a silent hand is not a buzzing one");
     }
 }

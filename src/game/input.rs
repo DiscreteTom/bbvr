@@ -65,6 +65,9 @@ pub fn update_fire(world: &mut World) {
     if world.resource_mut::<Game>().0.fire(local_muzzle, local_dir) {
         world.resource_mut::<Recoil>().0 = 1.0;
         super::ghost::mark(world);
+        // The trigger taking is felt on the frame it was pulled, in the hand
+        // that pulled it.
+        super::haptics::fire(world, hand);
     }
 }
 

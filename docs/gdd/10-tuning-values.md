@@ -156,6 +156,34 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Phrase resets after | 0.35 s without an impact |
 | Clips | Impact, shatter, growth, laser, pickup, loss, a flat tone for a round that dealt no damage |
 
+## Haptics
+
+The controller's own channel. Every pulse is a strength (`0..=1` on the
+controller) and a duration in seconds; the frequency is left to the runtime,
+because devices differ in what they can render. The engine holds a pulse to what
+a device can take and caps one at 5 s. Everything here is scaled by the player's
+vibration setting, so *off* is a pulse of nothing.
+
+| Pulse | Strength | Duration |
+| --- | --- | --- |
+| Firing | 0.35 | 60 ms |
+| Refused trigger | 0.16 | 50 ms |
+| Ball home | 0.30 | 50 ms |
+| A block struck | 0.10 | 25 ms |
+| A block broken | 0.22 | 50 ms |
+| A wall bounce | 0.06 | 20 ms |
+| A laser firing | 0.55 | 140 ms |
+| The ball pickup | 0.45 | 120 ms |
+| The field growing | 0.22 | 100 ms |
+| The run ending | 0.60 | 600 ms |
+
+- One pulse per hand per frame: several things landing at once are felt as the
+  strongest of them, never as a chatter.
+- Which hand feels what: everything the shot does is the gun hand; what the
+  whole room does — the growth, the pickup, the end of the run — is both hands.
+- A world with no controllers (the desktop preview) drops every pulse rather
+  than failing, so the same gameplay code runs with and without a headset.
+
 ## Material
 
 Every block is the same material: what a block is, is its hit points.
@@ -292,6 +320,7 @@ entry, and saved with the profile. None of them changes a rule.
 | Line brightness | 0.45× / 1.0× / 1.7× on the line's colour |
 | Laser sweep | Standard 0.24 s, or 0.4× that for a calmer sweep |
 | Flash | How bright the flash a laser or an impact adds is, at 1.0× or 0.2× |
+| Vibration | On (the default) or off, which scales every haptic pulse to nothing |
 | Language | English or Chinese (中文), each in its own name; saved as `en` / `zh` |
 
 ## Anti-loop intervention
