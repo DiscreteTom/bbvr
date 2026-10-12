@@ -182,20 +182,13 @@ vibration setting, so *off* is a pulse of nothing.
 | Pulse | Strength | Duration |
 | --- | --- | --- |
 | Firing | 0.35 | 60 ms |
-| Refused trigger | 0.16 | 50 ms |
 | Ball home | 0.30 | 50 ms |
-| A block struck | 0.10 | 25 ms |
-| A block broken | 0.22 | 50 ms |
-| A wall bounce | 0.06 | 20 ms |
-| A laser firing | 0.55 | 140 ms |
-| The ball pickup | 0.45 | 120 ms |
-| The field growing | 0.22 | 100 ms |
-| The run ending | 0.60 | 600 ms |
 
-- One pulse per hand per frame: several things landing at once are felt as the
-  strongest of them, never as a chatter.
-- Which hand feels what: everything the shot does is the gun hand; what the
-  whole room does — the growth, the pickup, the end of the run — is both hands.
+Only two pulses exist, one for each end of a round's ball: the trigger taking
+and the ball landing back in the gun.
+
+- Which hand feels it: the gun hand, and only the gun hand. The other hand is
+  silent, whatever the frame contains.
 - A world with no controllers (the desktop preview) drops every pulse rather
   than failing, so the same gameplay code runs with and without a headset.
 

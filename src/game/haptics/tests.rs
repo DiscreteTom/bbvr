@@ -1,11 +1,11 @@
-//! The buzz: which hand feels what, that a volley does not chatter, and that
-//! the player's switch really is a switch.
+//! The buzz: the two moments the player feels, the hand that feels them, that
+//! nothing else is felt, and that the player's switch really is a switch.
 
 use super::*;
-use crate::game::components::PreferredHand;
+use crate::game::components::{Game, PreferredHand};
 use crate::sim::Sim;
 use draclyn::ecs::prelude::World;
-use draclyn::{Haptic, XrError, XrFrame, XrInterface, XrRuntime, XrSessionState};
+use draclyn::{Haptic, Vec3, XrError, XrFrame, XrInterface, XrRuntime, XrSessionState};
 
 /// A recorder standing in for a pair of controllers: every pulse the engine
 /// hands the runtime lands here instead of on a hand.
@@ -15,10 +15,6 @@ struct Probe(std::sync::Arc<std::sync::Mutex<Vec<(XrHand, Haptic)>>>);
 impl Probe {
     fn pulses(&self) -> Vec<(XrHand, Haptic)> {
         self.0.lock().unwrap().clone()
-    }
-
-    fn clear(&self) {
-        self.0.lock().unwrap().clear();
     }
 }
 
@@ -66,12 +62,6 @@ fn world_with_hands(haptics: Haptics) -> (World, Probe) {
     (world, probe)
 }
 
-/// A frame of one event, buzzed.
-fn buzz_event(world: &mut World, probe: &Probe, event: Event) -> Vec<(XrHand, Haptic)> {
-    on_events(world, &[event], &[]);
-    probe.pulses()
-}
-
 #[test]
 fn firing_kicks_the_hand_the_gun_is_in() {
     let (mut world, probe) = world_with_hands(Haptics::On);
@@ -89,144 +79,64 @@ fn firing_kicks_the_hand_the_gun_is_in() {
 fn the_ball_coming_home_buzzes_the_gun_hand() {
     let (mut world, probe) = world_with_hands(Haptics::On);
 
-    let pulses = buzz_event(&mut world, &probe, Event::Collected);
+    on_events(&mut world, &[Event::Collected]);
 
     assert_eq!(
-        pulses,
+        probe.pulses(),
         vec![(XrHand::Right, HOME)],
         "the catch is felt where the gun is"
     );
 }
 
-/// A volley can take a dozen hit points off the field in one frame. That is one
-/// frame's worth of one piece of news, so the hand gets one tick.
 #[test]
-fn a_volley_s_burst_of_hits_is_one_tick_a_frame() {
+fn the_ball_coming_home_follows_the_gun_to_the_other_hand() {
     let (mut world, probe) = world_with_hands(Haptics::On);
-    let hits: Vec<Event> = (0..12)
-        .map(|_| Event::Hit {
-            cell: (4, 4, 4),
-            destroyed: false,
-        })
-        .collect();
+    world.resource_mut::<PreferredHand>().0 = XrHand::Left;
 
-    on_events(&mut world, &hits, &[]);
+    on_events(&mut world, &[Event::Collected]);
 
     assert_eq!(
         probe.pulses(),
-        vec![(XrHand::Right, HIT)],
-        "twelve hits in one frame are one tick, not twelve"
+        vec![(XrHand::Left, HOME)],
+        "the gun hand is the one that feels it, whichever hand that is"
     );
 }
 
+/// Only the ball coming home is felt: everything else the game does is left to
+/// the sound and the light.
 #[test]
-fn a_broken_block_is_felt_harder_than_a_worn_one() {
-    let (mut world, probe) = world_with_hands(Haptics::On);
-    let plain = buzz_event(
-        &mut world,
-        &probe,
-        Event::Hit {
-            cell: (4, 4, 4),
-            destroyed: false,
-        },
-    )
-    .pop()
-    .expect("the worn block is felt");
-    probe.clear();
-    let broken = buzz_event(
-        &mut world,
-        &probe,
-        Event::Hit {
-            cell: (4, 4, 4),
-            destroyed: true,
-        },
-    )
-    .pop()
-    .expect("the break is felt");
-
-    assert_eq!(plain.1, HIT);
-    assert_eq!(broken.1, SHATTER, "the break is the louder hit");
-}
-
-/// The strongest thing in the frame is what the hand feels: a laser is louder
-/// than a hit, and it is one buzz either way.
-#[test]
-fn the_strongest_pulse_of_the_frame_is_the_one_felt() {
+fn nothing_but_the_ball_coming_home_is_felt() {
     let (mut world, probe) = world_with_hands(Haptics::On);
     let events = [
         Event::Hit {
             cell: (4, 4, 4),
-            destroyed: false,
+            destroyed: true,
         },
         Event::Laser {
             at: (4, 4, 4),
             shot: crate::sim::devices::LaserShot::default(),
         },
-    ];
-
-    on_events(&mut world, &events, &[]);
-
-    assert_eq!(
-        probe.pulses(),
-        vec![(XrHand::Right, LASER)],
-        "one buzz a frame, and it is the laser's"
-    );
-}
-
-/// What the room does, rather than what the shot does: the growth and the end
-/// of the run are felt by both hands.
-#[test]
-fn the_run_s_own_moments_reach_both_hands() {
-    let (mut world, probe) = world_with_hands(Haptics::On);
-
-    on_events(
-        &mut world,
-        &[Event::Grown {
+        Event::BallPickup { at: (4, 4, 4) },
+        Event::Scrambled {
+            pos: Vec3::ZERO,
+            spawned_at: None,
+        },
+        Event::Grown {
             gen: crate::sim::RoundGen::default(),
-        }],
-        &[],
-    );
-    assert_eq!(
-        probe.pulses(),
-        vec![(XrHand::Right, GROWTH), (XrHand::Left, GROWTH)],
-        "the beat of the run is felt in both hands"
-    );
-}
-
-#[test]
-fn the_run_ending_is_a_longer_buzz_than_anything_else() {
-    let (mut world, probe) = world_with_hands(Haptics::On);
-    world.resource_mut::<Game>().0.state = State::Lost;
-
-    on_events(
-        &mut world,
-        &[Event::RoundEnded {
+        },
+        Event::Refused,
+        Event::RoundEnded {
             round: 9,
             dealt_damage: true,
-        }],
-        &[],
-    );
+        },
+    ];
 
-    let pulses = probe.pulses();
-    assert_eq!(pulses.len(), 2, "both hands feel the run end");
-    assert_eq!(pulses[0].1, LOSS);
+    on_events(&mut world, &events);
+
     assert!(
-        LOSS.duration > LASER.duration && LOSS.amplitude > LASER.amplitude,
-        "the ending is the longest, strongest buzz in the game"
+        probe.pulses().is_empty(),
+        "the run's other moments are not felt in the hands"
     );
-}
-
-#[test]
-fn a_wall_bounce_is_lighter_than_a_block_hit() {
-    assert!(
-        WALL.amplitude < HIT.amplitude && WALL.duration < HIT.duration,
-        "a bounce off the cube is a lighter tick than biting into a block"
-    );
-    let (mut world, probe) = world_with_hands(Haptics::On);
-
-    on_events(&mut world, &[], &[Vec3::new(0.4, 0.0, 0.42)]);
-
-    assert_eq!(probe.pulses(), vec![(XrHand::Right, WALL)]);
 }
 
 /// Vibration off is not a second code path: every pulse is scaled to nothing.
@@ -238,7 +148,6 @@ fn turning_vibration_off_silences_every_pulse() {
     on_events(
         &mut world,
         &[Event::Collected, Event::BallPickup { at: (4, 4, 4) }],
-        &[Vec3::new(0.4, 0.0, 0.42)],
     );
 
     assert!(probe.pulses().is_empty(), "a silent hand stays silent");
@@ -252,5 +161,5 @@ fn a_world_with_no_headset_drops_its_pulses() {
     world.remove_resource::<XrRuntime>();
 
     fire(&mut world, XrHand::Right);
-    on_events(&mut world, &[Event::Collected], &[]);
+    on_events(&mut world, &[Event::Collected]);
 }

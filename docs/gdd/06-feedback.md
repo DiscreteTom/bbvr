@@ -132,25 +132,18 @@ session rather than to a shot (see [12-music.md](./12-music.md)).
 ## What the hands feel
 
 The controller is a feedback channel of its own, and the only one that reaches
-the player with their eyes already on the cube. It says what the sound says, on
-the hand doing the work.
+the player with their eyes already on the cube. It is used sparingly: only the
+two ends of a round's ball are felt, and both are felt in the hand holding the
+gun. Everything else the game does is left to the sound and the light.
 
 | What | The buzz |
 | --- | --- |
 | Firing | A short kick in the gun hand, on the frame the trigger takes |
-| A refused trigger | A smaller, duller no |
 | Ball home | A tick as the ball lands back in the gun |
-| A block struck | A light tick — one a frame, however many land |
-| The hit that breaks a block | A harder tick |
-| A bounce off the cube | A lighter tick than a block |
-| A laser firing | The strongest buzz in the game |
-| The ball pickup | A reward in both hands |
-| The field growing | The run's own beat, in both hands |
-| The run ending | One long, low rumble in both hands |
 
-Everything the shot does is felt in the gun hand; what the room does is felt in
-both. A frame that carries a whole volley's worth of impacts is one buzz, not a
-chatter, and the loudest thing in the frame is the one that is felt.
+The other hand does not buzz, and no other moment does either. A volley that
+lands a dozen impacts is heard, not felt: the hands stay quiet so the buzz keeps
+its meaning — a shot that went out, and a ball that came back.
 
 ## Placing the sound
 
