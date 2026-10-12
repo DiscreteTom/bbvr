@@ -114,18 +114,41 @@ fn recentre(pose: &mut CubePose, head: Option<HeadPose>) {
 /// Put the room back in front of the player after the play space moved, unless
 /// a hand is holding it: a held room walks with the hand and never moved.
 pub(crate) fn recentre_room(world: &mut World) {
-    let head = head_pose(world);
-    {
-        let mut pose = world.resource_mut::<CubePose>();
-        if pose.grab.is_some() {
-            return;
-        }
-        recentre(&mut pose, head);
+    if world.resource::<CubePose>().grab.is_some() {
+        return;
     }
+    let head = head_pose(world);
+    recentre(&mut world.resource_mut::<CubePose>(), head);
+    // The room jumped, so the rig it wears has to jump with it in the *same*
+    // frame. Anything that goes back in front of the player right after this —
+    // a recentre replaces the open panel (see [`super::recenter`]) — reads the
+    // rig's own `Transform`, and it has to read where the room has just landed,
+    // not where it stood when the frame began: a rig left a frame stale puts the
+    // panel a whole play space's worth of offset out.
+    place_rig(world);
     // The room jumped rather than moved: the jump is the play space moving, not
     // the room flying, so a ball on its way home is left with nothing to take
     // out of its flight.
     settle_motion(world);
+}
+
+/// Put the play-space rig where the room's own pose leaves it.
+///
+/// The room is kept at its own origin and the rig wears the **inverse** of
+/// where the room sits (see [`CubePose::rig`]), so this one `Transform` is what
+/// moves the player around the room. Whoever has just moved the room — the
+/// frame's own [`update`], or a [`recentre_room`] — leaves the rig wearing the
+/// new pose here, so a panel placed against the rig in the same frame lands in
+/// front of where the player really is.
+fn place_rig(world: &mut World) {
+    let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
+        return;
+    };
+    let (translation, rotation) = world.resource::<CubePose>().rig();
+    if let Some(mut transform) = world.get_mut::<Transform>(refs.origin) {
+        transform.translation = translation;
+        transform.rotation = rotation;
+    }
 }
 
 /// Read the room's motion as standing still from here on.
@@ -138,9 +161,9 @@ fn settle_motion(world: &mut World) {
 
 /// Place the cube for this frame, from whichever hand or input is driving it.
 pub fn update(world: &mut World) {
-    let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
+    if world.get_resource::<RigRefs>().is_none() {
         return;
-    };
+    }
     let tracked = world
         .get_resource::<XrRuntime>()
         .map(|runtime| runtime.is_running())
@@ -163,12 +186,6 @@ pub fn update(world: &mut World) {
     // world from swinging away, since it is the rig that would move, not the
     // panel.
     let working = super::flow::playing(world);
-    // The desktop stand-in's `R` is its own recentre, and it means the same
-    // "I have lost it, put it back" wherever the game is: any open panel goes
-    // back in front of the player, whether or not the room itself follows.
-    if reset && !tracked {
-        super::recenter::replace_panels(world);
-    }
     {
         let mut pose = world.resource_mut::<CubePose>();
         if !working {
@@ -186,10 +203,20 @@ pub fn update(world: &mut World) {
     // place in the cube's own space. Moving the physical world to the cube
     // instead would make every static body's world pose stale and rewrite them
     // all every frame; this is one `Transform`.
-    let pose = *world.resource::<CubePose>();
+    place_rig(world);
+    // The desktop stand-in's `R` is its own recentre, and it means the same
+    // "I have lost it, put it back" wherever the game is: any open panel goes
+    // back in front of the player, whether or not the room itself follows — and
+    // it goes back against the rig the room has *just* been given, so a reset
+    // that also moved the room (the `R` key while playing) does not leave the
+    // panel a frame stale either.
+    if reset && !tracked {
+        super::recenter::replace_panels(world);
+    }
     // Note how the room moved this frame, for the ball on its way home: its
     // flight is measured in the play space, and the room's own motion is taken
     // out of it.
+    let pose = *world.resource::<CubePose>();
     if reset && !tracked && working {
         // `R` is a recentre: the room jumped, it did not fly.
         settle_motion(world);
@@ -197,11 +224,6 @@ pub fn update(world: &mut World) {
         world
             .resource_mut::<super::components::RoomMotion>()
             .record(pose, dt);
-    }
-    let (translation, rotation) = pose.rig();
-    if let Some(mut transform) = world.get_mut::<Transform>(refs.origin) {
-        transform.translation = translation;
-        transform.rotation = rotation;
     }
 }
 
@@ -311,5 +333,32 @@ mod tests {
                 "{phase:?}: the room is not worked under a panel"
             );
         }
+    }
+
+    /// A recentre moves the room and the rig it wears in the *same* frame, so
+    /// anything that reads the rig right after — a panel going back in front —
+    /// reads where the room has just landed, not where it stood when the frame
+    /// began.
+    #[test]
+    fn a_recentre_leaves_the_rig_wearing_the_room_s_new_pose_at_once() {
+        let mut world = cube_world(Run::Title);
+        let origin = world.resource::<RigRefs>().origin;
+        let head = draclyn::XrPose {
+            translation: Vec3::new(0.6, 1.5, -0.3),
+            rotation: Quat::from_rotation_y(0.5),
+        };
+        world.insert_resource(crate::game::recenter::test_support::recentred_play_space(
+            Some(head),
+        ));
+
+        recentre_room(&mut world);
+
+        let pose = *world.resource::<CubePose>();
+        let placed = *world.get::<Transform>(origin).expect("the rig");
+        assert_eq!(
+            (placed.translation, placed.rotation),
+            pose.rig(),
+            "the rig wears the recentred room the same frame"
+        );
     }
 }

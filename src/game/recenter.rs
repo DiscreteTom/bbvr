@@ -35,6 +35,9 @@ pub fn follow(world: &mut World) {
         return;
     }
     log::info!("the headset recentred: the room and any open panel go back in front");
+    // The room first, and it leaves the rig wearing its new pose as it moves, so
+    // the panels are put back against where the player's eye has *actually*
+    // ended up rather than against the rig the frame began with.
     cube::recentre_room(world);
     replace_panels(world);
 }

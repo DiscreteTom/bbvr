@@ -9,8 +9,8 @@ use crate::sim::options::Language;
 use crate::sim::Sim;
 use draclyn::ecs::prelude::{QueryState, World};
 use draclyn::{
-    App, Camera, I18nModule, InputModule, InputState, KeyCode, Quat, SceneModule, UiEvents,
-    UiModule, UiPointers, Vec3,
+    App, Camera, ChildOf, I18nModule, InputModule, InputState, KeyCode, Quat, SceneModule,
+    UiEvents, UiModule, UiPointers, Vec3, XrOrigin, XrPose,
 };
 
 /// A world with a camera and everything the menu reads, and nothing that draws a
@@ -73,6 +73,57 @@ fn camera_of(world: &mut World) -> Entity {
         .map(|(entity, _)| entity)
         .next()
         .expect("the app has a camera")
+}
+
+/// A menu app whose camera hangs under the play-space rig, the way a headset has
+/// it: the rig is what carries the player, so moving the room after a recentre
+/// moves the player out from under a world-fixed panel through it. The camera's
+/// own transform is the head's pose in the play space, exactly where the engine
+/// leaves it.
+fn rigged_menu_app() -> App {
+    let mut app = menu_app();
+    let camera = camera_of(&mut app.world);
+    let origin = app
+        .world
+        .spawn((XrOrigin::default(), Transform::default()))
+        .id();
+    app.world.entity_mut(camera).insert(ChildOf(origin));
+    let anchor = app.world.spawn(Transform::default()).id();
+    let face = || crate::game::spawn::FaceParts {
+        glass: anchor,
+        frame: Vec::new(),
+        ribs: Vec::new(),
+    };
+    app.world.insert_resource(crate::game::components::RigRefs {
+        origin,
+        camera,
+        gun: anchor,
+        aim_line: Vec::new(),
+        barrel: anchor,
+        cube: crate::game::spawn::CubeParts {
+            root: anchor,
+            faces: [face(), face(), face(), face(), face(), face()],
+        },
+        cage: crate::game::physics::RoomCage { faces: [anchor; 6] },
+        light: anchor,
+        impact_flashes: Vec::new(),
+        laser_beams: Vec::new(),
+    });
+    app.world
+        .insert_resource(crate::game::components::RoomMotion::default());
+    app
+}
+
+/// Where the player's eye really is, in the world the panels stand in: the rig
+/// the room wears, applied to the camera's own play-space pose.
+fn eye_in_world(world: &World) -> (Vec3, Quat) {
+    let refs = world.resource::<crate::game::components::RigRefs>().clone();
+    let rig = *world.get::<Transform>(refs.origin).expect("the rig");
+    let head = *world.get::<Transform>(refs.camera).expect("the camera");
+    (
+        rig.translation + rig.rotation * head.translation,
+        rig.rotation * head.rotation,
+    )
 }
 
 #[test]
@@ -313,6 +364,59 @@ fn a_reset_puts_the_open_menu_back_in_front() {
     assert!(
         (placed.translation - Vec3::new(0.0, 1.5, -1.4)).length() < 1e-3,
         "the menu is back in front of the camera at {:?}",
+        placed.translation
+    );
+}
+
+/// A recentre puts the menu in front of where the player *ends up*, not in front
+/// of the stale rig an earlier system left behind.
+///
+/// The play space recentring moves the player, so the room — and the rig that
+/// carries the player around it — is re-placed in the very same frame. The menu
+/// is a thing standing in the world, so putting it back in front has to read the
+/// rig the room has just been given; a rig left a frame stale places the menu a
+/// play space's worth of offset away, which reads as the offset applied twice.
+#[test]
+fn a_recentre_puts_the_open_menu_in_front_of_where_the_player_ends_up() {
+    let mut app = rigged_menu_app();
+    let camera = camera_of(&mut app.world);
+    // A frame at the title, standing at the play space's origin: the room is
+    // placed, the rig wears it, and the menu opens in front of the eye.
+    *app.world.get_mut::<Transform>(camera).expect("the camera") = Transform {
+        translation: Vec3::new(0.0, 1.6, 0.0),
+        ..Default::default()
+    };
+    crate::game::cube::update(&mut app.world);
+    update(&mut app.world);
+    let root = app.world.resource::<MainMenu>().root.expect("a panel");
+
+    // The headset recentred: the runtime hands back the player's pose in the new
+    // play space, and the camera's own transform follows it.
+    let head = XrPose {
+        translation: Vec3::new(0.9, 1.45, -0.8),
+        rotation: Quat::from_rotation_y(0.8),
+    };
+    *app.world.get_mut::<Transform>(camera).expect("the camera") = Transform {
+        translation: head.translation,
+        rotation: head.rotation,
+        ..Default::default()
+    };
+    app.world
+        .insert_resource(crate::game::recenter::test_support::recentred_play_space(
+            Some(head),
+        ));
+
+    // The recentre frame, then the frame the room settles on.
+    crate::game::cube::update(&mut app.world);
+    crate::game::recenter::follow(&mut app.world);
+    crate::game::cube::update(&mut app.world);
+
+    let (eye, turned) = eye_in_world(&app.world);
+    let ahead = eye + turned * Vec3::new(0.0, HEIGHT, -DISTANCE);
+    let placed = *app.world.get::<Transform>(root).expect("the panel");
+    assert!(
+        (placed.translation - ahead).length() < 1e-3,
+        "the menu sits in front of the settled eye: {:?} vs {ahead:?}",
         placed.translation
     );
 }
