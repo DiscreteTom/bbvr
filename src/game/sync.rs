@@ -49,6 +49,10 @@ pub fn drive_world(world: &mut World) {
     super::settings::update(world);
     super::credits::update(world);
     super::summary::update(world);
+    // The music follows the game: it opens on the menu, holds with the pause and
+    // starts over on the way back, so it reads the phase once the frame has
+    // settled where the run is.
+    super::music::update(world);
 
     super::field::sync(world);
     super::hp_text::update(world);

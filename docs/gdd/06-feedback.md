@@ -125,6 +125,10 @@ hearing a shot go somewhere.
 The whole soundtrack is synthesised: an impact, a shatter, the growth, a laser,
 a pickup and the loss tone.
 
+The music is the one exception: it is a shipped track rather than a synthesised
+sound, it is the only sound that is not the cube's, and it belongs to the
+session rather than to a shot (see [12-music.md](./12-music.md)).
+
 ## What the hands feel
 
 The controller is a feedback channel of its own, and the only one that reaches

@@ -37,6 +37,8 @@ In:
 - The anti-loop scrambler intervention.
 - Synthesised sound: impacts with a rising phrase, the growth thud, lasers,
   pickups and the loss tone, placed in the cube's own space.
+- Background music: one shipped track in two parts, played as an intro and then
+  a loop across the session, held with the pause.
 - Score, the end-of-run summary, and a restart in under three seconds.
 - A main menu the app opens on, and the pause it puts over a run: start game,
   continue, settings, credits and quit, with the run held — clock and room both —

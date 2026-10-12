@@ -25,6 +25,7 @@ pub mod magazine;
 pub mod marker;
 pub mod menu;
 pub mod meta;
+pub mod music;
 pub mod panel;
 pub mod physics;
 pub mod pickup_text;
@@ -43,7 +44,7 @@ pub mod tuning;
 mod tests;
 
 use draclyn::ecs::schedule::IntoScheduleConfigs;
-use draclyn::{App, I18n, I18nModule, PhysicsSet3D};
+use draclyn::{App, AudioBusLayout, I18n, I18nModule, PhysicsSet3D};
 
 use crate::sim::options::Language;
 use crate::sim::Sim;
@@ -137,6 +138,17 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(touches::Touches::default());
     app.world.insert_resource(balls::Balls::default());
     app.world.insert_resource(Sfx::new());
+    // The game's background music: the intro and its loop, played across the
+    // session (see [`music`]).
+    app.world.insert_resource(music::Music::default());
+    // The music has a mixing bus of its own, under the effects, so its level can
+    // be moved without touching a rule. The engine's layout holds only `Master`
+    // until a game asks for more, and a headless run has no audio module at all,
+    // so the bus is only added when there is a layout to add it to: the music
+    // still plays without it, falling back to `Master`.
+    if let Some(mut buses) = app.world.get_resource_mut::<AudioBusLayout>() {
+        buses.add_bus(music::MUSIC_BUS);
+    }
 
     // One ordered system drives everything, so the aim, the shot and the
     // meshes can never see each other out of order within a frame. It runs

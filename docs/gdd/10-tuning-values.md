@@ -156,6 +156,21 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Phrase resets after | 0.35 s without an impact |
 | Clips | Impact, shatter, growth, laser, pickup, loss, a flat tone for a round that dealt no damage |
 
+## Music
+
+The session's one continuous sound. It belongs to the session, not a run (see
+[12-music.md](./12-music.md)).
+
+| Constant | Value |
+| --- | --- |
+| Track | One piece in two parts: an intro and a loop |
+| Order | The intro once, then the body looping forever: intro, body, body, body, ... |
+| Starts | With the session: the music opens when the app reaches the main menu |
+| Across runs | A run carries the music on: starting a run does not restart it |
+| A pause | The music is held with the run and goes on where it left off |
+| Starts over | On coming back to the main menu, the track restarts from the intro |
+| Level | −10 dB, a bed under every effect, on a level of its own |
+
 ## Haptics
 
 The controller's own channel. Every pulse is a strength (`0..=1` on the

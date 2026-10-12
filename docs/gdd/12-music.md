@@ -1,0 +1,50 @@
+# 12 Music
+
+## Why there is music
+
+The sound effects are the cube's own voice: they say what a shot is doing and
+where. Music is the other, longer channel — it sets the pace of a session and
+covers the aiming, when the cube is quiet and the player is thinking.
+
+It is the one sound in the game that is not the cube's.
+
+## The track
+
+The music ships as one piece in two parts:
+
+| Part | Role |
+| --- | --- |
+| Intro | The opening phrase, heard once at the top of the track |
+| Body | The loop, repeated for as long as the session lasts |
+
+- The parts play in the order **intro, body, body, body, ...**: the intro is
+  heard exactly once, and the body then repeats from its own end.
+- The two parts are cut so the body joins the intro cleanly, and so the body
+  joins itself as it loops.
+- The split is what gives the music a beginning: the track opens on the intro
+  when the app starts, and again whenever the player comes back to the menu.
+
+## When it plays
+
+- The music belongs to the **session**, not a run: it begins when the app opens
+  on the main menu and plays on from there.
+- Starting a run does not restart it. A run inherits the music the menu was
+  already playing, and the track carries across runs.
+- The pause holds the music with the run: the music is held while the run is
+  paused, and goes on from where it was when the run resumes. A pause heard
+  again is not a beginning.
+- Coming back to the main menu starts the track over from the intro, so every
+  sitting at the menu opens on the beginning.
+- A finished run does not stop the music: the summary keeps it, and the start
+  over waits for the menu. *Play again* goes straight into the next run, so it
+  carries the music on like any other run.
+- The music never stops for the life of the app, except to be held by the pause.
+
+## How loud
+
+- The music is a bed under every effect: an impact, a laser and the growth all
+  read over it, so it plays well below them.
+- It plays at a level of its own, below the effects, so its loudness can be
+  moved without touching what the cube says.
+- It is the one sound that is present for a whole run, and so the one a player
+  is most likely to want down; it never swamps the cube.
