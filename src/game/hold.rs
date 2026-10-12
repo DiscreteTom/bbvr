@@ -201,6 +201,11 @@ fn pushing(stick: Vec2) -> Option<Vec2> {
 /// hand is holding is left alone: it walks with the hand and has not gone
 /// anywhere (see [`super::cube::recentre_room`]).
 pub fn update_reset(world: &mut World) {
+    // Putting the room back is part of playing it: while a panel is the
+    // interface the room is held still, and its own button does nothing.
+    if !super::flow::playing(world) {
+        return;
+    }
     if !reset_pressed(world) {
         return;
     }
@@ -472,6 +477,7 @@ mod tests {
     #[test]
     fn the_left_hand_s_y_button_puts_the_room_back_in_front() {
         let mut world = World::new();
+        world.insert_resource(crate::game::flow::Run::Playing);
         world.insert_resource(room_left_behind());
         world.insert_resource(pressing(XrHand::Left, XrControllerButton::Y));
 
@@ -493,6 +499,7 @@ mod tests {
         let left = room_left_behind();
 
         let mut idle = World::new();
+        idle.insert_resource(crate::game::flow::Run::Playing);
         idle.insert_resource(left);
         idle.insert_resource(XrRuntime::default());
         update_reset(&mut idle);
@@ -503,6 +510,7 @@ mod tests {
         );
 
         let mut other = World::new();
+        other.insert_resource(crate::game::flow::Run::Playing);
         other.insert_resource(left);
         other.insert_resource(pressing(XrHand::Right, XrControllerButton::B));
         update_reset(&mut other);
@@ -513,6 +521,7 @@ mod tests {
         );
 
         let mut held = World::new();
+        held.insert_resource(crate::game::flow::Run::Playing);
         held.insert_resource(CubePose {
             grab: Some(Grab {
                 hand: XrHand::Right,
@@ -528,5 +537,31 @@ mod tests {
             left.translation,
             "a room in a hand has not gone anywhere"
         );
+    }
+
+    /// The room's own button is part of playing the room: while a panel is the
+    /// interface the room is held still, so `Y` does nothing.
+    #[test]
+    fn the_room_s_button_does_nothing_while_a_panel_is_the_interface() {
+        for phase in [
+            crate::game::flow::Run::Title,
+            crate::game::flow::Run::Paused,
+            crate::game::flow::Run::Over,
+        ] {
+            let left = room_left_behind();
+            let mut world = World::new();
+            world.insert_resource(phase);
+            world.insert_resource(left);
+            world.insert_resource(pressing(XrHand::Left, XrControllerButton::Y));
+
+            update_reset(&mut world);
+
+            let pose = *world.resource::<CubePose>();
+            assert_eq!(
+                pose.translation, left.translation,
+                "{phase:?}: a room under a panel is not put back"
+            );
+            assert_eq!(pose.rotation, left.rotation);
+        }
     }
 }

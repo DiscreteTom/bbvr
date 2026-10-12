@@ -197,11 +197,6 @@ pub fn update(world: &mut World) {
     if !is_open(world) {
         return;
     }
-    // The room moves the player around it now, so a panel left where it was put
-    // would slide away: keep it in front of the player's eyes.
-    if let Some(root) = world.resource::<SettingsPanel>().root {
-        place_panel_in_front(world, root, DISTANCE, HEIGHT);
-    }
     panel::report_desktop_pointer(world, world.resource::<SettingsPanel>().root.unwrap());
 
     let events = world.resource::<UiEvents>().0.clone();
@@ -242,6 +237,20 @@ pub fn update(world: &mut World) {
         flush(world);
     }
     refresh(world, &options);
+}
+
+/// Put the open panel back in front of the player.
+///
+/// Like the menu it is drawn from, the panel is a thing standing in the world
+/// and holds the place it was summoned to; only a play-space recentre — or the
+/// desktop stand-in's own reset key — moves it back (see [`super::recenter`]).
+pub(crate) fn replace_in_front(world: &mut World) {
+    let root = world
+        .get_resource::<SettingsPanel>()
+        .and_then(|panel| panel.root);
+    if let Some(root) = root {
+        place_panel_in_front(world, root, DISTANCE, HEIGHT);
+    }
 }
 
 /// What a choice says when it is taken, as the line the log prints.

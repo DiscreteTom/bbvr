@@ -23,6 +23,11 @@ space: the cube is held in front of the player, not walked to.
   one on its own.
 - The run's numbers ride the hand the gun is not in, on a panel that moves and
   turns with it: they are read by raising the hand and put away by lowering it.
+- The menus — the title, the pause, the settings, the credits and the end-of-run
+  summary — are panels standing in the world rather than labels on the player's
+  face: they are summoned in front of the player and hold that place, so looking
+  around never carries them along. Only a play-space recentre, or the desktop
+  stand-in's own reset key, puts an open one back in front.
 - Taking hold of the cube is a squeeze and a rigid attachment: the cube follows
   the hand exactly, with no spring, no drift and no rubber banding.
 - The squeeze is remote: it takes the cube wherever the hand is, so the player

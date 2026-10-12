@@ -265,8 +265,10 @@ Every block is the same material: what a block is, is its hit points.
 ## The menu
 
 One panel, laid out on the same 1600 × 900 pixel canvas over 1.6 × 0.9 m as the
-settings, placed 1.40 m in front of the eye and 0.10 m below it. It goes back in
-front of the player every frame it is up.
+settings, placed 1.40 m in front of the eye and 0.10 m below it when it is
+summoned. It then holds that place: it is fixed in the world with all six degrees
+of freedom, and goes back in front only when something moves the player out from
+under it — a recentred play space, or the desktop stand-in's reset key.
 
 | Constant | Value |
 | --- | --- |
@@ -274,7 +276,7 @@ front of the player every frame it is up.
 | Continue | Dimmed and inert until a run is live; the title screen has nothing to resume |
 | Title | The game's name, and a one-line tagline under it |
 | Screens | Settings and credits are drawn instead of the menu, and the menu comes back when they close |
-| The pause | The menu over a running game. The run's clock does not tick and the physical world does not step: balls keep their pose and velocity until the run resumes |
+| The pause | The menu over a running game. The run's clock does not tick, the physical world does not step, and the room is not worked: balls keep their pose and velocity, and the room holds still, until the run resumes |
 | The end of a run | The summary's buttons: *play again* and *main menu* |
 
 ## Player options

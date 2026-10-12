@@ -85,7 +85,6 @@ pub fn update(world: &mut World) {
     let Some(root) = world.resource::<Credits>().root else {
         return;
     };
-    place_panel_in_front(world, root, DISTANCE, HEIGHT);
     panel::report_desktop_pointer(world, root);
 
     let events = world.resource::<UiEvents>().0.clone();
@@ -98,6 +97,20 @@ pub fn update(world: &mut World) {
             close(world);
             return;
         }
+    }
+}
+
+/// Put the open credits back in front of the player.
+///
+/// Like the menu it is drawn from, the panel holds the place it was summoned to;
+/// only a play-space recentre — or the desktop stand-in's own reset key — moves
+/// it back (see [`super::recenter`]).
+pub(crate) fn replace_in_front(world: &mut World) {
+    let root = world
+        .get_resource::<Credits>()
+        .and_then(|credits| credits.root);
+    if let Some(root) = root {
+        place_panel_in_front(world, root, DISTANCE, HEIGHT);
     }
 }
 

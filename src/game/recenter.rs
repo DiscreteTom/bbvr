@@ -8,8 +8,10 @@
 //! This game anchors two things. The **room** is placed in the play space where
 //! the player left it, so a recentre leaves it behind them - unless they are
 //! holding it, in which case it walks with the hand and never moved at all. The
-//! **end-of-run panel** is a thing standing in the world, so a recentre can
-//! leave it behind the player too. Both go back in front of them.
+//! **panels** - the main menu, the settings, the credits and the end-of-run
+//! summary - are things standing in the world and holding their place, so a
+//! recentre can leave any open one behind the player too. Everything goes back
+//! in front of them.
 //!
 //! The engine's other half of recentre support, `recenter_on_head`, is
 //! deliberately *not* used. It moves the player rather than the room, and this
@@ -21,7 +23,7 @@
 use draclyn::ecs::prelude::World;
 use draclyn::XrRuntime;
 
-use super::{cube, summary};
+use super::{credits, cube, menu, settings, summary};
 
 /// Put what the game had anchored back in front of the player after the play
 /// space moved. Does nothing when it did not.
@@ -34,6 +36,19 @@ pub fn follow(world: &mut World) {
     }
     log::info!("the headset recentred: the room and any open panel go back in front");
     cube::recentre_room(world);
+    replace_panels(world);
+}
+
+/// Put every open panel back in front of the player.
+///
+/// The panels stand in the world and hold the place they were summoned to, so
+/// only something that moves the *player* out from under them needs this: a
+/// recentred play space, or the desktop stand-in's own reset key (see
+/// [`super::cube`]).
+pub(crate) fn replace_panels(world: &mut World) {
+    menu::replace_in_front(world);
+    settings::replace_in_front(world);
+    credits::replace_in_front(world);
     summary::replace_in_front(world);
 }
 

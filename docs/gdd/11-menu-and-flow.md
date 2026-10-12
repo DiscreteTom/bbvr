@@ -62,11 +62,19 @@ The menu offers the five things a menu like this always does, in one column:
 - While a panel is the interface — the title, the pause, the settings, the
   credits or the summary — the room and the gun step aside rather than sitting
   between the player and the text.
+- The room is also held still: the squeeze, the thumbsticks, `Y` and the desktop
+  stand-in's own controls are all part of *playing* the room, so a panel over the
+  game leaves it exactly where it was. Working the room under a menu would also
+  swing the menu — a thing standing in the world — out of the player's view.
 - The menu, like the settings and the summary, is a panel standing in the world,
   so a controller can point at it in a headset and the desktop stand-in's own
   aim ray can too. One menu works the same way on both.
-- The menu goes back in front of the player every frame it is up, so the pause is
-  always within reach however the player looks around while it is open.
+- A panel is summoned in front of the player and then holds its place: it has all
+  six degrees of freedom, and looking around never carries it along. It is
+  something the player can look away from and look back to, not a label glued to
+  the eye.
+- Only what moves the *player* out from under a panel puts it back in front: a
+  recentred play space, or the desktop stand-in's own reset key.
 
 ## Reaching the menu
 

@@ -7,10 +7,10 @@ use crate::game::flow::get;
 use crate::game::i18n::Key;
 use crate::sim::options::Language;
 use crate::sim::Sim;
-use draclyn::ecs::prelude::World;
+use draclyn::ecs::prelude::{QueryState, World};
 use draclyn::{
-    App, Camera, I18nModule, InputModule, InputState, KeyCode, SceneModule, UiEvents, UiModule,
-    UiPointers, Vec3,
+    App, Camera, I18nModule, InputModule, InputState, KeyCode, Quat, SceneModule, UiEvents,
+    UiModule, UiPointers, Vec3,
 };
 
 /// A world with a camera and everything the menu reads, and nothing that draws a
@@ -64,6 +64,15 @@ fn button_for(app: &App, wanted: Item) -> Entity {
         .find(|(_, item)| *item == wanted)
         .map(|(button, _)| *button)
         .expect("the menu offers this entry")
+}
+
+fn camera_of(world: &mut World) -> Entity {
+    let mut cameras = QueryState::<(Entity, &Camera)>::new(world);
+    cameras
+        .iter(world)
+        .map(|(entity, _)| entity)
+        .next()
+        .expect("the app has a camera")
 }
 
 #[test]
@@ -257,4 +266,53 @@ fn the_menu_button_closes_a_screen_opened_from_the_menu() {
     );
     update(&mut app.world);
     assert!(is_open(&app.world), "and lands back on the menu");
+}
+
+/// The menu is a thing standing in the world, not a label on the player's face:
+/// it holds the place it was summoned to while the player looks around.
+#[test]
+fn an_open_menu_holds_its_place_as_the_head_turns() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    let root = app.world.resource::<MainMenu>().root.expect("a panel");
+    let placed = *app.world.get::<Transform>(root).expect("the panel");
+
+    // The player looks somewhere else and steps aside.
+    let camera = camera_of(&mut app.world);
+    *app.world.get_mut::<Transform>(camera).expect("the camera") = Transform {
+        translation: Vec3::new(1.1, 1.5, 0.4),
+        rotation: Quat::from_rotation_y(-1.0),
+        ..Default::default()
+    };
+    update(&mut app.world);
+
+    let after = *app.world.get::<Transform>(root).expect("the panel");
+    assert_eq!(
+        (after.translation, after.rotation),
+        (placed.translation, placed.rotation),
+        "the menu is fixed in the world, not carried along by the head"
+    );
+}
+
+/// Only something that moves the player out from under the panel — a recentred
+/// play space, or the desktop stand-in's reset key — puts it back in front.
+#[test]
+fn a_reset_puts_the_open_menu_back_in_front() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    let root = app.world.resource::<MainMenu>().root.expect("a panel");
+    *app.world.get_mut::<Transform>(root).expect("the panel") = Transform {
+        translation: Vec3::new(3.0, 1.0, 2.0),
+        rotation: Quat::from_rotation_y(1.0),
+        ..Default::default()
+    };
+
+    replace_in_front(&mut app.world);
+
+    let placed = *app.world.get::<Transform>(root).expect("the panel");
+    assert!(
+        (placed.translation - Vec3::new(0.0, 1.5, -1.4)).length() < 1e-3,
+        "the menu is back in front of the camera at {:?}",
+        placed.translation
+    );
 }

@@ -156,9 +156,24 @@ pub fn update(world: &mut World) {
         .map(|time| time.delta_secs)
         .unwrap_or(0.0);
     let (drag, reset) = desktop_input(world);
+    // A panel is the interface while the run is not being played, and the room
+    // is not something to work under one: the squeeze and the sticks are not
+    // read, so the room — and the play space it turns — holds still while the
+    // player reads a menu. That is also what keeps a panel standing in the
+    // world from swinging away, since it is the rig that would move, not the
+    // panel.
+    let working = super::flow::playing(world);
+    // The desktop stand-in's `R` is its own recentre, and it means the same
+    // "I have lost it, put it back" wherever the game is: any open panel goes
+    // back in front of the player, whether or not the room itself follows.
+    if reset && !tracked {
+        super::recenter::replace_panels(world);
+    }
     {
         let mut pose = world.resource_mut::<CubePose>();
-        if tracked {
+        if !working {
+            // Held still: the room is not worked under a panel.
+        } else if tracked {
             hold::update_grab(&hands, &squeeze, &mut pose);
             hold::update_sticks(&sticks, dt, &mut pose);
         } else {
@@ -175,7 +190,7 @@ pub fn update(world: &mut World) {
     // Note how the room moved this frame, for the ball on its way home: its
     // flight is measured in the play space, and the room's own motion is taken
     // out of it.
-    if reset && !tracked {
+    if reset && !tracked && working {
         // `R` is a recentre: the room jumped, it did not fly.
         settle_motion(world);
     } else {
@@ -193,8 +208,53 @@ pub fn update(world: &mut World) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::game::components::RoomMotion;
+    use crate::game::flow::Run;
+    use crate::game::physics::RoomCage;
+    use crate::game::spawn::{CubeParts, FaceParts};
     use crate::sim::tuning::CUBE_HALF;
-    use draclyn::Vec3;
+    use draclyn::{InputState, MouseButton, Vec2, Vec3};
+
+    /// A world with just enough of the view for `update` to place the room: a
+    /// pose, the rig the room is drawn around, and the phase to read it in.
+    /// Nothing else exists, so nothing else can move the room.
+    fn cube_world(phase: Run) -> World {
+        let mut world = World::new();
+        world.insert_resource(draclyn::Time::default());
+        world.insert_resource(CubePose::default());
+        world.insert_resource(RoomMotion::default());
+        world.insert_resource(phase);
+        let anchor = world.spawn(Transform::default()).id();
+        let face = || FaceParts {
+            glass: anchor,
+            frame: Vec::new(),
+            ribs: Vec::new(),
+        };
+        world.insert_resource(RigRefs {
+            origin: anchor,
+            camera: anchor,
+            gun: anchor,
+            aim_line: Vec::new(),
+            barrel: anchor,
+            cube: CubeParts {
+                root: anchor,
+                faces: [face(), face(), face(), face(), face(), face()],
+            },
+            cage: RoomCage { faces: [anchor; 6] },
+            light: anchor,
+            impact_flashes: Vec::new(),
+            laser_beams: Vec::new(),
+        });
+        world
+    }
+
+    /// The desktop stand-in's middle-mouse drag, held this frame.
+    fn middle_drag() -> InputState {
+        let mut input = InputState::default();
+        input.mouse_buttons.press(MouseButton::Middle);
+        input.mouse_motion.delta = Vec2::new(24.0, 0.0);
+        input
+    }
 
     #[test]
     fn the_cube_s_own_space_follows_it_around() {
@@ -212,6 +272,43 @@ mod tests {
             assert!(
                 (pose.to_local(world) - local).length() < 1e-4,
                 "{local:?} did not survive the round trip"
+            );
+        }
+    }
+
+    /// The room is worked while a run is being played.
+    #[test]
+    fn the_room_turns_while_the_run_is_played() {
+        let mut world = cube_world(Run::Playing);
+        world.insert_resource(middle_drag());
+        let before = world.resource::<CubePose>().rotation;
+
+        update(&mut world);
+
+        assert_ne!(
+            world.resource::<CubePose>().rotation,
+            before,
+            "a middle-drag turns the room while the run is being played"
+        );
+    }
+
+    /// A panel is the interface while the run is not being played, and the room
+    /// is not worked under one: the middle-drag is not read, so the room — and
+    /// the play space it would turn — holds still.
+    #[test]
+    fn the_room_holds_still_while_a_panel_is_the_interface() {
+        for phase in [Run::Title, Run::Paused, Run::Over] {
+            let mut world = cube_world(phase);
+            world.insert_resource(middle_drag());
+            let before = *world.resource::<CubePose>();
+
+            update(&mut world);
+
+            let after = *world.resource::<CubePose>();
+            assert_eq!(
+                (after.translation, after.rotation),
+                (before.translation, before.rotation),
+                "{phase:?}: the room is not worked under a panel"
             );
         }
     }

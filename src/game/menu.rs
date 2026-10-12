@@ -117,10 +117,6 @@ pub fn update(world: &mut World) {
     let Some(root) = world.resource::<MainMenu>().root else {
         return;
     };
-    // The menu is a thing standing in the world, but the pause it is over is
-    // one the player must always be able to reach: it goes back in front of the
-    // player every frame, the way the settings panel does.
-    place_panel_in_front(world, root, DISTANCE, HEIGHT);
     refresh(world);
     panel::report_desktop_pointer(world, root);
 
@@ -162,6 +158,20 @@ pub fn update(world: &mut World) {
                 return;
             }
         }
+    }
+}
+
+/// Put the open menu back in front of the player.
+///
+/// The menu is a thing standing in the world, not a label on the player's face:
+/// it is summoned in front of them and then holds that place, so looking around
+/// never carries it along. Only something that moves the *player* out from under
+/// it needs this — a recentred play space, or the desktop stand-in's own reset
+/// key — see [`super::recenter`].
+pub(crate) fn replace_in_front(world: &mut World) {
+    let root = world.get_resource::<MainMenu>().and_then(|menu| menu.root);
+    if let Some(root) = root {
+        place_panel_in_front(world, root, DISTANCE, HEIGHT);
     }
 }
 
