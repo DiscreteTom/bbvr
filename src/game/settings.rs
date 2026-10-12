@@ -2,14 +2,14 @@
 //!
 //! These are accessibility and comfort settings, not gameplay ones — nothing
 //! here changes a rule — so they are a panel the player can open whenever they
-//! like and forget about. It is opened with the left controller's menu button,
-//! or `O` in the desktop preview, and the choices are saved with the profile.
+//! like and forget about. It is opened from the main menu's *settings* entry —
+//! the menu is the only way in, so closing this puts the menu back up — and the
+//! choices are saved with the profile.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    despawn_recursive, place_panel_in_front, ButtonBuilder, Color, I18n, I18nKey, InputState,
-    KeyCode, LabelBuilder, PanelBuilder, TextAlign, Transform, Translated, UiEvent, UiEvents,
-    UiNode, UiPresenter, UiText, Vec2, XrControllerButton, XrHand, XrRuntime, XrTracker,
+    despawn_recursive, place_panel_in_front, Color, I18n, I18nKey, PanelBuilder, Transform,
+    UiEvent, UiEvents, UiNode, UiPresenter, UiText, Vec2,
 };
 
 use crate::game::i18n::{self, Key};
@@ -53,30 +53,11 @@ pub fn is_open(world: &World) -> bool {
     world.resource::<SettingsPanel>().is_open()
 }
 
-/// Open or close the panel when the menu button goes down.
-pub fn toggle(world: &mut World) {
-    if !requested(world) {
+/// Open the panel, in place of the main menu.
+pub(crate) fn open(world: &mut World) {
+    if is_open(world) {
         return;
     }
-    if is_open(world) {
-        close(world);
-    } else {
-        world_open(world);
-    }
-}
-
-/// The left controller's menu button, or `O` in the desktop preview.
-fn requested(world: &World) -> bool {
-    let headset = world.get_resource::<XrRuntime>().is_some_and(|runtime| {
-        runtime.just_pressed(&XrTracker::Hand(XrHand::Left), XrControllerButton::Menu)
-    });
-    let keyboard = world
-        .get_resource::<InputState>()
-        .is_some_and(|input| input.keyboard.just_pressed(KeyCode::KeyO));
-    headset || keyboard
-}
-
-fn open(world: &mut World) {
     let root = world
         .spawn((UiPresenter::panel(CANVAS, METERS), Transform::default()))
         .id();
@@ -89,7 +70,7 @@ fn open(world: &mut World) {
     // Every fixed word on the panel wears its translation key, so the engine
     // keeps the whole panel in the player's language — including the panel that
     // changes it, the moment the player picks the other one.
-    translated_label(
+    panel::translated_label(
         world,
         root,
         Key::Settings,
@@ -97,7 +78,7 @@ fn open(world: &mut World) {
         52.0,
         Color::WHITE,
     );
-    translated_label(
+    panel::translated_label(
         world,
         root,
         Key::SettingsNote,
@@ -157,7 +138,7 @@ fn open(world: &mut World) {
         // the last one still clears the way out of the panel.
         let y = 170.0 + row * 108.0;
         row += 1.0;
-        translated_label(
+        panel::translated_label(
             world,
             root,
             title,
@@ -172,14 +153,17 @@ fn open(world: &mut World) {
                 Vec2::new(560.0 + slot as f32 * (width + 10.0), y - 14.0),
                 Vec2::new(width - 10.0, 68.0),
             );
-            let button = choice_button(world, root, node);
+            let button = panel::button(world, root, node, 24.0);
             buttons.push((button, choice));
         }
     }
-    let close_button = choice_button(world, root, UiNode::bar(Vec2::new(520.0, 84.0), 800.0));
-    world
-        .entity_mut(close_button)
-        .insert(Translated(Key::BackToRoom));
+    let close_button = panel::translated_button(
+        world,
+        root,
+        UiNode::bar(Vec2::new(520.0, 84.0), 800.0),
+        24.0,
+        Key::Back,
+    );
 
     place_panel_in_front(world, root, DISTANCE, HEIGHT);
     let mut panel = world.resource_mut::<SettingsPanel>();
@@ -191,39 +175,8 @@ fn open(world: &mut World) {
     log::info!("settings panel opened");
 }
 
-/// A label the engine keeps in the player's language, wherever the node puts it.
-fn translated_label(
-    world: &mut World,
-    root: Entity,
-    key: Key,
-    node: UiNode,
-    font_size: f32,
-    color: Color,
-) -> Entity {
-    let text = i18n::tr(world, key);
-    let entity = LabelBuilder::new(text)
-        .font_size(font_size)
-        .colored(color)
-        .aligned(TextAlign::Center)
-        .spawn(world, node, Some(root));
-    world.entity_mut(entity).insert(Translated(key));
-    entity
-}
-
-fn choice_button(world: &mut World, root: Entity, node: UiNode) -> Entity {
-    ButtonBuilder::new("")
-        .font_size(24.0)
-        .colored(Color::rgb(0.94, 0.96, 1.0))
-        .corner_radius(12.0)
-        .fill_normal(Color::rgba(0.17, 0.20, 0.28, 1.0))
-        .fill_hover(Color::rgba(0.25, 0.30, 0.40, 1.0))
-        .fill_pressed(Color::rgba(0.12, 0.15, 0.22, 1.0))
-        .border(Color::rgba(0.36, 0.42, 0.54, 1.0))
-        .border_width(2.0)
-        .spawn(world, node, Some(root))
-}
-
-fn close(world: &mut World) {
+/// Close the panel.
+pub(crate) fn close(world: &mut World) {
     let root = world.resource_mut::<SettingsPanel>().root.take();
     if let Some(root) = root {
         despawn_recursive(world, root);
@@ -236,14 +189,7 @@ fn close(world: &mut World) {
 
 /// Open the panel straight away, for iterating on its layout.
 pub fn debug_open(app: &mut draclyn::App) {
-    world_open(&mut app.world);
-}
-
-/// The same open the menu button calls, without the button.
-fn world_open(world: &mut World) {
-    if !is_open(world) {
-        open(world);
-    }
+    open(&mut app.world);
 }
 
 /// Act on whatever the player pressed, then keep the panel's text in step.

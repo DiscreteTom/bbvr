@@ -249,7 +249,7 @@ Every block is the same material: what a block is, is its hit points.
 | Controls line | A second row under the numbers, at 22 canvas pixels: a line for trigger fires, squeeze grabs the cube, `A` / `X` swaps hands and `Y` resets the room, with a short line under it for either stick turning the room and `B` swapping between the VR view and AR passthrough |
 | Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing |
-| While a panel is up | Not drawn: the settings and the end of a run are the interface while they are up |
+| While a panel is up | Not drawn: the title, the pause, the settings, the credits and the end of a run are the interface while they are up |
 | Desktop stand-in | A hand held 22 cm out to the side its arm is on, 34 cm below the eye and 42 cm in front, turned so the panel faces the eye |
 
 ## The hands
@@ -259,11 +259,28 @@ Every block is the same material: what a block is, is its hit points.
 | The gun's hand | The right hand, until `A` / `X` swaps it |
 | Swap | `A` on the right controller or `X` on the left; `X` in the desktop preview |
 | Reset the room | `Y` on the left controller; `R` in the desktop stand-in |
+| The menu | The left controller's menu button; `O` or `Esc` in the desktop preview. A screen opened from the menu closes back to the menu first |
 | The readout's hand | Whichever hand the gun is not in |
+
+## The menu
+
+One panel, laid out on the same 1600 × 900 pixel canvas over 1.6 × 0.9 m as the
+settings, placed 1.40 m in front of the eye and 0.10 m below it. It goes back in
+front of the player every frame it is up.
+
+| Constant | Value |
+| --- | --- |
+| Entries | Start game, continue, settings, credits, quit — one column, five rows |
+| Continue | Dimmed and inert until a run is live; the title screen has nothing to resume |
+| Title | The game's name, and a one-line tagline under it |
+| Screens | Settings and credits are drawn instead of the menu, and the menu comes back when they close |
+| The pause | The menu over a running game. The run's clock does not tick and the physical world does not step: balls keep their pose and velocity until the run resumes |
+| The end of a run | The summary's buttons: *play again* and *main menu* |
 
 ## Player options
 
-Set from the settings panel — left controller menu button, or `O` in the desktop preview — and saved with the profile. None of them changes a rule.
+Set from the settings panel, which is opened from the main menu's *settings*
+entry, and saved with the profile. None of them changes a rule.
 
 | Option | Values |
 | --- | --- |
@@ -293,6 +310,7 @@ Set from the settings panel — left controller menu button, or `O` in the deskt
 | Round length | A second to about a dozen seconds of flight, plus untimed aiming. A ball wedged in a pocket of the field chews its way out rather than slipping out; with every contact counting, that chewing is quick enough to stay inside the dozen in the measured runs |
 | Round length, measured | One seed and one bot, as its own physics world took the flight over: 31 s a run and a longest round of 2.8 s, with a best round of 49 damage and a score of 2626, became 54 s and 11.1 s, with 725 damage and 4137; counting one hit point per contact brought it to 24 rounds in 46.3 s, longest round 6.5 s, best round 193 damage, score 3230. Scattering blocks at random rather than growing planes, same seed and bot: a 24-round slice runs 38.5 s of flight with a longest round of 10.1 s, a best round of 184 damage and a score of 2889. A ball that keeps rebounding in the material still grinds it down; a ball that is merely held against a face pays once. A whole run is a hundred-odd rounds and is not measured here |
 | Restart time after a loss | Under 3 s |
+| Pause | Any moment, mid-volley included: the run's clock and the physical world both stop and resume exactly where they were. Nothing but the wait is spent |
 | Minimum play space | About 1.5 × 1.0 m: the cube is held, not walked to |
 
 ## Not in the build

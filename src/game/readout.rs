@@ -26,7 +26,6 @@ use crate::game::aim::{other_hand, preferred_hand};
 use crate::game::components::{CubePose, DesktopRig, Game};
 use crate::game::hold::{grip_poses, hand_index, HandPose};
 use crate::game::i18n::{self, Key};
-use crate::game::summary::Summary;
 use crate::game::tuning::*;
 use crate::sim::options::Language;
 use crate::sim::Sim;
@@ -148,14 +147,11 @@ pub fn update(world: &mut World) {
 /// Whether the readout is part of the interface this frame.
 ///
 /// It needs a hand to hang off, and it stands aside whenever a panel is the
-/// interface — the settings, or the end of the run — rather than being read
-/// through one.
+/// interface — the title screen, the pause menu, the settings or the end of the
+/// run — rather than being read through one. Those are exactly the frames a run
+/// is not being played.
 fn shown(world: &World, hand: Option<HandPose>) -> bool {
-    hand.is_some()
-        && !super::settings::is_open(world)
-        && !world
-            .get_resource::<Summary>()
-            .is_some_and(|summary| summary.is_open())
+    hand.is_some() && super::flow::playing(world)
 }
 
 /// Where the hand that carries the readout is: the one the gun is not in, in the
@@ -248,7 +244,10 @@ mod tests {
         world.insert_resource(PreferredHand::default());
         world.insert_resource(DesktopRig::default());
         world.insert_resource(SettingsPanel::default());
-        world.insert_resource(Summary::default());
+        world.insert_resource(crate::game::summary::Summary::default());
+        // The readout is part of playing a run: the world it is read in has to
+        // be one a run is being played in.
+        world.insert_resource(crate::game::flow::Run::Playing);
         (world, root, numbers)
     }
 

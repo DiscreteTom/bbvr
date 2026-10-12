@@ -8,9 +8,13 @@
 //! in the headset, and the gun's own aim line is the cursor.
 
 use draclyn::ecs::prelude::{Entity, World};
-use draclyn::{InputState, MouseButton, Transform, UiPointer, UiPointerId, UiPointers, Vec2, Vec3};
+use draclyn::{
+    ButtonBuilder, Color, InputState, LabelBuilder, MouseButton, TextAlign, Transform, Translated,
+    UiNode, UiPointer, UiPointerId, UiPointers, Vec2, Vec3,
+};
 
 use crate::game::components::{Aim, CubePose};
+use crate::game::i18n::{self, Key};
 
 /// A panel's layout canvas, in logical pixels, and the size it is drawn at.
 pub const CANVAS: Vec2 = Vec2::new(1600.0, 900.0);
@@ -95,6 +99,72 @@ fn hit(panel: Transform, origin: Vec3, dir: Vec3) -> Option<Vec3> {
     } else {
         None
     }
+}
+
+/// A label the engine keeps in the player's language, wherever the node puts it.
+///
+/// The text is written now, from the world's current language, so a panel is
+/// right the frame it appears rather than the frame after; the [`Translated`]
+/// key is what keeps it right from then on, including when the player changes
+/// the language while the panel is up.
+pub fn translated_label(
+    world: &mut World,
+    root: Entity,
+    key: Key,
+    node: UiNode,
+    font_size: f32,
+    color: Color,
+) -> Entity {
+    let entity = label(world, root, &i18n::tr(world, key), node, font_size, color);
+    world.entity_mut(entity).insert(Translated(key));
+    entity
+}
+
+/// A plain label: text the game says in one language, like its own name.
+pub fn label(
+    world: &mut World,
+    root: Entity,
+    text: &str,
+    node: UiNode,
+    font_size: f32,
+    color: Color,
+) -> Entity {
+    LabelBuilder::new(text)
+        .font_size(font_size)
+        .colored(color)
+        .aligned(TextAlign::Center)
+        .spawn(world, node, Some(root))
+}
+
+/// The panel's button style, in one place so every panel's controls match.
+pub fn button(world: &mut World, root: Entity, node: UiNode, font_size: f32) -> Entity {
+    ButtonBuilder::new("")
+        .font_size(font_size)
+        .colored(Color::rgb(0.94, 0.96, 1.0))
+        .corner_radius(12.0)
+        .fill_normal(Color::rgba(0.17, 0.20, 0.28, 1.0))
+        .fill_hover(Color::rgba(0.25, 0.30, 0.40, 1.0))
+        .fill_pressed(Color::rgba(0.12, 0.15, 0.22, 1.0))
+        .border(Color::rgba(0.36, 0.42, 0.54, 1.0))
+        .border_width(2.0)
+        .spawn(world, node, Some(root))
+}
+
+/// A button wearing one of the game's own labels, kept in the player's language.
+pub fn translated_button(
+    world: &mut World,
+    root: Entity,
+    node: UiNode,
+    font_size: f32,
+    key: Key,
+) -> Entity {
+    let text = i18n::tr(world, key);
+    let entity = button(world, root, node, font_size);
+    if let Some(mut content) = world.get_mut::<draclyn::UiText>(entity) {
+        content.content = text;
+    }
+    world.entity_mut(entity).insert(Translated(key));
+    entity
 }
 
 #[cfg(test)]

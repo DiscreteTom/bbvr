@@ -1,20 +1,20 @@
 //! The panel that stands in front of the player when a run ends.
 //!
-//! There is no shop behind it: the run's numbers and one button are the whole
-//! of the interface between one run and the next.
+//! There is no shop behind it: the run's numbers and two buttons — *play again*
+//! and *main menu* — are the whole of the interface between one run and the
+//! next.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    despawn_recursive, place_panel_in_front, ButtonBuilder, Color, I18nKey, LabelBuilder,
-    PanelBuilder, TextAlign, Transform, Translated, UiEvent, UiEvents, UiNode, UiPresenter, UiText,
-    Vec2,
+    despawn_recursive, place_panel_in_front, Color, I18nKey, LabelBuilder, PanelBuilder, TextAlign,
+    Transform, UiEvent, UiEvents, UiNode, UiPresenter, UiText, Vec2,
 };
 
-use crate::game::components::{Game, Views};
+use crate::game::components::Game;
+use crate::game::flow::{self, Run};
 use crate::game::i18n::{self, Key};
 use crate::game::meta::{flush, Meta};
 use crate::game::panel;
-use crate::sim::Sim;
 
 use panel::{CANVAS, DISTANCE, HEIGHT, METERS};
 
@@ -23,6 +23,8 @@ use panel::{CANVAS, DISTANCE, HEIGHT, METERS};
 pub struct Summary {
     root: Option<Entity>,
     play: Option<Entity>,
+    /// The way back to the main menu, beside *play again*.
+    menu: Option<Entity>,
     /// The lines the run's own numbers go on: its rounds, its score, and the
     /// records it has to beat.
     run: Option<Entity>,
@@ -66,6 +68,9 @@ pub fn on_run_lost(world: &mut World) {
         meta.dirty = true;
     }
     flush(world);
+    // The run is over: there is nothing left to play until the next one, so the
+    // menu's *continue* has nothing to offer from here on.
+    flow::set(world, Run::Over);
     log::info!("run over: {rounds} rounds, best round {best_round} damage, {score} score");
     open(world, rounds, best_round, score);
 }
@@ -80,7 +85,7 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
         .border(Color::rgba(0.26, 0.32, 0.42, 1.0))
         .border_width(2.0)
         .spawn(world, UiNode::full_rect(), Some(root));
-    // There is no heading: the run's numbers and the button are the whole
+    // There is no heading: the run's numbers and the two buttons are the whole
     // panel, so nothing stands between the player and how the run went. The
     // run's own lines carry numbers, so they are written by `refresh_text`, in
     // whatever language is current when it runs.
@@ -112,23 +117,23 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
             Some(root),
         );
 
-    // The button is a fixed word: its key goes on the label and the engine
-    // keeps it in the player's language.
-    let play = ButtonBuilder::new(i18n::tr(world, Key::PlayAgain))
-        .font_size(30.0)
-        .colored(Color::rgb(0.94, 0.96, 1.0))
-        .corner_radius(12.0)
-        .fill_normal(Color::rgba(0.17, 0.20, 0.28, 1.0))
-        .fill_hover(Color::rgba(0.25, 0.30, 0.40, 1.0))
-        .fill_pressed(Color::rgba(0.12, 0.15, 0.22, 1.0))
-        .border(Color::rgba(0.36, 0.42, 0.54, 1.0))
-        .border_width(2.0)
-        .spawn(
-            world,
-            UiNode::bar(Vec2::new(520.0, 84.0), 610.0),
-            Some(root),
-        );
-    world.entity_mut(play).insert(Translated(Key::PlayAgain));
+    // Two fixed words: their keys go on the labels and the engine keeps them in
+    // the player's language. *Play again* starts the next run on the spot; *main
+    // menu* goes back to the title instead, for a player who is done.
+    let play = panel::translated_button(
+        world,
+        root,
+        UiNode::bar(Vec2::new(520.0, 84.0), 596.0),
+        30.0,
+        Key::PlayAgain,
+    );
+    let menu = panel::translated_button(
+        world,
+        root,
+        UiNode::bar(Vec2::new(420.0, 72.0), 708.0),
+        26.0,
+        Key::BackToMenu,
+    );
 
     // The panel is summoned in front of the player and then left there: it is a
     // thing standing in the world, not a label on the player's face, so looking
@@ -137,6 +142,7 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
     let mut summary = world.resource_mut::<Summary>();
     summary.root = Some(root);
     summary.play = Some(play);
+    summary.menu = Some(menu);
     summary.run = Some(line);
     summary.score = Some(score_line);
     summary.records = Some(records);
@@ -172,6 +178,7 @@ fn close(world: &mut World) {
     }
     let mut summary = world.resource_mut::<Summary>();
     summary.play = None;
+    summary.menu = None;
     summary.run = None;
     summary.score = None;
     summary.records = None;
@@ -180,20 +187,14 @@ fn close(world: &mut World) {
 /// Start a fresh run.
 fn play_again(world: &mut World) {
     close(world);
-    forget_views(world);
-    super::sync::restore_the_room(world);
-    world.resource_mut::<Game>().0 = Sim::new(crate::game::input::fresh_seed());
-    log::info!("new run");
+    flow::start_run(world);
 }
 
-/// Drop every mesh the view is tracking so the next run rebuilds the cube.
-fn forget_views(world: &mut World) {
-    let cells = world.resource::<Views>().cells.clone();
-    for entity in cells.into_iter().flatten() {
-        despawn_recursive(world, entity);
-    }
-    super::balls::forget(world);
-    world.resource_mut::<Views>().forget();
+/// Go back to the title screen, leaving the finished run behind.
+fn back_to_menu(world: &mut World) {
+    close(world);
+    flow::set(world, Run::Title);
+    log::info!("back to the main menu");
 }
 
 /// Keep the records line in step, and act on whatever was clicked.
@@ -207,13 +208,20 @@ pub fn update(world: &mut World) {
     }
 
     let events = world.resource::<UiEvents>().0.clone();
-    let play = world.resource::<Summary>().play;
+    let (play, menu) = {
+        let summary = world.resource::<Summary>();
+        (summary.play, summary.menu)
+    };
     for event in events {
         let UiEvent::Pressed(entity) = event else {
             continue;
         };
         if Some(entity) == play {
             play_again(world);
+            return;
+        }
+        if Some(entity) == menu {
+            back_to_menu(world);
             return;
         }
     }

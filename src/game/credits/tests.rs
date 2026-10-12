@@ -1,0 +1,93 @@
+//! The credits: who made the game, and the one way back out.
+
+use super::*;
+use crate::game::components::{Aim, CubePose};
+use crate::game::i18n::Key;
+use crate::sim::options::Language;
+use draclyn::ecs::prelude::{QueryState, World};
+use draclyn::{
+    App, Camera, I18nKey, I18nModule, InputModule, SceneModule, UiEvents, UiModule, UiPointers,
+    Vec3,
+};
+
+fn credits_app() -> App {
+    let mut app = App::new_frame_loop();
+    app.add_module(SceneModule);
+    app.add_module(UiModule);
+    app.add_module(InputModule);
+    app.add_module(I18nModule::<Key, Language>::default());
+    app.world.spawn((
+        Camera::default_3d(),
+        Transform {
+            translation: Vec3::new(0.0, 1.6, 0.0),
+            ..Default::default()
+        },
+    ));
+    app.world.insert_resource(Credits::default());
+    app.world.insert_resource(Aim::default());
+    app.world.insert_resource(CubePose::default());
+    app.world.insert_resource(UiPointers::default());
+    app
+}
+
+fn panel_text(world: &mut World) -> Vec<String> {
+    let mut query = QueryState::<&draclyn::UiText>::new(world);
+    query
+        .iter(world)
+        .map(|text| text.content.clone())
+        .filter(|text| !text.is_empty())
+        .collect()
+}
+
+#[test]
+fn the_credits_say_who_made_the_game_and_offer_a_way_back() {
+    let mut app = credits_app();
+
+    open(&mut app.world);
+
+    assert!(is_open(&app.world));
+    assert!(
+        app.world.resource::<Credits>().back.is_some(),
+        "there is a way out of the credits"
+    );
+    let worn = panel_text(&mut app.world);
+    assert!(
+        worn.iter()
+            .any(|text| text == &Key::CreditsBody.tr(Language::En)),
+        "the panel says who made the game: {worn:?}"
+    );
+    assert!(
+        worn.iter().any(|text| text == &Key::Back.tr(Language::En)),
+        "and offers the way back: {worn:?}"
+    );
+}
+
+#[test]
+fn back_closes_the_credits() {
+    let mut app = credits_app();
+    open(&mut app.world);
+    let back = app.world.resource::<Credits>().back.expect("a way out");
+
+    app.world
+        .resource_mut::<UiEvents>()
+        .0
+        .push(UiEvent::Pressed(back));
+    update(&mut app.world);
+
+    assert!(!is_open(&app.world), "the credits are gone");
+}
+
+#[test]
+fn opening_the_credits_twice_does_nothing_the_second_time() {
+    let mut app = credits_app();
+
+    open(&mut app.world);
+    let held = app.world.resource::<Credits>().root.expect("a panel");
+    open(&mut app.world);
+
+    assert_eq!(
+        app.world.resource::<Credits>().root,
+        Some(held),
+        "the panel that was already up is the one that stays"
+    );
+}

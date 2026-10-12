@@ -29,7 +29,9 @@ fn fire_pressed(world: &mut World, hand: XrHand) -> bool {
 /// Starting the next run belongs to the end-of-run panel, which opens when a
 /// run ends — with a panel up, the trigger is a click, not a shot.
 pub fn update_fire(world: &mut World) {
-    if super::settings::is_open(world) {
+    // A run the player is not playing does not fire: the trigger is a click in a
+    // menu, and the title screen and the pause are both menus over it.
+    if !super::flow::playing(world) {
         return;
     }
     {

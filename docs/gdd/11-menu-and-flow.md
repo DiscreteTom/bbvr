@@ -1,0 +1,82 @@
+# 11 The Menu and the Flow
+
+## Why there is a front end
+
+The game used to start aiming the moment it launched. It now opens on a main
+menu, because the menu is where the player picks a language, reads who made the
+game, and decides whether this session continues a run or starts a new one —
+all before a single ball is fired.
+
+## The phases
+
+| Phase | The menu | The run |
+| --- | --- | --- |
+| Title | up, with no run behind it | none yet |
+| Playing | down | live, its clock counting |
+| Paused | up over the run | live but held: the clock and the room both stop |
+| Over | down; the summary is the interface | finished, the score banked |
+
+- The game opens on the **title** screen. The menu is the whole interface, and
+  nothing behind it is ticking: the run's clock has not started.
+- **Playing** is the game with no menu up. This is the only phase a run
+  advances in.
+- **Paused** is a run with the menu, or a screen opened from it, over the top.
+- **Over** is a full room. The summary takes over from the menu (see
+  [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)).
+
+## The entries
+
+The menu offers the five things a menu like this always does, in one column:
+
+| Entry | What it does |
+| --- | --- |
+| Start game | Begins a fresh run, throwing away whatever run there was |
+| Continue | Resumes the run in progress. Dimmed and inert until there is one |
+| Settings | Opens the adjustments and language panel |
+| Credits | Opens who made the game |
+| Quit | Stops the app |
+
+- **Continue** is the menu's only conditional entry. On the title screen there is
+  no run behind the menu, so it is dimmed and pressing it does nothing; over a
+  pause it resumes. This is what makes the pause a pause rather than an exit.
+- A run lives in memory only. *Continue* resumes the run this session paused; it
+  does not restore a run across an app restart.
+- Settings and credits are drawn **instead of** the menu, not beside it, and the
+  menu comes back when they close. There is never more than one panel in front
+  of the player.
+
+## Pausing holds the run, not just the input
+
+- A paused run advances **nowhere**. The rules' clock is not ticked, and the
+  physical world is not stepped at all: every ball keeps the pose and the
+  velocity it had, mid-bounce if it was mid-bounce.
+- This is what lets a pause land in the middle of a volley and still be honest.
+  A ball held against a block when the menu opened is still travelling at the
+  same speed, on the same line, when the run resumes — no hit point is lost and
+  none is double-counted.
+- No time passes on the run's clock either, so a long look at the menu costs the
+  player nothing but the wait.
+
+## What the menu does with the room
+
+- While a panel is the interface — the title, the pause, the settings, the
+  credits or the summary — the room and the gun step aside rather than sitting
+  between the player and the text.
+- The menu, like the settings and the summary, is a panel standing in the world,
+  so a controller can point at it in a headset and the desktop stand-in's own
+  aim ray can too. One menu works the same way on both.
+- The menu goes back in front of the player every frame it is up, so the pause is
+  always within reach however the player looks around while it is open.
+
+## Reaching the menu
+
+- The left controller's **menu button** opens and closes it.
+- `O` and `Esc` are the desktop stand-in's own keys.
+- When a screen opened from the menu is up, the menu button closes that screen
+  and returns to the menu first.
+
+## The end of a run
+
+- The summary leads with the run's numbers and offers **play again** and **main
+  menu**: the first starts the next run on the spot, the second goes back to the
+  title for a player who is done.

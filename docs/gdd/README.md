@@ -54,6 +54,7 @@ only thing that runs out is room.
 | [08-balls-and-the-magazine.md](./08-balls-and-the-magazine.md) | The magazine, ball size, ball speed, ball appearance |
 | [09-scope.md](./09-scope.md) | What is in the first playable build and what is not |
 | [10-tuning-values.md](./10-tuning-values.md) | Every tunable number in one table |
+| [11-menu-and-flow.md](./11-menu-and-flow.md) | The main menu, the pause, and the phases between the title and a run |
 
 ## Writing rules
 

@@ -38,13 +38,17 @@ In:
 - Synthesised sound: impacts with a rising phrase, the growth thud, lasers,
   pickups and the loss tone, placed in the cube's own space.
 - Score, the end-of-run summary, and a restart in under three seconds.
+- A main menu the app opens on, and the pause it puts over a run: start game,
+  continue, settings, credits and quit, with the run held — clock and room both —
+  while a screen is up.
 - A readout panel riding the hand the gun is not in, standing in for the
   readouts that have no physical form yet.
 - A laser's beam sweeping the lines it cleared, and a collected pickup flying to
   the player.
 - Either hand can aim the gun, and either hand can hold the cube.
 - A settings panel for the aim line (reflected or short), its width and
-  brightness, the laser sweep time, and how much light the cube's events add.
+  brightness, the laser sweep time, how much light the cube's events add, and the
+  language. It is opened from the main menu.
 - One material for every block, with one impact and one shatter voice, strayed
   per hit, and a look of its own for every ball type.
 

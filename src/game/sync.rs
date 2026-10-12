@@ -27,13 +27,22 @@ pub fn drive_world(world: &mut World) {
     super::ar::update_mode(world);
     super::aim::update_aim(world);
     super::input::update_fire(world);
+    // Hold the physical world still whenever a run is not being played, before
+    // anything reads it.
+    super::flow::enforce(world);
     // The rules see the physics world's word for this frame, and hand back what
     // the balls should do next — all in the cube's own space.
-    super::rules::advance(world, dt);
+    if super::flow::playing(world) {
+        super::rules::advance(world, dt);
+    }
     handle_events(world);
     super::effects::update(world, dt);
-    super::settings::toggle(world);
+    // The menu first: it owns the button that pauses, and it takes the pointer
+    // for the frame when a screen of its own is opened.
+    super::menu::toggle(world);
+    super::menu::update(world);
     super::settings::update(world);
+    super::credits::update(world);
     super::summary::update(world);
 
     super::field::sync(world);
@@ -41,7 +50,7 @@ pub fn drive_world(world: &mut World) {
     super::pickup_text::update(world);
     super::scrambler_text::update(world);
     sync_faces(world);
-    step_aside_for_panels(world);
+    step_aside(world);
     sync_gun(world, dt);
     super::magazine::update(world);
     super::ghost::update(world);
@@ -49,23 +58,27 @@ pub fn drive_world(world: &mut World) {
     super::readout::update(world);
 }
 
-/// Take the cube out of the way while a panel is up.
+/// Take the room and the gun out of the way while a panel is the interface.
 ///
-/// The summary and settings panels are placed in front of the player, which is
-/// where the cube is held. The panel is the interface while it is open, so the
-/// cube steps aside rather than sitting between the player and the text.
+/// The menu, the settings and the summary are placed in front of the player,
+/// which is where the cube is held and where the gun is pointing. The panel is
+/// the interface while it is up — at the title, over a pause, or at the end of a
+/// run — so the room and the gun step aside rather than sitting between the
+/// player and the text.
 ///
 /// What steps aside is the *drawing*: the blocks and the balls are physics
 /// entities at the scene root, so hiding the room's root alone would leave them
 /// hanging in front of the panel.
-fn step_aside_for_panels(world: &mut World) {
+fn step_aside(world: &mut World) {
     let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
         return;
     };
-    let hidden =
-        super::settings::is_open(world) || world.resource::<super::summary::Summary>().is_open();
+    let hidden = !super::flow::playing(world);
     let mut pieces = vec![refs.cube.root];
     pieces.extend(world.resource::<Views>().cells.iter().flatten().copied());
+    // The gun hangs off the player's own rig rather than the room, so it is not
+    // covered by hiding the room: it steps aside on its own.
+    pieces.push(refs.gun);
     pieces.extend(
         world
             .resource::<super::balls::Balls>()

@@ -121,6 +121,7 @@ is the lowest demand a VR action game can have while still being about the body.
   is comes down to how much material the player clears per round: they control
   it by how hard they make each shot.
 - There are no forced breaks, no timers and no interruptions between rounds.
-- A run can be left between rounds and resumed later. Leaving mid-run does not
-  cost the player anything except the round in progress.
-- Leaving mid-run costs nothing but the volley in progress.
+- The menu button pauses a run at any moment, mid-volley included. The pause
+  holds the run exactly where it was — the clock and the room both stop — so
+  leaving mid-run, or mid-bounce, costs nothing but the wait. See
+  [11-menu-and-flow.md](./11-menu-and-flow.md).

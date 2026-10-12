@@ -56,6 +56,18 @@ pub enum Key {
         secs: u32,
     },
 
+    /// The main menu, and every word it says.
+    Tagline,
+    StartGame,
+    Continue,
+    Credits,
+    CreditsBody,
+    Quit,
+    /// The way out of the settings and the credits.
+    Back,
+    /// The way back to the main menu from the end-of-run summary.
+    BackToMenu,
+
     /// The settings panel, and every row in it.
     Settings,
     SettingsNote,
@@ -65,7 +77,6 @@ pub enum Key {
     LaserSweepRow,
     RoomLightRow,
     LanguageRow,
-    BackToRoom,
     AimLine(AimLine),
     AimWidth(AimWidth),
     AimBrightness(AimBrightness),
@@ -122,6 +133,47 @@ impl I18nKey<Language> for Key {
                 )),
             },
 
+            Key::Tagline => match locale {
+                En => Cow::Borrowed("HOLD THE CUBE, TURN IT, SHOOT INTO IT"),
+                Zh => Cow::Borrowed("握住方块，转动它，向里面开火"),
+            },
+            Key::StartGame => match locale {
+                En => Cow::Borrowed("START GAME"),
+                Zh => Cow::Borrowed("开始游戏"),
+            },
+            Key::Continue => match locale {
+                En => Cow::Borrowed("CONTINUE"),
+                Zh => Cow::Borrowed("继续"),
+            },
+            Key::Credits => match locale {
+                En => Cow::Borrowed("CREDITS"),
+                Zh => Cow::Borrowed("制作人员"),
+            },
+            Key::CreditsBody => match locale {
+                En => Cow::Borrowed(
+                    "BBVR\nA VR BRICK GAME\n\n\
+                     DESIGN, CODE AND SOUND\nDISCRETETOM\n\n\
+                     BUILT ON THE DRACLYN ENGINE",
+                ),
+                Zh => Cow::Borrowed(
+                    "BBVR\n一款 VR 打砖游戏\n\n\
+                     设计、程序与音效\nDISCRETETOM\n\n\
+                     基于 DRACLYN 引擎构建",
+                ),
+            },
+            Key::Quit => match locale {
+                En => Cow::Borrowed("QUIT"),
+                Zh => Cow::Borrowed("退出"),
+            },
+            Key::Back => match locale {
+                En => Cow::Borrowed("BACK"),
+                Zh => Cow::Borrowed("返回"),
+            },
+            Key::BackToMenu => match locale {
+                En => Cow::Borrowed("MAIN MENU"),
+                Zh => Cow::Borrowed("主菜单"),
+            },
+
             Key::Settings => match locale {
                 En => Cow::Borrowed("SETTINGS"),
                 Zh => Cow::Borrowed("设置"),
@@ -153,10 +205,6 @@ impl I18nKey<Language> for Key {
             Key::LanguageRow => match locale {
                 En => Cow::Borrowed("LANGUAGE"),
                 Zh => Cow::Borrowed("语言"),
-            },
-            Key::BackToRoom => match locale {
-                En => Cow::Borrowed("BACK TO THE ROOM"),
-                Zh => Cow::Borrowed("回到房间"),
             },
             Key::AimLine(value) => match (value, locale) {
                 (AimLine::Reflected, En) => Cow::Borrowed("REFLECTED"),
@@ -225,13 +273,21 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 29] = [
+    const ALL: [Key; 36] = [
         Key::Controls,
         Key::Readout {
             round: 3,
             score: 1200,
             secs: 83,
         },
+        Key::Tagline,
+        Key::StartGame,
+        Key::Continue,
+        Key::Credits,
+        Key::CreditsBody,
+        Key::Quit,
+        Key::Back,
+        Key::BackToMenu,
         Key::Settings,
         Key::SettingsNote,
         Key::AimLineRow,
@@ -240,7 +296,6 @@ mod tests {
         Key::LaserSweepRow,
         Key::RoomLightRow,
         Key::LanguageRow,
-        Key::BackToRoom,
         Key::AimLine(AimLine::Reflected),
         Key::AimLine(AimLine::Short),
         Key::AimWidth(AimWidth::Thin),

@@ -34,7 +34,7 @@ The design is in [`docs/gdd/`](./docs/gdd/README.md).
 | Path | Contents |
 | --- | --- |
 | `src/sim/` | The whole rule set as plain Rust: the cube, field generation, what a flight means, lasers, the round flow. No engine dependency, tested headlessly |
-| `src/game/` | The engine side: the physical world the balls fly in, the blocks and the room's collision, the gun, the grab, the readout on the player's hand, and the synthesised sound |
+| `src/game/` | The engine side: the physical world the balls fly in, the blocks and the room's collision, the gun, the grab, the readout on the player's hand, the main menu and its screens, and the synthesised sound |
 | `docs/gdd/` | The design document |
 
 The split is deliberate. Everything that decides whether the game is any good
@@ -59,6 +59,7 @@ and the window mirrors it; without one, the window is a playable stand-in:
 | Right mouse drag | Look |
 | Left click | Fire |
 | Middle mouse drag | Turn the cube |
+| O or Esc | Open the main menu: start, continue, settings, credits, quit |
 | X | Swap the hand the gun is in |
 | P | Swap between the VR view and AR passthrough (with a headset running) |
 | R | Put the cube back in front of you |
@@ -67,13 +68,16 @@ and the window mirrors it; without one, the window is a playable stand-in:
 The first frames are spent starting OpenXR, so the window may sit idle for a few
 seconds before anything moves.
 
-The settings panel (`O`, or the left controller's menu button) is also where the
-language is picked: English or 中文. The choice is saved with the profile.
+The game opens on the main menu — `O`/`Esc`, or the left controller's menu
+button. It is where a run is started or continued, and where the settings panel
+(the language, the aim line and the rest) and the credits live. Opening it over
+a run pauses the run: its clock and the room both stop, so a pause mid-volley
+resumes exactly where it was. The settings are saved with the profile.
 
 `BBVR_NO_PREVIEW=1` stops drawing the window while a session is running, which
 removes the third scene draw (the window plus one pass per eye) when measuring.
 `BBVR_AUTOPLAY=1` plays the run by itself, which is the quickest way to watch a
-whole run.
+whole run. It starts the run at launch rather than stopping on the menu.
 
 Headless smoke test:
 
@@ -92,6 +96,7 @@ cargo run -- --headless --frames 600
 | A (right hand) or X (left hand) | Swap the hand the gun is in |
 | Y (left hand) | Put the room back in front of you |
 | B (right hand) | Swap between the VR view and AR passthrough |
+| Menu (left hand) | Open the main menu. Over a screen opened from it, closes back to the menu |
 
 ## Tests
 

@@ -7,11 +7,13 @@ pub mod audio;
 pub mod balls;
 pub mod clips;
 pub mod components;
+pub mod credits;
 pub mod cube;
 pub mod digits;
 pub mod effects;
 pub mod field;
 pub mod flight;
+pub mod flow;
 pub mod ghost;
 pub mod hold;
 pub mod hp_text;
@@ -20,6 +22,7 @@ pub mod input;
 pub mod laser_fx;
 pub mod magazine;
 pub mod marker;
+pub mod menu;
 pub mod meta;
 pub mod panel;
 pub mod physics;
@@ -105,6 +108,11 @@ pub fn build_game(app: &mut App) {
         .insert_resource(settings::Settings(profile.options));
     app.world
         .insert_resource(settings::SettingsPanel::default());
+    // Where the game is: the title screen until a run starts, and the pause the
+    // menu puts over one. The menu, the settings and the summary all read it.
+    app.world.insert_resource(flow::Run::default());
+    app.world.insert_resource(menu::MainMenu::default());
+    app.world.insert_resource(credits::Credits::default());
     app.world.insert_resource(Meta {
         profile,
         dirty: false,
@@ -140,11 +148,19 @@ pub fn build_game(app: &mut App) {
     // fast the display is running.
     app.add_fixed_update_systems(touches::sample.after(PhysicsSet3D::Step));
 
-    // `BBVR_OPEN_SUMMARY=1` starts with the end-of-run panel up. Reaching it
-    // honestly takes a whole run, which is far too slow to iterate on a layout.
+    // The app opens on the title screen: the run's own state is there, but
+    // nothing drives it and the menu is the interface until the player starts.
+    // The development switches below skip that; `BBVR_AUTOPLAY` is the one a
+    // whole run is watched with, and it has to start the run to have one.
     if std::env::var_os("BBVR_OPEN_SUMMARY").is_some() {
+        // `BBVR_OPEN_SUMMARY=1` starts with the end-of-run panel up. Reaching it
+        // honestly takes a whole run, which is far too slow to iterate on a
+        // layout.
+        flow::set(&mut app.world, flow::Run::Over);
         summary::debug_open(app);
     } else if std::env::var_os("BBVR_OPEN_SETTINGS").is_some() {
         settings::debug_open(app);
+    } else if input::autoplay() {
+        flow::begin(&mut app.world);
     }
 }
