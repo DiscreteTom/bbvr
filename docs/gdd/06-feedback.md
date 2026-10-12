@@ -106,7 +106,7 @@ decoration.
 | What | Why |
 | --- | --- |
 | Impact | One voice, strayed and rising: the phrase says how the shot is going, and where it lands says what it is working on |
-| Closed face | A flat, dull thud, so the player can tell a bounce off the cube from a hit on a block |
+| Closed face | The same impact voice as a block, in the same rising phrase: a bounce off the cube is an impact the player hears |
 | Ball home | A short, unmistakable catch, so the player knows the round is over |
 | Growth | A single heavy mechanical sound, identical every round |
 | Refused trigger | The growth's own knock, borrowed: the shot did not happen, and it must not sound like one that missed |
@@ -130,6 +130,10 @@ a pickup and the loss tone.
   ears, in the cube's own space: a hit on the left of the cube arrives on the
   left. The cell is turned into the play space by wherever the player is holding
   the cube, so the sound follows the object.
+- A bounce off the room's own face has no cell to be placed at — a wall is not a
+  cell — so it is placed where the ball met the wall. It wears the impact voice
+  and shares the frame's budget, which is what lets a shot that is only ringing
+  off the cube still read as a shot.
 - Hits are budgeted per frame. One shot can hit a dozen blocks, and they must not
   swamp everything else in the same instant.
 

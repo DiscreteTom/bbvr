@@ -35,7 +35,12 @@ pub fn drive_world(world: &mut World) {
     if super::flow::playing(world) {
         super::rules::advance(world, dt);
     }
-    handle_events(world);
+    // The room's own wall bounces are the physics world's, not the rules': a
+    // face takes no damage and every one of them is a mirror, so the simulation
+    // never learns of the contact. The sound of it is still the player's, so it
+    // is taken here and played with the rest of the frame.
+    let walls = world.resource_mut::<super::touches::Touches>().take_walls();
+    handle_events(world, &walls);
     super::effects::update(world, dt);
     // The menu first: it owns the button that pauses, and it takes the pointer
     // for the frame when a screen of its own is opened.
@@ -106,16 +111,17 @@ fn set_visible(world: &mut World, entity: Entity, visible: bool) {
 }
 
 /// Log the moments worth seeing in a console, and hand the frame's events to
-/// everything that reacts to them.
+/// everything that reacts to them. `walls` are the room's own wall bounces,
+/// which have no event of their own because the rules never see them.
 ///
 /// The queue is drained every frame; nothing else consumes it, so leaving it
 /// alone would grow it without bound over a long run.
-fn handle_events(world: &mut World) {
+fn handle_events(world: &mut World, walls: &[Vec3]) {
     let events = {
         let mut game = world.resource_mut::<Game>();
         std::mem::take(&mut game.0.events)
     };
-    super::audio::play(world, &events);
+    super::audio::play(world, &events, walls);
     super::effects::on_events(world, &events);
     for event in &events {
         match event {

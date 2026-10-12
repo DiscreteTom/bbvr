@@ -19,14 +19,21 @@
 //! The transitions are read per physics step, in the fixed update, so the count
 //! is the physics world's rather than the display's: the same contact is one hit
 //! on a 90 Hz headset and in the 60 Hz preview.
+//!
+//! A ball touching one of the room's **own faces** is the same kind of contact,
+//! and it is collected here too — but for a different reader. A wall takes no
+//! damage and every face is a mirror, so nothing about it reaches the rules.
+//! What it is worth is the *sound* of the bounce, so it is gathered with the
+//! block touches and handed to the view alongside them.
 
 use std::collections::HashMap;
 
 use draclyn::ecs::prelude::{Resource, World};
-use draclyn::StepCollisionEvents3D;
+use draclyn::{StepCollisionEvents3D, Transform, Vec3};
 
 use crate::game::balls::BallBody;
 use crate::game::field::Cell;
+use crate::game::physics::RoomWall;
 
 /// The contacts the frame's steps have opened so far, and the step they are up
 /// to date with.
@@ -41,12 +48,22 @@ pub struct Touches {
     /// did not advance the world cannot count the same contact twice.
     step: u64,
     hits: HashMap<u32, Vec<(i32, i32, i32)>>,
+    /// Where each ball began touching one of the room's own walls, in the cube's
+    /// own space: one entry per ball per step, so a corner is one knock rather
+    /// than two. The rules never read this — a wall is nobody's business — but
+    /// the sound of the bounce is the player's to hear.
+    walls: Vec<Vec3>,
 }
 
 impl Touches {
     /// Take this frame's touches, leaving nothing behind for the next.
     pub fn take(&mut self) -> HashMap<u32, Vec<(i32, i32, i32)>> {
         std::mem::take(&mut self.hits)
+    }
+
+    /// Take this frame's wall bounces, leaving nothing behind for the next.
+    pub fn take_walls(&mut self) -> Vec<Vec3> {
+        std::mem::take(&mut self.walls)
     }
 }
 
@@ -70,16 +87,28 @@ pub fn sample(world: &mut World) {
     }
 
     let mut hits: HashMap<u32, Vec<(i32, i32, i32)>> = HashMap::new();
+    let mut walls: HashMap<u32, Vec3> = HashMap::new();
     // What the step began. A clean bounce that is over before the step ends —
     // and a contact that lasts a dozen steps — are each announced here exactly
     // once.
     if let Some(events) = world.get_resource::<StepCollisionEvents3D>() {
         for (a, b) in events.started() {
-            let (ball, other) = match (world.get::<BallBody>(a), world.get::<BallBody>(b)) {
-                (Some(ball), None) => (ball.0, b),
-                (None, Some(ball)) => (ball.0, a),
+            let (ball, at, other) = match (world.get::<BallBody>(a), world.get::<BallBody>(b)) {
+                (Some(ball), None) => (ball.0, a, b),
+                (None, Some(ball)) => (ball.0, b, a),
                 _ => continue,
             };
+            // The room's own wall: no damage, no rule, but a bounce the player
+            // hears. It is placed where the ball is, which is the wall it just
+            // met.
+            if world.get::<RoomWall>(other).is_some() {
+                let at = world
+                    .get::<Transform>(at)
+                    .map(|transform| transform.translation)
+                    .unwrap_or(Vec3::ZERO);
+                walls.entry(ball).or_insert(at);
+                continue;
+            }
             let Some(cell) = world.get::<Cell>(other) else {
                 continue;
             };
@@ -89,6 +118,7 @@ pub fn sample(world: &mut World) {
 
     let mut touches = world.resource_mut::<Touches>();
     touches.step = step;
+    touches.walls.extend(walls.into_values());
     for (ball, mut cells) in hits {
         // One touch per block: the engine announces a contact once, but a step
         // that reported the same pair twice is still one touch.

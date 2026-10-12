@@ -66,6 +66,32 @@ impl Sfx {
             last_impact: -10.0,
         }
     }
+
+    /// The next note of a shot's rising phrase: the clip an impact plays — the
+    /// shatter for one that broke its block, the plain knock otherwise — and the
+    /// speed it plays at, which is the phrase's own rise plus a stray.
+    ///
+    /// One phrase is shared by everything a volley strikes, so a shot that rings
+    /// off the cube's walls and bites into its blocks still reads as one run of
+    /// impacts.
+    fn impact(&mut self, now: f32, destroyed: bool) -> (AudioSource, f32) {
+        if now - self.last_impact > CHAIN_GAP {
+            self.chain = 0;
+        } else {
+            self.chain = (self.chain + 1).min(18);
+        }
+        self.last_impact = now;
+        // The rising phrase, plus a stray: the shot sounds like it is doing
+        // work, and no two of its hits share a note.
+        let stray = 1.0 + (self.rng.unit() * 2.0 - 1.0) * IMPACT_PITCH_SPREAD;
+        let speed = (1.0 + self.chain as f32 * 0.045) * stray;
+        let clip = if destroyed {
+            self.shatter.clone()
+        } else {
+            self.impact.clone()
+        };
+        (clip, speed)
+    }
 }
 
 impl Default for Sfx {
@@ -76,8 +102,11 @@ impl Default for Sfx {
 
 /// Play whatever this frame's events call for.
 ///
-/// `events` is the frame's queue, already drained from the simulation.
-pub fn play(world: &mut World, events: &[Event]) {
+/// `events` is the frame's queue, already drained from the simulation. `walls`
+/// is the other half of the frame's impacts: the places the volley bounced off
+/// the room's own faces, which the rules never see — a wall takes no damage —
+/// but which the player hears all the same.
+pub fn play(world: &mut World, events: &[Event], walls: &[Vec3]) {
     let now = world
         .get_resource::<Game>()
         .map(|game| game.0.elapsed)
@@ -98,21 +127,7 @@ pub fn play(world: &mut World, events: &[Event]) {
                         continue;
                     }
                     impacts += 1;
-                    if now - sfx.last_impact > CHAIN_GAP {
-                        sfx.chain = 0;
-                    } else {
-                        sfx.chain = (sfx.chain + 1).min(18);
-                    }
-                    sfx.last_impact = now;
-                    // The rising phrase, plus a stray: the shot sounds like it
-                    // is doing work, and no two of its hits share a note.
-                    let stray = 1.0 + (sfx.rng.unit() * 2.0 - 1.0) * IMPACT_PITCH_SPREAD;
-                    let speed = (1.0 + sfx.chain as f32 * 0.045) * stray;
-                    let clip = if *destroyed {
-                        sfx.shatter.clone()
-                    } else {
-                        sfx.impact.clone()
-                    };
+                    let (clip, speed) = sfx.impact(now, *destroyed);
                     queued.push(Play::At {
                         clip,
                         cell: *cell,
@@ -168,8 +183,8 @@ pub fn play(world: &mut World, events: &[Event]) {
                             speed: 1.0,
                         });
                     } else if !dealt_damage {
-                        // A round that touched nothing has no impact sounds at
-                        // all, so it gets one flat tone instead. No penalty and
+                        // A round that took nothing off a block gets one flat
+                        // tone on top of whatever it bounced off. No penalty and
                         // no other signal: the player reads it as a misfire of
                         // the aim, not as a punishment.
                         queued.push(Play::Flat {
@@ -181,6 +196,22 @@ pub fn play(world: &mut World, events: &[Event]) {
                 }
                 _ => {}
             }
+        }
+        // The room's own walls, in the same voice and the same phrase as the
+        // blocks: a bounce off the cube is an impact like any other, and the
+        // player reads the volley by ear while they look elsewhere.
+        for at in walls {
+            if impacts >= IMPACT_BUDGET {
+                break;
+            }
+            impacts += 1;
+            let (clip, speed) = sfx.impact(now, false);
+            queued.push(Play::AtLocal {
+                clip,
+                at: *at,
+                volume: Volume::Decibels(-7.0),
+                speed,
+            });
         }
     }
 
@@ -257,4 +288,83 @@ fn settings(volume: Volume, speed: f32) -> PlaybackSettings {
 
 fn source(samples: &[f32]) -> AudioSource {
     AudioSource::from_bytes(encode_wav(samples))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use draclyn::ecs::prelude::QueryState;
+    use draclyn::AudioStreamPlayer2D;
+
+    use crate::sim::Sim;
+
+    /// A world with the sound bank and the run clock the impacts are timed
+    /// against, and nothing that draws or plays out loud.
+    fn audio_world() -> World {
+        let mut world = World::new();
+        world.insert_resource(Sfx::new());
+        world.insert_resource(Game(Sim::new(1)));
+        world
+    }
+
+    /// Every impact player standing in the world, at where it was placed.
+    fn impacts_at(world: &mut World) -> Vec<Vec3> {
+        let mut players = QueryState::<(&Transform, &AudioStreamPlayer2D)>::new(world);
+        players
+            .iter(world)
+            .map(|(transform, _)| transform.translation)
+            .collect()
+    }
+
+    fn impact_players(world: &mut World) -> usize {
+        let mut players = QueryState::<&AudioStreamPlayer2D>::new(world);
+        players.iter(world).count()
+    }
+
+    /// A bounce off the room's own wall gets the same voice a block impact gets,
+    /// placed where the ball struck it. The wall is the one contact with no
+    /// event: nothing about it reaches the rules, so the sound is fed in
+    /// directly.
+    #[test]
+    fn a_wall_bounce_plays_an_impact_where_the_ball_struck() {
+        let mut world = audio_world();
+        let at = Vec3::new(0.4, 0.0, 0.42);
+
+        play(&mut world, &[], std::slice::from_ref(&at));
+
+        assert_eq!(
+            impacts_at(&mut world),
+            vec![at],
+            "the wall bounce is heard where the ball met the wall"
+        );
+    }
+
+    /// A frame with neither a block hit nor a wall bounce makes no sound: the
+    /// wall impacts do not invent one.
+    #[test]
+    fn a_frame_with_no_impacts_says_nothing() {
+        let mut world = audio_world();
+
+        play(&mut world, &[], &[]);
+
+        assert_eq!(impact_players(&mut world), 0);
+    }
+
+    /// The walls and the blocks share the frame's impact budget: a volley that
+    /// is ringing off the cube cannot swamp everything else in the same instant.
+    #[test]
+    fn wall_bounces_share_the_frame_s_impact_budget() {
+        let mut world = audio_world();
+        let walls: Vec<Vec3> = (0..10)
+            .map(|i| Vec3::new(i as f32 * 0.01, 0.0, 0.4))
+            .collect();
+
+        play(&mut world, &[], &walls);
+
+        assert_eq!(
+            impact_players(&mut world),
+            IMPACT_BUDGET as usize,
+            "the frame's budget caps the impacts"
+        );
+    }
 }

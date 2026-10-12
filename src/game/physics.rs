@@ -11,7 +11,7 @@
 //! window's own slab is there but collides with nothing, which is the whole of
 //! "the window is the only way in and out".
 
-use draclyn::ecs::prelude::{Entity, World};
+use draclyn::ecs::prelude::{Component, Entity, World};
 use draclyn::{
     App, Collider3D, ColliderShape3D, LayerSet, Physics3DModule, PhysicsLayer, PhysicsWorld3D,
     Quat, RigidBody3D, RigidBodyType3D, Transform, Vec3,
@@ -48,6 +48,15 @@ pub fn solid_layer() -> LayerSet {
 pub struct RoomCage {
     pub faces: [Entity; 6],
 }
+
+/// One of the room's own collision faces.
+///
+/// A wall takes no damage: every face is a mirror, so nothing about a ball
+/// touching one ever reaches the rules. It is its own marker so the view can
+/// tell a bounce off the cube from anything else the ball meets — see
+/// [`super::touches`].
+#[derive(Component, Clone, Copy, Debug)]
+pub struct RoomWall;
 
 /// Wire the physics world in: the game's own integrator settings, and no
 /// gravity — the cube is a box of gravity-free space.
@@ -88,6 +97,7 @@ pub fn spawn_room(app: &mut App, window: Face) -> RoomCage {
                     rotation: Quat::from_rotation_arc(Vec3::Z, normal),
                     ..Default::default()
                 },
+                RoomWall,
             ))
             .id();
         faces.push(entity);

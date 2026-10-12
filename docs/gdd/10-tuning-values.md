@@ -149,7 +149,8 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 
 | Constant | Value |
 | --- | --- |
-| Impact sounds started per frame | 4 |
+| Impact sounds started per frame | 4, shared by the block hits and the room's own wall bounces |
+| Closed-face bounce | The same impact voice as a block, placed where the ball met the wall. A wall takes no damage, so the rules never see the contact: the view collects it from the physics step (one per ball per step, so a corner is one knock) |
 | Rising phrase step | +4.5% pitch per successive impact |
 | Impact pitch stray | ±10% per impact, on top of the phrase's own rise, so no two hits land on the same note |
 | Phrase resets after | 0.35 s without an impact |
