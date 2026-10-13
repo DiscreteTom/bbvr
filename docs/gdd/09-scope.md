@@ -43,8 +43,8 @@ In:
 - A main menu the app opens on, and the pause it puts over a run: start game,
   continue, settings, credits and quit, with the run held — clock and room both —
   while a screen is up.
-- A readout panel riding the hand the gun is not in, standing in for the
-  readouts that have no physical form yet.
+- A readout panel riding each of the player's hands, standing in for the readouts
+  that have no physical form yet.
 - A laser's beam sweeping the lines it cleared, and a collected pickup flying to
   the player.
 - Either hand can aim the gun, and either hand can hold the cube.

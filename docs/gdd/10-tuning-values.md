@@ -277,8 +277,10 @@ Every block is the same material: what a block is, is its hit points.
 
 | Constant | Value |
 | --- | --- |
-| Where it is | On the hand the gun is not in: close to the back of that hand, 3 cm out and 16 cm out past the fingers — in front of the hand rather than above it, and not back toward the wrist |
-| How it is turned | A quarter turn in the hand's own frame: the panel's face comes out of the back of the hand, its top edge runs toward the fingers. So the readout turns with the wrist |
+| Where it is | On each of the player's hands, one panel apiece: on the **inside of the wrist** — the palm's own side, where a watch worn face-in sits. 4 cm out of the pose's own palm centre (measured from the middle of the hand, not the skin), and 4 cm down the hand toward the wrist rather than out over the palm |
+| How it is turned | A half turn in the hand's own frame, about the diagonal of the palm's plane: the panel's face comes out of the palm and its top edge runs toward the fingers. So the readout turns with the wrist, and turning the palm up brings it up to read |
+| Long edge | Along the grip the hand is closed around — the grip pose's own `Z`, which is the direction the gun's grip runs — before the roll below turns it. The panel starts out parallel to the handle it is worn beside |
+| Roll | 60° in the panel's own plane (`π/3`), signed per hand so the pair stay mirror images: counter-clockwise as the player reads the left hand's panel, clockwise the right hand's. It is a roll and nothing else: the plane the panel lies in and the place it hangs do not move |
 | Panel size | 0.30 × 0.0675 m, laid out on an 800 × 180 pixel canvas |
 | Text height | 26 canvas pixels, which is 9.7 mm of panel: arm's-length reading |
 | Line | The round, the score and the run's timer, at 26 canvas pixels |
@@ -287,7 +289,18 @@ Every block is the same material: what a block is, is its hit points.
 | Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing |
 | While a panel is up | Not drawn: the title, the pause, the settings, the credits and the end of a run are the interface while they are up |
-| Desktop stand-in | A hand held 22 cm out to the side its arm is on, 34 cm below the eye and 42 cm in front, turned so the panel faces the eye |
+| Desktop stand-in | A hand held 22 cm out to the side its arm is on, 34 cm below the eye and 42 cm in front, wearing the pose the readout is read in — the palm toward the eye, the fingers up — so the panel it carries faces the eye |
+
+The panel is placed in the hand's own frame, and that frame is the one OpenXR's
+grip pose defines: `X` is the ray normal to the palm (away from the left hand's
+palm and into the right hand's), `-Y` is the way the fingers point, and `-Z` runs
+from the little finger to the index finger. So the palm's own side is the frame's
+`+X` on the left hand and `-X` on the right, and the panel's face comes out of the
+palm there, against the inside of the wrist. A panel on the frame's `+Y` would lie
+in the plane of the palm and stand across the wrist, which is what it must not do.
+The roll is signed per hand, so the left and right panels are mirror images of
+each other rather than two copies: worn on both wrists, anything else reads as one
+of them fitted wrong.
 
 ## The hands
 
@@ -297,7 +310,7 @@ Every block is the same material: what a block is, is its hit points.
 | Swap | `A` on the right controller or `X` on the left; `X` in the desktop preview |
 | Reset the room | `Y` on the left controller; `R` in the desktop stand-in |
 | The menu | The left controller's menu button; `O` or `Esc` in the desktop preview. A screen opened from the menu closes back to the menu first |
-| The readout's hand | Whichever hand the gun is not in |
+| The readout's hands | Both: a panel on each, so either hand can be read off and swapping the gun's hand moves neither |
 
 ## The menu
 

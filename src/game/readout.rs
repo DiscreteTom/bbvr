@@ -1,12 +1,31 @@
-//! The run's numbers and the game's controls, on the hand the gun is not in.
+//! The run's numbers and the game's controls, on both of the player's hands.
 //!
 //! They used to be one line of screen-space text across the top of the view. A
 //! label glued to the player's face is the one thing in the game that cannot be
 //! put down: it sits the same distance in front of the eye whatever they do, and
-//! reading it costs them the field. The same numbers now ride the hand the gun
-//! is not in — a panel in the play space that moves and turns exactly as that
-//! hand does, held out in front of it, so the player raises the hand to read it
-//! and lowers the hand to be rid of it.
+//! reading it costs them the field. The same numbers now ride the player's own
+//! hands — a panel on each, in the play space, that moves and turns exactly as
+//! the hand under it does, lying along the **inside of the wrist**: a watch worn
+//! face-in, so the player turns a palm toward their face to read them and turns
+//! it away to be rid of them.
+//!
+//! Both hands carry one, so which hand the answer is read off is the player's to
+//! choose rather than the game's, and swapping the gun from one hand to the other
+//! leaves both readouts where they are.
+//!
+//! Which way round a hand is is not the game's to decide: it comes from OpenXR's
+//! grip pose, whose `X` is the ray normal to the palm, whose `-Y` is the way the
+//! fingers point, and whose `-Z` runs from the little finger to the index finger.
+//! The panel is turned to lie against the palm of that frame — its face
+//! out of the palm's own side of the wrist, its top edge toward the fingers, and
+//! its long edge along the hand's `Z`: the grip itself, the axis the fist closes
+//! around. So a panel starts out parallel to the grip it is worn beside.
+//!
+//! On top of that it is rolled a little in its own plane (see [`READOUT_TILT`]),
+//! so it meets a wrist turned palm-up part of the way rather than asking the arm
+//! to turn further. The roll is signed per hand, so the two hands wear mirror
+//! images of one panel rather than two copies of it — a pair of anything worn on
+//! both wrists has to mirror, or one of them reads as fitted wrong.
 //!
 //! The panel is a world panel, the same kind of thing the menus are: a UI
 //! subtree presented on a quad in the play space, drawn through the camera at
@@ -22,7 +41,6 @@ use draclyn::{
     UiPresenter, UiText, Vec2, Vec3, Visibility, XrHand, XrRuntime,
 };
 
-use crate::game::aim::{other_hand, preferred_hand};
 use crate::game::components::{CubePose, DesktopRig, Game};
 use crate::game::hold::{grip_poses, hand_index, HandPose};
 use crate::game::i18n::{self, Key};
@@ -30,10 +48,17 @@ use crate::game::tuning::*;
 use crate::sim::options::Language;
 use crate::sim::Sim;
 
-/// The readout on the hand the gun is not in: the panel, and the line of the
-/// run's numbers it wears.
+/// The readouts on the player's hands: one panel per hand, and the line of the
+/// run's numbers each of them wears.
 #[derive(Resource)]
 pub struct Readout {
+    /// One per hand, indexed by [`hand_index`].
+    hands: [HandReadout; 2],
+}
+
+/// One hand's readout: the panel, and the run's numbers it wears.
+#[derive(Clone, Copy, Debug)]
+struct HandReadout {
     /// The panel itself: hidden whenever something else is the interface.
     root: Entity,
     /// The run's numbers: the round, the score and the run's own timer.
@@ -62,8 +87,20 @@ pub fn text(sim: &Sim, language: Language) -> String {
     .into_owned()
 }
 
-/// Build the readout, and leave it where the first frame puts it.
+/// Build both readouts, and leave them where the first frame puts them.
 pub fn spawn(world: &mut World) -> Readout {
+    let mut hands = Vec::with_capacity(2);
+    for _ in [XrHand::Right, XrHand::Left] {
+        hands.push(spawn_panel(world));
+    }
+    Readout {
+        hands: hands.try_into().expect("one panel per hand"),
+    }
+}
+
+/// One hand's panel: the backdrop, the line of the run's numbers, and the line
+/// of the game's controls under them.
+fn spawn_panel(world: &mut World) -> HandReadout {
     let root = world
         .spawn((
             UiPresenter::panel(READOUT_CANVAS, READOUT_METERS),
@@ -106,40 +143,43 @@ pub fn spawn(world: &mut World) -> Readout {
             Some(root),
         );
     world.entity_mut(controls).insert(Translated(Key::Controls));
-    Readout { root, numbers }
+    HandReadout { root, numbers }
 }
 
-/// Put the panel on the hand carrying it, and write this frame's numbers onto it.
+/// Put a panel on each hand, and write this frame's numbers onto both.
 pub fn update(world: &mut World) {
-    let Some((root, numbers)) = world
-        .get_resource::<Readout>()
-        .map(|readout| (readout.root, readout.numbers))
-    else {
+    let Some(hands) = world.get_resource::<Readout>().map(|readout| readout.hands) else {
         return;
     };
 
-    // The hand first: the readout exists where a hand does, and nowhere else.
-    let hand = free_hand(world);
-    if let Some(hand) = hand {
-        let (mut translation, mut rotation) = panel_pose(hand);
-        // The hand's pose is a play-space one; the room's own frame is what the
-        // scene draws in, so the panel wears the rig's pose on top of it.
-        if let Some(pose) = world.get_resource::<CubePose>().copied() {
-            let (t, r) = pose.rig();
-            translation = t + r * translation;
-            rotation = r * rotation;
+    // The hands first: a readout exists where a hand does, and nowhere else.
+    let poses = hand_poses(world);
+    for hand in [XrHand::Right, XrHand::Left] {
+        let index = hand_index(hand);
+        let panel = hands[index];
+        if let Some(pose) = poses[index] {
+            let (mut translation, mut rotation) = panel_pose(hand, pose);
+            // The hand's pose is a play-space one; the room's own frame is what
+            // the scene draws in, so the panel wears the rig's pose on top of it.
+            if let Some(pose) = world.get_resource::<CubePose>().copied() {
+                let (t, r) = pose.rig();
+                translation = t + r * translation;
+                rotation = r * rotation;
+            }
+            if let Some(mut transform) = world.get_mut::<Transform>(panel.root) {
+                transform.translation = translation;
+                transform.rotation = rotation;
+            }
         }
-        if let Some(mut transform) = world.get_mut::<Transform>(root) {
-            transform.translation = translation;
-            transform.rotation = rotation;
-        }
+        set_shown(world, panel.root, shown(world, poses[index].is_some()));
     }
-    set_shown(world, root, shown(world, hand));
 
     let content = text(&world.resource::<Game>().0, i18n::language_of(world));
-    if let Some(mut text) = world.get_mut::<UiText>(numbers) {
-        if text.content != content {
-            text.content = content;
+    for panel in hands {
+        if let Some(mut text) = world.get_mut::<UiText>(panel.numbers) {
+            if text.content != content {
+                text.content = content.clone();
+            }
         }
     }
 }
@@ -150,32 +190,35 @@ pub fn update(world: &mut World) {
 /// interface — the title screen, the pause menu, the settings or the end of the
 /// run — rather than being read through one. Those are exactly the frames a run
 /// is not being played.
-fn shown(world: &World, hand: Option<HandPose>) -> bool {
-    hand.is_some() && super::flow::playing(world)
+fn shown(world: &World, carried: bool) -> bool {
+    carried && super::flow::playing(world)
 }
 
-/// Where the hand that carries the readout is: the one the gun is not in, in the
-/// play space. The grip pose when a session is driving the view, the desktop
+/// Where each hand is in the play space this frame: index 0 is the right hand,
+/// 1 the left. The grip pose when a session is driving the view, the desktop
 /// stand-in when one is not.
 ///
-/// `None` while a session is running but that hand has not been seen yet.
-fn free_hand(world: &World) -> Option<HandPose> {
-    let hand = other_hand(preferred_hand(world));
+/// A hand reads as `None` while a session is driving the view but has not
+/// reported it yet.
+fn hand_poses(world: &World) -> [Option<HandPose>; 2] {
     let tracked = world
         .get_resource::<XrRuntime>()
         .map(|runtime| runtime.is_running())
         .unwrap_or(false);
     if tracked {
-        return grip_poses(world)[hand_index(hand)];
+        return grip_poses(world);
     }
-    world
-        .get_resource::<DesktopRig>()
-        .map(|rig| desktop_hand(rig, hand))
+    match world.get_resource::<DesktopRig>() {
+        Some(rig) => [XrHand::Right, XrHand::Left].map(|hand| Some(desktop_hand(rig, hand))),
+        None => [None, None],
+    }
 }
 
 /// The hand the desktop stand-in holds up: the player's own, below the eye and
-/// out to the side its arm is on, with the back of it turned toward the face,
-/// which is the pose the readout is read in.
+/// out to the side its arm is on, wearing the pose the readout is read in — the
+/// palm turned toward the face and the fingers up, as a watch worn face-in is
+/// read — which is the panel's own turn on a hand, so the panel it carries faces
+/// the eye.
 fn desktop_hand(rig: &DesktopRig, hand: XrHand) -> HandPose {
     let head = Quat::from_rotation_y(rig.yaw) * Quat::from_rotation_x(rig.pitch);
     let side = match hand {
@@ -184,19 +227,75 @@ fn desktop_hand(rig: &DesktopRig, hand: XrHand) -> HandPose {
     };
     HandPose {
         translation: rig.pos + head * (DESKTOP_HAND_OFFSET * Vec3::new(side, 1.0, 1.0)),
-        rotation: head * Quat::from_rotation_x(DESKTOP_HAND_TILT),
+        rotation: head * panel_turn(hand),
     }
+}
+
+/// Which way the panel faces in the hand's own frame: out of the **palm**, so the
+/// readout rides the inside of the wrist — a watch worn face-in — rather than the
+/// back of the hand.
+///
+/// OpenXR's grip pose puts the ray normal to the palm on the hand's own `X`,
+/// pointing away from the left hand's palm and into the right hand's, so the
+/// palm's own side is `+X` on the left hand and `-X` on the right. This is the
+/// axis the panel's face comes out of, and the side it floats off the skin on.
+fn palm_side(hand: XrHand) -> f32 {
+    match hand {
+        XrHand::Left => 1.0,
+        XrHand::Right => -1.0,
+    }
+}
+
+/// The turn the panel starts from in the hand's own frame: its face out of the
+/// palm, so it lies against the inside of the wrist; its top edge toward the
+/// fingers; and its long edge along the hand's own `Z`.
+///
+/// A half turn about the diagonal of the palm's own plane does both at once. The
+/// panel would otherwise face the hand's own `+Y` — an axis in the plane of the
+/// palm, which stands the panel across the wrist instead of along it — and the
+/// turn brings its face out along the palm's own axis ([`palm_side`]) and its top
+/// edge round to the way the fingers point, the grip pose's `-Y`. The grip pose's
+/// `Z` is the grip itself — the axis the curled fingers close around — so the
+/// panel's long edge ends up along the handle it is worn beside, which is the same
+/// direction the gun's own grip runs. [`panel_roll`] turns the panel within that
+/// plane from there.
+fn panel_turn(hand: XrHand) -> Quat {
+    let axis = Vec3::new(1.0, 0.0, palm_side(hand)).normalize();
+    Quat::from_axis_angle(axis, core::f32::consts::PI)
+}
+
+/// How far the panel is rolled in its own plane, in radians, signed so that the
+/// pair stay mirror images: counter-clockwise as the player reads the left hand's
+/// panel, clockwise the right hand's. Both start from their long edge along the
+/// grip ([`panel_turn`]), and the roll turns them the opposite ways from there.
+fn panel_roll(hand: XrHand) -> f32 {
+    match hand {
+        XrHand::Left => READOUT_TILT,
+        XrHand::Right => -READOUT_TILT,
+    }
+}
+
+/// Where the panel's centre floats, in the hand's own frame: a hair off the palm,
+/// and a little way **down the hand** toward the wrist, so the panel sits on the
+/// inside of the wrist rather than out over the palm.
+fn panel_offset(hand: XrHand) -> Vec3 {
+    Vec3::new(
+        READOUT_SKIN_GAP * palm_side(hand),
+        READOUT_DOWN_THE_HAND,
+        0.0,
+    )
 }
 
 /// Where the panel goes, from the hand that carries it.
 ///
 /// Both its place and its turn are read in the hand's own frame, so the panel
-/// moves and turns exactly as the hand does: it is a readout held clear of the
-/// hand, not a label that keeps turned to the player.
-fn panel_pose(hand: HandPose) -> (Vec3, Quat) {
+/// moves and turns exactly as the hand does: it is a readout held a hair off the
+/// palm and lying along the inside of the wrist, not a label that keeps turned to
+/// the player.
+fn panel_pose(carrier: XrHand, hand: HandPose) -> (Vec3, Quat) {
     (
-        hand.translation + hand.rotation * READOUT_OFFSET,
-        hand.rotation * Quat::from_rotation_x(READOUT_FACE_TILT),
+        hand.translation + hand.rotation * panel_offset(carrier),
+        hand.rotation * panel_turn(carrier) * Quat::from_rotation_z(panel_roll(carrier)),
     )
 }
 
@@ -234,11 +333,10 @@ mod tests {
     use draclyn::{XrFrame, XrPose, XrSessionState, XrTracker};
 
     /// A world with everything the readout reads, and nothing that draws:
-    /// enough to place the panel and write its numbers.
-    fn world_with_readout() -> (World, Entity, Entity) {
+    /// enough to place the panels and write their numbers.
+    fn world_with_readout() -> World {
         let mut world = World::new();
         let readout = spawn(&mut world);
-        let (root, numbers) = (readout.root, readout.numbers);
         world.insert_resource(readout);
         world.insert_resource(Game(Sim::new(1)));
         world.insert_resource(PreferredHand::default());
@@ -248,7 +346,12 @@ mod tests {
         // The readout is part of playing a run: the world it is read in has to
         // be one a run is being played in.
         world.insert_resource(crate::game::flow::Run::Playing);
-        (world, root, numbers)
+        world
+    }
+
+    /// The panels, in hand order: index 0 is the right hand's.
+    fn panels(world: &World) -> [HandReadout; 2] {
+        world.resource::<Readout>().hands
     }
 
     fn visible(world: &World, root: Entity) -> bool {
@@ -332,20 +435,23 @@ mod tests {
         );
     }
 
-    /// What the panel wears is what the run says, and it says it in one line.
+    /// What the panels wear is what the run says, and it says it in one line.
     #[test]
     fn the_run_s_numbers_are_written_onto_the_panel() {
-        let (mut world, _, numbers) = world_with_readout();
+        let mut world = world_with_readout();
 
         update(&mut world);
 
         let wanted = text(&world.resource::<Game>().0, Language::En);
-        assert_eq!(line_text(&world, numbers), wanted);
+        for panel in panels(&world) {
+            assert_eq!(line_text(&world, panel.numbers), wanted);
+        }
         assert!(!wanted.is_empty());
     }
 
-    /// The game's controls are on the panel, so a player who has been told
-    /// nothing still knows what the three buttons do.
+    /// The game's controls are on the panels, so a player who has been told
+    /// nothing still knows what the three buttons do — and both hands get a
+    /// panel of their own rather than sharing one.
     #[test]
     fn the_panel_carries_the_game_s_controls() {
         let mut world = World::new();
@@ -353,39 +459,135 @@ mod tests {
 
         let worn = panel_text(&mut world);
 
-        assert!(
+        assert_eq!(
             worn.iter()
-                .any(|text| text == &Key::Controls.tr(Language::En)),
-            "the panel says what the buttons do: {worn:?}"
+                .filter(|text| *text == &Key::Controls.tr(Language::En))
+                .count(),
+            2,
+            "a panel per hand says what the buttons do: {worn:?}"
         );
-        assert!(
-            world
-                .get::<UiText>(readout.numbers)
-                .is_some_and(|text| text.font_size == Some(READOUT_FONT)),
-            "and the run's numbers are still its biggest text"
+        for panel in readout.hands {
+            assert!(
+                world
+                    .get::<UiText>(panel.numbers)
+                    .is_some_and(|text| text.font_size == Some(READOUT_FONT)),
+                "and the run's numbers are still its biggest text"
+            );
+        }
+        assert_ne!(
+            readout.hands[0].root, readout.hands[1].root,
+            "the hands wear two panels, not one"
         );
     }
 
-    /// The panel wears the hand's own frame, so the readout turns with the wrist
-    /// and the player reads it by raising the hand rather than by looking up.
+    /// Each panel wears its own hand's frame, so the readouts turn with the wrists
+    /// and the player reads one by raising that hand rather than by looking up.
     #[test]
     fn the_readout_hangs_off_the_hand_that_carries_it() {
-        let (mut world, root, _) = world_with_readout();
+        let mut world = world_with_readout();
 
         update(&mut world);
 
-        let carried = desktop_hand(&DesktopRig::default(), XrHand::Left);
-        let (translation, rotation) = panel_pose(carried);
-        let transform = *world.get::<Transform>(root).expect("a placed panel");
+        let rig = DesktopRig::default();
+        for hand in [XrHand::Right, XrHand::Left] {
+            let panel = panels(&world)[hand_index(hand)];
+            let (translation, rotation) = panel_pose(hand, desktop_hand(&rig, hand));
+            let transform = *world.get::<Transform>(panel.root).expect("a placed panel");
+            assert!(
+                (transform.translation - translation).length() < 1e-5,
+                "{hand:?}: the panel sits on its own hand: {:?} vs {translation:?}",
+                transform.translation
+            );
+            assert!(
+                (transform.rotation * Vec3::Z - rotation * Vec3::Z).length() < 1e-4,
+                "{hand:?}: and wears that hand's turn: {:?}",
+                transform.rotation
+            );
+        }
+    }
+
+    /// The panel lies along the inside of the wrist with its long edge along the
+    /// grip, so the readout is read by turning the palm up rather than by turning
+    /// the hand edge on, and it starts out parallel to the handle the hand is
+    /// closed around — the direction the gun's own grip runs.
+    ///
+    /// The grip pose's own frame decides those directions: `X` is the ray normal
+    /// to the palm, `-Y` is the way the fingers point, and `-Z` runs from the
+    /// little finger to the index finger. A panel facing the hand's `+Y` lies in
+    /// the plane of the palm and so stands across the wrist, which is the bug this
+    /// guards. The roll the panel then wears ([`panel_roll`]) turns it within that
+    /// plane, so it is taken back out here: the plane is what this test is about.
+    #[test]
+    fn the_readout_lies_along_the_inside_of_the_wrist() {
+        let held = HandPose {
+            translation: Vec3::ZERO,
+            rotation: Quat::IDENTITY,
+        };
+
+        for (hand, palm) in [(XrHand::Left, Vec3::X), (XrHand::Right, Vec3::NEG_X)] {
+            let (at, rolled) = panel_pose(hand, held);
+            let turn = rolled * Quat::from_rotation_z(-panel_roll(hand));
+
+            let face = turn * Vec3::Z;
+            let up = turn * Vec3::Y;
+            let across = turn * Vec3::X;
+
+            assert!(
+                (face - palm).length() < 1e-4,
+                "{hand:?}: the panel's face comes out of the palm: {face:?}"
+            );
+            assert!(
+                up.dot(palm).abs() < 1e-4 && across.dot(palm).abs() < 1e-4,
+                "{hand:?}: and the rest of it lies in the plane of the wrist: {up:?} {across:?}"
+            );
+            assert!(
+                (up - Vec3::NEG_Y).length() < 1e-4,
+                "{hand:?}: its top edge runs toward the fingers: {up:?}"
+            );
+            assert!(
+                across.z.abs() > 1.0 - 1e-4,
+                "{hand:?}: and its long edge runs along the grip: {across:?}"
+            );
+            assert!(
+                at.dot(palm) > 0.0 && at.dot(palm) <= READOUT_SKIN_GAP + 1e-5,
+                "{hand:?}: kept close to the skin, off the palm: {at:?}"
+            );
+            assert!(
+                (at.y - READOUT_DOWN_THE_HAND).abs() < 1e-5,
+                "{hand:?}: and only a little way down the hand toward the wrist: {at:?}"
+            );
+        }
+    }
+
+    /// The two panels are mirror images of each other: one hand held where its
+    /// twin would be, mirrored, wears its panel in the mirrored place and at the
+    /// mirrored turn. A wrist worn device has to be symmetric this way, or the two
+    /// hands read as two different fittings.
+    #[test]
+    fn the_two_panels_are_mirror_images() {
+        let mirror = glam::Mat3::from_diagonal(Vec3::new(-1.0, 1.0, 1.0));
+        let left = HandPose {
+            translation: Vec3::new(-0.30, 1.25, -0.45),
+            rotation: Quat::from_rotation_y(0.7) * Quat::from_rotation_x(-0.2),
+        };
+        let right = HandPose {
+            translation: mirror * left.translation,
+            rotation: Quat::from_mat3(&(mirror * glam::Mat3::from_quat(left.rotation) * mirror)),
+        };
+
+        let (at, turn) = panel_pose(XrHand::Left, left);
+        let (at_mirrored, turn_mirrored) = panel_pose(XrHand::Right, right);
+
         assert!(
-            (transform.translation - translation).length() < 1e-5,
-            "the panel sits on the hand: {:?} vs {translation:?}",
-            transform.translation
+            (at_mirrored - mirror * at).length() < 1e-4,
+            "mirrored hands wear their panels in mirrored places: {at_mirrored:?} vs {:?}",
+            mirror * at
         );
+        let want_turn = Quat::from_mat3(&(mirror * glam::Mat3::from_quat(turn) * mirror));
         assert!(
-            (transform.rotation * Vec3::Z - rotation * Vec3::Z).length() < 1e-4,
-            "and wears the hand's turn: {:?}",
-            transform.rotation
+            (turn_mirrored * Vec3::Z - want_turn * Vec3::Z).length() < 1e-4
+                && (turn_mirrored * Vec3::Y - want_turn * Vec3::Y).length() < 1e-4,
+            "and in the mirrored turn: {turn_mirrored:?} vs {want_turn:?}"
         );
     }
 
@@ -402,8 +604,8 @@ mod tests {
             ..held
         };
 
-        let (at, turn) = panel_pose(held);
-        let (swung, turned) = panel_pose(rolled);
+        let (at, turn) = panel_pose(XrHand::Left, held);
+        let (swung, turned) = panel_pose(XrHand::Left, rolled);
 
         assert!(
             (turned * Vec3::Z - turn * Vec3::Z).length() > 0.5,
@@ -416,17 +618,19 @@ mod tests {
             "and swings it about the hand: {swung:?} vs {at:?}"
         );
         assert!(
-            (at - held.translation).length() >= READOUT_OFFSET.length() - 1e-5,
+            (at - held.translation).length()
+                >= Vec3::new(READOUT_SKIN_GAP, READOUT_DOWN_THE_HAND, 0.0).length() - 1e-5,
             "it is held clear of the hand: {:?}",
             at - held.translation
         );
     }
 
-    /// With a session running the hand is the one the runtime reports, not the
-    /// stand-in: this is the pose the player actually reads the run off.
+    /// With a session running the hands are the ones the runtime reports, not the
+    /// stand-in: this is the pose the player actually reads the run off. Each
+    /// hand carries its own panel, so which of them holds the gun moves neither.
     #[test]
-    fn the_readout_rides_the_tracked_hand_the_gun_is_not_in() {
-        let (mut world, root, _) = world_with_readout();
+    fn the_readout_rides_both_tracked_hands() {
+        let mut world = world_with_readout();
         let left = HandPose {
             translation: Vec3::new(-0.35, 1.28, -0.55),
             rotation: Quat::from_rotation_y(-0.5),
@@ -452,23 +656,28 @@ mod tests {
 
         update(&mut world);
 
-        let placed = |world: &World, hand: HandPose| {
-            let (translation, rotation) = panel_pose(hand);
-            let transform = *world.get::<Transform>(root).expect("a placed panel");
+        let placed = |world: &World, hand: XrHand, pose: HandPose| {
+            let panel = panels(world)[hand_index(hand)];
+            let (translation, rotation) = panel_pose(hand, pose);
+            let transform = *world.get::<Transform>(panel.root).expect("a placed panel");
             (transform.translation - translation).length() < 1e-5
                 && (transform.rotation * Vec3::Z - rotation * Vec3::Z).length() < 1e-4
         };
         assert!(
-            placed(&world, left),
-            "with the gun in the right hand the readout is on the left one"
+            placed(&world, XrHand::Left, left),
+            "the left hand carries its own readout"
+        );
+        assert!(
+            placed(&world, XrHand::Right, right),
+            "and the right hand carries another"
         );
 
         world.insert_resource(PreferredHand(XrHand::Left));
         update(&mut world);
 
         assert!(
-            placed(&world, right),
-            "and swapping hands carries the readout with it"
+            placed(&world, XrHand::Left, left) && placed(&world, XrHand::Right, right),
+            "and swapping the gun's hand moves neither readout"
         );
     }
 
@@ -484,7 +693,8 @@ mod tests {
 
         let head = Quat::from_rotation_y(rig.yaw) * Quat::from_rotation_x(rig.pitch);
         for (hand, side) in [(XrHand::Left, -1.0), (XrHand::Right, 1.0)] {
-            let (at, rotation) = panel_pose(desktop_hand(&rig, hand));
+            let carried = desktop_hand(&rig, hand);
+            let (at, rotation) = panel_pose(hand, carried);
 
             let face = rotation * Vec3::Z;
             let up = rotation * Vec3::Y;
@@ -492,9 +702,20 @@ mod tests {
                 (face - head * Vec3::Z).length() < 1e-4,
                 "the panel faces the eye: {face:?}"
             );
+            // The eye is the one frame that can name the roll's way round: the
+            // panel's top edge tips the way that hand wears it, so the left hand's
+            // panel rolls counter-clockwise as the player reads it and the right
+            // hand's clockwise — a mirrored pair, not two copies.
+            let roll = panel_roll(hand);
+            let rolled = head * Vec3::new(-roll.sin(), roll.cos(), 0.0);
             assert!(
-                (up - head * Vec3::Y).length() < 1e-4,
-                "and its text is right way up: {up:?}"
+                (up - rolled).length() < 1e-4,
+                "{hand:?}: the panel reads rolled the way the pair mirrors: {up:?} vs {rolled:?}"
+            );
+            let palm = carried.rotation * (Vec3::X * palm_side(hand));
+            assert!(
+                (palm - head * Vec3::Z).length() < 1e-4,
+                "the hand it hangs off wears the reading pose, palm to the eye: {palm:?}"
             );
             let held = head.inverse() * (at - rig.pos);
             assert!(held.z < -0.2, "it is held out in front: {held:?}");
@@ -502,38 +723,45 @@ mod tests {
                 held.x * side > 0.1,
                 "the hand is out on the side it is on: {held:?}"
             );
-            // The panel floats out past the stand-in's fingers, which point up
-            // in the pose the window is read in, so it rides higher than the
-            // hand it hangs off — but it stays below the eye.
+            // The panel rides the inside of the wrist, which in the pose the window
+            // is read in lies between the eye and the hand it hangs off: it sits a
+            // hair in front of the hand — and stays below the eye.
             assert!(held.y < -0.1, "and below the eye line: {held:?}");
         }
     }
 
-    /// Nothing to hang off, nothing to read: a session that has not reported the
-    /// hand yet leaves the readout out of the way rather than parked in mid air.
+    /// Nothing to hang off, nothing to read: a session that has not reported a
+    /// hand yet leaves that hand's readout out of the way rather than parked in
+    /// mid air.
     #[test]
     fn the_readout_is_hidden_without_a_hand_to_carry_it() {
-        let (mut world, root, _) = world_with_readout();
+        let mut world = world_with_readout();
         update(&mut world);
-        assert!(visible(&world, root), "a hand carries it");
-        assert_eq!(size_meters(&world, root), READOUT_METERS);
+        for panel in panels(&world) {
+            assert!(visible(&world, panel.root), "a hand carries it");
+            assert_eq!(size_meters(&world, panel.root), READOUT_METERS);
+        }
 
         world.remove_resource::<DesktopRig>();
         update(&mut world);
 
-        assert!(
-            !visible(&world, root),
-            "with no hand at all the panel is not drawn"
-        );
-        assert_eq!(
-            size_meters(&world, root),
-            Vec2::ZERO,
-            "and a panel nobody can see is not in a controller's way either"
-        );
+        for panel in panels(&world) {
+            assert!(
+                !visible(&world, panel.root),
+                "with no hand at all the panel is not drawn"
+            );
+            assert_eq!(
+                size_meters(&world, panel.root),
+                Vec2::ZERO,
+                "and a panel nobody can see is not in a controller's way either"
+            );
+        }
 
         world.insert_resource(DesktopRig::default());
         update(&mut world);
-        assert!(visible(&world, root), "the hand brings it back");
-        assert_eq!(size_meters(&world, root), READOUT_METERS);
+        for panel in panels(&world) {
+            assert!(visible(&world, panel.root), "the hands bring them back");
+            assert_eq!(size_meters(&world, panel.root), READOUT_METERS);
+        }
     }
 }

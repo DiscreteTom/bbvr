@@ -5,8 +5,8 @@
 //! - [`sim`] — the whole rule set as plain Rust: the grid, field generation,
 //!   ball flight, lasers and the round flow. It has no engine dependency, so it
 //!   is tested headlessly and the design rules live in exactly one place.
-//! - [`game`] — the view: the cube, the blocks, the gun and the readout on the
-//!   player's hand, all of which read from [`sim`] and write nothing back into
+//! - [`game`] — the view: the cube, the blocks, the gun and the readouts on the
+//!   player's hands, all of which read from [`sim`] and write nothing back into
 //!   it.
 
 // The build-time art: `draclyn assets` turns the source `assets/` tree into

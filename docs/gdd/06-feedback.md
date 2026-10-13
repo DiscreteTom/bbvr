@@ -218,11 +218,14 @@ summary gives the player a number to beat.
   number that is read while aiming, and the one the run's whole power curve is
   about.
 - The run's numbers — the round, the score and how long the run has been going —
-  are on a panel riding the hand the gun is not in. The player raises that hand
-  to read them and lowers it to put them away.
-- The panel moves and turns with the hand, held out in front of it rather than
-  above it: it is an object with a place in the room, not a label on the
-  player's face. Nothing the player has to read ever follows their head.
+  are on a panel riding each of the player's hands — one apiece, lying along the
+  inside of the wrist under it, a watch worn face-in. The player turns a palm up
+  to read them and turns it away to put them away, and either hand will do.
+- The panels move and turn with the hands, lying against the inside of each wrist
+  — a hair clear of the skin — rather than standing across it: reading one costs a
+  turned palm, not a turn of the hand edge on. It is an object with a place in the
+  room, not a label on the player's face, and nothing the player has to read ever
+  follows their head.
 - The panel is the whole of the interface, and it is deliberately thin: the
   round, the score and the run's own timer, and nothing else but the controls.
   The timer counts *up*, from the moment the run starts: it is a measurement of

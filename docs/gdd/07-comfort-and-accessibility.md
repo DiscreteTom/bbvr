@@ -21,8 +21,9 @@ space: the cube is held in front of the player, not walked to.
 - The cube floats at chest height in front of the player, within reach.
 - The gun stays in the hand the player keeps it in, and never moves to the other
   one on its own.
-- The run's numbers ride the hand the gun is not in, on a panel that moves and
-  turns with it: they are read by raising the hand and put away by lowering it.
+- The run's numbers ride the player's own hands, a panel on each, and each panel
+  moves and turns with the hand under it: they are read by turning either palm up
+  and put away by turning it away.
 - The menus — the title, the pause, the settings, the credits and the end-of-run
   summary — are panels standing in the world rather than labels on the player's
   face: they are summoned in front of the player and hold that place, so looking
