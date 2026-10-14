@@ -35,11 +35,17 @@ fn desktop_input(world: &World) -> (Vec2, bool) {
 fn desktop_pose(drag: Vec2, reset: bool, head: Option<HeadPose>, pose: &mut CubePose) {
     pose.grab = None;
     if drag != Vec2::ZERO {
-        // Turning in the play space's own axes, so the same drag always turns
-        // the cube the same way whatever it was already doing.
-        pose.rotation = Quat::from_rotation_y(-drag.x * DESKTOP_SPIN)
-            * Quat::from_rotation_x(-drag.y * DESKTOP_SPIN)
-            * pose.rotation;
+        // Turning in the player's own level frame, so the same drag always turns
+        // the cube the way the player pushes it, whatever they are looking at
+        // and however the cube is already turned. In the play space's fixed axes
+        // a drag up rolls the cube sideways as soon as the player looks off the
+        // play space's forward — the same bug the thumbsticks had.
+        let facing = head
+            .as_ref()
+            .map(|head| Quat::from_rotation_y(yaw_of(head.rotation)))
+            .unwrap_or(Quat::IDENTITY);
+        let tip = facing * Quat::from_rotation_x(-drag.y * DESKTOP_SPIN) * facing.inverse();
+        pose.rotation = Quat::from_rotation_y(-drag.x * DESKTOP_SPIN) * tip * pose.rotation;
     }
     if reset {
         recentre(pose, head);
@@ -192,7 +198,14 @@ pub fn update(world: &mut World) {
             // Held still: the room is not worked under a panel.
         } else if tracked {
             hold::update_grab(&hands, &squeeze, &mut pose);
-            hold::update_sticks(&sticks, dt, &mut pose);
+            // The sticks turn the room in the player's own frame (see
+            // [`hold::update_sticks`]): the player's level yaw, dropped from the
+            // head's pose so a look up or down does not tip the room's axes.
+            let facing = head
+                .as_ref()
+                .map(|head| Quat::from_rotation_y(yaw_of(head.rotation)))
+                .unwrap_or(Quat::IDENTITY);
+            hold::update_sticks(&sticks, facing, dt, &mut pose);
         } else {
             desktop_pose(drag, reset, head, &mut pose);
         }
@@ -333,6 +346,35 @@ mod tests {
                 "{phase:?}: the room is not worked under a panel"
             );
         }
+    }
+
+    /// The desktop stand-in reads its drag in the player's own frame too: with
+    /// the stand-in looking off the play space's forward, a drag up must still
+    /// tip the room the way they see it instead of rolling it about the play
+    /// space's fixed X.
+    #[test]
+    fn the_desktop_drag_turns_the_room_in_the_player_s_frame() {
+        let mut world = cube_world(Run::Playing);
+        // The stand-in looks a quarter turn off the play space's forward: their
+        // own right is the play space's +Z.
+        let camera = world.resource::<RigRefs>().camera;
+        *world.get_mut::<Transform>(camera).expect("the camera") = Transform {
+            rotation: Quat::from_rotation_y(-core::f32::consts::FRAC_PI_2),
+            ..Default::default()
+        };
+        let mut input = InputState::default();
+        input.mouse_buttons.press(MouseButton::Middle);
+        input.mouse_motion.delta = Vec2::new(0.0, 24.0);
+        world.insert_resource(input);
+        let before = world.resource::<CubePose>().rotation;
+
+        update(&mut world);
+
+        let (axis, _) = (world.resource::<CubePose>().rotation * before.inverse()).to_axis_angle();
+        assert!(
+            axis.z.abs() > 0.9 && axis.x.abs() < 0.15,
+            "a drag up tips about the player's right, not the play space's X: {axis:?}"
+        );
     }
 
     /// A recentre moves the room and the rig it wears in the *same* frame, so

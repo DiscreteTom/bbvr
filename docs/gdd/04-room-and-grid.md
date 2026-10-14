@@ -113,9 +113,12 @@ of rounds rather than the hundred-odd a flat eight would take.
 - The two thumbsticks turn the room as well, so it can be turned without a
   squeeze. **Either stick turns it**: it spins about its own middle where it
   stands, and its near face goes the way the stick is pushed — right swings it
-  right, up tips it up. Both sticks do the same thing, and working them together
-  is no faster than one at full push. A hand that is holding the room is the
-  control while it holds, so the sticks are read only when no hand has it.
+  right, up tips it up. The push is read in the **player's own frame**, not the
+  play space's fixed axes: the room tips the way the player sees it wherever they
+  are standing in their play space, and a push up is never a sideways roll. Both
+  sticks do the same thing, and working them together is no faster than one at
+  full push. A hand that is holding the room is the control while it holds, so
+  the sticks are read only when no hand has it.
 - Moving the room is the squeeze's job alone: it is what a hand that holds the
   room does, and no stick translates it.
 - The desktop stand-in turns the cube with the middle mouse button and puts it

@@ -151,17 +151,29 @@ pub(crate) fn update_grab(hands: &[Option<HandPose>; 2], squeeze: &[f32; 2], pos
 /// The turn is about the room's own middle, so the room spins where it stands
 /// rather than swinging around the player.
 ///
+/// The push is read in the **player's** own level frame — `facing`, the player's
+/// yaw with any look up or down dropped — not the play space's fixed axes. The
+/// two agree while the player faces the play space's forward, which is where a
+/// stick turn used to be measured; turn the player or the room off that axis and
+/// a play-space "up" stops being the player's up, so an up push rolls the room
+/// sideways instead of tipping it. The room's near face has to go the way the
+/// player pushes it however they are standing.
+///
 /// Nothing here moves the room. A squeeze is what carries it, so the hand that
 /// has it is the only thing that translates it.
-pub(crate) fn update_sticks(sticks: &[Vec2; 2], dt: f32, pose: &mut CubePose) {
+pub(crate) fn update_sticks(sticks: &[Vec2; 2], facing: Quat, dt: f32, pose: &mut CubePose) {
     if pose.grab.is_some() || dt <= 0.0 {
         return;
     }
 
     if let Some(turn) = stick_turn(sticks) {
-        pose.rotation = Quat::from_rotation_y(turn.x * STICK_TURN_SPEED * dt)
-            * Quat::from_rotation_x(-turn.y * STICK_TURN_SPEED * dt)
-            * pose.rotation;
+        let angle = STICK_TURN_SPEED * dt;
+        // Yaw is about up, which is the world's up and the player's up alike.
+        // The tip is about the player's own right: turning a "fork" out of the
+        // player's frame and back — `facing * pitch * facing⁻¹` — keeps an up
+        // push tipping the room the way the player sees it.
+        let tip = facing * Quat::from_rotation_x(-turn.y * angle) * facing.inverse();
+        pose.rotation = Quat::from_rotation_y(turn.x * angle) * tip * pose.rotation;
     }
 }
 
@@ -374,7 +386,12 @@ mod tests {
         };
 
         let mut turned = still;
-        update_sticks(&[Vec2::ZERO, Vec2::new(1.0, 0.0)], 0.1, &mut turned);
+        update_sticks(
+            &[Vec2::ZERO, Vec2::new(1.0, 0.0)],
+            Quat::IDENTITY,
+            0.1,
+            &mut turned,
+        );
         assert_eq!(
             turned.translation, still.translation,
             "a turn spins the room where it stands, it does not move it"
@@ -386,7 +403,12 @@ mod tests {
         );
 
         let mut tipped = still;
-        update_sticks(&[Vec2::ZERO, Vec2::new(0.0, 1.0)], 0.1, &mut tipped);
+        update_sticks(
+            &[Vec2::ZERO, Vec2::new(0.0, 1.0)],
+            Quat::IDENTITY,
+            0.1,
+            &mut tipped,
+        );
         let near_face = tipped.rotation * Vec3::Z;
         assert!(
             near_face.y > 0.05,
@@ -401,9 +423,19 @@ mod tests {
         let still = CubePose::default();
 
         let mut left = still;
-        update_sticks(&[Vec2::ZERO, Vec2::new(1.0, 0.0)], 0.1, &mut left);
+        update_sticks(
+            &[Vec2::ZERO, Vec2::new(1.0, 0.0)],
+            Quat::IDENTITY,
+            0.1,
+            &mut left,
+        );
         let mut right = still;
-        update_sticks(&[Vec2::new(1.0, 0.0), Vec2::ZERO], 0.1, &mut right);
+        update_sticks(
+            &[Vec2::new(1.0, 0.0), Vec2::ZERO],
+            Quat::IDENTITY,
+            0.1,
+            &mut right,
+        );
 
         assert!(
             left.rotation != still.rotation,
@@ -422,9 +454,19 @@ mod tests {
         // Both sticks doing the same thing add up, but only up to a full push:
         // working them together is never faster than the top rate.
         let mut both = still;
-        update_sticks(&[Vec2::new(1.0, 0.0), Vec2::new(1.0, 0.0)], 0.1, &mut both);
+        update_sticks(
+            &[Vec2::new(1.0, 0.0), Vec2::new(1.0, 0.0)],
+            Quat::IDENTITY,
+            0.1,
+            &mut both,
+        );
         let mut one = still;
-        update_sticks(&[Vec2::new(1.0, 0.0), Vec2::ZERO], 0.1, &mut one);
+        update_sticks(
+            &[Vec2::new(1.0, 0.0), Vec2::ZERO],
+            Quat::IDENTITY,
+            0.1,
+            &mut one,
+        );
         assert_eq!(
             both.rotation, one.rotation,
             "two full pushes are the same as one"
@@ -442,13 +484,14 @@ mod tests {
         ];
 
         let mut resting_pose = still;
-        update_sticks(&resting, 1.0, &mut resting_pose);
+        update_sticks(&resting, Quat::IDENTITY, 1.0, &mut resting_pose);
         assert_eq!(resting_pose.translation, still.translation);
         assert_eq!(resting_pose.rotation, still.rotation);
 
         let mut still_pose = still;
         update_sticks(
             &[Vec2::new(1.0, 1.0), Vec2::new(1.0, 1.0)],
+            Quat::IDENTITY,
             0.0,
             &mut still_pose,
         );
@@ -463,7 +506,12 @@ mod tests {
             }),
             ..Default::default()
         };
-        update_sticks(&[Vec2::new(1.0, 1.0), Vec2::new(1.0, 1.0)], 0.5, &mut held);
+        update_sticks(
+            &[Vec2::new(1.0, 1.0), Vec2::new(1.0, 1.0)],
+            Quat::IDENTITY,
+            0.5,
+            &mut held,
+        );
         assert_eq!(
             held.translation, still.translation,
             "a hand that is holding the room is the control"
@@ -563,5 +611,38 @@ mod tests {
             );
             assert_eq!(pose.rotation, left.rotation);
         }
+    }
+
+    /// The push is read in the player's own frame, not the play space's: with
+    /// the player turned a quarter turn, an up push must still tip the room the
+    /// way they see it. Measured in the play space's fixed axes it tips about X,
+    /// which — with the player turned or the room turned — is a sideways roll.
+    #[test]
+    fn a_stick_turns_the_room_in_the_player_s_own_frame() {
+        let still = CubePose {
+            rotation: Quat::IDENTITY,
+            ..Default::default()
+        };
+        // The player faces the play space's +X, so their own right is +Z.
+        let facing = Quat::from_rotation_y(-core::f32::consts::FRAC_PI_2);
+
+        let mut tipped = still;
+        update_sticks(&[Vec2::ZERO, Vec2::new(0.0, 1.0)], facing, 0.1, &mut tipped);
+        let (axis, angle) = (tipped.rotation * still.rotation.inverse()).to_axis_angle();
+        assert!(angle.abs() > 1e-3, "the up push turned the room");
+        assert!(
+            axis.z.abs() > 0.95 && axis.x.abs() < 0.1,
+            "an up push tips about the player's right (+Z), not the play space's \
+             X: {axis:?}"
+        );
+
+        // Yaw still swings the near face to the player's right: about up.
+        let mut swung = still;
+        update_sticks(&[Vec2::ZERO, Vec2::new(1.0, 0.0)], facing, 0.1, &mut swung);
+        let (axis, _) = (swung.rotation * still.rotation.inverse()).to_axis_angle();
+        assert!(
+            axis.y.abs() > 0.95,
+            "a right push still swings about up: {axis:?}"
+        );
     }
 }
