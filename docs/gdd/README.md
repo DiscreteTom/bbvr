@@ -23,11 +23,13 @@ Every round carries one green **ball pickup**. Strike it and the magazine grows
 by one, live from the next round. That is the whole power curve: a run starts
 with one ball and ends with a stream.
 
-When the last ball is home the round is over, and the field grows: eight new
-blocks land at random positions in the room, one hit point tougher than the
-round before, along with the round's pickup and up to three random devices. A
-scatter lands wherever there is an empty cell, so clearing cells buys them back
-only until the next scatter wants them again.
+When the last ball is home the round is over, and the field grows: a batch of
+new blocks lands at random positions in the room, one hit point tougher than the
+round before, along with the round's pickup and up to three random devices. The
+batch starts at eight blocks and doubles every ten rounds, up to 128, so the
+room crowds faster the longer a run lasts. A scatter lands wherever there is an
+empty cell, so clearing cells buys them back only until the next scatter wants
+them again.
 
 The field can only grow while its room has room. When every one of the inner
 room's 1000 cells holds a block or a device, there is nowhere left for the field
@@ -35,10 +37,11 @@ to stand, the run is over, and the score is final. One clear cell of the room is
 left outside the field, so a ball always has a layer to fly in. The player can
 always turn the cube to choose which way in the next round uses.
 
-There is no win condition — and no round limit either. A run is a hundred-odd
-rounds long, and the room fills whether the player keeps up or not; what varies
-is how much material comes out of it on the way. Balls are never scarce; the
-only thing that runs out is room.
+There is no win condition — and no round limit either. A run is a few dozen
+rounds long — the scatter doubles every ten rounds, so the room fills far sooner
+than a flat eight a round would take — and it fills whether the player keeps up
+or not; what varies is how much material comes out of it on the way. Balls are
+never scarce; the only thing that runs out is room.
 
 ## Documents
 
@@ -74,7 +77,7 @@ only thing that runs out is room.
 | Window | The cube's open face for this round: the face the volley enters by, and the only way out |
 | Closed face | Any of the other five. Balls bounce off it from inside and from outside |
 | Field | Everything standing on the grid of the inner room: blocks and devices |
-| Scatter | The end-of-round growth: eight blocks, one pickup and up to three devices, dropped into random empty cells |
+| Scatter | The end-of-round growth: a batch of blocks, one pickup and up to three devices, dropped into random empty cells. The batch doubles every ten rounds, from eight to 128 |
 | Cell | One position on the room's 12 × 12 × 12 grid |
 | Round | One volley: aim, fire, flight, home |
 | Magazine | The balls one trigger pull fires. It starts at 1 and grows with every ball pickup |

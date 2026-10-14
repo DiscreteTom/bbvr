@@ -69,6 +69,22 @@ pub fn batch_hit_points(ordinal: u32) -> i32 {
     ordinal.min(i32::MAX as u32) as i32
 }
 
+/// Blocks one scatter drops, against the batch `ordinal`: [`BLOCKS_PER_ROUND`]
+/// for the run's first [`BLOCKS_DOUBLE_EVERY`] rounds, then doubled every
+/// [`BLOCKS_DOUBLE_EVERY`] rounds after that, up to [`BLOCKS_PER_ROUND_MAX`].
+///
+/// The ordinal counts every batch the run has scattered, with the seed core as
+/// batch 1, so `ordinal - 1` rounds have been played when this scatter lands. A
+/// flat [`BLOCKS_PER_ROUND`] a round would take the room's 1000 cells about 125
+/// rounds to fill; the doubling brings that down to a few dozen, so the field
+/// crowds while the player is still playing it.
+pub fn blocks_per_round(ordinal: u32) -> i32 {
+    // The round this scatter follows: the seed core is batch 1, not a round.
+    let rounds = ordinal.saturating_sub(1);
+    let doublings = rounds.saturating_sub(1) / BLOCKS_DOUBLE_EVERY;
+    BLOCKS_PER_ROUND << doublings.min(BLOCKS_DOUBLINGS)
+}
+
 /// Cell index to flat index.
 pub fn idx(i: i32, j: i32, k: i32) -> usize {
     ((k * GRID_N + j) * GRID_N + i) as usize
@@ -335,6 +351,30 @@ mod tests {
         assert_eq!(batch_hit_points(6), 6);
         assert_eq!(batch_hit_points(24), 24);
         assert_eq!(batch_hit_points(240), 240, "the curve never levels off");
+    }
+
+    /// The scatter doubles every ten rounds and then holds: a flat eight against
+    /// 1000 cells is a hundred-odd rounds, so the growth has to accelerate.
+    #[test]
+    fn the_scatter_doubles_every_ten_rounds_and_then_holds() {
+        // The seed core is batch 1, so a round's own scatter is its number + 1.
+        let blocks = |round: u32| blocks_per_round(round + 1);
+        assert_eq!(blocks(1), BLOCKS_PER_ROUND, "round 1 opens at eight");
+        assert_eq!(
+            blocks(10),
+            BLOCKS_PER_ROUND,
+            "the first ten rounds are flat"
+        );
+        assert_eq!(
+            blocks(11),
+            BLOCKS_PER_ROUND * 2,
+            "the tier turns at round 11"
+        );
+        assert_eq!(blocks(20), BLOCKS_PER_ROUND * 2);
+        assert_eq!(blocks(21), BLOCKS_PER_ROUND * 4);
+        assert_eq!(blocks(31), BLOCKS_PER_ROUND * 8);
+        assert_eq!(blocks(41), BLOCKS_PER_ROUND_MAX);
+        assert_eq!(blocks(200), BLOCKS_PER_ROUND_MAX, "and the cap holds");
     }
 
     #[test]

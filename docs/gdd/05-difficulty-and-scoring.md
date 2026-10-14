@@ -12,11 +12,12 @@ happened.
 
 Three things decide a run, and all three are visible in the cube.
 
-**Room.** The inner room holds 1000 cells. Every round scatters eight blocks and
-some devices into cells that are free, taking every one of them out of play. The
-only way to put cells back is to destroy the material standing in them, and only
-the cells the volley actually clears come back. What runs out is room, and the
-player can see how much is left by looking at how full the cube is.
+**Room.** The inner room holds 1000 cells. Every round scatters a batch of
+blocks and some devices into cells that are free, taking every one of them out
+of play. The only way to put cells back is to destroy the material standing in
+them, and only the cells the volley actually clears come back. What runs out is
+room, and the player can see how much is left by looking at how full the cube
+is.
 
 The outer layer is not part of that budget. It is one clear cell around the
 field that the field never enters, so the ball keeps its flight room even when
@@ -30,19 +31,27 @@ the only power the player ever gains.
 before, so the material the player has not cleared keeps getting more expensive
 while damage per impact stays at one.
 
+**The growing scatter.** The batch a round scatters is not fixed: it opens at
+eight blocks and doubles every ten rounds, up to 128. Flat at eight a round, the
+room's 1000 cells would be a run of about 125 rounds even for a player who
+clears nothing — far longer than the game holds attention. The doubling brings a
+passive run down to about 36 rounds and a real one to a few dozen. The early
+rounds stay sparse, so the shot is still readable; the crowded rounds arrive
+while the player is still playing, not after they have stopped caring.
+
 Put together: the player's damage per round climbs through the run because the
-magazine climbs, while every round adds eight blocks one hit point tougher than
-the last scatter. The player's damage is the only thing between the room and
-full. A volley that clears as many cells as the scatter fills holds the room
-where it is; one that clears more buys the run back; one that clears less watches
-the free cells run out.
+magazine climbs, while every round adds a batch of blocks — twice the size every
+ten rounds — one hit point tougher than the last scatter. The player's damage is
+the only thing between the room and full. A volley that clears as many cells as
+the scatter fills holds the room where it is; one that clears more buys the run
+back; one that clears less watches the free cells run out.
 
 ## The two curves
 
 | | Grows by | Cap |
 | --- | --- | --- |
 | **Player power** | One ball per ball pickup struck, live from the next round | None |
-| **Field pressure** | Eight blocks and a few devices a round, one hit point tougher every round | The room's 1000 cells |
+| **Field pressure** | A batch of blocks and a few devices a round — the batch doubling every ten rounds from eight toward 128 — one hit point tougher every round | The room's 1000 cells |
 
 Damage per impact never increases. Ball count is the only power the player ever
 gains, and this is deliberate: it keeps the arithmetic of the game to one
@@ -59,25 +68,25 @@ emergency levers.
 
 | Knob | Notes |
 | --- | --- |
-| **Scatter size** | The most interesting dial. More blocks a round is a faster-filling room; this and the room's size together set how many rounds a run has |
+| **Scatter size** | The most interesting dial. The base of eight and the doubling every ten rounds together set how many rounds a run has: flat at eight against 1000 cells is a run of about 125 rounds, the doubling makes it a few dozen |
 | **Hit point curve** | The spine of the difficulty; it should not be tuned away |
 | **Room size** | Cells per edge, against the size of the seed core. This is how much room the field can take before the player has to start clearing it back |
 | **Cell size** | Larger cells mean larger openings: a coarser, more forgiving cube |
 | **Devices per round** | How often a laser or a scrambler turns up: more of them is more disruption, not more pressure |
 
 Discipline: **difficulty should change the shape of the problem, not just the
-size of the numbers.** A round of twice the blocks fills the room twice as fast,
-which is a different game. Device frequency changes what a shot has to route
-around, not how long the run is.
+size of the numbers.** The doubling changes the arc of a run — sparse early,
+crowded late — rather than just its length. Device frequency changes what a shot
+has to route around, not how long the run is.
 
 ## Escalation schedule
 
 | Rounds | Introduces | Design goal |
 | --- | --- | --- |
-| 1–8 | A solid core, then a handful of blocks a round | Teach that a ball in a one-window box comes back out of the window |
-| 9–20 | The guaranteed pickup, the first laser, a field that starts to crowd | Teach that the pickup is the thing worth routing for |
-| 21–60 | Scramblers, a room that is visibly filling | Teach that the field contains things that are not blocks, and that clearing is the only way to keep room |
-| 60+ | Everything at once, on material that is now very hard | The player has to route the whole volley rather than pick one line, and keep the damage ahead of the scatter |
+| 1–10 | A solid core, then eight blocks a round | Teach that a ball in a one-window box comes back out of the window |
+| 11–20 | The guaranteed pickup, the first laser, a scatter doubled to sixteen | Teach that the pickup is the thing worth routing for |
+| 21–30 | Scramblers, thirty-two blocks a round, a room that is visibly filling | Teach that the field contains things that are not blocks, and that clearing is the only way to keep room |
+| 31+ | Sixty-four and then a hundred and twenty-eight blocks a round, on material that is now very hard | The player has to route the whole volley rather than pick one line, and keep the damage ahead of the scatter |
 
 ## Losing
 

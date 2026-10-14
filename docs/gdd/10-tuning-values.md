@@ -79,7 +79,8 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | --- | --- |
 | Scatters per round | 1 |
 | Field's room | The inner room: 10 × 10 × 10, one cell in from every face of the room |
-| Blocks per scatter | 8, dropped into random empty cells |
+| Blocks per scatter | Opens at 8, dropped into random empty cells, and doubles every 10 rounds to a ceiling of 128: 8 for rounds 1–10, then 16, 32, 64, and 128 from round 41 on |
+| Why the scatter doubles | Flat at 8 a round against the room's 1000 cells, a run is about 125 rounds even for a player who clears nothing; the doubling brings a passive run to about 36 rounds and a real one to a few dozen, so the field crowds while the player is still playing |
 | Where a scatter lands | Any empty cell of the inner room, picked at random. A cell that already holds a block or a device is never taken |
 | Cells the player cleared | Room again: a scatter fills empty cells first, wherever they are |
 | Clear layer in front of the field | Always at least 1 cell: the outer layer is never entered |
@@ -377,9 +378,9 @@ entry, and saved with the profile. None of them changes a rule.
 
 | Constant | Value |
 | --- | --- |
-| Run length | No round limit: eight blocks arrive a round for as long as the room has an empty cell. The run ends on the round whose scatter takes the last one: the room full of blocks and devices. How long a run lasts is set by whether the player's volley clears as much material as the scatter adds |
+| Run length | No round limit: the scatter arrives for as long as the room has an empty cell. It opens at 8 blocks a round and doubles every 10 rounds, so a player who clears nothing fills the room in about 36 rounds; a player whose volley clears more than the scatter adds holds it off longer. The run ends on the round whose scatter takes the last empty cell: the room full of blocks and devices |
 | Round length | A second to about a dozen seconds of flight, plus untimed aiming. A ball wedged in a pocket of the field chews its way out rather than slipping out; with every contact counting, that chewing is quick enough to stay inside the dozen in the measured runs |
-| Round length, measured | One seed and one bot, as its own physics world took the flight over: 31 s a run and a longest round of 2.8 s, with a best round of 49 damage and a score of 2626, became 54 s and 11.1 s, with 725 damage and 4137; counting one hit point per contact brought it to 24 rounds in 46.3 s, longest round 6.5 s, best round 193 damage, score 3230. Scattering blocks at random rather than growing planes, same seed and bot: a 24-round slice runs 38.5 s of flight with a longest round of 10.1 s, a best round of 184 damage and a score of 2889. A ball that keeps rebounding in the material still grinds it down; a ball that is merely held against a face pays once. A whole run is a hundred-odd rounds and is not measured here |
+| Round length, measured | One seed and one bot, as its own physics world took the flight over: 31 s a run and a longest round of 2.8 s, with a best round of 49 damage and a score of 2626, became 54 s and 11.1 s, with 725 damage and 4137; counting one hit point per contact brought it to 24 rounds in 46.3 s, longest round 6.5 s, best round 193 damage, score 3230. Scattering blocks at random rather than growing planes, same seed and bot: a 24-round slice runs 38.5 s of flight with a longest round of 10.1 s, a best round of 184 damage and a score of 2889. With the scatter doubling, the same 24-round slice runs 24.2 s of flight, longest round 4.2 s, best round 94 damage, score 2608 and 365 blocks left standing. A ball that keeps rebounding in the material still grinds it down; a ball that is merely held against a face pays once. A whole run is a few dozen rounds, and is not measured here |
 | Restart time after a loss | Under 3 s |
 | Pause | Any moment, mid-volley included: the run's clock and the physical world both stop and resume exactly where they were. Nothing but the wait is spent |
 | Minimum play space | About 1.5 × 1.0 m: the cube is held, not walked to |

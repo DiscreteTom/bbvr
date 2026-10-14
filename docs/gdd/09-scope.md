@@ -23,9 +23,10 @@ In:
   the last one is back in the gun.
 - The ball pickup: one guaranteed in every round, worth one more ball from the
   next round, and flying to the player when struck.
-- The field growing out of a solid seed core: eight blocks scattered into random
-  empty cells of the room every round, along with the round's pickup and up to
-  three random devices.
+- The field growing out of a solid seed core: a batch of blocks scattered into
+  random empty cells of the room every round — eight at the start, doubling
+  every ten rounds up to 128 — along with the round's pickup and up to three
+  random devices.
 - The run ending when the room is full, and the score being final.
 - The hit point curve: every round's blocks arrive one hit point tougher than
   the round before, with no ceiling.

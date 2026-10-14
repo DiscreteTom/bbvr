@@ -59,7 +59,9 @@ All dimensions are constants, listed in [10-tuning-values.md](./10-tuning-values
 | Seed core | More material at the start, so the first rounds already have something to hit |
 
 Two derived numbers matter more than the raw dimensions: how many cells the room
-holds, and how many blocks a round scatters into it.
+holds, and how many blocks a round scatters into it. The second is not fixed: it
+opens at eight a round and doubles every ten rounds, up to 128, so a run is tens
+of rounds rather than the hundred-odd a flat eight would take.
 
 ## The grid
 
@@ -67,14 +69,16 @@ holds, and how many blocks a round scatters into it.
 - Every axis has the same number of cells, so the inner room is a cube too.
 - A cell is either empty, or holds one block, or holds one device.
 - The field starts as a small seed core in the middle of the inner room, and
-  every round scatters eight blocks into empty cells wherever they are.
+  every round scatters its batch of blocks into empty cells wherever they are:
+  eight at the start, doubling every ten rounds.
 - The run's measure is simply how many cells are taken: it ends the moment no
   cell of the inner room is empty any more.
 
 ### Scatter
 
-- At the end of a round the field grows: eight blocks and the round's devices
-  are dropped into empty cells picked at random from the whole inner room.
+- At the end of a round the field grows: a batch of blocks and the round's
+  devices are dropped into empty cells picked at random from the whole inner
+  room. The batch opens at eight blocks and doubles every ten rounds, up to 128.
 - A cell that already holds a block or a device is never taken: a scatter fills
   what is empty, and nothing standing is overwritten.
 - Clearing cells is room again, so a scatter fills the cells the player has

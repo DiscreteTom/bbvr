@@ -12,9 +12,10 @@
    and the devices, and take a hit point off each block they meet.
 4. **Home** — each ball finds the window again, leaves the cube, and flies back
    to the gun. The round is over when the last one is in the gun.
-5. **Scatter** — the field grows: eight new blocks land in eight random empty
+5. **Scatter** — the field grows: a batch of new blocks lands in random empty
    cells of the room, one hit point tougher than the round before, with the
-   round's ball pickup and up to three random devices.
+   round's ball pickup and up to three random devices. The batch opens at eight
+   blocks and doubles every ten rounds, up to 128.
 
 Steps 1–2 take as long as the player wants: there is no clock. Steps 3–4 take a
 second to about a dozen seconds, depending on the line and the size of the
@@ -23,8 +24,10 @@ magazine. Step 5 takes about two.
 ## One volley per round
 
 This is the core design commitment. A round contains exactly one action
-decision — which face to open, and with which line — and one consequence: eight
-more blocks are scattered into the room, wherever there is empty space.
+decision — which face to open, and with which line — and one consequence: a
+batch of blocks is scattered into the room, wherever there is empty space. The
+batch is eight at the start and doubles every ten rounds, so the consequence
+grows as the run goes on.
 
 Everything else is automatic. There is no reloading, no ammo management, no
 mid-round re-aiming, no abilities and no second volley.
@@ -40,10 +43,11 @@ A round has no timer. The player can study the cube for as long as they like
 before firing.
 
 Pressure is spatial and structural, not temporal. The room has a finite number
-of cells — 1000 of them — and every scatter takes eight of the cells that are
-free and fills them with blocks, plus the round's pickup and devices. The run is
-a budget of volleys, and the player can see how much of it is left by looking at
-the field.
+of cells — 1000 of them — and every scatter takes some of the cells that are
+free and fills them with blocks, plus the round's pickup and devices. The batch
+is small at first and doubles every ten rounds, so the room fills faster the
+longer the run lasts. The run is a budget of volleys, and the player can see how
+much of it is left by looking at the field.
 
 The magazine is the other half of that. It starts at one ball and grows by one
 every time a ball pickup is struck, so the run's later rounds are played with a
@@ -55,16 +59,20 @@ clear material faster than the scatter adds it.
 There is no win condition and no retreat: the room fills whether the player
 keeps up or not, and what varies is how fast. That is the player's damage.
 
-Every round the scatter adds a net one round's worth of content: eight blocks,
-plus the round's pickup and up to three devices, minus whatever the round's
-volley destroyed. So a player whose volley clears as much material as the
-scatter adds holds the room where it is; a player who out-damages the scatter
-buys the run back; a player who falls behind watches the free cells disappear.
+Every round the scatter adds a batch of blocks, plus the round's pickup and up
+to three devices, minus whatever the round's volley destroyed. The batch opens
+at eight and doubles every ten rounds, so the material the scatter asks the
+player to keep up with keeps getting heavier. A player whose volley clears as
+much material as the scatter adds holds the room where it is; a player who
+out-damages the scatter buys the run back; a player who falls behind watches the
+free cells disappear.
 
-- Every round scatters **eight blocks** into random empty cells, wherever they
-  are. Clearing one part of the room does not keep it clear, because the next
-  scatter may take those cells back. What the player does with a round is what
-  decides whether the room shrinks or grows.
+- Every round scatters a **batch of blocks** into random empty cells, wherever
+  they are: eight for the run's first ten rounds, then sixteen, thirty-two,
+  sixty-four, and a hundred and twenty-eight from round forty-one on. Clearing
+  one part of the room does not keep it clear, because the next scatter may take
+  those cells back. What the player does with a round is what decides whether
+  the room shrinks or grows.
 - Every scattered block arrives **one hit point tougher** than the round before,
   so material the player has not cleared is the material that costs the most to
   clear later. Damage per impact never rises; only the magazine does.
@@ -74,14 +82,17 @@ buys the run back; a player who falls behind watches the free cells disappear.
 So the run has no fixed number of *interesting* rounds. A player who keeps
 finding lines through the newest material and clearing cells faster than the
 scatter fills them plays on; a player who shoots at whatever is closest watches
-the room fill up with their own missed damage.
+the room fill up with their own missed damage. The doubling is what keeps the
+run from dragging: flat at eight a round, the room's 1000 cells would be a run
+of about 125 rounds even for a player who clears nothing.
 
 ## Run structure
 
 - A run starts with a 2 × 2 × 2 solid core of blocks in the middle of the room,
   one ball in the magazine, and a gun in the player's hand.
-- Every round scatters eight blocks and carries one ball pickup. Striking the
-  pickup adds one ball to the magazine, live from the next round.
+- Every round scatters its batch of blocks and carries one ball pickup. The
+  batch doubles every ten rounds, from eight up to 128. Striking the pickup adds
+  one ball to the magazine, live from the next round.
 - There is no cap on the magazine.
 - The room holds 1000 cells. Every round takes some of them, and the volley is
   what takes some back.
@@ -99,7 +110,7 @@ the room fill up with their own missed damage.
 | Learning | Finding out how a straight ball behaves inside a box with one open face |
 | Reading | Working out which line still has a gap in it, and where the newest material is |
 | Hunting | Routing shots at the guaranteed pickup and at lasers rather than at the nearest blocks |
-| Holding | Keeping the volley's damage ahead of the eight blocks the next round scatters |
+| Holding | Keeping the volley's damage ahead of the blocks the next round scatters, a batch that keeps doubling |
 
 The transition from Reading to Hunting is the real skill curve of the game. A
 player who is still shooting at whatever is closest has not started playing it

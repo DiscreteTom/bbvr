@@ -248,10 +248,12 @@ stopped making progress.
 ## Round generation
 
 - One scatter is generated per round. The field takes empty cells wherever they
-  are: eight blocks, plus the round's devices, each dropped into a cell picked
-  at random from the inner room's empty cells. A cell that still holds a block
-  or a device is never taken, and a cell the player cleared is as free as one
-  that was always empty.
+  are: a batch of blocks, plus the round's devices, each dropped into a cell
+  picked at random from the inner room's empty cells. The batch opens at eight
+  blocks and doubles every ten rounds, up to 128, so a later round crowds the
+  room faster than an early one. A cell that still holds a block or a device is
+  never taken, and a cell the player cleared is as free as one that was always
+  empty.
 - The blocks are not placed as a structure. They land one at a time in random
   cells, so the room fills as a growing scatter of cubes rather than a wall
   advancing from one side.

@@ -8,7 +8,7 @@
 //! it again.
 
 use super::devices::Device;
-use super::grid::{batch_hit_points, Block, Entry, Field};
+use super::grid::{batch_hit_points, blocks_per_round, Block, Entry, Field};
 use super::rng::Rng;
 use super::tuning::*;
 
@@ -76,7 +76,7 @@ impl Field {
 
         // Then the round's blocks, at the round's own hit points.
         let hp = batch_hit_points(ordinal);
-        for _ in 0..BLOCKS_PER_ROUND {
+        for _ in 0..blocks_per_round(ordinal) {
             let Some(cell) = take_random(&mut free, rng) else {
                 break;
             };

@@ -17,12 +17,13 @@ The room is two layers: an inner room the blocks fill, and a one-cell layer
 around it that never fills. The blocks' own wall is not a surface, so a ball
 crosses it freely and always has that layer to fly in.
 
-Every round ends with the field growing: eight new blocks land at random empty
-cells of the room, along with the round's pickup and up to three random devices,
-one hit point tougher than the round before. The inner room holds 1000 cells.
-Clearing cells buys room back only until a later scatter wants them again, and
-when every cell holds a block or a device the room is full, the run is over and
-the score is final.
+Every round ends with the field growing: a batch of new blocks lands at random
+empty cells of the room, along with the round's pickup and up to three random
+devices, one hit point tougher than the round before. The batch starts at eight
+blocks and doubles every ten rounds, up to 128, so the room crowds faster the
+longer a run lasts. The inner room holds 1000 cells. Clearing cells buys room
+back only until a later scatter wants them again, and when every cell holds a
+block or a device the room is full, the run is over and the score is final.
 
 There is no launch zone and no reload: the decision the game asks for is which
 face of the cube to open, and with which line.

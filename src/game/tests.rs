@@ -509,11 +509,12 @@ fn a_room_worked_under_a_ball_on_its_way_home_does_not_keep_it_from_coming_back(
 /// A slice of a run, played by a bot that aims at the material: every round has
 /// to finish in a time a player would sit through.
 ///
-/// The room holds 1000 cells and every round scatters only eight of them, so a
-/// whole run is a hundred-odd rounds — far too heavy to play out through the
-/// physics world in a test. The bot plays a bounded slice here, and the rule
-/// that a run ends only when the room is full is proven against the rules
-/// directly, in `crate::sim::tests`.
+/// The room holds 1000 cells and a run is tens of rounds long, so playing one
+/// out through the physics world is far too heavy for a test. The bot plays a
+/// bounded slice here — the opening rounds at the small scatter and the rounds
+/// where it has doubled — and asserts every one of them finishes in a time a
+/// player would sit through. The rule that a run ends only when the room is
+/// full is proven against the rules directly, in `crate::sim::tests`.
 #[test]
 fn every_round_of_a_bot_run_finishes_in_a_time_a_player_would_sit_through() {
     const ROUNDS: usize = 24;

@@ -5,7 +5,7 @@
 //! scatter, one score, and an ending that only comes when the room is full.
 
 use super::super::face::Face;
-use super::super::grid::{Block, Entry};
+use super::super::grid::{blocks_per_round, Block, Entry};
 use super::super::tuning::*;
 use super::*;
 
@@ -199,10 +199,11 @@ fn the_event_names_the_round_that_was_played() {
     assert_eq!(sim.round, 2, "while the readout is on the next round");
 }
 
-/// Every round the field grows by one scatter: eight blocks, one pickup and up
-/// to three lasers and scramblers, all placed at random in the room.
+/// Every round the field grows by one scatter: the round's own batch of blocks,
+/// one pickup and up to three lasers and scramblers, all placed at random in the
+/// room. The batch doubles every ten rounds.
 #[test]
-fn every_round_scatters_eight_blocks_a_pickup_and_up_to_three_devices() {
+fn every_round_scatters_its_batch_a_pickup_and_up_to_three_devices() {
     let mut sim = Sim::new(17);
     for round in 0..12 {
         let seen = sim.events.len();
@@ -214,7 +215,13 @@ fn every_round_scatters_eight_blocks_a_pickup_and_up_to_three_devices() {
                 _ => None,
             })
             .unwrap_or_else(|| panic!("round {} scattered no batch", round + 1));
-        assert_eq!(gen.blocks, BLOCKS_PER_ROUND, "round {} blocks", round + 1);
+        // The seed core is batch 1, so a round's scatter is its number + 1.
+        assert_eq!(
+            gen.blocks,
+            blocks_per_round(round as u32 + 2),
+            "round {} blocks",
+            round + 1
+        );
         assert_eq!(gen.pickups, 1, "round {} pickups", round + 1);
         assert!(
             gen.lasers + gen.scramblers <= DEVICES_PER_ROUND_MAX as i32,
@@ -242,8 +249,8 @@ fn each_round_s_blocks_arrive_one_hit_point_tougher() {
         .collect();
     assert_eq!(
         blocks.len(),
-        BLOCKS_PER_ROUND as usize,
-        "the round scattered its eight blocks"
+        blocks_per_round(2) as usize,
+        "the round scattered its own batch"
     );
     assert!(
         blocks.iter().all(|hp| *hp == 2),

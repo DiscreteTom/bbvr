@@ -54,12 +54,35 @@ pub const SEED_BLOCKS: i32 = SEED_SIDE * SEED_SIDE * SEED_SIDE;
 /// field has nowhere left to stand.
 pub const ROOM_CAPACITY: usize = (INNER_N * INNER_N * INNER_N) as usize;
 
-/// Blocks the field scatters at random into the room at the end of every round.
+/// Blocks the field scatters into the room at the end of a run's opening rounds.
 ///
 /// They fill cells the player has cleared as readily as cells that were always
 /// empty, so the room fills the longer a run goes on whatever the player does
-/// with it. The last round is the one whose scatter fills the room.
+/// with it. The scatter gets bigger as the run goes on — see
+/// [`BLOCKS_DOUBLE_EVERY`] — so the run is a few dozen rounds rather than the
+/// hundred-odd a flat eight against the room's 1000 cells would take. The last
+/// round is the one whose scatter fills the room.
 pub const BLOCKS_PER_ROUND: i32 = 8;
+
+/// Every this many finished rounds, the scatter's size doubles.
+///
+/// A flat [`BLOCKS_PER_ROUND`] a round is a run of about 125 rounds even for a
+/// player who clears nothing at all — far longer than the game holds anyone's
+/// attention. Doubling the scatter brings the room to full in a few dozen
+/// rounds: the field crowds while the player is still getting better at it, and
+/// the late rounds of a run are the crowded ones.
+pub const BLOCKS_DOUBLE_EVERY: u32 = 10;
+
+/// How many times the scatter doubles before it stops:
+/// [`BLOCKS_PER_ROUND`] × 2⁴ = [`BLOCKS_PER_ROUND_MAX`].
+///
+/// The cap is the room's own pace, not a second balance number: past it one
+/// round would scatter a fifth of a nearly empty room.
+pub const BLOCKS_DOUBLINGS: u32 = 4;
+
+/// The most one scatter drops: [`BLOCKS_PER_ROUND`] doubled
+/// [`BLOCKS_DOUBLINGS`] times — 8 → 16 → 32 → 64 → 128.
+pub const BLOCKS_PER_ROUND_MAX: i32 = BLOCKS_PER_ROUND << BLOCKS_DOUBLINGS;
 
 /// How close a ball has to get to the muzzle to be collected.
 pub const RETURN_ARRIVAL: f32 = 0.08;

@@ -1,6 +1,6 @@
 //! The cube, the seed core, and the blocks and devices a round scatters.
 
-use super::super::grid::{self, Block, Entry, Field};
+use super::super::grid::{self, blocks_per_round, Block, Entry, Field};
 use super::super::tuning::*;
 use super::super::Device;
 use super::super::RoundGen;
@@ -50,10 +50,10 @@ fn the_seed_core_is_eight_one_hit_point_blocks_in_the_middle_of_the_room() {
     }
 }
 
-/// A round's scatter puts eight blocks, exactly one pickup and up to three
-/// lasers and scramblers into the room.
+/// An opening round's scatter puts [`BLOCKS_PER_ROUND`] blocks, exactly one
+/// pickup and up to three lasers and scramblers into the room.
 #[test]
-fn a_scattered_round_adds_eight_blocks_a_pickup_and_up_to_three_devices() {
+fn an_opening_scatter_adds_its_blocks_a_pickup_and_up_to_three_devices() {
     let mut field = Field::new();
     let mut rng = Rng::new(11);
     field.seed_core();
@@ -61,7 +61,7 @@ fn a_scattered_round_adds_eight_blocks_a_pickup_and_up_to_three_devices() {
 
     let gen: RoundGen = field.scatter(2, &mut rng);
 
-    assert_eq!(gen.blocks, BLOCKS_PER_ROUND, "eight blocks a round");
+    assert_eq!(gen.blocks, BLOCKS_PER_ROUND, "the opening scatter");
     assert_eq!(
         field.count_blocks(),
         before + BLOCKS_PER_ROUND as usize,
@@ -92,7 +92,7 @@ fn blocks_arrive_at_their_own_round_s_hit_points() {
 
     for ordinal in 2..=6u32 {
         let gen = field.scatter(ordinal, &mut rng);
-        assert_eq!(gen.blocks, BLOCKS_PER_ROUND);
+        assert_eq!(gen.blocks, blocks_per_round(ordinal));
     }
 
     // Every block standing holds the hit points of the batch it was scattered
@@ -171,6 +171,28 @@ fn a_run_s_scatters_spread_across_the_whole_room() {
             "axis {axis} only spread across {span} cells of the room"
         );
     }
+}
+
+/// The point of the doubling: a run that clears nothing at all still ends in a
+/// few dozen rounds, not the hundred-odd a flat eight a round would take.
+#[test]
+fn a_run_that_clears_nothing_ends_in_a_few_dozen_rounds() {
+    let mut field = Field::new();
+    let mut rng = Rng::new(29);
+    field.seed_core();
+
+    let mut rounds = 0u32;
+    while !field.is_full() {
+        rounds += 1;
+        // The seed core is batch 1, so the round's own scatter is its number + 1.
+        field.scatter(rounds + 1, &mut rng);
+        assert!(rounds < 80, "the room never filled");
+    }
+
+    assert!(
+        (25..=50).contains(&rounds),
+        "a passive run is a few dozen rounds, not a hundred: it filled at {rounds}"
+    );
 }
 
 #[test]
