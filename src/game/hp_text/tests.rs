@@ -6,7 +6,7 @@ use super::*;
 use crate::sim::grid::Block;
 use crate::sim::Sim;
 use draclyn::ecs::prelude::World;
-use draclyn::{page_key, Color, SpriteTexture};
+use draclyn::{page_key, Color, CullMode, SpriteTexture};
 
 /// The room rotations worth checking: the room starts turned, and a player
 /// can roll it any way at all.
@@ -207,8 +207,9 @@ fn a_block_wears_a_number_on_every_axis() {
         );
         let mesh = world.get::<Mesh3D>(*quad).expect("a number is a mesh");
         assert!(mesh.unlit, "a number is a readout, not a surface");
-        assert!(
-            !mesh.double_sided,
+        assert_eq!(
+            mesh.cull_mode,
+            CullMode::Back,
             "and it is drawn on the side it is read from"
         );
         tile_of(&world, *quad);

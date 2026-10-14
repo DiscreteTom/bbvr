@@ -102,7 +102,13 @@ pub fn spawn_lighting(app: &mut App, origin: Entity) -> Entity {
 pub fn spawn_impact_flashes(app: &mut App, cube: Entity) -> Vec<Entity> {
     (0..IMPACT_FLASH_POOL)
         .map(|_| {
-            let mut mesh = Mesh3D::cube(IMPACT_FLASH_SIZE, IMPACT_FLASH_COLOR).blended();
+            // The flash is a glow, not a surface: its far faces blend through
+            // its near ones, so both sides have to draw. A solid is single-sided
+            // by default, and culling the back would thin the tint the flash is
+            // tuned to.
+            let mut mesh = Mesh3D::cube(IMPACT_FLASH_SIZE, IMPACT_FLASH_COLOR)
+                .blended()
+                .two_sided();
             mesh.unlit = true;
             app.world
                 .spawn((
