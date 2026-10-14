@@ -46,6 +46,7 @@ pub fn drive_world(world: &mut World) {
     // for the frame when a screen of its own is opened.
     super::menu::toggle(world);
     super::menu::update(world);
+    super::leaderboard::update(world);
     super::settings::update(world);
     super::credits::update(world);
     super::summary::update(world);

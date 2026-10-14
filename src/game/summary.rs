@@ -1,8 +1,9 @@
 //! The panel that stands in front of the player when a run ends.
 //!
-//! There is no shop behind it: the run's numbers and two buttons — *play again*
-//! and *main menu* — are the whole of the interface between one run and the
-//! next.
+//! There is no shop behind it: the run's numbers on the left, the machine's
+//! leaderboard on the right (where the run has just landed), and two buttons —
+//! *play again* and *main menu* — are the whole of the interface between one run
+//! and the next.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
@@ -85,17 +86,17 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
         .border(Color::rgba(0.26, 0.32, 0.42, 1.0))
         .border_width(2.0)
         .spawn(world, UiNode::full_rect(), Some(root));
-    // There is no heading: the run's numbers and the two buttons are the whole
-    // panel, so nothing stands between the player and how the run went. The
-    // run's own lines carry numbers, so they are written by `refresh_text`, in
-    // whatever language is current when it runs.
+    // The panel is two columns: the run's own numbers on the left, and the
+    // machine's leaderboard on the right, so the run that has just finished is
+    // read against the ones before it. The numbers carry values, so they are
+    // written by `refresh_text`, in whatever language is current when it runs.
     let line = LabelBuilder::new("")
-        .font_size(32.0)
+        .font_size(30.0)
         .colored(Color::rgb(0.88, 0.93, 1.0))
         .aligned(TextAlign::Center)
         .spawn(
             world,
-            UiNode::bar(Vec2::new(CANVAS.x, 44.0), 240.0),
+            UiNode::at(Vec2::new(70.0, 150.0), Vec2::new(680.0, 44.0)),
             Some(root),
         );
     let score_line = LabelBuilder::new("")
@@ -104,7 +105,7 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
         .aligned(TextAlign::Center)
         .spawn(
             world,
-            UiNode::bar(Vec2::new(CANVAS.x, 78.0), 320.0),
+            UiNode::at(Vec2::new(70.0, 216.0), Vec2::new(680.0, 80.0)),
             Some(root),
         );
     let records = LabelBuilder::new("")
@@ -113,9 +114,54 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
         .aligned(TextAlign::Center)
         .spawn(
             world,
-            UiNode::bar(Vec2::new(CANVAS.x, 34.0), 440.0),
+            UiNode::at(Vec2::new(70.0, 326.0), Vec2::new(680.0, 70.0)),
             Some(root),
         );
+
+    // The leaderboard, under its own heading. Its lines are fixed the moment the
+    // panel opens — the run is banked before this — so they wear their keys and
+    // the engine keeps them in the player's language.
+    panel::translated_label(
+        world,
+        root,
+        Key::Leaderboard,
+        UiNode::at(Vec2::new(850.0, 146.0), Vec2::new(680.0, 50.0)),
+        40.0,
+        Color::WHITE,
+    );
+    let scores = world.resource::<Meta>().profile.leaderboard.clone();
+    if scores.is_empty() {
+        panel::translated_label(
+            world,
+            root,
+            Key::LeaderboardEmpty,
+            UiNode::at(Vec2::new(950.0, 216.0), Vec2::new(480.0, 40.0)),
+            28.0,
+            Color::rgb(0.72, 0.78, 0.90),
+        );
+    } else {
+        for (slot, score) in scores.into_iter().enumerate() {
+            let color = if slot == 0 {
+                Color::rgb(0.55, 0.92, 1.0)
+            } else {
+                Color::rgb(0.86, 0.90, 0.98)
+            };
+            panel::translated_label(
+                world,
+                root,
+                Key::LeaderboardRow {
+                    rank: slot as u32 + 1,
+                    score,
+                },
+                UiNode::at(
+                    Vec2::new(950.0, 216.0 + slot as f32 * 54.0),
+                    Vec2::new(480.0, 40.0),
+                ),
+                28.0,
+                color,
+            );
+        }
+    }
 
     // Two fixed words: their keys go on the labels and the engine keeps them in
     // the player's language. *Play again* starts the next run on the spot; *main
@@ -123,14 +169,14 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
     let play = panel::translated_button(
         world,
         root,
-        UiNode::bar(Vec2::new(520.0, 84.0), 596.0),
-        30.0,
+        UiNode::at(Vec2::new(120.0, 560.0), Vec2::new(580.0, 88.0)),
+        32.0,
         Key::PlayAgain,
     );
     let menu = panel::translated_button(
         world,
         root,
-        UiNode::bar(Vec2::new(420.0, 72.0), 708.0),
+        UiNode::at(Vec2::new(200.0, 688.0), Vec2::new(420.0, 72.0)),
         26.0,
         Key::BackToMenu,
     );
@@ -277,9 +323,11 @@ fn refresh_text(world: &mut World) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use draclyn::ecs::prelude::QueryState;
     use draclyn::{Camera, Quat, Time, UiEvents, UiPointers, Vec3};
 
-    use crate::game::components::{Aim, CubePose};
+    use crate::game::components::{Aim, CubePose, Game};
+    use crate::sim::Sim;
 
     /// A world with a camera and an open summary whose root is already placed,
     /// plus the resources `update` reads. Nothing else is set up: the test is
@@ -366,6 +414,41 @@ mod tests {
             (placed.translation - Vec3::new(0.0, 1.5, -1.4)).length() < 1e-3,
             "the panel is back in front of the camera at {:?}",
             placed.translation
+        );
+    }
+
+    /// The run is banked *before* the summary is drawn, so the board the player
+    /// reads is the one their run has just landed on — and it names their score.
+    #[test]
+    fn a_finished_run_is_banked_and_shown_on_the_leaderboard() {
+        let mut world = World::default();
+        world.init_resource::<Time>();
+        world.spawn((Camera::default_3d(), Transform::default()));
+        world.insert_resource(Summary::default());
+        world.insert_resource(Meta::default());
+        world.insert_resource(UiEvents::default());
+        world.insert_resource(UiPointers::default());
+        world.insert_resource(crate::game::flow::Run::default());
+        let mut sim = Sim::new(7);
+        sim.score = 4137;
+        world.insert_resource(Game(sim));
+
+        on_run_lost(&mut world);
+
+        assert!(world.resource::<Summary>().is_open(), "the summary is up");
+        assert_eq!(
+            world.resource::<Meta>().profile.leaderboard,
+            vec![4137],
+            "the run went on the board"
+        );
+        let mut query = QueryState::<&draclyn::UiText>::new(&mut world);
+        let shown: Vec<String> = query
+            .iter(&world)
+            .map(|text| text.content.clone())
+            .collect();
+        assert!(
+            shown.iter().any(|text| text.contains("4137")),
+            "the board on the panel names the run: {shown:?}"
         );
     }
 }

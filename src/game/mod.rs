@@ -21,6 +21,7 @@ pub mod hp_text;
 pub mod i18n;
 pub mod input;
 pub mod laser_fx;
+pub mod leaderboard;
 pub mod magazine;
 pub mod marker;
 pub mod menu;
@@ -115,6 +116,8 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(flow::Run::default());
     app.world.insert_resource(menu::MainMenu::default());
     app.world.insert_resource(credits::Credits::default());
+    app.world
+        .insert_resource(leaderboard::Leaderboard::default());
     app.world.insert_resource(Meta {
         profile,
         dirty: false,
@@ -179,6 +182,10 @@ pub fn build_game(app: &mut App) {
         summary::debug_open(app);
     } else if std::env::var_os("BBVR_OPEN_SETTINGS").is_some() {
         settings::debug_open(app);
+    } else if std::env::var_os("BBVR_OPEN_LEADERBOARD").is_some() {
+        // `BBVR_OPEN_LEADERBOARD=1` starts with the leaderboard up, for
+        // iterating on its layout without a finished run to open it from.
+        leaderboard::debug_open(app);
     } else if input::autoplay() {
         flow::begin(&mut app.world);
     }

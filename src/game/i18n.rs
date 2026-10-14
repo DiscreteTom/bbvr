@@ -74,6 +74,16 @@ pub enum Key {
     /// The way back to the main menu from the end-of-run summary.
     BackToMenu,
 
+    /// The leaderboard: the panel the main menu opens, and the list the
+    /// end-of-run summary shows beside the run's own numbers.
+    Leaderboard,
+    LeaderboardNote,
+    LeaderboardEmpty,
+    LeaderboardRow {
+        rank: u32,
+        score: u64,
+    },
+
     /// The settings panel, and every row in it.
     Settings,
     SettingsNote,
@@ -190,6 +200,23 @@ impl I18nKey<Language> for Key {
                 Zh => Cow::Borrowed("主菜单"),
             },
 
+            Key::Leaderboard => match locale {
+                En => Cow::Borrowed("LEADERBOARD"),
+                Zh => Cow::Borrowed("排行榜"),
+            },
+            Key::LeaderboardNote => match locale {
+                En => Cow::Borrowed("YOUR BEST RUNS ON THIS MACHINE"),
+                Zh => Cow::Borrowed("本机历史上的最佳成绩"),
+            },
+            Key::LeaderboardEmpty => match locale {
+                En => Cow::Borrowed("NO RUNS FINISHED YET"),
+                Zh => Cow::Borrowed("还没有完成的成绩"),
+            },
+            Key::LeaderboardRow { rank, score } => match locale {
+                En => Cow::Owned(format!("{rank}.    SCORE {score}")),
+                Zh => Cow::Owned(format!("{rank}.    得分 {score}")),
+            },
+
             Key::Settings => match locale {
                 En => Cow::Borrowed("SETTINGS"),
                 Zh => Cow::Borrowed("设置"),
@@ -299,7 +326,7 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 41] = [
+    const ALL: [Key; 45] = [
         Key::Controls,
         Key::Readout {
             round: 3,
@@ -316,6 +343,13 @@ mod tests {
         Key::Quit,
         Key::Back,
         Key::BackToMenu,
+        Key::Leaderboard,
+        Key::LeaderboardNote,
+        Key::LeaderboardEmpty,
+        Key::LeaderboardRow {
+            rank: 1,
+            score: 2400,
+        },
         Key::Settings,
         Key::SettingsNote,
         Key::AimLineRow,
@@ -419,6 +453,22 @@ mod tests {
             }
             .tr(Language::En),
             "BEST SCORE 40000      BEST ROUND 12 DAMAGE"
+        );
+        assert_eq!(
+            Key::LeaderboardRow {
+                rank: 2,
+                score: 3300
+            }
+            .tr(Language::En),
+            "2.    SCORE 3300"
+        );
+        assert_eq!(
+            Key::LeaderboardRow {
+                rank: 2,
+                score: 3300
+            }
+            .tr(Language::Zh),
+            "2.    得分 3300"
         );
     }
 }

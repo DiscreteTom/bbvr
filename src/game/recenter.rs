@@ -8,10 +8,10 @@
 //! This game anchors two things. The **room** is placed in the play space where
 //! the player left it, so a recentre leaves it behind them - unless they are
 //! holding it, in which case it walks with the hand and never moved at all. The
-//! **panels** - the main menu, the settings, the credits and the end-of-run
-//! summary - are things standing in the world and holding their place, so a
-//! recentre can leave any open one behind the player too. Everything goes back
-//! in front of them.
+//! **panels** - the main menu, the leaderboard, the settings, the credits and
+//! the end-of-run summary - are things standing in the world and holding their
+//! place, so a recentre can leave any open one behind the player too. Everything
+//! goes back in front of them.
 //!
 //! The engine's other half of recentre support, `recenter_on_head`, is
 //! deliberately *not* used. It moves the player rather than the room, and this
@@ -23,7 +23,7 @@
 use draclyn::ecs::prelude::World;
 use draclyn::XrRuntime;
 
-use super::{credits, cube, menu, settings, summary};
+use super::{credits, cube, leaderboard, menu, settings, summary};
 
 /// Put what the game had anchored back in front of the player after the play
 /// space moved. Does nothing when it did not.
@@ -50,6 +50,7 @@ pub fn follow(world: &mut World) {
 /// [`super::cube`]).
 pub(crate) fn replace_panels(world: &mut World) {
     menu::replace_in_front(world);
+    leaderboard::replace_in_front(world);
     settings::replace_in_front(world);
     credits::replace_in_front(world);
     summary::replace_in_front(world);

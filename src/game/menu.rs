@@ -5,19 +5,20 @@
 //! player is at the title screen — no run yet — or has paused one in flight, so
 //! there is one menu to learn and one place every screen hangs off.
 //!
-//! Its own entries are the five a menu like this always has:
+//! Its own entries are the six a menu like this always has:
 //!
 //! - **start game** begins a fresh run, throwing away whatever run there was.
 //! - **continue** resumes the run in progress. It is disabled until there is
 //!   one: on the title screen there is nothing behind the menu to go back to.
+//! - **leaderboard** opens the machine's best runs ([`super::leaderboard`]).
 //! - **settings** opens the adjustments panel ([`super::settings`]).
 //! - **credits** opens who made the game ([`super::credits`]).
 //! - **quit** stops the app.
 //!
-//! Settings and credits are drawn *instead of* the menu rather than beside it,
-//! and the menu reappears when they close: [`update`] puts the menu back up
-//! every frame the game is at the title or paused and nothing of its own has
-//! taken over.
+//! The leaderboard, the settings and the credits are drawn *instead of* the menu
+//! rather than beside it, and the menu reappears when they close: [`update`] puts
+//! the menu back up every frame the game is at the title or paused and nothing of
+//! its own has taken over.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
@@ -43,6 +44,7 @@ pub struct MainMenu {
 enum Item {
     Start,
     Continue,
+    Leaderboard,
     Settings,
     Credits,
     Quit,
@@ -63,6 +65,7 @@ pub fn is_open(world: &World) -> bool {
 /// or paused, and no screen opened from the menu has taken over.
 fn wanted(world: &World) -> bool {
     matches!(flow::get(world), Run::Title | Run::Paused)
+        && !super::leaderboard::is_open(world)
         && !super::settings::is_open(world)
         && !super::credits::is_open(world)
 }
@@ -75,6 +78,10 @@ fn wanted(world: &World) -> bool {
 /// the button does nothing in those two.
 pub fn toggle(world: &mut World) {
     if !pressed(world) {
+        return;
+    }
+    if super::leaderboard::is_open(world) {
+        super::leaderboard::close(world);
         return;
     }
     if super::credits::is_open(world) {
@@ -141,6 +148,11 @@ pub fn update(world: &mut World) {
                 close(world);
                 flow::set(world, Run::Playing);
                 log::info!("the run resumes");
+                return;
+            }
+            Item::Leaderboard => {
+                close(world);
+                super::leaderboard::open(world);
                 return;
             }
             Item::Settings => {
@@ -227,13 +239,16 @@ fn open(world: &mut World) {
     let entries = [
         (Item::Start, Key::StartGame),
         (Item::Continue, Key::Continue),
+        (Item::Leaderboard, Key::Leaderboard),
         (Item::Settings, Key::Settings),
         (Item::Credits, Key::Credits),
         (Item::Quit, Key::Quit),
     ];
     let mut items = Vec::with_capacity(entries.len());
     for (slot, (item, key)) in entries.into_iter().enumerate() {
-        let y = 256.0 + slot as f32 * 106.0;
+        // Six rows now, so they sit closer together than they did with five: the
+        // last one still clears the bottom edge with room to spare.
+        let y = 246.0 + slot as f32 * 100.0;
         let button = panel::translated_button(
             world,
             root,

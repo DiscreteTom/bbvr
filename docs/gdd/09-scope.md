@@ -40,9 +40,11 @@ In:
 - Background music: one shipped track in two parts, played as an intro and then
   a loop across the session, held with the pause.
 - Score, the end-of-run summary, and a restart in under three seconds.
+- A leaderboard of the machine's own best runs, kept with the profile: shown on
+  the end-of-run summary and opened from the main menu.
 - A main menu the app opens on, and the pause it puts over a run: start game,
-  continue, settings, credits and quit, with the run held — clock and room both —
-  while a screen is up.
+  continue, leaderboard, settings, credits and quit, with the run held — clock
+  and room both — while a screen is up.
 - A readout panel riding each of the player's hands, standing in for the readouts
   that have no physical form yet.
 - A laser's beam sweeping the lines it cleared, and a collected pickup flying to

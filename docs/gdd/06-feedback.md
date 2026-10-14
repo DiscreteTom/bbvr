@@ -190,7 +190,8 @@ their face.
 
 The loss presentation must not read as a punishment or a joke. Nothing shakes,
 nothing mocks, nothing explodes. The field simply ran out of room, and the
-summary gives the player a number to beat.
+summary sets the run against the machine's leaderboard: a number to beat, and
+the list of the runs it is measured by.
 
 ## The room's light
 

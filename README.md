@@ -81,10 +81,12 @@ seconds before anything moves.
 
 The game opens on the main menu — `O`/`Esc`, or the left controller's menu
 button. It is where a run is started or continued, and where the settings panel
-(the language, the aim line, the controller vibration and the rest) and the
-credits live. Opening it over a run pauses the run: its clock and the room both
-stop, so a pause mid-volley resumes exactly where it was. The settings are saved
-with the profile.
+(the language, the aim line, the controller vibration and the rest), the
+leaderboard of the machine's best runs, and the credits live. Opening it over a
+run pauses the run: its clock and the room both stop, so a pause mid-volley
+resumes exactly where it was. The settings and the leaderboard are saved with the
+profile. Every finished run goes onto the leaderboard, which the end-of-run
+summary shows beside the run's numbers.
 
 The controllers buzz with the game at two moments: the trigger taking and the
 ball landing back in the gun, both felt in the hand holding the gun. It can be

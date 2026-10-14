@@ -290,7 +290,7 @@ Every block is the same material: what a block is, is its hit points.
 | Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing |
 | Back | A blank slate, never the numbers mirrored: the panel's own back is a flat fill of the front's slate at full opacity (`PanelBack::Fill`), so turning the palm away shows the panel's colour rather than the canvas drawn from behind |
-| While a panel is up | Not drawn: the title, the pause, the settings, the credits and the end of a run are the interface while they are up |
+| While a panel is up | Not drawn: the title, the pause, the leaderboard, the settings, the credits and the end of a run are the interface while they are up |
 | Desktop stand-in | A hand held 22 cm out to the side its arm is on, 34 cm below the eye and 42 cm in front, wearing the pose the readout is read in — the palm toward the eye, the fingers up — so the panel it carries faces the eye |
 
 The panel is placed in the hand's own frame, and that frame is the one OpenXR's
@@ -325,12 +325,27 @@ under it — a recentred play space, or the desktop stand-in's reset key.
 
 | Constant | Value |
 | --- | --- |
-| Entries | Start game, continue, settings, credits, quit — one column, five rows |
+| Entries | Start game, continue, leaderboard, settings, credits, quit — one column, six rows |
 | Continue | Dimmed and inert until a run is live; the title screen has nothing to resume |
 | Title | The game's name, and a one-line tagline under it |
-| Screens | Settings and credits are drawn instead of the menu, and the menu comes back when they close |
+| Screens | The leaderboard, the settings and the credits are drawn instead of the menu, and the menu comes back when they close |
 | The pause | The menu over a running game. The run's clock does not tick, the physical world does not step, and the room is not worked: balls keep their pose and velocity, and the room holds still, until the run resumes |
-| The end of a run | The summary's buttons: *play again* and *main menu* |
+| The end of a run | The summary's two columns — the run's numbers and the leaderboard — and its buttons: *play again* and *main menu* |
+
+## The leaderboard
+
+The machine's own board: the best runs finished on this headset, no network
+behind it. It is the run's score history, kept with the profile, so it survives
+an app restart. Both places that show it read the same list.
+
+| Constant | Value |
+| --- | --- |
+| Entries kept | The best 10 finished-run scores, high to low. A run that does not reach the top 10 is not kept |
+| What a line is | One run's total score, out of the design's scoring (see [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)). It is not the round count or the single-round damage |
+| Held | In the profile, saved with the settings: the scores are the game's own record, not a leaderboard the player edits |
+| The panel | Opened from the main menu's *leaderboard* entry, on the same 1600 × 900 canvas as the menu and the settings, holding its place in the world. Rank 1 wears the readout's accent colour; the rest are plain |
+| The summary | The end-of-run panel's right column: the same list beside the run's numbers, banked before the panel is drawn so the run reads against the ones before it |
+| Empty | A board with no finished runs says so rather than showing a blank column |
 
 ## Player options
 

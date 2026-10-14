@@ -1,0 +1,137 @@
+//! The leaderboard: the panel lists the profile's best runs, high to low, in
+//! the order they are read off the machine, and says so when there are none.
+
+use super::*;
+use crate::game::components::{Aim, CubePose};
+use crate::game::i18n::Key;
+use crate::sim::options::Language;
+use crate::sim::Profile;
+use draclyn::ecs::prelude::{QueryState, World};
+use draclyn::{
+    App, Camera, I18nKey, I18nModule, InputModule, SceneModule, Transform, UiEvents, UiModule,
+    UiPointers, Vec3,
+};
+
+fn leaderboard_app(leaderboard: Vec<u64>) -> App {
+    let mut app = App::new_frame_loop();
+    app.add_module(SceneModule);
+    app.add_module(UiModule);
+    app.add_module(InputModule);
+    app.add_module(I18nModule::<Key, Language>::default());
+    app.world.spawn((
+        Camera::default_3d(),
+        Transform {
+            translation: Vec3::new(0.0, 1.6, 0.0),
+            ..Default::default()
+        },
+    ));
+    app.world.insert_resource(Leaderboard::default());
+    app.world.insert_resource(Meta {
+        profile: Profile {
+            leaderboard,
+            ..Default::default()
+        },
+        dirty: false,
+    });
+    app.world.insert_resource(Aim::default());
+    app.world.insert_resource(CubePose::default());
+    app.world.insert_resource(UiPointers::default());
+    app
+}
+
+fn panel_text(world: &mut World) -> Vec<String> {
+    let mut query = QueryState::<&draclyn::UiText>::new(world);
+    query
+        .iter(world)
+        .map(|text| text.content.clone())
+        .filter(|text| !text.is_empty())
+        .collect()
+}
+
+fn camera_of(world: &mut World) -> Entity {
+    let mut query = QueryState::<(Entity, &Camera)>::new(world);
+    query
+        .iter(world)
+        .map(|(entity, _)| entity)
+        .next()
+        .expect("the app has a camera")
+}
+
+#[test]
+fn the_panel_lists_the_best_runs_high_to_low() {
+    let mut app = leaderboard_app(vec![4137, 2626, 900]);
+
+    open(&mut app.world);
+
+    assert!(is_open(&app.world));
+    let worn = panel_text(&mut app.world);
+    for (rank, score) in [(1, 4137), (2, 2626), (3, 900)] {
+        let line = Key::LeaderboardRow { rank, score }.tr(Language::En);
+        assert!(
+            worn.iter().any(|text| text == &line),
+            "the board shows rank {rank} ({score}): {worn:?}"
+        );
+    }
+    assert!(
+        worn.iter()
+            .any(|text| text == &Key::Leaderboard.tr(Language::En)),
+        "under its own heading: {worn:?}"
+    );
+    assert!(
+        app.world.resource::<Leaderboard>().back.is_some(),
+        "and there is a way out"
+    );
+}
+
+#[test]
+fn an_empty_board_says_there_is_nothing_yet() {
+    let mut app = leaderboard_app(Vec::new());
+
+    open(&mut app.world);
+
+    let worn = panel_text(&mut app.world);
+    assert!(
+        worn.iter()
+            .any(|text| text == &Key::LeaderboardEmpty.tr(Language::En)),
+        "an empty board says so: {worn:?}"
+    );
+}
+
+#[test]
+fn the_board_keeps_its_place_as_the_head_turns() {
+    let mut app = leaderboard_app(vec![4137]);
+    open(&mut app.world);
+    let root = app.world.resource::<Leaderboard>().root.expect("a panel");
+    let placed = *app.world.get::<Transform>(root).expect("the panel");
+
+    // The player looks somewhere else.
+    let camera = camera_of(&mut app.world);
+    *app.world.get_mut::<Transform>(camera).expect("the camera") = Transform {
+        translation: Vec3::new(1.1, 1.5, 0.4),
+        rotation: draclyn::Quat::from_rotation_y(-1.0),
+        ..Default::default()
+    };
+    update(&mut app.world);
+
+    let after = *app.world.get::<Transform>(root).expect("the panel");
+    assert_eq!(
+        (after.translation, after.rotation),
+        (placed.translation, placed.rotation),
+        "the panel is fixed in the world, not carried along by the head"
+    );
+}
+
+#[test]
+fn back_closes_the_leaderboard() {
+    let mut app = leaderboard_app(vec![4137]);
+    open(&mut app.world);
+    let back = app.world.resource::<Leaderboard>().back.expect("a way out");
+
+    app.world
+        .resource_mut::<UiEvents>()
+        .0
+        .push(UiEvent::Pressed(back));
+    update(&mut app.world);
+
+    assert!(!is_open(&app.world), "the board is gone");
+}

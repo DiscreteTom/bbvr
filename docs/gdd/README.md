@@ -78,6 +78,7 @@ only thing that runs out is room.
 | Cell | One position on the room's 12 × 12 × 12 grid |
 | Round | One volley: aim, fire, flight, home |
 | Magazine | The balls one trigger pull fires. It starts at 1 and grows with every ball pickup |
+| Leaderboard | The machine's own best finished runs, high to low, kept with the profile. No network |
 | Ball pickup | The guaranteed green device in every round: worth one more ball, live from the next round |
 | Block | A destructible grid object with hit points |
 | Device | A grid object that is not a block: lasers, ball pickups, scramblers |

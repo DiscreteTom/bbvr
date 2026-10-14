@@ -93,8 +93,8 @@ as long as their volley keeps clearing what the rounds scatter.
 - The loss is shown as the cube stopping, not as a punishment. The light drops,
   the sound cuts, and the summary appears.
 - The summary leads with the score, then the rounds played and the biggest
-  single-round damage. The player should leave with a measurement, not a
-  verdict.
+  single-round damage, and sets the run against the machine's leaderboard. The
+  player should leave with a measurement, not a verdict.
 - Time from loss to the start of a new run: under three seconds.
 
 ## Scoring
@@ -111,3 +111,18 @@ Score exists to compare runs. It buys nothing.
 Two comparisons should be available: total score, and damage dealt in a single
 round. The second is the one experienced players will chase, because it is the
 one number that says whether the volley was any good.
+
+## The leaderboard
+
+The game keeps a leaderboard of the player's own runs: the best finished scores
+on this machine, high to low. It is not a network board — nothing leaves the
+headset — but the profile's score history, saved with the settings so it
+survives a restart.
+
+- It keeps the best 10 scores. Every finished run joins the board in place, and
+  the board trims back to 10: a run that does not reach the top 10 falls off, and
+  the best of the old ones stays.
+- It is shown twice: on the end-of-run summary, beside the run that just
+  finished, and from the main menu, where the player can read it between runs.
+- The two comparisons above are the records line; the board is the list of runs
+  the records line was set from.

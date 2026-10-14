@@ -37,6 +37,8 @@ fn menu_app() -> App {
     app.world
         .insert_resource(crate::game::credits::Credits::default());
     app.world
+        .insert_resource(crate::game::leaderboard::Leaderboard::default());
+    app.world
         .insert_resource(crate::game::meta::Meta::default());
     app.world.insert_resource(Aim::default());
     app.world.insert_resource(CubePose::default());
@@ -153,6 +155,7 @@ fn the_menu_offers_every_entry_a_menu_this_size_wants() {
         vec![
             Item::Start,
             Item::Continue,
+            Item::Leaderboard,
             Item::Settings,
             Item::Credits,
             Item::Quit,
@@ -267,6 +270,40 @@ fn credits_opens_in_place_of_the_menu() {
 }
 
 #[test]
+fn leaderboard_opens_in_place_of_the_menu() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    let leaderboard = button_for(&app, Item::Leaderboard);
+
+    click(&mut app.world, leaderboard);
+
+    assert!(
+        crate::game::leaderboard::is_open(&app.world),
+        "the leaderboard panel is up"
+    );
+    assert!(
+        !is_open(&app.world),
+        "and it is drawn instead of the menu, not over it"
+    );
+}
+
+#[test]
+fn closing_the_leaderboard_puts_the_menu_back() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    let leaderboard = button_for(&app, Item::Leaderboard);
+    click(&mut app.world, leaderboard);
+
+    crate::game::leaderboard::close(&mut app.world);
+    update(&mut app.world);
+
+    assert!(
+        is_open(&app.world),
+        "the menu comes back where the leaderboard was opened from"
+    );
+}
+
+#[test]
 fn quit_asks_the_app_to_stop() {
     let mut app = menu_app();
     app.world.insert_resource(draclyn::AppExit::default());
@@ -314,6 +351,27 @@ fn the_menu_button_closes_a_screen_opened_from_the_menu() {
     assert!(
         !crate::game::credits::is_open(&app.world),
         "the button backs out of the credits"
+    );
+    update(&mut app.world);
+    assert!(is_open(&app.world), "and lands back on the menu");
+}
+
+#[test]
+fn the_menu_button_closes_the_leaderboard_back_to_the_menu() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    let leaderboard = button_for(&app, Item::Leaderboard);
+    click(&mut app.world, leaderboard);
+    assert!(crate::game::leaderboard::is_open(&app.world));
+
+    let mut input = InputState::default();
+    input.keyboard.press(KeyCode::KeyO);
+    app.world.insert_resource(input);
+    toggle(&mut app.world);
+
+    assert!(
+        !crate::game::leaderboard::is_open(&app.world),
+        "the button backs out of the leaderboard"
     );
     update(&mut app.world);
     assert!(is_open(&app.world), "and lands back on the menu");

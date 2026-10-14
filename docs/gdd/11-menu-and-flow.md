@@ -26,12 +26,13 @@ all before a single ball is fired.
 
 ## The entries
 
-The menu offers the five things a menu like this always does, in one column:
+The menu offers the six things a menu like this always does, in one column:
 
 | Entry | What it does |
 | --- | --- |
 | Start game | Begins a fresh run, throwing away whatever run there was |
 | Continue | Resumes the run in progress. Dimmed and inert until there is one |
+| Leaderboard | Opens the machine's best runs |
 | Settings | Opens the adjustments and language panel |
 | Credits | Opens who made the game |
 | Quit | Stops the app |
@@ -41,9 +42,13 @@ The menu offers the five things a menu like this always does, in one column:
   pause it resumes. This is what makes the pause a pause rather than an exit.
 - A run lives in memory only. *Continue* resumes the run this session paused; it
   does not restore a run across an app restart.
-- Settings and credits are drawn **instead of** the menu, not beside it, and the
-  menu comes back when they close. There is never more than one panel in front
-  of the player.
+- The **leaderboard** is the machine's own board, not a network one: the best
+  runs finished on this headset, kept with the profile so they survive a
+  restart. It is where a good run is measured against the ones before it (see
+  [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)).
+- The leaderboard, the settings and the credits are drawn **instead of** the
+  menu, not beside it, and the menu comes back when they close. There is never
+  more than one panel in front of the player.
 
 ## Pausing holds the run, not just the input
 
@@ -59,18 +64,19 @@ The menu offers the five things a menu like this always does, in one column:
 
 ## What the menu does with the room
 
-- While a panel is the interface — the title, the pause, the settings, the
-  credits or the summary — the room and the gun step aside rather than sitting
-  between the player and the text.
+- While a panel is the interface — the title, the pause, the leaderboard, the
+  settings, the credits or the summary — the room and the gun step aside rather
+  than sitting between the player and the text.
 - The room is also held still: the squeeze, the thumbsticks, `Y` and the desktop
   stand-in's own controls are all part of *playing* the room, so a panel over the
   game leaves it exactly where it was. Working the room under a menu would also
   swing the menu — a thing standing in the world — out of the player's view.
-- The menu, like the settings and the summary, is a panel standing in the world,
-  so a controller can point at it in a headset and the desktop stand-in's own
-  aim ray can too. One menu works the same way on both. A panel is a card with a
-  front and a back: the back is blank, and both rays only reach the front, so a
-  player who steps behind a menu sees a plain panel and has nothing to press.
+- The menu, like the leaderboard, the settings and the summary, is a panel
+  standing in the world, so a controller can point at it in a headset and the
+  desktop stand-in's own aim ray can too. One menu works the same way on both. A
+  panel is a card with a front and a back: the back is blank, and both rays only
+  reach the front, so a player who steps behind a menu sees a plain panel and has
+  nothing to press.
 - A panel is summoned in front of the player and then holds its place: it has all
   six degrees of freedom, and looking around never carries it along. It is
   something the player can look away from and look back to, not a label glued to
@@ -87,6 +93,8 @@ The menu offers the five things a menu like this always does, in one column:
 
 ## The end of a run
 
-- The summary leads with the run's numbers and offers **play again** and **main
-  menu**: the first starts the next run on the spot, the second goes back to the
-  title for a player who is done.
+- The summary is two columns: the run's numbers on the left and the machine's
+  leaderboard on the right, so the run that just finished is read against the
+  ones before it. The run is banked onto the board before the panel is drawn.
+- It offers **play again** and **main menu**: the first starts the next run on
+  the spot, the second goes back to the title for a player who is done.
