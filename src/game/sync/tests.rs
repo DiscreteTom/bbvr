@@ -256,3 +256,55 @@ fn the_window_is_the_face_that_reads_as_open() {
         }
     }
 }
+
+/// Whether the view is drawing this entity.
+fn shown(world: &World, entity: Entity) -> bool {
+    !matches!(
+        world.get::<draclyn::Visibility>(entity),
+        Some(draclyn::Visibility::Hidden)
+    )
+}
+
+/// The reward a pickup sends home is one of the player's own things, like the
+/// gun and the balls. It has to step aside with them when a panel is the
+/// interface, or it hangs in front of the menu.
+#[test]
+fn a_flying_reward_steps_aside_with_the_room() {
+    let mut world = crate::game::effects::test_support::world_with(1);
+    let dummy = world
+        .spawn((Mesh3D::cube(0.1, CUBE_FRAME_COLOR), Transform::default()))
+        .id();
+    world.insert_resource(RigRefs {
+        origin: dummy,
+        camera: dummy,
+        gun: dummy,
+        aim_line: Vec::new(),
+        barrel: dummy,
+        cube: empty_cube(dummy),
+        cage: crate::game::physics::RoomCage { faces: [dummy; 6] },
+        light: dummy,
+        impact_flashes: Vec::new(),
+        laser_beams: Vec::new(),
+    });
+    crate::game::flight::start(&mut world, (4, 4, 4), PICKUP_COLOR, PICKUP_MESH_RADIUS);
+    let reward = world
+        .resource::<crate::game::flight::Flights>()
+        .entities()
+        .first()
+        .copied()
+        .expect("a reward on its way home");
+
+    world.insert_resource(crate::game::flow::Run::Playing);
+    step_aside(&mut world);
+    assert!(
+        shown(&world, reward),
+        "a reward flies in the open while the run is played"
+    );
+
+    world.insert_resource(crate::game::flow::Run::Paused);
+    step_aside(&mut world);
+    assert!(
+        !shown(&world, reward),
+        "and steps aside when a panel is the interface"
+    );
+}

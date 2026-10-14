@@ -80,9 +80,7 @@ fn fly_home(world: &mut World, home: &[u32]) {
         .get_resource::<RoomMotion>()
         .copied()
         .unwrap_or_default();
-    // Where the gun is in the play space. The muzzle the rules carry is in the
-    // room's own space, and the room's pose is the one conversion between them.
-    let target = pose.to_world(world.resource::<Game>().0.muzzle);
+    let target = home_target(world);
     let flying: Vec<(u32, Vec3, f32)> = world
         .resource::<Game>()
         .0
@@ -97,6 +95,17 @@ fn fly_home(world: &mut World, home: &[u32]) {
         let drift = motion.velocity_at(pos);
         balls::fly(world, id, pose.rotation.inverse() * (way * speed - drift));
     }
+}
+
+/// Where a ball — and a collected pickup — comes home to, in the play space.
+///
+/// The muzzle the rules carry is in the room's own space, and the room's pose
+/// is the one conversion between them. Both the last leg of a ball's flight and
+/// the collected pickup's own flight end here, so an extra ball and the reward
+/// that won it arrive at the same point: the gun.
+pub fn home_target(world: &World) -> Vec3 {
+    let pose = world.resource::<CubePose>();
+    pose.to_world(world.resource::<Game>().0.muzzle)
 }
 
 /// Keep every ball at the speed its ball type flies at.

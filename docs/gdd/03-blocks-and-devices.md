@@ -183,8 +183,8 @@ keeps flying keeps hitting.
   player is looking from and square on to their line of sight, so the ball it
   belongs to can never cover the text and the marker says what the device is
   however the room is being held.
-- Struck by a ball, it is collected, flies to the player, and adds **one ball to
-  the magazine**.
+- Struck by a ball, it is collected, flies home to the gun the way a ball does,
+  and adds **one ball to the magazine**.
 - The ball that collected it flies straight on through, and the pickup is gone
   by the time the next ball arrives.
 - The extra ball is live from the next round.

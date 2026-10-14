@@ -174,14 +174,14 @@ pub const LASER_BEAM_POOL: usize = 12;
 /// How much the room's light peaks while a beam is out.
 pub const LASER_LIGHT_PEAK: f32 = 0.9;
 
-/// How fast a collected pickup travels to the player, and how short its flight
-/// may be.
+/// How fast a collected pickup travels home to the gun, and how short its
+/// flight may be.
+///
+/// The reward ends on the muzzle, the point a ball's last leg ends on, so this
+/// is the whole of how it gets there: the speed it closes at, and a floor on
+/// the time so a pickup collected near the gun still reads as a flight.
 pub const COLLECT_FLIGHT_SPEED: f32 = 1.6;
 pub const COLLECT_FLIGHT_MIN: f32 = 0.22;
-/// Where a flight ends, relative to the player's head: in front of the body and
-/// below the eye line, so the reward arrives in the hands rather than the face.
-pub const COLLECT_ARRIVAL_AHEAD: f32 = 0.35;
-pub const COLLECT_ARRIVAL_BELOW: f32 = -0.30;
 /// How far into the flight the reward starts shrinking, and by how much.
 pub const COLLECT_SHRINK_FROM: f32 = 0.35;
 pub const COLLECT_SHRINK: f32 = 0.85;

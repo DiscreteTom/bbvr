@@ -226,7 +226,7 @@ Every block is the same material: what a block is, is its hit points.
 | Gun pulse | One per impact, not per shot |
 | Scrambled ball | Unchanged in size and colour: its turn and the warble are the whole read |
 | Laser beam | 12 mm thick, fades over 0.18 s after the sweep |
-| Collected pickup | Flies to the player at 1.6 m/s, shrinking over the last two thirds, and lands 0.35 m in front of the head and 0.30 m below it — in the room's own space, so turning the room turns the flight with it and the reward still arrives at the hands |
+| Collected pickup | Flies home to the gun at 1.6 m/s, shrinking over the last two thirds, and lands on the muzzle — the point a ball's own last leg ends on. The flight is measured in the play space, so a room the player is still working cannot drag the reward off its line |
 
 ## The room's light
 

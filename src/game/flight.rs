@@ -1,21 +1,31 @@
-//! The ball pickup, on its way to the player.
+//! The ball pickup, on its way home to the gun.
 //!
 //! A pickup that simply disappears and increments a number is a counter. A
-//! pickup that flies to the player's hands is a thing the player earned, and it
-//! is visible from wherever they happened to be looking.
+//! pickup that flies home to the gun is a thing the player earned, and it is
+//! visible from wherever they happened to be looking.
+//!
+//! The reward comes home the way a shot ball does: it heads for the muzzle, and
+//! its flight is measured in the play space rather than the room's own, so a
+//! room the player is still working cannot drag it off its line. Both flights
+//! end at the one point [`super::rules::home_target`] names, so the extra ball
+//! and the reward that won it arrive at the same place. What the reward keeps
+//! for itself is its look: a small green sphere that shrinks away as it lands,
+//! not a ball that has to weather a flight around the cube.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{despawn_recursive, Color, Mesh3D, Sphere3D, Transform, Vec3};
 
-use crate::game::components::{Aim, CubePose};
+use crate::game::components::CubePose;
 use crate::game::effects::scaled;
 use crate::game::tuning::*;
 use crate::sim::grid::cell_center;
 use crate::sim::Event;
 
-/// One collected ball pickup, on its way to the player.
+/// One collected ball pickup, on its way home to the gun.
 struct Flight {
     entity: Entity,
+    /// Where the reward set out from, in the play space: the pickup's own
+    /// place, wherever the room was held when it was collected.
     from: Vec3,
     elapsed: f32,
     secs: f32,
@@ -27,10 +37,22 @@ pub struct Flights {
     list: Vec<Flight>,
 }
 
-/// Send a collected pickup to the player.
+impl Flights {
+    /// Every reward still in the air, so the player's own things can be taken
+    /// out of the way together when a panel is the interface.
+    pub fn entities(&self) -> Vec<Entity> {
+        self.list.iter().map(|flight| flight.entity).collect()
+    }
+}
+
+/// Send a collected pickup home to the gun.
 pub fn start(world: &mut World, at: (i32, i32, i32), color: Color, radius: f32) {
-    // The cube's own space is the space the scene draws in.
-    let from = cell_center(at.0, at.1, at.2);
+    // The reward is drawn in the room's own space, like everything the
+    // simulation owns, but its flight is measured in the player's: the pickup's
+    // place is read out into the play space here, and turned back into the
+    // room's on every frame it is drawn.
+    let pose = *world.resource::<CubePose>();
+    let from = pose.to_world(cell_center(at.0, at.1, at.2));
     let entity = world
         .spawn((
             Mesh3D::sphere_with(
@@ -46,13 +68,13 @@ pub fn start(world: &mut World, at: (i32, i32, i32), color: Color, radius: f32) 
             .single_sided()
             .emissive_color(scaled(color, 0.5)),
             Transform {
-                translation: from,
+                translation: pose.to_local(from),
                 ..Default::default()
             },
         ))
         .id();
-    let to = arrival_point(world);
-    let secs = ((to - from).length() / COLLECT_FLIGHT_SPEED).max(COLLECT_FLIGHT_MIN);
+    let secs = ((super::rules::home_target(world) - from).length() / COLLECT_FLIGHT_SPEED)
+        .max(COLLECT_FLIGHT_MIN);
     world.resource_mut::<Flights>().list.push(Flight {
         entity,
         from,
@@ -61,20 +83,24 @@ pub fn start(world: &mut World, at: (i32, i32, i32), color: Color, radius: f32) 
     });
 }
 
-/// Move every pickup on, and land the ones that have arrived.
+/// Move every pickup on, and land the ones that have reached the gun.
 pub fn update(world: &mut World, dt: f32) {
     if world.resource::<Flights>().list.is_empty() {
         return;
     }
-    let arrival = arrival_point(world);
+    let target = super::rules::home_target(world);
+    let pose = *world.resource::<CubePose>();
     let mut list = std::mem::take(&mut world.resource_mut::<Flights>().list);
     for flight in list.iter_mut() {
         flight.elapsed += dt;
         let t = (flight.elapsed / flight.secs).clamp(0.0, 1.0);
-        // Ease out, so the reward decelerates into the player's hands.
+        // Ease out, so the reward decelerates into the gun.
         let k = 1.0 - (1.0 - t) * (1.0 - t);
+        // The leg is flown in the play space and ends on the muzzle, so the
+        // reward lands at the gun however the room is being worked.
+        let at = flight.from.lerp(target, k);
         if let Some(mut transform) = world.get_mut::<Transform>(flight.entity) {
-            transform.translation = flight.from.lerp(arrival, k);
+            transform.translation = pose.to_local(at);
             // And it shrinks away as it closes, so a pickup on its way in is
             // never a blob filling the room.
             let close = ((t - COLLECT_SHRINK_FROM) / (1.0 - COLLECT_SHRINK_FROM)).clamp(0.0, 1.0);
@@ -89,21 +115,6 @@ pub fn update(world: &mut World, dt: f32) {
         false
     });
     world.resource_mut::<Flights>().list = list;
-}
-
-/// Where pickups land: in the player's hands, not on their face.
-///
-/// The flight is drawn in the room's own space, like everything else the
-/// simulation owns, and the player is out in the play space. Bringing the
-/// arrival point back into the room is what keeps the reward aimed at the hands:
-/// reading it as a room coordinate instead lands it wherever the room's own
-/// turn happens to put it, which is nowhere near the player once they turn the
-/// room.
-fn arrival_point(world: &World) -> Vec3 {
-    let aim = world.resource::<Aim>();
-    let pose = world.resource::<CubePose>();
-    let at = aim.head + aim.dir * COLLECT_ARRIVAL_AHEAD + Vec3::Y * COLLECT_ARRIVAL_BELOW;
-    pose.to_local(at)
 }
 
 /// How many pickups are still in the air, for the tests and the readout.
@@ -125,12 +136,38 @@ pub fn on_event(world: &mut World, event: &Event) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::game::components::{Aim, Game};
     use crate::game::effects::test_support::world_with;
     use draclyn::Quat;
 
-    /// The eye the flight is aimed at, in the play space.
+    /// A world with the room turned as asked and its simulation told the muzzle
+    /// the view is aiming with, as the game does every frame. The reward's home
+    /// target is then the gun the player sees: [`muzzle`].
+    fn aiming_world(seed: u64, turn: Quat) -> World {
+        let mut world = world_with(seed);
+        world.resource_mut::<CubePose>().rotation = turn;
+        let (local_muzzle, local_dir) = {
+            let pose = *world.resource::<CubePose>();
+            let aim = world.resource::<Aim>();
+            (pose.to_local(aim.muzzle), aim.local_dir)
+        };
+        world
+            .resource_mut::<Game>()
+            .0
+            .track(local_muzzle, local_dir);
+        world
+    }
+
+    /// The player's eye, in the play space, so a test can tell how close a
+    /// reward came to flying through it.
     fn eye(world: &World) -> Vec3 {
         world.resource::<Aim>().head
+    }
+
+    /// The gun the reward is aimed at, in the play space: the same point the
+    /// last leg of a ball's flight ends on.
+    fn muzzle(world: &World) -> Vec3 {
+        crate::game::rules::home_target(world)
     }
 
     /// Where a flying pickup is, in the play space: the flight itself is drawn
@@ -146,9 +183,26 @@ mod tests {
         )
     }
 
+    /// Fly one reward from `cell` to the end and report where it was last seen,
+    /// in the play space.
+    fn fly_to_the_end(world: &mut World, cell: (i32, i32, i32)) -> Vec3 {
+        start(world, cell, PICKUP_COLOR, PICKUP_MESH_RADIUS);
+        let entity = world.resource::<Flights>().list[0].entity;
+        let mut landed = seen(world, entity);
+        let mut elapsed = 0.0;
+        while in_flight(world) > 0 && elapsed < 5.0 {
+            update(world, 1.0 / 60.0);
+            elapsed += 1.0 / 60.0;
+            if world.get::<Transform>(entity).is_some() {
+                landed = seen(world, entity);
+            }
+        }
+        landed
+    }
+
     #[test]
-    fn a_flight_ends_at_the_player_and_leaves_nothing_behind() {
-        let mut world = world_with(1);
+    fn a_flight_ends_at_the_gun_and_leaves_nothing_behind() {
+        let mut world = aiming_world(1, Quat::IDENTITY);
         start(&mut world, (4, 4, 4), PICKUP_COLOR, PICKUP_MESH_RADIUS);
         let entity = world.resource::<Flights>().list[0].entity;
         assert!(world.resource::<Flights>().list[0].secs >= COLLECT_FLIGHT_MIN);
@@ -157,20 +211,22 @@ mod tests {
         let mut biggest: f32 = 0.0;
         let mut last_scale = 1.0;
         let mut distance = f32::MAX;
+        let mut landed = seen(&world, entity);
         while in_flight(&world) > 0 && elapsed < 5.0 {
             update(&mut world, 1.0 / 60.0);
             elapsed += 1.0 / 60.0;
             if let Some(transform) = world.get::<Transform>(entity) {
                 biggest = biggest.max(transform.scale.x);
                 last_scale = transform.scale.x;
-                distance = distance.min(seen(&world, entity).distance(eye(&world)));
+                landed = seen(&world, entity);
+                distance = distance.min(landed.distance(eye(&world)));
             }
         }
 
         assert_eq!(in_flight(&world), 0);
         assert!(
             world.get_entity(entity).is_err(),
-            "the pickup is gone once it reaches the player"
+            "the pickup is gone once it reaches the gun"
         );
         assert!(
             distance > 0.2,
@@ -181,11 +237,16 @@ mod tests {
             last_scale < 0.5,
             "and shrinks away as it lands, so it never fills the view: {last_scale}"
         );
+        assert!(
+            landed.distance(muzzle(&world)) < 0.05,
+            "and lands on the muzzle: {:.3} m off",
+            landed.distance(muzzle(&world))
+        );
     }
 
     #[test]
     fn a_reward_never_fills_the_view_on_its_way_in() {
-        let mut world = world_with(7);
+        let mut world = aiming_world(7, Quat::IDENTITY);
         start(&mut world, (8, 8, 8), PICKUP_COLOR, PICKUP_MESH_RADIUS);
         let entity = world.resource::<Flights>().list[0].entity;
 
@@ -211,23 +272,19 @@ mod tests {
         );
     }
 
-    /// The flight is drawn in the room's own space and aimed at the player,
-    /// who is out in the play space. Turning the room has to turn the flight's
-    /// start with it and leave its end where the hands are: a reward that
-    /// follows the room's own pose instead lands somewhere the player is not.
+    /// The reward comes home the way a ball does: its flight is measured in the
+    /// play space and ends on the muzzle, the point a ball's last leg ends on.
+    /// Turning the room has to turn the flight's start with it and leave its end
+    /// on the gun: a reward that follows the room's own pose instead lands
+    /// somewhere the player is not.
     #[test]
-    fn a_reward_lands_in_the_player_s_hands_however_the_room_is_turned() {
+    fn a_reward_lands_on_the_muzzle_however_the_room_is_turned() {
         for turn in [
             Quat::IDENTITY,
             Quat::from_rotation_y(1.1),
             Quat::from_rotation_y(2.4) * Quat::from_rotation_x(-0.9),
         ] {
-            let mut world = world_with(3);
-            world.resource_mut::<CubePose>().rotation = turn;
-            let (head, dir) = {
-                let aim = world.resource::<Aim>();
-                (aim.head, aim.dir)
-            };
+            let mut world = aiming_world(3, turn);
             start(&mut world, (4, 4, 4), PICKUP_COLOR, PICKUP_MESH_RADIUS);
             let entity = world.resource::<Flights>().list[0].entity;
             assert!(
@@ -237,21 +294,12 @@ mod tests {
                 "the reward starts at the pickup, wherever the room is turned"
             );
 
-            let mut landed = seen(&world, entity);
-            let mut elapsed = 0.0;
-            while in_flight(&world) > 0 && elapsed < 5.0 {
-                update(&mut world, 1.0 / 60.0);
-                elapsed += 1.0 / 60.0;
-                if world.get::<Transform>(entity).is_some() {
-                    landed = seen(&world, entity);
-                }
-            }
-
-            let hands = head + dir * COLLECT_ARRIVAL_AHEAD + Vec3::Y * COLLECT_ARRIVAL_BELOW;
+            let landed = fly_to_the_end(&mut world, (4, 4, 4));
+            let gun = muzzle(&world);
             assert!(
-                landed.distance(hands) < 0.06,
-                "the reward ended {:.3} m from the hands with the room turned {turn:?}",
-                landed.distance(hands)
+                landed.distance(gun) < 0.05,
+                "the reward ended {:.3} m from the gun with the room turned {turn:?}",
+                landed.distance(gun)
             );
         }
     }

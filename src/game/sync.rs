@@ -95,6 +95,10 @@ fn step_aside(world: &mut World) {
             .into_iter()
             .map(|(_, entity)| entity),
     );
+    // A collected pickup on its way home is the player's own thing too — the
+    // reward that just won an extra ball — so it steps aside with the balls
+    // rather than hanging in front of the panel.
+    pieces.extend(world.resource::<super::flight::Flights>().entities());
     for entity in pieces {
         set_visible(world, entity, !hidden);
     }
