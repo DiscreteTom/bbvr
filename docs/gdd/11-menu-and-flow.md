@@ -85,6 +85,12 @@ The menu offers the six things a menu like this always does, in one column:
   six degrees of freedom, and looking around never carries it along. It is
   something the player can look away from and look back to, not a label glued to
   the eye.
+- The menu and the screens opened from it are **one interface standing in one
+  place**. The leaderboard, the settings and the credits are put up where the
+  menu is standing rather than in front of the player, so switching from one
+  screen to another — and back again — never moves the panel being read. A run
+  being played has no panel over it, so its place is let go: the pause, and the
+  summary at the end of a run, are summoned in front of the player again.
 - Only what moves the *player* out from under a panel puts it back in front: a
   recentred play space, or the desktop stand-in's own reset key.
 

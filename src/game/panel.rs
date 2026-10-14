@@ -7,10 +7,10 @@
 //! pointer by hand — every panel behaves identically in the preview window and
 //! in the headset, and the gun's own aim line is the cursor.
 
-use draclyn::ecs::prelude::{Entity, World};
+use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    ButtonBuilder, Color, InputState, LabelBuilder, MouseButton, TextAlign, Transform, Translated,
-    UiNode, UiPointer, UiPointerId, UiPointers, Vec2, Vec3,
+    place_panel_in_front, ButtonBuilder, Color, InputState, LabelBuilder, MouseButton, TextAlign,
+    Transform, Translated, UiNode, UiPointer, UiPointerId, UiPointers, Vec2, Vec3,
 };
 
 use crate::game::components::{Aim, CubePose};
@@ -25,6 +25,74 @@ pub const HEIGHT: f32 = -0.10;
 /// The pointer id the desktop preview reports. `MOUSE` is reserved by the
 /// engine for the screen-space cursor, which cannot reach a world panel.
 const PANEL_POINTER: UiPointerId = UiPointerId(UiPointerId::FIRST_DEVICE);
+
+/// Where the interface stands, while it is up.
+///
+/// The title, the pause and the end of a run are one interface the player talks
+/// to, and it is one thing standing in the world however many screens it is
+/// made of. It is summoned in front of the player once, and a screen that
+/// replaces another stands where the one it replaced stood: opening the credits
+/// and coming back leaves the panel exactly where the player was reading it.
+///
+/// The place is let go when the interface is — a run being played has no panel
+/// over it (see [`forget`]) — so the next summon is in front of the player
+/// rather than wherever the last one was left.
+#[derive(Resource, Default)]
+pub struct Interface {
+    /// The pose the interface stands at, or `None` when it is not up.
+    at: Option<Transform>,
+}
+
+/// Stand `root` where the interface already stands.
+///
+/// Every screen of the interface opens through this, so moving from the menu to
+/// the credits — or from the credits back to the menu — never moves the panel
+/// the player is reading. With no interface up to stand where, the screen is
+/// summoned in front of the player.
+pub fn stand(world: &mut World, root: Entity) {
+    let Some(pose) = place(world) else {
+        in_front(world, root);
+        return;
+    };
+    if let Some(mut transform) = world.get_mut::<Transform>(root) {
+        *transform = pose;
+    }
+}
+
+/// Put `root` in front of the player, and remember that as where the interface
+/// stands.
+///
+/// This is every summon the game makes: the interface arriving, a recentred
+/// play space, and the desktop stand-in's own reset key. Whatever puts the
+/// interface somewhere, its own screens stand there from then on.
+pub fn in_front(world: &mut World, root: Entity) {
+    if !place_panel_in_front(world, root, DISTANCE, HEIGHT) {
+        return;
+    }
+    if let Some(at) = world.get::<Transform>(root).copied() {
+        world.insert_resource(Interface { at: Some(at) });
+    }
+}
+
+/// Let the interface's place go.
+///
+/// A run being played has no panel over it, so the next one to be summoned —
+/// the pause, or the summary at the end of the run — is placed in front of the
+/// player rather than standing where the last one was left.
+pub fn forget(world: &mut World) {
+    if let Some(mut interface) = world.get_resource_mut::<Interface>() {
+        interface.at = None;
+    }
+}
+
+/// The pose the interface stands at, or `None` when it is not up.
+///
+/// A world that has never summoned a panel has no place to remember, so a
+/// missing [`Interface`] reads as "nothing is up" rather than as a mistake: the
+/// place is bookkeeping about the panel, not a thing every world has to carry.
+fn place(world: &World) -> Option<Transform> {
+    world.get_resource::<Interface>().and_then(|it| it.at)
+}
 
 /// On the desktop, report the gun's aim ray as a pointer into `root`.
 ///

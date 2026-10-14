@@ -326,6 +326,13 @@ summoned. It then holds that place: it is fixed in the world with all six degree
 of freedom, and goes back in front only when something moves the player out from
 under it — a recentred play space, or the desktop stand-in's reset key.
 
+Its own screens stand where it does: the leaderboard, the settings and the
+credits are put up where the menu is standing rather than in front of the player,
+so moving from one page to another, and back, never moves the panel being read.
+A run being played has no panel over it, so the place is let go when a run
+starts or resumes, and the next summon — the pause, or the summary at the end of
+a run — is placed in front of the player again.
+
 | Constant | Value |
 | --- | --- |
 | Entries | Start game, continue, leaderboard, settings, credits, quit — one column, six rows |

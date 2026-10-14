@@ -114,6 +114,9 @@ pub fn build_game(app: &mut App) {
     // Where the game is: the title screen until a run starts, and the pause the
     // menu puts over one. The menu, the settings and the summary all read it.
     app.world.insert_resource(flow::Run::default());
+    // Where the interface stands while it is up, so its own screens stand where
+    // the one they replace stood (see [`panel::stand`]).
+    app.world.insert_resource(panel::Interface::default());
     app.world.insert_resource(menu::MainMenu::default());
     app.world.insert_resource(credits::Credits::default());
     app.world

@@ -71,6 +71,13 @@ pub fn set(world: &mut World, phase: Run) {
         return;
     }
     *world.resource_mut::<Run>() = phase;
+    // A run that is being played has no panel over it, so the interface's place
+    // goes with the last panel the player closed: the next one to be summoned —
+    // the pause, or the summary at the end of the run — is put in front of the
+    // player rather than standing where the last one was left.
+    if phase == Run::Playing {
+        super::panel::forget(world);
+    }
     log::debug!("phase -> {phase:?}");
 }
 

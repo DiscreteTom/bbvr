@@ -9,13 +9,12 @@
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    despawn_recursive, place_panel_in_front, Color, PanelBuilder, Transform, UiEvent, UiEvents,
-    UiNode, UiPresenter, Vec2,
+    despawn_recursive, Color, PanelBuilder, Transform, UiEvent, UiEvents, UiNode, UiPresenter, Vec2,
 };
 
 use crate::game::i18n::Key;
 use crate::game::meta::Meta;
-use crate::game::panel::{self, CANVAS, DISTANCE, HEIGHT, METERS};
+use crate::game::panel::{self, CANVAS, METERS};
 
 /// The leaderboard panel and its way out.
 #[derive(Resource, Default)]
@@ -102,7 +101,9 @@ pub(crate) fn open(world: &mut World) {
         Key::Back,
     );
 
-    place_panel_in_front(world, root, DISTANCE, HEIGHT);
+    // The panel the menu is standing in for: one interface, one place, so
+    // opening the leaderboard does not move what the player is reading.
+    panel::stand(world, root);
     let mut panel = world.resource_mut::<Leaderboard>();
     panel.root = Some(root);
     panel.back = Some(back);
@@ -141,15 +142,16 @@ pub fn update(world: &mut World) {
 
 /// Put the open leaderboard back in front of the player.
 ///
-/// Like the menu it is drawn from, the panel holds the place it was summoned to;
-/// only a play-space recentre — or the desktop stand-in's own reset key — moves
-/// it back (see [`super::recenter`]).
+/// Like the menu it is drawn from, the panel holds the place the interface was
+/// summoned to — and it stands there from then on, so the screen that replaces
+/// the leaderboard stands there too. Only a play-space recentre — or the desktop
+/// stand-in's own reset key — moves it back (see [`super::recenter`]).
 pub(crate) fn replace_in_front(world: &mut World) {
     let root = world
         .get_resource::<Leaderboard>()
         .and_then(|panel| panel.root);
     if let Some(root) = root {
-        place_panel_in_front(world, root, DISTANCE, HEIGHT);
+        panel::in_front(world, root);
     }
 }
 

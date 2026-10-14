@@ -5,6 +5,7 @@ use super::*;
 use crate::game::components::{Aim, CubePose, Game, Views};
 use crate::game::flow::get;
 use crate::game::i18n::Key;
+use crate::game::panel::{DISTANCE, HEIGHT};
 use crate::sim::options::Language;
 use crate::sim::Sim;
 use draclyn::ecs::prelude::{QueryState, World};
@@ -29,6 +30,7 @@ fn menu_app() -> App {
         },
     ));
     app.world.insert_resource(MainMenu::default());
+    app.world.insert_resource(panel::Interface::default());
     app.world.insert_resource(Run::default());
     app.world
         .insert_resource(crate::game::settings::Settings::default());
@@ -75,6 +77,18 @@ fn camera_of(world: &mut World) -> Entity {
         .map(|(entity, _)| entity)
         .next()
         .expect("the app has a camera")
+}
+
+/// The panel standing in the world, whichever screen of the interface it is:
+/// there is never more than one, so this is whichever one took the last one's
+/// place.
+fn standing_panel(world: &mut World) -> Entity {
+    let mut panels = QueryState::<(Entity, &UiPresenter)>::new(world);
+    panels
+        .iter(world)
+        .map(|(entity, _)| entity)
+        .next()
+        .expect("a panel stands in the world")
 }
 
 /// A menu app whose camera hangs under the play-space rig, the way a headset has
@@ -400,6 +414,87 @@ fn an_open_menu_holds_its_place_as_the_head_turns() {
         (after.translation, after.rotation),
         (placed.translation, placed.rotation),
         "the menu is fixed in the world, not carried along by the head"
+    );
+}
+
+/// The menu and the screens opened from it are one interface standing in one
+/// place: opening the credits, and coming back, never moves the panel the
+/// player is reading, however far they have since turned or walked.
+#[test]
+fn switching_screens_leaves_the_interface_where_it_stands() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    let menu = app.world.resource::<MainMenu>().root.expect("a panel");
+    let standing = *app.world.get::<Transform>(menu).expect("the panel");
+
+    // The player turns away and steps aside while the menu is up: the menu
+    // holds its place, and the credits are to stand in exactly that place.
+    let camera = camera_of(&mut app.world);
+    *app.world.get_mut::<Transform>(camera).expect("the camera") = Transform {
+        translation: Vec3::new(0.8, 1.5, 0.5),
+        rotation: Quat::from_rotation_y(-1.2),
+        ..Default::default()
+    };
+
+    let credits = button_for(&app, Item::Credits);
+    click(&mut app.world, credits);
+    assert!(
+        crate::game::credits::is_open(&app.world),
+        "the credits took the menu's place"
+    );
+    let panel = standing_panel(&mut app.world);
+    assert_eq!(
+        *app.world.get::<Transform>(panel).expect("the panel"),
+        standing,
+        "the credits stand where the menu stood instead of jumping in front of the player"
+    );
+
+    // And the way back leaves the interface there too.
+    crate::game::credits::close(&mut app.world);
+    update(&mut app.world);
+    let menu = app.world.resource::<MainMenu>().root.expect("the panel");
+    assert_eq!(
+        *app.world.get::<Transform>(menu).expect("the panel"),
+        standing,
+        "and the menu comes back to the very same place"
+    );
+}
+
+/// A run being played has no interface over it, so the pause summons the menu in
+/// front of the player again rather than leaving it where the last panel stood.
+#[test]
+fn a_pause_summons_the_interface_in_front_of_the_player_again() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    let menu = app.world.resource::<MainMenu>().root.expect("a panel");
+    let at_the_title = *app.world.get::<Transform>(menu).expect("the panel");
+
+    // A run starts, and is paused from somewhere else entirely: the player has
+    // walked aside and turned around since the title's own menu was put up.
+    flow::set(&mut app.world, Run::Playing);
+    update(&mut app.world);
+    assert!(!is_open(&app.world), "the run takes the interface down");
+    let camera = camera_of(&mut app.world);
+    let head = Transform {
+        translation: Vec3::new(-0.9, 1.45, 0.6),
+        rotation: Quat::from_rotation_y(1.1),
+        ..Default::default()
+    };
+    *app.world.get_mut::<Transform>(camera).expect("the camera") = head;
+    flow::set(&mut app.world, Run::Paused);
+    update(&mut app.world);
+
+    let menu = app.world.resource::<MainMenu>().root.expect("the panel");
+    let placed = *app.world.get::<Transform>(menu).expect("the panel");
+    let ahead = head.translation + head.rotation * Vec3::new(0.0, HEIGHT, -DISTANCE);
+    assert!(
+        (placed.translation - ahead).length() < 1e-3,
+        "the pause puts the menu in front of the player: {:?} vs {ahead:?}",
+        placed.translation
+    );
+    assert!(
+        (placed.translation - at_the_title.translation).length() > 0.5,
+        "and not back where the title's own menu was left"
     );
 }
 

@@ -6,12 +6,12 @@
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    despawn_recursive, place_panel_in_front, Color, GameConfig, PanelBuilder, Transform, UiEvent,
-    UiEvents, UiNode, UiPresenter, Vec2,
+    despawn_recursive, Color, GameConfig, PanelBuilder, Transform, UiEvent, UiEvents, UiNode,
+    UiPresenter, Vec2,
 };
 
 use crate::game::i18n::Key;
-use crate::game::panel::{self, CANVAS, DISTANCE, HEIGHT, METERS};
+use crate::game::panel::{self, CANVAS, METERS};
 
 /// The credits panel and its way out.
 #[derive(Resource, Default)]
@@ -79,7 +79,9 @@ pub fn open(world: &mut World) {
         Color::rgb(0.45, 0.50, 0.62),
     );
 
-    place_panel_in_front(world, root, DISTANCE, HEIGHT);
+    // The panel the menu is standing in for: one interface, one place, so
+    // opening the credits does not move what the player is reading.
+    panel::stand(world, root);
     let mut credits = world.resource_mut::<Credits>();
     credits.root = Some(root);
     credits.back = Some(back);
@@ -131,15 +133,16 @@ pub fn update(world: &mut World) {
 
 /// Put the open credits back in front of the player.
 ///
-/// Like the menu it is drawn from, the panel holds the place it was summoned to;
-/// only a play-space recentre — or the desktop stand-in's own reset key — moves
-/// it back (see [`super::recenter`]).
+/// Like the menu it is drawn from, the panel holds the place the interface was
+/// summoned to — and it stands there from then on, so the screen that replaces
+/// the credits stands there too. Only a play-space recentre — or the desktop
+/// stand-in's own reset key — moves it back (see [`super::recenter`]).
 pub(crate) fn replace_in_front(world: &mut World) {
     let root = world
         .get_resource::<Credits>()
         .and_then(|credits| credits.root);
     if let Some(root) = root {
-        place_panel_in_front(world, root, DISTANCE, HEIGHT);
+        panel::in_front(world, root);
     }
 }
 

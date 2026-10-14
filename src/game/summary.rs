@@ -7,8 +7,8 @@
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    despawn_recursive, place_panel_in_front, Color, I18nKey, LabelBuilder, PanelBuilder, TextAlign,
-    Transform, UiEvent, UiEvents, UiNode, UiPresenter, UiText, Vec2,
+    despawn_recursive, Color, I18nKey, LabelBuilder, PanelBuilder, TextAlign, Transform, UiEvent,
+    UiEvents, UiNode, UiPresenter, UiText, Vec2,
 };
 
 use crate::game::components::Game;
@@ -17,7 +17,7 @@ use crate::game::i18n::{self, Key};
 use crate::game::meta::{flush, Meta};
 use crate::game::panel;
 
-use panel::{CANVAS, DISTANCE, HEIGHT, METERS};
+use panel::{CANVAS, METERS};
 
 /// The end-of-run panel and the controls inside it.
 #[derive(Resource, Default)]
@@ -181,10 +181,11 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
         Key::BackToMenu,
     );
 
-    // The panel is summoned in front of the player and then left there: it is a
-    // thing standing in the world, not a label on the player's face, so looking
+    // The run that has just ended had no interface over it, so the summary is
+    // summoned in front of the player and then left there: it is a thing
+    // standing in the world, not a label on the player's face, so looking
     // around does not carry it along.
-    place_panel_in_front(world, root, DISTANCE, HEIGHT);
+    panel::stand(world, root);
     let mut summary = world.resource_mut::<Summary>();
     summary.root = Some(root);
     summary.play = Some(play);
@@ -213,7 +214,7 @@ pub(crate) fn replace_in_front(world: &mut World) {
         .get_resource::<Summary>()
         .and_then(|summary| summary.root);
     if let Some(root) = root {
-        place_panel_in_front(world, root, DISTANCE, HEIGHT);
+        panel::in_front(world, root);
     }
 }
 

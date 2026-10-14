@@ -22,14 +22,14 @@
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    despawn_recursive, place_panel_in_front, AppExit, Color, Disabled, InputState, KeyCode,
-    LabelBuilder, PanelBuilder, TextAlign, Transform, UiEvent, UiEvents, UiNode, UiPresenter, Vec2,
-    XrControllerButton, XrHand, XrRuntime, XrTracker,
+    despawn_recursive, AppExit, Color, Disabled, InputState, KeyCode, LabelBuilder, PanelBuilder,
+    TextAlign, Transform, UiEvent, UiEvents, UiNode, UiPresenter, Vec2, XrControllerButton, XrHand,
+    XrRuntime, XrTracker,
 };
 
 use crate::game::flow::{self, Run};
 use crate::game::i18n::Key;
-use crate::game::panel::{self, CANVAS, DISTANCE, HEIGHT, METERS};
+use crate::game::panel::{self, CANVAS, METERS};
 
 /// The main menu panel and the buttons in it.
 #[derive(Resource, Default)]
@@ -179,11 +179,12 @@ pub fn update(world: &mut World) {
 /// it is summoned in front of them and then holds that place, so looking around
 /// never carries it along. Only something that moves the *player* out from under
 /// it needs this — a recentred play space, or the desktop stand-in's own reset
-/// key — see [`super::recenter`].
+/// key — see [`super::recenter`]. It is the interface's own place that moves
+/// with it, so the screens opened from the menu stand where the menu now does.
 pub(crate) fn replace_in_front(world: &mut World) {
     let root = world.get_resource::<MainMenu>().and_then(|menu| menu.root);
     if let Some(root) = root {
-        place_panel_in_front(world, root, DISTANCE, HEIGHT);
+        panel::in_front(world, root);
     }
 }
 
@@ -259,7 +260,9 @@ fn open(world: &mut World) {
         items.push((button, item));
     }
 
-    place_panel_in_front(world, root, DISTANCE, HEIGHT);
+    // Wherever the interface is: the pause puts it in front of the player, and
+    // coming back from a screen of its own leaves it exactly where it was.
+    panel::stand(world, root);
     let mut menu = world.resource_mut::<MainMenu>();
     menu.root = Some(root);
     menu.items = items;
