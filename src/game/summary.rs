@@ -411,8 +411,9 @@ mod tests {
         crate::game::recenter::follow(&mut world);
 
         let placed = *world.get::<Transform>(root).expect("the panel");
+        let ahead = Vec3::new(0.0, 1.6 + panel::HEIGHT, -panel::DISTANCE);
         assert!(
-            (placed.translation - Vec3::new(0.0, 1.5, -1.4)).length() < 1e-3,
+            (placed.translation - ahead).length() < 1e-3,
             "the panel is back in front of the camera at {:?}",
             placed.translation
         );

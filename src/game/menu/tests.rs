@@ -564,8 +564,9 @@ fn a_reset_puts_the_open_menu_back_in_front() {
     replace_in_front(&mut app.world);
 
     let placed = *app.world.get::<Transform>(root).expect("the panel");
+    let ahead = Vec3::new(0.0, 1.6 + HEIGHT, -DISTANCE);
     assert!(
-        (placed.translation - Vec3::new(0.0, 1.5, -1.4)).length() < 1e-3,
+        (placed.translation - ahead).length() < 1e-3,
         "the menu is back in front of the camera at {:?}",
         placed.translation
     );

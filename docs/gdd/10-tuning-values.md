@@ -321,7 +321,7 @@ of them fitted wrong.
 ## The menu
 
 One panel, laid out on the same 1600 × 900 pixel canvas over 1.6 × 0.9 m as the
-settings, placed 1.40 m in front of the eye and 0.10 m below it when it is
+settings, placed 1.10 m in front of the eye and 0.10 m below it when it is
 summoned, and level with the ground: the player's pitch and roll are dropped when
 it is put up, so a look up or down, or a head cocked over, never leaves the panel
 hanging crooked. The room's own turn stays in, since that is the ground the

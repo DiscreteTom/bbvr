@@ -20,7 +20,7 @@ use crate::game::i18n::{self, Key};
 pub const CANVAS: Vec2 = Vec2::new(1600.0, 900.0);
 pub const METERS: Vec2 = Vec2::new(1.6, 0.9);
 /// Where a panel is summoned, in meters in front of the player.
-pub const DISTANCE: f32 = 1.40;
+pub const DISTANCE: f32 = 1.10;
 pub const HEIGHT: f32 = -0.10;
 /// The pointer id the desktop preview reports. `MOUSE` is reserved by the
 /// engine for the screen-space cursor, which cannot reach a world panel.
