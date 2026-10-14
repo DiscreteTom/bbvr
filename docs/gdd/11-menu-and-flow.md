@@ -85,6 +85,11 @@ The menu offers the six things a menu like this always does, in one column:
   six degrees of freedom, and looking around never carries it along. It is
   something the player can look away from and look back to, not a label glued to
   the eye.
+- A panel stands **level with the ground**. The player's pitch and roll are
+  dropped when it is put up, so looking up or down, or cocking the head over,
+  never leaves the menu hanging crooked; what it keeps is the player's share of
+  the turn about the vertical, and the room's own turn, which is the ground they
+  are standing on rather than a tilt of their head.
 - The menu and the screens opened from it are **one interface standing in one
   place**. The leaderboard, the settings and the credits are put up where the
   menu is standing rather than in front of the player, so switching from one

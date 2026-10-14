@@ -9,8 +9,8 @@
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    place_panel_in_front, ButtonBuilder, Color, InputState, LabelBuilder, MouseButton, TextAlign,
-    Transform, Translated, UiNode, UiPointer, UiPointerId, UiPointers, Vec2, Vec3,
+    place_panel_in_front, ButtonBuilder, Color, InputState, LabelBuilder, MouseButton, Quat,
+    TextAlign, Transform, Translated, UiNode, UiPointer, UiPointerId, UiPointers, Vec2, Vec3,
 };
 
 use crate::game::components::{Aim, CubePose};
@@ -69,9 +69,40 @@ pub fn in_front(world: &mut World, root: Entity) {
     if !place_panel_in_front(world, root, DISTANCE, HEIGHT) {
         return;
     }
+    level(world, root);
     if let Some(at) = world.get::<Transform>(root).copied() {
         world.insert_resource(Interface { at: Some(at) });
     }
+}
+
+/// Stand `root` up level with the ground.
+///
+/// A panel placed in the camera's own frame wears the head's pitch and roll with
+/// it: look up and the menu tips away overhead, cock the head and it hangs
+/// crooked, and a room the player has turned tips it too. A panel is read like a
+/// wall standing in front of the player, so its pitch and roll are dropped: it
+/// keeps the eye's place and the eye's share of the turn about the vertical, and
+/// loses the rest. The room's own turn stays in, because it is the ground the
+/// player is standing on rather than a tilt of their head.
+fn level(world: &mut World, root: Entity) {
+    let Some(head) = super::cube::head_pose(world) else {
+        return;
+    };
+    let Some(mut transform) = world.get_mut::<Transform>(root) else {
+        return;
+    };
+    // Where the panel was put: the eye, out along the camera's own frame. The
+    // eye itself does not move when the turn is levelled.
+    let offset = Vec3::new(0.0, HEIGHT, -DISTANCE);
+    let eye = transform.translation - transform.rotation * offset;
+    // The turn the panel wears is the ground's own turn times the head's, so
+    // taking the head's pitch and roll out of it is one correction in the head's
+    // own frame — and it leaves the ground's turn alone.
+    let facing = transform.rotation
+        * head.rotation.inverse()
+        * Quat::from_rotation_y(super::cube::yaw_of(head.rotation));
+    transform.rotation = facing;
+    transform.translation = eye + facing * offset;
 }
 
 /// Let the interface's place go.

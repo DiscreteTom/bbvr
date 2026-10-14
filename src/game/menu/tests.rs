@@ -498,6 +498,56 @@ fn a_pause_summons_the_interface_in_front_of_the_player_again() {
     );
 }
 
+/// The menu is a wall the player reads, not a label on their face, so it stands
+/// **level with the ground**: a look up or down, or a head cocked over, never
+/// leaves it hanging crooked. The room's own turn stays in, because that is the
+/// ground the player is standing on rather than a tilt of their head.
+#[test]
+fn the_menu_stands_level_with_the_ground_however_the_head_is_held() {
+    let mut app = rigged_menu_app();
+    // A room the player has tipped back and turned: it is the ground the panel
+    // has to be level with, so nothing about the room's own turn is dropped.
+    app.world.resource_mut::<CubePose>().rotation =
+        Quat::from_rotation_y(0.8) * Quat::from_rotation_x(0.5);
+    let camera = camera_of(&mut app.world);
+    // The player's head, tipped back, rolled over, and turned.
+    let head = Transform {
+        translation: Vec3::new(0.2, 1.55, -0.1),
+        rotation: Quat::from_rotation_y(0.9)
+            * Quat::from_rotation_x(-0.6)
+            * Quat::from_rotation_z(0.35),
+        ..Default::default()
+    };
+    *app.world.get_mut::<Transform>(camera).expect("the camera") = head;
+    crate::game::cube::update(&mut app.world);
+    update(&mut app.world);
+
+    let root = app.world.resource::<MainMenu>().root.expect("a panel");
+    let placed = *app.world.get::<Transform>(root).expect("the panel");
+    // The ground, in the world the panel stands in: the rig the room wears.
+    let (_, rig) = app.world.resource::<CubePose>().rig();
+    let up = placed.rotation * Vec3::Y;
+    assert!(
+        up.dot(rig * Vec3::Y) > 0.9999,
+        "the panel's up is the ground's up, not the head's: {up:?} against {:?}",
+        rig * Vec3::Y
+    );
+    // And it faces the way the player is turned about the vertical, with the
+    // head's own pitch and roll dropped with it.
+    let facing = rig * Quat::from_rotation_y(crate::game::cube::yaw_of(head.rotation));
+    let ahead = placed.rotation * Vec3::NEG_Z;
+    assert!(
+        ahead.dot(facing * Vec3::NEG_Z) > 0.9999,
+        "the panel faces the player's own level facing: {ahead:?} against {:?}",
+        facing * Vec3::NEG_Z
+    );
+    // The head has to be tilted for any of this to say anything.
+    assert!(
+        (head.rotation * Vec3::Y).dot(rig * Vec3::Y).abs() < 0.9,
+        "the test's head is not tilted enough to tell the two apart"
+    );
+}
+
 /// Only something that moves the player out from under the panel — a recentred
 /// play space, or the desktop stand-in's reset key — puts it back in front.
 #[test]

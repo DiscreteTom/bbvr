@@ -59,7 +59,7 @@ fn desktop_pose(drag: Vec2, reset: bool, head: Option<HeadPose>, pose: &mut Cube
 /// engine has put the camera when it is not — the camera is the rig's child, so
 /// its own transform is the head's pose in the play space, and it is there from
 /// the first frame.
-fn head_pose(world: &World) -> Option<HeadPose> {
+pub(crate) fn head_pose(world: &World) -> Option<HeadPose> {
     if let Some(frame) = world
         .get_resource::<XrRuntime>()
         .and_then(|runtime| runtime.frame())
@@ -80,14 +80,14 @@ fn head_pose(world: &World) -> Option<HeadPose> {
 }
 
 /// Where the player's head is and which way it is turned, in the play space.
-struct HeadPose {
-    translation: Vec3,
-    rotation: Quat,
+pub(crate) struct HeadPose {
+    pub(crate) translation: Vec3,
+    pub(crate) rotation: Quat,
 }
 
 /// How far a rotation has been turned about the vertical, with its pitch and
 /// roll dropped, so the room lands the right way up whatever the head is doing.
-fn yaw_of(rotation: Quat) -> f32 {
+pub(crate) fn yaw_of(rotation: Quat) -> f32 {
     let forward = rotation * Vec3::NEG_Z;
     f32::atan2(-forward.x, -forward.z)
 }
