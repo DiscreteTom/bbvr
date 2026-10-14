@@ -19,16 +19,16 @@ hit is never missed.
 | Surface | The struck block flashes |
 | Flash | A flash at the impact point |
 | Sound | A material-specific impact, pitch rising with the chain |
-| Gun | A short pulse in the hand holding the gun |
-| Hands | A buzz in the controller: the same news as the gun's pulse, felt instead of seen |
 
 - Material determines the impact sound. Four clearly different families are
   enough, and the player learns what a shot is doing from sound alone.
 - Impact pitch rises with each successive impact in one shot, so a long chain
   plays as a rising phrase. This is the cheapest way to make a good shot feel
   good.
-- The gun's pulse is the player's only direct physical confirmation that the
-  shot is still connecting. It is tied to impacts, not to firing.
+- **The gun does not move on an impact.** The barrel kicks when the trigger
+  takes and nothing else, so a shot rattling around the cube leaves the gun
+  steady in the hand: a hit that lands where the player is looking is seen and
+  heard, not felt.
 - A block the player is not looking at still announces itself: the flash at the
   impact point is drawn around the struck cell rather than on the block's own
   faces, so the block that was hit cannot hide it.

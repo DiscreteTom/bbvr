@@ -197,9 +197,6 @@ pub const PICKUP_MESH_RADIUS: f32 = 0.024;
 
 /// How long a struck block and the flash at its cell stay lit.
 pub const IMPACT_FLASH_SECS: f32 = 0.14;
-/// How much one impact kicks the gun back. The pulse is the player's physical
-/// confirmation that the shot is still connecting.
-pub const IMPACT_PULSE: f32 = 0.30;
 /// How many impact flashes exist. Matches the per-frame impact sound budget, so
 /// a shot cannot cover the cube with hundreds of them.
 pub const IMPACT_FLASH_POOL: usize = 4;

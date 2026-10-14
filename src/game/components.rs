@@ -230,11 +230,13 @@ pub struct CubeRoot;
 #[derive(Component)]
 pub struct GunRoot;
 
-/// The barrel that recoils a little each time the ball connects.
+/// The barrel that recoils a little when the trigger takes.
 #[derive(Component)]
 pub struct GunBarrel;
 
-/// How much time the barrel spends pushed back after a shot.
+/// How much time the barrel spends pushed back after the trigger takes. Only
+/// the trigger ever moves it, so the gun stays steady while a ball rattles
+/// around the room.
 #[derive(Resource, Default)]
 pub struct Recoil(pub f32);
 

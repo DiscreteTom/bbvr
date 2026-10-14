@@ -2,10 +2,9 @@
 //!
 //! The player cannot watch every corner of the cube at once, so an event that
 //! lands where they are not looking has to announce itself. This module owns
-//! impact feedback — the flash on a struck block, the flash at the impact point
-//! and the pulse in the hand holding the gun — and hands the rest of the frame's
-//! events to the effect that plays them: a laser sweep, a collected pickup, a
-//! scrambled ball.
+//! impact feedback — the flash on a struck block and the flash at the impact
+//! point — and hands the rest of the frame's events to the effect that plays
+//! them: a laser sweep, a collected pickup, a scrambled ball.
 //!
 //! Both flashes are geometry, not lights. A light would join every draw's light
 //! table, so every lit fragment of the cube would run one more BRDF for every
@@ -16,7 +15,7 @@
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{Color, Mesh3D, Transform, Vec3};
 
-use crate::game::components::{Recoil, RigRefs, Views};
+use crate::game::components::{RigRefs, Views};
 use crate::game::tuning::*;
 use crate::sim::grid::{cell_center, idx};
 use crate::sim::Event;
@@ -40,7 +39,6 @@ pub fn on_events(world: &mut World, events: &[Event]) {
             Event::Hit { cell, .. } => {
                 flash_cell(world, *cell);
                 pulse_flash(world, *cell);
-                pulse_the_gun(world);
             }
             Event::Laser { at, shot } => super::laser_fx::start(world, *at, shot.axes, &shot.cells),
             Event::BallPickup { at } => {
@@ -134,15 +132,6 @@ fn flash_colour(strength: f32, peak: f32) -> Color {
     )
 }
 
-/// A short kick in the hand holding the gun: the player's only physical
-/// confirmation that the shot is still connecting. Tied to impacts, never to
-/// the trigger, so it says whether the shot is doing anything.
-fn pulse_the_gun(world: &mut World) {
-    if let Some(mut recoil) = world.get_resource_mut::<Recoil>() {
-        recoil.0 = (recoil.0 + IMPACT_PULSE).min(1.0);
-    }
-}
-
 fn block_entity(world: &World, cell: (i32, i32, i32)) -> Option<Entity> {
     let views = world.resource::<Views>();
     views
@@ -211,7 +200,7 @@ pub(crate) mod test_support {
     use draclyn::ecs::prelude::World;
     use draclyn::Vec3;
 
-    use crate::game::components::{Aim, CubePose, Game, Recoil, Views};
+    use crate::game::components::{Aim, CubePose, Game, Views};
     use crate::sim::Sim;
 
     /// A world with only what the view's effects need, so each effect can be
@@ -233,7 +222,6 @@ pub(crate) mod test_support {
             head: Vec3::new(0.0, 1.6, 0.0),
             ..Default::default()
         });
-        world.insert_resource(Recoil::default());
         world
     }
 }
@@ -241,6 +229,7 @@ pub(crate) mod test_support {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::game::components::Recoil;
     use draclyn::ecs::prelude::World;
 
     #[test]
@@ -335,18 +324,28 @@ mod tests {
         }
     }
 
+    /// A ball meeting a block — or the room's own wall — is seen and heard, but
+    /// never felt in the gun: the barrel kicks on the trigger taking and nothing
+    /// else, so a long volley rattling around the cube leaves the gun steady in
+    /// the player's hand.
     #[test]
-    fn an_impact_pulses_the_gun_in_the_player_s_hand() {
-        let mut world = World::new();
+    fn an_impact_does_not_move_the_gun() {
+        let mut world = test_support::world_with(5);
         world.insert_resource(Recoil::default());
-        world.insert_resource(Effects::default());
 
-        pulse_the_gun(&mut world);
-        pulse_the_gun(&mut world);
+        on_events(
+            &mut world,
+            &[Event::Hit {
+                cell: (4, 4, 4),
+                destroyed: false,
+            }],
+        );
 
-        let recoil = world.resource::<Recoil>().0;
-        assert!(recoil > 0.0, "the gun kicks on an impact");
-        assert!(recoil <= 1.0, "and never past its full kick: {recoil}");
+        assert_eq!(
+            world.resource::<Recoil>().0,
+            0.0,
+            "an impact does not kick the gun"
+        );
     }
 
     #[test]

@@ -226,7 +226,7 @@ Every block is the same material: what a block is, is its hit points.
 | --- | --- |
 | Impact flash | 0.14 s on the struck block and at the impact point |
 | Impact flashes at the impact point | 4, one per impact, drawn around the struck cell (108% of a cell) and grown by 45% as they fade. They are geometry, not lights: a light would make every lit fragment of the cube run one more BRDF for every impact still in flight |
-| Gun pulse | One per impact, not per shot |
+| Gun kick | Only the trigger moves the barrel; an impact never does |
 | Scrambled ball | Unchanged in size and colour: its turn and the warble are the whole read |
 | Laser beam | 12 mm thick, fades over 0.18 s after the sweep |
 | Collected pickup | Flies home to the gun at 1.6 m/s, shrinking over the last two thirds, and lands on the muzzle — the point a ball's own last leg ends on. The flight is measured in the play space, so a room the player is still working cannot drag the reward off its line |
