@@ -226,6 +226,10 @@ summary gives the player a number to beat.
   turned palm, not a turn of the hand edge on. It is an object with a place in the
   room, not a label on the player's face, and nothing the player has to read ever
   follows their head.
+- Turning a palm away puts the readout away, so its back is the same slate as its
+  front and never the numbers mirrored: a world panel is a card, and this one's
+  back is a flat fill of the panel's own slate rather than the canvas drawn from
+  behind.
 - The panel is the whole of the interface, and it is deliberately thin: the
   round, the score and the run's own timer, and nothing else but the controls.
   The timer counts *up*, from the moment the run starts: it is a measurement of

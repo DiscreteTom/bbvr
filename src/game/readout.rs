@@ -37,8 +37,8 @@
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    I18nKey, LabelBuilder, PanelBuilder, Quat, TextAlign, Transform, Translated, UiNode,
-    UiPresenter, UiText, Vec2, Vec3, Visibility, XrHand, XrRuntime,
+    I18nKey, LabelBuilder, PanelBack, PanelBuilder, Quat, TextAlign, Transform, Translated, UiNode,
+    UiPresenter, UiTarget, UiText, Vec2, Vec3, Visibility, XrHand, XrRuntime,
 };
 
 use crate::game::components::{CubePose, DesktopRig, Game};
@@ -103,7 +103,11 @@ pub fn spawn(world: &mut World) -> Readout {
 fn spawn_panel(world: &mut World) -> HandReadout {
     let root = world
         .spawn((
-            UiPresenter::panel(READOUT_CANVAS, READOUT_METERS),
+            // The canvas is worn face-in on the wrist, so the player turns its
+            // back to themselves whenever they turn the palm away. A UI panel is
+            // a card rather than a two-sided sheet, and this one's back is a
+            // blank slate: the numbers are never shown mirrored.
+            UiPresenter::panel(READOUT_CANVAS, READOUT_METERS).back(PanelBack::Fill(READOUT_BACK)),
             Transform::default(),
             Visibility::Visible,
         ))
@@ -317,7 +321,9 @@ fn set_shown(world: &mut World, root: Entity, shown: bool) {
         Visibility::Hidden
     });
     if let Some(mut presenter) = world.get_mut::<UiPresenter>(root) {
-        *presenter = UiPresenter::panel(
+        // Only the canvas' size changes: the panel's back has to survive being
+        // stood down and brought back.
+        presenter.target = UiTarget::panel(
             READOUT_CANVAS,
             if shown { READOUT_METERS } else { Vec2::ZERO },
         );
@@ -477,6 +483,33 @@ mod tests {
         assert_ne!(
             readout.hands[0].root, readout.hands[1].root,
             "the hands wear two panels, not one"
+        );
+    }
+
+    /// Turning the palm away must not show the numbers mirrored: a readout's
+    /// back is a blank panel. A world panel is a card, so its back is the
+    /// engine's own `PanelBack::Fill`, not a second mesh hung behind it.
+    #[test]
+    fn the_readout_s_back_is_a_blank_panel() {
+        let mut world = world_with_readout();
+
+        for panel in panels(&world) {
+            assert_eq!(
+                world.get::<UiPresenter>(panel.root).expect("a panel").back,
+                PanelBack::Fill(READOUT_BACK),
+                "the back is a blank slate, not the numbers mirrored"
+            );
+        }
+
+        // Standing a readout down (a menu is up) and bringing it back has to
+        // keep the back: `set_shown` rewrites the presenter's target.
+        let root = panels(&world)[0].root;
+        set_shown(&mut world, root, false);
+        set_shown(&mut world, root, true);
+        assert_eq!(
+            world.get::<UiPresenter>(root).expect("a panel").back,
+            PanelBack::Fill(READOUT_BACK),
+            "and it survives being stood down and brought back"
         );
     }
 

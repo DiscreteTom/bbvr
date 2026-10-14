@@ -68,7 +68,9 @@ The menu offers the five things a menu like this always does, in one column:
   swing the menu — a thing standing in the world — out of the player's view.
 - The menu, like the settings and the summary, is a panel standing in the world,
   so a controller can point at it in a headset and the desktop stand-in's own
-  aim ray can too. One menu works the same way on both.
+  aim ray can too. One menu works the same way on both. A panel is a card with a
+  front and a back: the back is blank, and both rays only reach the front, so a
+  player who steps behind a menu sees a plain panel and has nothing to press.
 - A panel is summoned in front of the player and then holds its place: it has all
   six degrees of freedom, and looking around never carries it along. It is
   something the player can look away from and look back to, not a label glued to

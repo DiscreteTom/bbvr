@@ -142,6 +142,12 @@ pub const READOUT_BORDER: Color = Color::rgba(0.30, 0.38, 0.50, 0.85);
 pub const READOUT_BORDER_WIDTH: f32 = 2.0;
 pub const READOUT_CORNER: f32 = 18.0;
 pub const READOUT_TEXT_COLOR: Color = Color::rgb(0.88, 0.94, 1.0);
+/// The readout's own back: the front's slate at full opacity. The canvas is worn
+/// face-in on the wrist, so the player turns its back to themselves whenever they
+/// turn the palm away, and the panel's back is this flat fill rather than the
+/// numbers mirrored (see [`crate::game::readout`]). Fully opaque, so nothing of
+/// the front reads through it.
+pub const READOUT_BACK: Color = Color::rgb(0.03, 0.05, 0.08);
 
 /// Mouse look sensitivity, radians per pixel.
 pub const MOUSE_SENS: f32 = 0.0032;
