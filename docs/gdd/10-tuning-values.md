@@ -186,9 +186,12 @@ vibration setting, so *off* is a pulse of nothing.
 | --- | --- | --- |
 | Firing | 0.35 | 60 ms |
 | Ball home | 0.30 | 50 ms |
+| Pickup collected | 0.30 | 50 ms |
 
-Only two pulses exist, one for each end of a round's ball: the trigger taking
-and the ball landing back in the gun.
+Only three pulses exist, one for each moment the gun hand is struck: the trigger
+taking, the ball landing back in the gun, and a pickup collected for the round to
+come. Each moment also kicks the barrel, out of the same value, so what the
+player sees and what they feel are always the same moment.
 
 - Which hand feels it: the gun hand, and only the gun hand. The other hand is
   silent, whatever the frame contains.
@@ -226,7 +229,7 @@ Every block is the same material: what a block is, is its hit points.
 | --- | --- |
 | Impact flash | 0.14 s on the struck block and at the impact point |
 | Impact flashes at the impact point | 4, one per impact, drawn around the struck cell (108% of a cell) and grown by 45% as they fade. They are geometry, not lights: a light would make every lit fragment of the cube run one more BRDF for every impact still in flight |
-| Gun kick | Only the trigger moves the barrel; an impact never does |
+| Gun kick | The barrel kicks on the same three moments the hand feels — firing, ball home, pickup collected — and never on an impact |
 | Scrambled ball | Unchanged in size and colour: its turn and the warble are the whole read |
 | Laser beam | 12 mm thick, fades over 0.18 s after the sweep |
 | Collected pickup | Flies home to the gun at 1.6 m/s, shrinking over the last two thirds, and lands on the muzzle — the point a ball's own last leg ends on. The flight is measured in the play space, so a room the player is still working cannot drag the reward off its line |

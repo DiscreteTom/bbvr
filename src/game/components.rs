@@ -230,13 +230,14 @@ pub struct CubeRoot;
 #[derive(Component)]
 pub struct GunRoot;
 
-/// The barrel that recoils a little when the trigger takes.
+/// The barrel that recoils when the gun hand is struck.
 #[derive(Component)]
 pub struct GunBarrel;
 
-/// How much time the barrel spends pushed back after the trigger takes. Only
-/// the trigger ever moves it, so the gun stays steady while a ball rattles
-/// around the room.
+/// How far the barrel is pushed back, where `0..=1` is its whole travel. The
+/// moments the gun hand feels — the trigger taking, a ball coming home and a
+/// collected pickup — set it, and it decays back to nothing (see
+/// [`super::haptics`], which owns those moments).
 #[derive(Resource, Default)]
 pub struct Recoil(pub f32);
 

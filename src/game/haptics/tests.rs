@@ -1,8 +1,9 @@
-//! The buzz: the two moments the player feels, the hand that feels them, that
-//! nothing else is felt, and that the player's switch really is a switch.
+//! The gun hand's moments: the barrel that kicks and the buzz that goes with
+//! it, the hand that feels them, that nothing else is felt, and that the
+//! player's switch really is a switch.
 
 use super::*;
-use crate::game::components::{Game, PreferredHand};
+use crate::game::components::{Game, PreferredHand, Recoil};
 use crate::sim::Sim;
 use draclyn::ecs::prelude::World;
 use draclyn::{Haptic, Vec3, XrError, XrFrame, XrInterface, XrRuntime, XrSessionState};
@@ -70,7 +71,7 @@ fn firing_kicks_the_hand_the_gun_is_in() {
 
     assert_eq!(
         probe.pulses(),
-        vec![(XrHand::Left, FIRE)],
+        vec![(XrHand::Left, FIRE.pulse)],
         "the shot is felt in the hand that made it"
     );
 }
@@ -83,7 +84,7 @@ fn the_ball_coming_home_buzzes_the_gun_hand() {
 
     assert_eq!(
         probe.pulses(),
-        vec![(XrHand::Right, HOME)],
+        vec![(XrHand::Right, HOME.pulse)],
         "the catch is felt where the gun is"
     );
 }
@@ -97,15 +98,30 @@ fn the_ball_coming_home_follows_the_gun_to_the_other_hand() {
 
     assert_eq!(
         probe.pulses(),
-        vec![(XrHand::Left, HOME)],
+        vec![(XrHand::Left, HOME.pulse)],
         "the gun hand is the one that feels it, whichever hand that is"
     );
 }
 
-/// Only the ball coming home is felt: everything else the game does is left to
-/// the sound and the light.
+/// The pickup collected for the next round is the round's other good news, and
+/// it is felt as it is seen, in the hand holding the gun.
 #[test]
-fn nothing_but_the_ball_coming_home_is_felt() {
+fn a_collected_pickup_buzzes_the_gun_hand() {
+    let (mut world, probe) = world_with_hands(Haptics::On);
+
+    on_events(&mut world, &[Event::BallPickup { at: (4, 4, 4) }]);
+
+    assert_eq!(
+        probe.pulses(),
+        vec![(XrHand::Right, REWARD.pulse)],
+        "the +1 is felt where the gun is"
+    );
+}
+
+/// Only the round's own two rewards are felt: everything else the game does is
+/// left to the sound and the light.
+#[test]
+fn nothing_but_the_round_s_rewards_is_felt() {
     let (mut world, probe) = world_with_hands(Haptics::On);
     let events = [
         Event::Hit {
@@ -116,7 +132,6 @@ fn nothing_but_the_ball_coming_home_is_felt() {
             at: (4, 4, 4),
             shot: crate::sim::devices::LaserShot::default(),
         },
-        Event::BallPickup { at: (4, 4, 4) },
         Event::Scrambled {
             pos: Vec3::ZERO,
             spawned_at: None,
@@ -138,6 +153,53 @@ fn nothing_but_the_ball_coming_home_is_felt() {
     assert!(
         probe.pulses().is_empty(),
         "the run's other moments are not felt in the hands"
+    );
+}
+
+/// The barrel and the hand are one moment: whatever the player feels, the gun
+/// shows, and a moment nobody feels leaves the gun still.
+#[test]
+fn the_barrel_kicks_with_the_hand_that_feels_it() {
+    let (mut world, _probe) = world_with_hands(Haptics::On);
+    world.insert_resource(Recoil::default());
+
+    on_events(
+        &mut world,
+        &[Event::Collected, Event::BallPickup { at: (4, 4, 4) }],
+    );
+    assert!(
+        world.resource::<Recoil>().0 > 0.0,
+        "the barrel kicks when the hand feels it"
+    );
+
+    world.resource_mut::<Recoil>().0 = 0.0;
+    on_events(
+        &mut world,
+        &[Event::Hit {
+            cell: (4, 4, 4),
+            destroyed: false,
+        }],
+    );
+    assert_eq!(
+        world.resource::<Recoil>().0,
+        0.0,
+        "and it is still when the hand feels nothing"
+    );
+}
+
+/// Vibration off is the player's own choice about their hands, not about the
+/// gun: the barrel still moves when the gun is struck.
+#[test]
+fn the_barrel_kicks_even_with_vibration_off() {
+    let (mut world, probe) = world_with_hands(Haptics::Off);
+    world.insert_resource(Recoil::default());
+
+    on_events(&mut world, &[Event::Collected]);
+
+    assert!(probe.pulses().is_empty(), "a silent hand stays silent");
+    assert!(
+        world.resource::<Recoil>().0 > 0.0,
+        "but the gun still shows the moment"
     );
 }
 

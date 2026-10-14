@@ -25,10 +25,10 @@ hit is never missed.
 - Impact pitch rises with each successive impact in one shot, so a long chain
   plays as a rising phrase. This is the cheapest way to make a good shot feel
   good.
-- **The gun does not move on an impact.** The barrel kicks when the trigger
-  takes and nothing else, so a shot rattling around the cube leaves the gun
-  steady in the hand: a hit that lands where the player is looking is seen and
-  heard, not felt.
+- **The gun does not move on an impact.** The barrel kicks only on the moments
+  the gun hand feels (see *What the hands feel* below), so a shot rattling
+  around the cube leaves the gun steady in the hand: a hit that lands where the
+  player is looking is seen and heard, not felt.
 - A block the player is not looking at still announces itself: the flash at the
   impact point is drawn around the struck cell rather than on the block's own
   faces, so the block that was hit cannot hide it.
@@ -137,17 +137,25 @@ session rather than to a shot (see [12-music.md](./12-music.md)).
 
 The controller is a feedback channel of its own, and the only one that reaches
 the player with their eyes already on the cube. It is used sparingly: only the
-two ends of a round's ball are felt, and both are felt in the hand holding the
-gun. Everything else the game does is left to the sound and the light.
+moments the gun hand is struck are felt, and they are felt in the hand holding
+the gun. Everything else the game does is left to the sound and the light.
 
 | What | The buzz |
 | --- | --- |
 | Firing | A short kick in the gun hand, on the frame the trigger takes |
 | Ball home | A tick as the ball lands back in the gun |
+| Pickup collected | A tick as the `+1` is taken — one more ball for the round to come |
+
+**The gun and the hand are the same moment.** Every buzz has a matching kick of
+the barrel, and every kick a matching buzz: they are one value, applied in one
+place, so what the player sees in the gun and what they feel in the hand never
+say different things. Turning vibration off silences the hand and leaves the
+kick, since the gun's own movement is part of how it looks.
 
 The other hand does not buzz, and no other moment does either. A volley that
 lands a dozen impacts is heard, not felt: the hands stay quiet so the buzz keeps
-its meaning — a shot that went out, and a ball that came back.
+its meaning — a shot that went out, a ball that came back, and a pickup that won
+the next one.
 
 ## Placing the sound
 

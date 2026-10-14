@@ -6,7 +6,7 @@
 use draclyn::ecs::prelude::World;
 use draclyn::{InputState, MouseButton, XrControllerButton, XrHand, XrRuntime, XrTracker};
 
-use crate::game::components::{Aim, Game, Recoil};
+use crate::game::components::{Aim, Game};
 use crate::sim::grid::cell_center;
 use crate::sim::tuning::{CUBE_SIDE, GRID_N};
 use crate::sim::{trace, Face, State};
@@ -56,8 +56,8 @@ pub fn update_fire(world: &mut World) {
         let shot = bot_shot(world);
         if let Some((muzzle, dir)) = shot {
             if world.resource_mut::<Game>().0.fire(muzzle, dir) {
-                world.resource_mut::<Recoil>().0 = 1.0;
                 super::ghost::mark(world);
+                super::haptics::fire(world, super::aim::preferred_hand(world));
             }
         }
         return;
@@ -75,10 +75,9 @@ pub fn update_fire(world: &mut World) {
         return;
     }
     if world.resource_mut::<Game>().0.fire(local_muzzle, local_dir) {
-        world.resource_mut::<Recoil>().0 = 1.0;
         super::ghost::mark(world);
-        // The trigger taking is felt on the frame it was pulled, in the hand
-        // that pulled it.
+        // The trigger taking kicks the barrel and is felt on the frame it was
+        // pulled, in the hand that pulled it.
         super::haptics::fire(world, hand);
     }
 }
