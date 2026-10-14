@@ -17,32 +17,54 @@
 //! block's own frame would end up on its side as soon as the room rolled. Each
 //! number is instead rolled about its face's normal until its up is the
 //! player's up.
+//!
+//! # One mesh, every number
+//!
+//! A number used to be a quad of its own, and a full room wore hundreds of
+//! them: every one was a draw of its own, which is most of why a full room cost
+//! more than the display's frame (see [`super::blocks`] for the other half, and
+//! `perf` for the counts). They all come from **one** page of one texture, so
+//! they are one mesh now: each number writes four vertices with the cell it
+//! wears baked into them, and the whole room's numbers are one draw.
+//!
+//! The mesh is rebuilt when something a number depends on changes, and not
+//! otherwise. Three things can: the room's own turn, which rolls every number;
+//! the slab the player's head is in, which decides which face of a block they
+//! can read — and a face only turns when their head crosses the plane through
+//! the middle of a cell, not on every step; and the field itself, which decides
+//! which blocks are there and what each is worth.
 
-use draclyn::ecs::prelude::{Component, Entity, QueryState, Resource, World};
-use draclyn::{ChildOf, Mesh3D, Quat, Transform, Vec2, Vec3, Visibility};
+use draclyn::ecs::prelude::{Component, Entity, QueryState, Resource, With, World};
+use draclyn::{ChildOf, Color, Mesh3D, MeshVertex, Quat, Transform, Vec2, Vec3};
 use glam::Mat3;
 
-use crate::game::components::{Aim, CubePose, Game};
-use crate::game::tuning::*;
 use crate::sim::face::Face;
-use crate::sim::grid::{cell_at, cell_center, Entry, Field};
+use crate::sim::grid::{cell_at, cell_center, cell_of, Entry, Field};
+use crate::sim::tuning::CELL;
 
+use super::components::{Aim, CubePose, Game, Views};
 use super::digits::NumberPage;
+use super::tuning::*;
+
+/// Marks the one entity the room's numbers are drawn with.
+#[derive(Component)]
+pub struct Numbers;
 
 /// Every hit-point number in the room, on one page.
 #[derive(Resource)]
 pub struct HpText {
     page: NumberPage,
-    /// The room rotation the numbers were last rolled for: a room nobody is
-    /// turning costs nothing to keep upright.
-    rolled_for: Option<Quat>,
+    /// What the mesh was last built for: the room's own turn, the slab the
+    /// player's head is in, and the field's own version. Nothing else can move a
+    /// number, so nothing else needs the mesh rebuilt.
+    built_for: Option<(Quat, (i32, i32, i32), u64)>,
 }
 
 impl HpText {
     pub fn new() -> Self {
         Self {
             page: NumberPage::build(),
-            rolled_for: None,
+            built_for: None,
         }
     }
 }
@@ -53,168 +75,129 @@ impl Default for HpText {
     }
 }
 
-/// One block's numbers: the quad it wears on each axis, the cell it stands in
-/// and the face each quad is drawn on right now (`None` while it is taken
-/// away).
-#[derive(Component, Clone, Debug)]
-pub struct HpNumber {
-    /// One quad per axis, in axis order (x, y, z).
-    quads: [Entity; 3],
-    /// The cell the block stands in, which says which neighbours could wall a
-    /// number off.
-    cell: (i32, i32, i32),
-    /// The face each quad is on, or `None` while it is not drawn.
-    faces: [Option<Face>; 3],
+/// Spawn the room's numbers as one mesh, as a child of the room: it turns with
+/// the room and steps aside with it, and it wears no geometry until the first
+/// frame reads the field.
+pub fn spawn(world: &mut World, room: Entity) -> Entity {
+    let page = world.resource::<HpText>().page.page();
+    world
+        .spawn((
+            Numbers,
+            Mesh3D::new(Vec::new(), Vec::new(), HP_NUMBER_COLOR)
+                .textured(page)
+                // A number is a readout, not a surface: it is drawn on the side
+                // it is read from, lit by nothing, and blended where it crosses
+                // the room's glass.
+                .blended()
+                .unlit()
+                .single_sided(),
+            Transform::default(),
+            ChildOf(room),
+        ))
+        .id()
 }
 
-/// Give a block the number it wears on each of its axes.
-///
-/// `center` is the block's centre in the room's own space: the numbers hang off
-/// the block itself, and the cell they stand in is what later says whether the
-/// block next door walls one of them off.
-pub fn dress(world: &mut World, block: Entity, center: Vec3, hp: i32) {
-    let room = world
-        .get_resource::<CubePose>()
-        .copied()
-        .unwrap_or_default();
-    // The player is who moves now: a number reads up from where their eyes are,
-    // so its up is theirs, taken into the cube's own space.
-    let player_up = room.rotation.inverse() * Vec3::Y;
-    let tile = world.resource::<HpText>().page.tile(hp);
-    let size = number_size(world);
-    let offset = block_size() * 0.5 + HP_NUMBER_LIFT;
-
-    // Each quad starts on the positive face of its own axis; `update` moves it
-    // and takes it away as soon as the frame runs.
-    let mut quads: Vec<Entity> = Vec::with_capacity(3);
-    for axis in 0..3 {
-        let face = Face::from_axis_sign(axis, 1);
-        let mut mesh = Mesh3D::quad(size, HP_NUMBER_COLOR)
-            .textured(tile.clone())
-            .blended()
-            // The back of a number is inside its own block, and a mirrored
-            // number seen through a gap would be worse than no number at all.
-            .single_sided();
-        // A number is a readout rather than a surface: how the room's one light
-        // happens to fall on it never changes what it says.
-        mesh.unlit = true;
-        quads.push(
-            world
-                .spawn((
-                    mesh,
-                    Transform {
-                        // The number is a child of the block, so it only needs
-                        // the step out of the block's own surface.
-                        translation: face.normal() * offset,
-                        rotation: face_rotation(player_up, face.normal()),
-                        ..Default::default()
-                    },
-                    ChildOf(block),
-                ))
-                .id(),
-        );
-    }
-    world.entity_mut(block).insert(HpNumber {
-        quads: quads.try_into().expect("one quad per axis"),
-        cell: cell_at(center),
-        faces: [Some(Face::PosX), Some(Face::PosY), Some(Face::PosZ)],
-    });
-}
-
-/// Rewrite a block's numbers, because it took damage.
-pub fn renumber(world: &mut World, block: Entity, hp: i32) {
-    let Some(number) = world.get::<HpNumber>(block).cloned() else {
-        return;
-    };
-    let tile = world.resource::<HpText>().page.tile(hp);
-    for quad in number.quads {
-        if let Some(mut mesh) = world.get_mut::<Mesh3D>(quad) {
-            mesh.texture = Some(tile.clone());
-        }
-    }
+/// The entity the numbers are drawn with, if the view has one.
+pub fn mesh(world: &mut World) -> Option<Entity> {
+    let mut query = QueryState::<Entity, With<Numbers>>::new(world);
+    query.iter(world).next()
 }
 
 /// Move every number to the face the player reads it from, roll it up for them,
-/// and take away the ones nothing can read.
-///
-/// The roll is written when the player turns the cube and the move when the
-/// face changes: a room that is only being carried costs nothing, and neither
-/// does a player who is not walking around it.
+/// and take away the ones nothing can read --- as one mesh, rebuilt when any of
+/// that changes.
 pub fn update(world: &mut World) {
     let Some(pose) = world.get_resource::<CubePose>().copied() else {
         return;
     };
-    let blocks = collect(world);
-    if blocks.is_empty() {
-        return;
-    }
     let head = world
         .get_resource::<Aim>()
         .map(|aim| pose.to_local(aim.head))
         .unwrap_or(Vec3::Y);
-    // The cube stands still and the player moves around it, so the eye that
-    // decides which face a number is read from, and the up it rolls to, are the
-    // player's --- taken into the cube's own space.
-    let player_up = pose.rotation.inverse() * Vec3::Y;
-    let turned = world.resource::<HpText>().rolled_for != Some(pose.rotation);
-    let offset = block_size() * 0.5 + HP_NUMBER_LIFT;
-
-    // Which of a block's faces are worth wearing a number, worked out with the
-    // field in hand (the neighbour test) before anything is written.
-    let wanted: Vec<[Option<Face>; 3]> = {
-        let field = world.get_resource::<Game>().map(|game| &game.0.field);
-        blocks
-            .iter()
-            .map(|(_, number)| reading_faces(field, head, number))
-            .collect()
+    let field_version = world
+        .get_resource::<Views>()
+        .map(|views| views.version)
+        .unwrap_or(0);
+    // A face turns when the head crosses the plane through the middle of a cell,
+    // so that is the slab a rebuild is keyed on --- half a cell over from the
+    // cell the head is standing in.
+    let slab = cell_at(head - Vec3::splat(CELL * 0.5));
+    let signature = (pose.rotation, slab, field_version);
+    if world.resource::<HpText>().built_for == Some(signature) {
+        return;
+    }
+    let Some(entity) = mesh(world) else {
+        return;
     };
 
-    for ((block, number), faces) in blocks.iter().zip(&wanted) {
-        let mut worn = number.faces;
-        for axis in 0..3 {
-            let face = faces[axis];
-            let quad = number.quads[axis];
-            let changed = face != number.faces[axis];
-            if changed {
-                worn[axis] = face;
-                show(world, quad, face.is_some());
-                if let Some(mut transform) = world.get_mut::<Transform>(quad) {
-                    if let Some(face) = face {
-                        transform.translation = face.normal() * offset;
-                    }
+    let (vertices, indices) = build(world, head, pose.rotation);
+    if let Some(mut mesh) = world.get_mut::<Mesh3D>(entity) {
+        mesh.vertices = vertices;
+        mesh.indices = indices;
+    }
+    world.resource_mut::<HpText>().built_for = Some(signature);
+}
+
+/// Every number the room wears right now: the vertices and triangles of the one
+/// mesh they are drawn with, in the room's own space.
+fn build(world: &mut World, head: Vec3, room: Quat) -> (Vec<MeshVertex>, Vec<u32>) {
+    // The player's up, taken into the room's own space: every number is rolled
+    // about its own face until it wears that as its up, so the room can be
+    // turned and the numbers still read the way the player is holding it.
+    let player_up = room.inverse() * Vec3::Y;
+    let quad = Mesh3D::quad(number_size(world), Color::WHITE);
+    let offset = block_size() * 0.5 + HP_NUMBER_LIFT;
+    let mut vertices: Vec<MeshVertex> = Vec::new();
+    let mut indices: Vec<u32> = Vec::new();
+    {
+        let page = &world.resource::<HpText>().page;
+        let field = &world.resource::<Game>().0.field;
+        for (at, entry) in field.entries().iter().enumerate() {
+            let Entry::Block(block) = entry else {
+                continue;
+            };
+            let cell = cell_of(at);
+            let center = cell_center(cell.0, cell.1, cell.2);
+            let tile = page.tile_uvs(block.hp);
+            for face in reading_faces(field, head, cell).into_iter().flatten() {
+                let normal = face.normal();
+                let rotation = face_rotation(player_up, normal);
+                let base = vertices.len() as u32;
+                for vertex in &quad.vertices {
+                    vertices.push(MeshVertex {
+                        // The number stands on the face it is read from, in the
+                        // room's own space, and turns with the room.
+                        position: {
+                            let placed =
+                                rotation * Vec3::from(vertex.position) + normal * offset + center;
+                            [placed.x, placed.y, placed.z]
+                        },
+                        normal: {
+                            let turned = rotation * Vec3::from(vertex.normal);
+                            [turned.x, turned.y, turned.z]
+                        },
+                        // The cell of the page this number's value is painted
+                        // in, baked into the vertices: one mesh cannot ask the
+                        // map for a cell per face, so the UVs carry it.
+                        uv: [
+                            tile[0] + vertex.uv[0] * (tile[2] - tile[0]),
+                            tile[1] + vertex.uv[1] * (tile[3] - tile[1]),
+                        ],
+                        ..*vertex
+                    });
                 }
-            }
-            if let Some(face) = face {
-                if turned || changed {
-                    if let Some(mut transform) = world.get_mut::<Transform>(quad) {
-                        transform.rotation = face_rotation(player_up, face.normal());
-                    }
-                }
-            }
-        }
-        if worn != number.faces {
-            if let Some(mut number) = world.get_mut::<HpNumber>(*block) {
-                number.faces = worn;
+                indices.extend(quad.indices.iter().map(|index| index + base));
             }
         }
     }
-    world.resource_mut::<HpText>().rolled_for = Some(pose.rotation);
+    (vertices, indices)
 }
 
-/// Every block the view is wearing numbers on.
-fn collect(world: &mut World) -> Vec<(Entity, HpNumber)> {
-    let mut query = QueryState::<(Entity, &HpNumber)>::new(world);
-    query
-        .iter(world)
-        .map(|(entity, number)| (entity, number.clone()))
-        .collect()
-}
-
-/// The faces of one block worth wearing a number on this frame: the one facing
-/// the player on each axis, unless they are looking along it or the block next
-/// door walls it off.
-fn reading_faces(field: Option<&Field>, head: Vec3, number: &HpNumber) -> [Option<Face>; 3] {
-    let center = cell_center(number.cell.0, number.cell.1, number.cell.2);
+/// The faces of one block worth wearing a number this frame: the one facing the
+/// player on each axis, unless they are looking along it or the block next door
+/// walls it off.
+fn reading_faces(field: &Field, head: Vec3, cell: (i32, i32, i32)) -> [Option<Face>; 3] {
+    let center = cell_center(cell.0, cell.1, cell.2);
     let towards = (head - center).normalize_or(Vec3::Z);
     let mut faces = [None; 3];
     for (axis, slot) in faces.iter_mut().enumerate() {
@@ -225,7 +208,7 @@ fn reading_faces(field: Option<&Field>, head: Vec3, number: &HpNumber) -> [Optio
             continue;
         }
         let face = Face::from_axis_sign(axis, if along > 0.0 { 1 } else { -1 });
-        if field.is_some_and(|field| walled_off(field, number.cell, face)) {
+        if walled_off(field, cell, face) {
             continue;
         }
         *slot = Some(face);
@@ -249,20 +232,6 @@ fn walled_off(field: &Field, cell: (i32, i32, i32), face: Face) -> bool {
         ),
         Entry::Block(_)
     )
-}
-
-/// Draw a number, or stop drawing it, without letting it outrank the room it is
-/// in: a shown number is left to inherit, so hiding the room still hides it.
-fn show(world: &mut World, entity: Entity, shown: bool) {
-    let hidden = matches!(world.get::<Visibility>(entity), Some(Visibility::Hidden));
-    if shown == !hidden {
-        return;
-    }
-    if shown {
-        world.entity_mut(entity).remove::<Visibility>();
-    } else {
-        world.entity_mut(entity).insert(Visibility::Hidden);
-    }
 }
 
 /// How a quad has to sit on a surface whose outward normal is `normal` so that

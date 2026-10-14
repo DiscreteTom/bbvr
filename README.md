@@ -99,6 +99,12 @@ removes the third scene draw (the window plus one pass per eye) when measuring.
 `BBVR_AUTOPLAY=1` plays the run by itself, which is the quickest way to watch a
 whole run. It starts the run at launch rather than stopping on the menu.
 
+The game logs a frame meter once a second: the frame's period, what the game's
+own systems took, the render pass and everything else, the physics step, and
+how much is in the room to draw. It is the `bbvr::perf` target on the desktop
+and the `bbvr::game::perf` tag in `adb logcat`, so a run read off a headset
+says where a dropped frame went.
+
 Headless smoke test:
 
 ```sh

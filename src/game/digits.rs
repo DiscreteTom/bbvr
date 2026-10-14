@@ -167,6 +167,39 @@ impl NumberPage {
         self.cell_at(self.highest as u32 + 2)
     }
 
+    /// The whole page, as one tile: the texture a mesh wearing **several**
+    /// numbers samples, with each number's own cell baked into its vertices.
+    ///
+    /// A mesh's texture transform is one per mesh, not one per face, so a mesh
+    /// holding two numbers cannot ask the map for two cells — it has none to
+    /// ask; the cells have to be in the vertices (see
+    /// [`HpText`](crate::game::hp_text)).
+    pub fn page(&self) -> SpriteTexture {
+        SpriteTexture::Runtime(RuntimeTile {
+            image: self.image.clone(),
+            rect: (0, 0, self.image.width(), self.image.height()),
+        })
+    }
+
+    /// The cell `hp` samples, as the `[min_u, min_v, max_u, max_v]` rect it
+    /// covers in the page — the same rect [`NumberPage::tile`]'s texture is
+    /// mapped through, ready to be baked into a vertex instead.
+    pub fn tile_uvs(&self, hp: i32) -> [f32; 4] {
+        let index = if hp > self.highest {
+            self.highest as u32 + 1
+        } else {
+            hp.clamp(0, self.highest) as u32
+        };
+        let origin = cell_origin(index, self.columns, self.cell);
+        let (width, height) = (self.image.width() as f32, self.image.height() as f32);
+        [
+            origin.x / width,
+            origin.y / height,
+            (origin.x + self.cell.x) / width,
+            (origin.y + self.cell.y) / height,
+        ]
+    }
+
     /// The tile a value past the page's range wears: the top value with a `+`.
     fn overflow(&self) -> SpriteTexture {
         self.cell_at(self.highest as u32 + 1)

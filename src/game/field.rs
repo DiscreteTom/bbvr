@@ -14,14 +14,12 @@ use crate::game::components::{Game, RigRefs, Views};
 use crate::game::physics::{solid_layer, Layer};
 use crate::game::tuning::*;
 use crate::sim::devices::{AXIS_X, AXIS_Y, AXIS_Z};
-use crate::sim::grid::{cell_center, Entry};
+use crate::sim::grid::{cell_center, cell_of, Entry};
 use crate::sim::tuning::{CELL, GRID_N};
 use crate::sim::Device;
 
 enum Op {
     Despawn(Entity),
-    /// A block that took damage: only its colour changes.
-    Restyle(Entity, i32),
     Spawn(usize, Entry),
 }
 
@@ -52,76 +50,68 @@ pub fn sync(world: &mut World) {
         game.0.field_dirty = false;
         was
     };
-    if !dirty {
-        return;
-    }
-
-    let entries: Vec<Entry> = world.resource::<Game>().0.field.entries().to_vec();
-    let mut ops = Vec::new();
-    {
-        let mut views = world.resource_mut::<Views>();
-        for (at, entry) in entries.iter().enumerate() {
-            let previous = views.snapshot[at];
-            if previous == *entry {
-                continue;
+    if dirty {
+        let entries: Vec<Entry> = world.resource::<Game>().0.field.entries().to_vec();
+        let mut ops = Vec::new();
+        {
+            let mut views = world.resource_mut::<Views>();
+            for (at, entry) in entries.iter().enumerate() {
+                let previous = views.snapshot[at];
+                if previous == *entry {
+                    continue;
+                }
+                views.snapshot[at] = *entry;
+                match (views.cells[at], *entry) {
+                    (Some(e), Entry::Empty) => {
+                        views.cells[at] = None;
+                        ops.push(Op::Despawn(e));
+                    }
+                    (None, Entry::Empty) => {}
+                    // A block standing where a block stood is the same block:
+                    // only what it is worth has changed, and the field's own
+                    // mesh and numbers are drawn from the field rather than
+                    // restyled in place, so there is nothing to do here.
+                    (Some(_), Entry::Block(_)) => {}
+                    (Some(e), new) => {
+                        views.cells[at] = None;
+                        ops.push(Op::Despawn(e));
+                        ops.push(Op::Spawn(at, new));
+                    }
+                    (None, new) => ops.push(Op::Spawn(at, new)),
+                }
             }
-            views.snapshot[at] = *entry;
-            match (views.cells[at], previous, *entry) {
-                (Some(e), _, Entry::Empty) => {
-                    views.cells[at] = None;
-                    ops.push(Op::Despawn(e));
+            // The field has moved on: anything drawn from it is now stale.
+            views.version = views.version.wrapping_add(1);
+        }
+
+        for op in ops {
+            match op {
+                Op::Despawn(e) => despawn_recursive(world, e),
+                Op::Spawn(at, entry) => {
+                    let entity = spawn_cell(world, at, entry);
+                    world.resource_mut::<Views>().cells[at] = Some(entity);
                 }
-                (None, _, Entry::Empty) => {}
-                (Some(e), Entry::Block(_), Entry::Block(b)) => ops.push(Op::Restyle(e, b.hp)),
-                (Some(e), _, new) => {
-                    views.cells[at] = None;
-                    ops.push(Op::Despawn(e));
-                    ops.push(Op::Spawn(at, new));
-                }
-                (None, _, new) => ops.push(Op::Spawn(at, new)),
             }
         }
     }
-
-    for op in ops {
-        match op {
-            Op::Despawn(e) => despawn_recursive(world, e),
-            Op::Restyle(e, hp) => restyle_block(world, e, hp),
-            Op::Spawn(at, entry) => {
-                let entity = spawn_cell(world, at, entry);
-                world.resource_mut::<Views>().cells[at] = Some(entity);
-            }
-        }
-    }
-}
-
-/// Restyle a worn block: its colour tracks the hit points it has left. Its size
-/// is its cell's size, always: a block wears by changing colour, not by shrinking.
-fn restyle_block(world: &mut World, entity: Entity, hp: i32) {
-    if let Some(mut mesh) = world.get_mut::<Mesh3D>(entity) {
-        mesh.color = block_color(hp);
-    }
-    // The number the block wears says the same thing, exactly.
-    super::hp_text::renumber(world, entity, hp);
+    // The blocks are one mesh drawn from the field, so it is brought up to date
+    // with whatever the field now says: a round arriving, a block breaking, a
+    // hit landing on one.
+    super::blocks::sync(world);
 }
 
 fn spawn_cell(world: &mut World, at: usize, entry: Entry) -> Entity {
-    let n = GRID_N as usize;
-    let i = (at % n) as i32;
-    let j = ((at / n) % n) as i32;
-    let k = (at / (n * n)) as i32;
+    let (i, j, k) = cell_of(at);
     let center = cell_center(i, j, k);
 
     match entry {
-        Entry::Block(block) => {
+        Entry::Block(_) => {
             // A block is its own collision: a static body living in the physics
-            // world, placed by the cube's pose. Its mesh is the same entity, so
-            // the engine's write-back is what draws it where it stands.
-            let entity = world
+            // world, placed by the cube's pose. It carries no mesh of its own:
+            // the whole field is drawn as one (see [`super::blocks`]), so what
+            // stands here is the collision and the cell the rules hit.
+            world
                 .spawn((
-                    // A block is a solid cube: only the faces the player can
-                    // see are worth drawing.
-                    Mesh3D::cube(block_size(), block_color(block.hp)).single_sided(),
                     RigidBody3D {
                         body_type: RigidBodyType3D::Static,
                         ..Default::default()
@@ -145,10 +135,7 @@ fn spawn_cell(world: &mut World, at: usize, entry: Entry) -> Entity {
                         ..Default::default()
                     },
                 ))
-                .id();
-            // Every block wears its hit points on all six of its faces.
-            super::hp_text::dress(world, entity, center, block.hp);
-            entity
+                .id()
         }
         Entry::Device(device) => {
             // A device has no volume, so it is not in the physics world at all:
@@ -236,68 +223,7 @@ mod tests {
     use crate::sim::grid::{idx, Block};
 
     #[test]
-    fn a_worn_block_is_drawn_the_same_size_as_a_fresh_one() {
-        let mut world = world_with(1);
-        {
-            let mut game = world.resource_mut::<Game>();
-            game.0.field.clear();
-            game.0.field.set(4, 4, 4, Entry::Block(Block { hp: 1 }));
-            game.0.field.set(4, 4, 5, Entry::Block(Block { hp: 8 }));
-            game.0.field_dirty = true;
-        }
-
-        sync(&mut world);
-
-        let (worn, fresh) = {
-            let views = world.resource::<Views>();
-            (
-                views.cells[idx(4, 4, 4)].expect("the worn block is drawn"),
-                views.cells[idx(4, 4, 5)].expect("the fresh block is drawn"),
-            )
-        };
-        fn scale(world: &World, entity: Entity) -> Vec3 {
-            world
-                .get::<Transform>(entity)
-                .expect("a drawn block has a transform")
-                .scale
-        }
-        assert_eq!(
-            scale(&world, worn),
-            scale(&world, fresh),
-            "a worn block is not drawn smaller than a fresh one"
-        );
-        assert_eq!(
-            scale(&world, fresh),
-            Vec3::ONE,
-            "every block is drawn at its own cell's size"
-        );
-
-        // Damage recolours the block where it stands, and does nothing else.
-        let before = world.get::<Mesh3D>(fresh).expect("drawn").color;
-        {
-            let mut game = world.resource_mut::<Game>();
-            game.0.field.set(4, 4, 5, Entry::Block(Block { hp: 2 }));
-            game.0.field_dirty = true;
-        }
-        sync(&mut world);
-        let after = world.get::<Mesh3D>(fresh).expect("the same block").color;
-        assert_ne!(
-            (before.r, before.g, before.b),
-            (after.r, after.g, after.b),
-            "a struck block changes colour"
-        );
-        assert_eq!(
-            scale(&world, fresh),
-            Vec3::ONE,
-            "and it is still the size of its cell"
-        );
-    }
-
-    /// A block collides as the cube it is drawn as. The collider used to be a
-    /// whole cell, a millimetre and a half proud of every drawn face, so the
-    /// ball bounced off empty space next to the surface the player could see.
-    #[test]
-    fn a_block_bounces_a_ball_off_the_face_it_is_drawn_with() {
+    fn a_block_is_its_collision_and_its_cell() {
         let mut world = world_with(1);
         {
             let mut game = world.resource_mut::<Game>();
@@ -308,19 +234,63 @@ mod tests {
 
         sync(&mut world);
 
-        let block = world.resource::<Views>().cells[idx(4, 4, 4)].expect("the block is drawn");
+        let block = world.resource::<Views>().cells[idx(4, 4, 4)].expect("the block is tracked");
+        assert!(
+            world.get::<Mesh3D>(block).is_none(),
+            "a block carries no mesh of its own: the whole field is one mesh"
+        );
+        assert_eq!(
+            world.get::<Cell>(block).map(|cell| cell.0),
+            Some((4, 4, 4)),
+            "it is the cell the rules hit"
+        );
+        assert!(
+            world.get::<Collider3D>(block).is_some(),
+            "and it is its own collision"
+        );
+    }
+
+    /// A block collides as the cube it is drawn as. The collider used to be a
+    /// whole cell, a millimetre and a half proud of every drawn face, so the
+    /// ball bounced off empty space next to the surface the player could see.
+    #[test]
+    fn a_block_bounces_a_ball_off_the_face_it_is_drawn_with() {
+        let mut world = world_with(1);
+        // The field is drawn by one mesh, which has to be in the world for the
+        // block to have anything to be drawn with.
+        let room = world.spawn(()).id();
+        crate::game::blocks::spawn(&mut world, room);
+        {
+            let mut game = world.resource_mut::<Game>();
+            game.0.field.clear();
+            game.0.field.set(4, 4, 4, Entry::Block(Block { hp: 8 }));
+            game.0.field_dirty = true;
+        }
+
+        sync(&mut world);
+
+        let block = world.resource::<Views>().cells[idx(4, 4, 4)].expect("the block is tracked");
         let collider = world.get::<Collider3D>(block).expect("a collider");
         assert_eq!(
             collider.shape,
             ColliderShape3D::Cuboid(Vec3::splat(block_size())),
-            "the collision wears the mesh's own measurement"
+            "the collision wears the block's own measurement"
         );
-        let mesh = world.get::<Mesh3D>(block).expect("a mesh");
-        let drawn = mesh
-            .vertices
-            .iter()
-            .fold(0.0f32, |widest, v| widest.max(v.position[0].abs()))
-            * 2.0;
+        // And the field's own mesh draws that same cube: what a ball bounces
+        // off is what the player sees.
+        let drawn = {
+            let entity = crate::game::blocks::mesh(&mut world).expect("the field's mesh");
+            let mesh = world.get::<Mesh3D>(entity).expect("a mesh");
+            let widest = mesh
+                .vertices
+                .iter()
+                .fold(f32::MIN, |widest, v| widest.max(v.position[0]));
+            let narrowest = mesh
+                .vertices
+                .iter()
+                .fold(f32::MAX, |narrowest, v| narrowest.min(v.position[0]));
+            widest - narrowest
+        };
         assert!(
             (drawn - block_size()).abs() < 1e-5,
             "and the mesh is the same cube: {drawn} m against {} m",

@@ -55,6 +55,12 @@ How the player reads hit points:
   along is a line, and a face with the block next door against it is inside the
   slot the two of them leave: neither has a number to read, so neither draws
   one.
+- **A block nothing can see is not drawn at all.** Six blocks packed around one
+  leave it walled in on every side, and the slot between two touching blocks is
+  2.8 mm of nothing: not one of its faces is ever in view. It is still there —
+  the ball bounces off it, the run counts it, the room is as full as it looks —
+  it is simply not part of the picture. In a room that has filled up, half the
+  field is behind the rest of it.
 - **A number never lies on its side.** The room is turned in the player's hands,
   so a number cannot simply be pasted into the room's own frame: it is set in
   the face it belongs to and rolled about that face's normal until its up is

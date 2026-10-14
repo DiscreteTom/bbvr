@@ -24,6 +24,44 @@ use super::components::{CubePose, Game, RoomMotion, Views};
 use super::physics::{self, RoomCage};
 use super::{field, hp_text, pickup_text, rules};
 
+/// The whole game, built the way the shipped app builds it.
+///
+/// Every other test here assembles its own world, so this is the one that would
+/// catch a system reading something `build_game` has not put in the world yet:
+/// the order those resources and meshes are created in is part of the game.
+///
+/// It stops at the build. A *frame* is the whole engine — the UI, the text, the
+/// renderer — which a test has no window or GPU to run; what this covers is the
+/// game's own assembly, which is where the order matters.
+#[test]
+fn the_whole_game_builds() {
+    let mut app = App::new_frame_loop();
+    super::build_game(&mut app);
+
+    {
+        let mut meshes = draclyn::ecs::prelude::QueryState::<
+            draclyn::ecs::prelude::Entity,
+            draclyn::ecs::prelude::With<super::blocks::Blocks>,
+        >::new(&mut app.world);
+        assert_eq!(
+            meshes.iter(&app.world).count(),
+            1,
+            "the field is drawn as one mesh"
+        );
+    }
+    {
+        let mut meshes = draclyn::ecs::prelude::QueryState::<
+            draclyn::ecs::prelude::Entity,
+            draclyn::ecs::prelude::With<hp_text::Numbers>,
+        >::new(&mut app.world);
+        assert_eq!(
+            meshes.iter(&app.world).count(),
+            1,
+            "and the room's numbers as one more"
+        );
+    }
+}
+
 /// How many frames a test will let a round run before it gives up. A round is
 /// a few seconds of flight; this is minutes of it.
 const PATIENCE: u32 = 20_000;

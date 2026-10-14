@@ -5,6 +5,7 @@ pub mod aim;
 pub mod ar;
 pub mod audio;
 pub mod balls;
+pub mod blocks;
 pub mod clips;
 pub mod components;
 pub mod credits;
@@ -28,6 +29,7 @@ pub mod menu;
 pub mod meta;
 pub mod music;
 pub mod panel;
+pub mod perf;
 pub mod physics;
 pub mod pickup_text;
 pub mod readout;
@@ -74,6 +76,9 @@ pub fn build_game(app: &mut App) {
     let sim = Sim::new(input::fresh_seed());
     let cage = physics::spawn_room(app, sim.window);
     let cube = spawn::spawn_cube(app);
+    // The room's own root, kept out of the rig's hands: the field's drawing
+    // hangs off it below, after the resources it reads are in the world.
+    let room = cube.root;
     let impact_flashes = spawn::spawn_impact_flashes(app, cube.root);
     let laser_beams = spawn::spawn_laser_beams(app, cube.root);
     let gun = spawn::spawn_gun(app, origin);
@@ -131,6 +136,13 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(readout);
     app.world.insert_resource(Views::default());
     app.world.insert_resource(hp_text::HpText::new());
+    // The field's own drawing: every block is one mesh, and every hit-point
+    // number another. Both hang off the room, so they turn with it and step
+    // aside with it (see [`blocks`] and [`hp_text`]), and both are spawned here
+    // because both read what the game has already put in the world: the field
+    // they draw, and the page the numbers come from.
+    blocks::spawn(&mut app.world, room);
+    hp_text::spawn(&mut app.world, room);
     app.world.insert_resource(pickup_text::PickupText::new());
     app.world
         .insert_resource(scrambler_text::ScramblerIcon::new());
@@ -150,6 +162,9 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(touches::Touches::default());
     app.world.insert_resource(balls::Balls::default());
     app.world.insert_resource(Sfx::new());
+    // The frame meter: one line a second, so a run read off a headset's logcat
+    // says where the frame went (see [`perf`]).
+    app.world.insert_resource(perf::Perf::default());
     // The game's background music: the intro and its loop, played across the
     // session (see [`music`]).
     app.world.insert_resource(music::Music::default());
@@ -172,6 +187,14 @@ pub fn build_game(app: &mut App) {
     // several steps, so only a fixed-update system sees every contact however
     // fast the display is running.
     app.add_fixed_update_systems(touches::sample.after(PhysicsSet3D::Step));
+    // The frame meter's own half: the physics pipeline is timed from before the
+    // character sweep to the end of the step batch, so one frame's numbers say
+    // what the solver and its collision collection cost it.
+    app.add_fixed_update_systems(perf::physics_begin.before(PhysicsSet3D::MoveCharacters));
+    app.add_fixed_update_systems(perf::physics_end.after(PhysicsSet3D::Step));
+    // And its other half: the engine's own render pass, marked off as it settles
+    // so the line can say what of a full room's frame is the picture.
+    app.add_render_systems(perf::render_end);
 
     // The app opens on the title screen: the run's own state is there, but
     // nothing drives it and the menu is the interface until the player starts.

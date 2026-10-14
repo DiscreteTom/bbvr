@@ -19,12 +19,18 @@ pub struct Views {
     pub cells: Vec<Option<Entity>>,
     pub snapshot: Vec<Entry>,
     pub initialized: bool,
+    /// How many times the field's own drawing has been brought up to date. The
+    /// view's readers that draw *from* the field — the hit-point numbers — watch
+    /// this to know when the blocks they read have changed, which is one number
+    /// rather than a walk of the room.
+    pub version: u64,
 }
 
 impl Views {
     pub fn resize(&mut self, len: usize) {
         self.cells = vec![None; len];
         self.snapshot = vec![Entry::Empty; len];
+        self.version = self.version.wrapping_add(1);
     }
 
     /// Forget every tracked entity. The caller despawns them.
@@ -32,6 +38,7 @@ impl Views {
         self.cells.clear();
         self.snapshot.clear();
         self.initialized = false;
+        self.version = self.version.wrapping_add(1);
     }
 }
 

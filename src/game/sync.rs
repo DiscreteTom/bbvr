@@ -3,13 +3,16 @@
 use draclyn::ecs::prelude::{Entity, World};
 use draclyn::{Light3D, Mesh3D, Quat, Transform, Vec3};
 
-use crate::game::components::{Aim, CubePose, Game, Recoil, RigRefs, Views};
+use crate::game::components::{Aim, CubePose, Game, Recoil, RigRefs};
 use crate::game::tuning::*;
 use crate::sim::{Face, State};
 
 /// One frame of the game: place the cube, aim, fire, step the rules, then draw
 /// the result.
 pub fn drive_world(world: &mut World) {
+    // The frame meter opens first: the time the rest of this system takes is
+    // the game's own share of the frame, and it is what the meter reports.
+    super::perf::begin(world);
     let dt = world
         .get_resource::<draclyn::Time>()
         .map(|time| time.delta_secs)
@@ -66,6 +69,8 @@ pub fn drive_world(world: &mut World) {
     super::ghost::update(world);
     // The readout last: it shows the frame everything else has already settled.
     super::readout::update(world, dt);
+    // And the meter closes: a second of frames is written down as it goes by.
+    super::perf::end(world);
 }
 
 /// Take the room and the gun out of the way while a panel is the interface.
@@ -76,16 +81,17 @@ pub fn drive_world(world: &mut World) {
 /// run — so the room and the gun step aside rather than sitting between the
 /// player and the text.
 ///
-/// What steps aside is the *drawing*: the blocks and the balls are physics
-/// entities at the scene root, so hiding the room's root alone would leave them
-/// hanging in front of the panel.
+/// What steps aside is the *drawing*: everything drawn in the room's own space
+/// hangs off the room's root and goes with it — the field's blocks are one mesh
+/// there, and its numbers another (see [`super::blocks`] and
+/// [`super::hp_text`]) — while the gun and the balls, the player's own things at
+/// the scene root, are named one by one.
 fn step_aside(world: &mut World) {
     let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
         return;
     };
     let hidden = !super::flow::playing(world);
     let mut pieces = vec![refs.cube.root];
-    pieces.extend(world.resource::<Views>().cells.iter().flatten().copied());
     // The gun hangs off the player's own rig rather than the room, so it is not
     // covered by hiding the room: it steps aside on its own.
     pieces.push(refs.gun);

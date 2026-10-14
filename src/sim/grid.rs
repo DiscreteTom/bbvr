@@ -90,6 +90,16 @@ pub fn idx(i: i32, j: i32, k: i32) -> usize {
     ((k * GRID_N + j) * GRID_N + i) as usize
 }
 
+/// The cell a flat index stands for: the inverse of [`idx`].
+pub fn cell_of(at: usize) -> (i32, i32, i32) {
+    let n = GRID_N as usize;
+    (
+        (at % n) as i32,
+        ((at / n) % n) as i32,
+        (at / (n * n)) as i32,
+    )
+}
+
 pub fn in_bounds(i: i32, j: i32, k: i32) -> bool {
     (0..GRID_N).contains(&i) && (0..GRID_N).contains(&j) && (0..GRID_N).contains(&k)
 }
