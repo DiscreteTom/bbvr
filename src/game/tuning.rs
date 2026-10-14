@@ -33,17 +33,17 @@ pub const CAGE_GLASS_ALPHA: f32 = 0.30;
 pub const WINDOW_GLASS_ALPHA: f32 = 0.08;
 
 /// Where the room sits when it is put back in front of the player, relative to
-/// their own eye: a little less than a metre out, and below the eye line, so it
-/// is held at chest height rather than in the face.
+/// their own eye: a little over a metre out, and below the eye line, so it is
+/// held at chest height rather than in the face.
 ///
 /// This is what a recentre places the room by — in front of the player's own
 /// head, wherever the play space's base has left them — and it is what
 /// [`CUBE_HOME`] is built from.
-pub const CUBE_HOME_OFFSET: Vec3 = Vec3::new(0.0, -0.38, -0.92);
+pub const CUBE_HOME_OFFSET: Vec3 = Vec3::new(0.0, -0.38, -1.05);
 
 /// Where the cube sits when nobody is holding it and no head has been read:
 /// where [`CUBE_HOME_OFFSET`] lands for a player standing at the play space's
-/// origin — a standing eye height of [`EYE_HEIGHT`] less 38 cm, out 92 cm in
+/// origin — a standing eye height of [`EYE_HEIGHT`] less 38 cm, out 1.05 m in
 /// front, close enough to reach with a hand.
 pub const CUBE_HOME: Vec3 = Vec3::new(
     CUBE_HOME_OFFSET.x,
