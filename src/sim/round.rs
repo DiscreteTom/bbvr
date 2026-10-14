@@ -10,7 +10,9 @@ use super::devices::{self, Device};
 use super::face::Face;
 use super::grid::Entry;
 use super::tuning::*;
-use super::{balls, enters_the_room, Ball, BallCommand, BallReport, Event, Phase, Sim, State};
+use super::{
+    balls, enters_the_room, Ball, BallCommand, BallReport, Event, Phase, ScatterLock, Sim, State,
+};
 
 impl Sim {
     /// Advance the rules one frame, against what the physics world reports.
@@ -32,6 +34,11 @@ impl Sim {
             return commands;
         }
         self.elapsed += dt;
+        // A ball's clear run after a scramble is measured in flight, so it runs
+        // down with the volley: a ball nobody is flying owes nobody anything.
+        for ball in &mut self.balls {
+            ball.scatter.secs = (ball.scatter.secs - dt).max(0.0);
+        }
         let mut events = std::mem::take(&mut self.events);
 
         // The physics world's word first: what a ball touched, and where it is.
@@ -178,11 +185,22 @@ impl Sim {
                 events.push(Event::BallPickup { at });
             }
             Device::Scrambler { .. } => {
+                // A ball this scrambler has just sent somewhere new keeps its
+                // line until it has flown clear of it: a turn that would keep a
+                // ball boxed in by blocks is one the ball never gets. See
+                // [`SCATTER_LOCK_CELLS`].
+                if self.balls[slot].scatter.holds_off(at) {
+                    return;
+                }
                 devices::mark_scrambler_triggered(&mut self.field, at);
                 self.field_dirty = true;
                 let Sim { balls, rng, .. } = self;
                 let ball = &mut balls[slot];
                 ball.dir = devices::scattered_direction(ball.entry, rng);
+                ball.scatter = ScatterLock {
+                    cell: at,
+                    secs: SCATTER_LOCK_CELLS * CELL / ball.speed,
+                };
                 commands.push(BallCommand::Steer {
                     id: ball.id,
                     dir: ball.dir,
@@ -272,6 +290,16 @@ impl Sim {
         let dir = devices::scattered_direction(entry, &mut self.rng);
         let ball = &mut self.balls[stalled];
         ball.dir = dir;
+        // The scrambler the cube just put in the ball's way did this, so the
+        // ball owes it the same clear run it owes any other: the intervention
+        // is one throw, and the ball keeps the line it was given.
+        ball.scatter = match spawned_at {
+            Some(cell) => ScatterLock {
+                cell,
+                secs: SCATTER_LOCK_CELLS * CELL / ball.speed,
+            },
+            None => ScatterLock::default(),
+        };
         commands.push(BallCommand::Steer {
             id: ball.id,
             dir,

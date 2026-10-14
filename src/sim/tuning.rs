@@ -123,6 +123,28 @@ pub const LASER_SHARE: f32 = 0.65;
 /// own entering direction, not a single direction.
 pub const SCATTER_CONE: f32 = core::f32::consts::PI * 4.0 / 9.0;
 
+/// The clear run a scrambler owes the ball it has just sent somewhere new, in
+/// cells of flight: until the ball has flown this far, that same scrambler
+/// leaves it alone.
+///
+/// A scramble keeps a share of the travel the ball came in with — that is what
+/// the cone is for — so a ball boxed in by blocks is sent *on* into the block
+/// beyond the scrambler, bounces straight back into the scrambler's own cell,
+/// and is sent on again: it can never get out, and the one device that is meant
+/// to throw a shot off is the one holding it. A clear run is the cure. The
+/// shortest a ball can leave a scrambler's cell and come back is the trip
+/// through the cell beyond it — out to a block set into the next cell but one,
+/// and back — which is [`CELL`] × 3 less twice the ball's own radius: about two
+/// and a half cells for a ball that fits a cell-wide gap. Three cells of flight
+/// clears that with a little to spare, and by then the ball is through the cell
+/// and on its way wherever it bounced.
+///
+/// The run is the ball's own, and it is kept against the scrambler's own cell:
+/// a shot that crosses a second scrambler is thrown off again as it always was,
+/// however soon after the first. Two scramblers can stand in neighbouring
+/// cells, one [`CELL`] apart, which a ball crosses in a fraction of this run.
+pub const SCATTER_LOCK_CELLS: f32 = 3.0;
+
 /// The magazine starts here, and every collected ball pickup adds this much to
 /// it for the next round.
 pub const MAGAZINE_START: u32 = 1;

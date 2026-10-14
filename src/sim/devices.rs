@@ -6,11 +6,15 @@
 //! not around.
 //!
 //! A laser and a scrambler trigger for **every ball** that reaches them: a
-//! volley crossing one of them gets the effect as many times as it crosses it.
-//! Both of them leave the field when the round they were triggered in ends, and
-//! one that was never reached waits where it is for a later round. The ball
-//! pickup is the one that is settled on the spot: it is collected once, and it
-//! is gone.
+//! volley crossing one of them gets the effect as many times as it crosses it,
+//! ball by ball. The one exception is a scrambler against the ball it has just
+//! thrown off: that ball gets a clear run through it first (see
+//! [`SCATTER_LOCK_CELLS`](super::tuning::SCATTER_LOCK_CELLS)), because a turn
+//! that arrives before the ball has got away is how a ball boxed in by blocks
+//! is held rather than thrown. Both of them leave the field when the round they
+//! were triggered in ends, and one that was never reached waits where it is for
+//! a later round. The ball pickup is the one that is settled on the spot: it is
+//! collected once, and it is gone.
 
 use super::grid::{Entry, Field};
 use super::rng::Rng;
@@ -171,7 +175,9 @@ pub fn trigger_laser(field: &mut Field, at: (i32, i32, i32)) -> Option<LaserShot
 ///
 /// Nothing here stops a second ball from being scrambled: a scrambler does its
 /// job for every ball that reaches it. What the flag records is that it was
-/// reached, which is what makes it leave with the round.
+/// reached, which is what makes it leave with the round. What holds a ball back
+/// is its own clear run, kept on the ball — see
+/// [`ScatterLock`](super::balls::ScatterLock).
 pub fn mark_scrambler_triggered(field: &mut Field, at: (i32, i32, i32)) {
     let (i, j, k) = at;
     if matches!(field.get(i, j, k), Entry::Device(Device::Scrambler { .. })) {

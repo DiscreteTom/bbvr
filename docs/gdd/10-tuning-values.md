@@ -139,8 +139,10 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | How many once a round has a device | 1 most of the time, one more on a 30% roll, up to 3 |
 | A device is a laser | About 65% of the time; a scrambler otherwise |
 | Scatter cone | 80° around the line the ball entered the cube on, with the azimuth the whole circle: a scattered ball keeps at least cos 80° ≈ 0.17 of its speed along that line, so it can never be sent back out of the window it came in by |
+| Scrambler clear run | 3 cells, 21 cm, of flight: a ball a scrambler has just thrown off is left alone by that scrambler until it has flown that far (about 0.12 s at the standard ball's 1.8 m/s, and the same 21 cm in a slower ball's longer time). The shortest a ball can leave a scrambler's cell and come back is the trip one cell out and one cell back — 3 cells less twice the ball's own radius, about 2.5 cells for a ball that fits a cell-wide gap — so 3 cells clears it with room to spare and the ball is through the cell by the time it is the scrambler's to throw off again |
 | Device volume | None: a ball flies through a device exactly as it does through an empty cell |
-| Laser and scrambler trigger | Once per ball that reaches them, so a volley triggers them as often as it crosses them |
+| Laser trigger | Once per ball that reaches it, so a volley fires it as often as it crosses it |
+| Scrambler trigger | Once per ball per clear run, and once per ball per scrambler: a volley is still scattered ball by ball, a ball that has flown clear is scattered again if it comes back, and a second scrambler always throws it off — two can stand one cell apart, which a ball crosses in a fraction of a clear run |
 | Ball pickup trigger | Once, settled on the spot: it is collected and gone |
 | Triggered laser or scrambler lifetime | Removed at the end of the round that triggered it |
 | Untriggered device lifetime | Indefinite: it waits for the round that reaches it |
@@ -370,7 +372,7 @@ entry, and saved with the profile. None of them changes a rule.
 | Trigger | No ball in the room has hit anything for 2.5 s. The count waits while every ball is outside the room, so a shot that is still on its way in gets the whole 2.5 s once it arrives |
 | Response | Spawn one scrambler on the path of the ball in the room, and scatter that ball the same way a scrambler does |
 | Repeat | Spawn another if it happens again |
-| Spawned scrambler behaviour | Exactly like a scrambler the rounds scatter: it scrambles every ball that reaches it |
+| Spawned scrambler behaviour | Exactly like a scrambler the rounds scatter, clear run and all: it scrambles every ball that reaches it, and the ball the intervention has just thrown off keeps the line it was given and passes through the cell it was thrown off in |
 | Spawned scrambler lifetime | Until the end of the round, whether or not it was reached |
 | Scattered direction | The same cone as a scrambler's, around the line that ball entered the cube on |
 

@@ -34,7 +34,7 @@ pub mod trace;
 pub mod tuning;
 
 pub use ball_types::BallType;
-pub use balls::{Ball, BallReport, Phase};
+pub use balls::{Ball, BallReport, Phase, ScatterLock};
 pub use devices::Device;
 pub use face::Face;
 pub use generate::RoundGen;

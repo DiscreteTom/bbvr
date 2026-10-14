@@ -51,6 +51,30 @@ pub struct Ball {
     pub diameter: f32,
     /// Which leg of the journey this ball is on.
     pub phase: Phase,
+    /// The scrambler this ball last crossed, and the clear run it owes it.
+    /// See [`SCATTER_LOCK_CELLS`].
+    pub scatter: ScatterLock,
+}
+
+/// The clear run a ball is owed by the scrambler that has just sent it
+/// somewhere new: where that scrambler stands, and how much of the run is left.
+///
+/// A scramble is a turn, not a hold: a ball thrown off by a scrambler is thrown
+/// off once, and the scrambler leaves it alone until it has flown clear of it.
+/// See [`SCATTER_LOCK_CELLS`] for the length of the run and what it is for.
+#[derive(Clone, Copy, Default, PartialEq, Debug)]
+pub struct ScatterLock {
+    /// The cell of the scrambler that sent the ball somewhere new.
+    pub cell: (i32, i32, i32),
+    /// Seconds of clear run left. Zero when the ball owes nobody anything.
+    pub secs: f32,
+}
+
+impl ScatterLock {
+    /// Whether the scrambler standing in `cell` has to leave this ball alone.
+    pub fn holds_off(&self, cell: (i32, i32, i32)) -> bool {
+        self.secs > 0.0 && self.cell == cell
+    }
 }
 
 impl Ball {
@@ -68,6 +92,7 @@ impl Ball {
             } else {
                 Phase::Approach
             },
+            scatter: ScatterLock::default(),
         }
     }
 

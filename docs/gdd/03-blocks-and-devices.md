@@ -119,7 +119,9 @@ Rules that hold for every device:
   through, never an obstacle. Walls and blocks are what turn a ball around.
 - **Every ball that reaches a laser or a scrambler triggers it**, so one device
   can fire again and again inside a single volley. The magazine is what decides
-  how many times.
+  how many times. The scrambler is the one exception, and it is one against the
+  same ball rather than against the volley: a ball it has just thrown off is
+  left alone until it has flown clear of it.
 - **The ball pickup is the one that settles on the spot.** It is collected by
   the first ball that reaches it and is gone; the rest of the volley flies
   through the empty cell.
@@ -211,6 +213,20 @@ and it should be treated as a real target, not as a bonus.
 - **It scrambles every ball that reaches it.** A volley crossing a scrambler is
   scattered ball by ball, so the shot gets less predictable the longer the
   magazine is.
+- **It throws a ball off once per clear run** — the scrambler's cooldown,
+  measured in flight rather than in seconds. A ball it has just sent somewhere
+  new is left alone until it has flown three cells since that scrambler threw
+  it. Without the clear run a ball a scramble has sent into a block comes
+  straight back into the scrambler's own cell and is sent on again, and again:
+  the device the player took for a way *off* a line is what holds the shot, so
+  a scrambler walled in by blocks can swallow a ball for good. The run is
+  measured in flight, so it is the same three cells for every ball and takes a
+  quick ball less time than a slow one.
+- **The clear run belongs to the ball, against that one cell.** A ball that has
+  flown clear and comes back is thrown off again, and a *second* scrambler
+  always throws it off however soon it is reached: two scramblers can stand in
+  neighbouring cells, one cell apart, and a shot that threads both is scattered
+  twice as it always was.
 - A scrambler that scrambled is removed at the end of the round, like a laser
   that fired.
 - It wears what it does: three arrows standing up from one base like a trident,
@@ -237,6 +253,10 @@ The cube has one intervention, and this is it.
 - If it happens again, another one is added. The intervention repeats until the
   ball is moving and hitting again.
 - Spawned scramblers behave exactly like any other scrambler.
+- The ball the intervention threw off keeps the line it was given: the
+  scrambler the cube has just put in its way has already done its work on it, so
+  it owes that ball the same clear run any other scrambler does, and the ball
+  passes through the cell it was thrown off in.
 - Spawned scramblers are removed at the end of the round, whether or not another
   ball reached them. They exist to break a stalled shot, not to become part of
   the field.

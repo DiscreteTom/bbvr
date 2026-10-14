@@ -82,8 +82,17 @@ fn a_scrambler_sends_every_ball_that_reaches_it_somewhere_new() {
     sim.field.set(4, 4, 4, Entry::Device(Device::scrambler()));
     volley_through(&mut sim, (4, 4, 4), 4);
 
-    let scrambled = sim
-        .events
+    let scrambled = scrambles(&sim);
+    assert_eq!(
+        scrambled, 4,
+        "every ball that reaches a scrambler is sent somewhere new"
+    );
+}
+
+/// How many times a scrambler has thrown a ball off, by the rules' own count:
+/// the anti-loop's own scrambler is a different event and is not one of them.
+fn scrambles(sim: &Sim) -> usize {
+    sim.events
         .iter()
         .filter(|event| {
             matches!(
@@ -94,11 +103,134 @@ fn a_scrambler_sends_every_ball_that_reaches_it_somewhere_new() {
                 }
             )
         })
-        .count();
-    assert_eq!(
-        scrambled, 4,
-        "every ball that reaches a scrambler is sent somewhere new"
+        .count()
+}
+
+/// Fly the ball at `slot` from `from` to `to` over one frame, the way the
+/// physics world reports it, and answer whether that crossing threw it off.
+///
+/// The rules read a device by the cells the reported segment passes through, so
+/// this is a crossing and nothing else: the ball is put where the test wants
+/// it, and the line it is flying stays the test's business.
+fn cross(sim: &mut Sim, slot: usize, from: Vec3, to: Vec3) -> bool {
+    sim.balls[slot].pos = from;
+    let id = sim.balls[slot].id;
+    let dir = sim.balls[slot].dir;
+    let before = scrambles(sim);
+    sim.update(
+        STEP,
+        &[BallReport {
+            id,
+            pos: to,
+            dir,
+            hits: Vec::new(),
+        }],
     );
+    scrambles(sim) > before
+}
+
+/// A ball a scrambler has just thrown off is left alone until it has flown
+/// clear of that scrambler.
+///
+/// This is the cure for a ball boxed in by blocks. A scramble keeps a share of
+/// the travel the ball came in with, so a ball turned into the block beyond the
+/// scrambler comes straight back into the scrambler's own cell — and a
+/// scrambler that sent it on again, and again, would be holding the shot it is
+/// meant to throw off.
+#[test]
+fn a_scrambler_leaves_the_ball_it_has_just_thrown_off_alone() {
+    let mut sim = at_rest_sim();
+    sim.field.clear();
+    sim.field.set(4, 4, 5, Entry::Device(Device::scrambler()));
+    sim.balls.push(Ball::with_ball_type(
+        0,
+        cell_center(4, 4, 4),
+        Vec3::Z,
+        BallType::Standard,
+    ));
+    sim.state = State::Resolving;
+
+    assert!(
+        cross(&mut sim, 0, cell_center(4, 4, 4), cell_center(4, 4, 5)),
+        "the ball reached the scrambler and was thrown off"
+    );
+    assert!(
+        !cross(&mut sim, 0, cell_center(4, 4, 6), cell_center(4, 4, 5)),
+        "the ball came straight back into the cell it was thrown off in, and the \
+         scrambler threw it off a second time inside its clear run"
+    );
+
+    // It is a clear *run*: it lasts as long as this ball takes to fly it, and
+    // then the scrambler is a scrambler again.
+    let run = SCATTER_LOCK_CELLS * CELL / BallType::Standard.speed();
+    for _ in 0..(run / STEP).ceil() as usize + 2 {
+        sim.update(STEP, &[]);
+    }
+    assert!(
+        cross(&mut sim, 0, cell_center(4, 4, 6), cell_center(4, 4, 5)),
+        "once the ball has flown clear, a crossing is a crossing again"
+    );
+}
+
+/// The clear run is kept against the scrambler that gave it, not against the
+/// ball: a shot that crosses a second scrambler is thrown off again as it
+/// always was, even the moment after the first.
+#[test]
+fn a_second_scrambler_still_throws_the_ball_off() {
+    let mut sim = at_rest_sim();
+    sim.field.clear();
+    // The nearest two scramblers can stand: neighbouring cells, one cell apart.
+    sim.field.set(4, 4, 4, Entry::Device(Device::scrambler()));
+    sim.field.set(4, 4, 5, Entry::Device(Device::scrambler()));
+    sim.balls.push(Ball::with_ball_type(
+        0,
+        cell_center(4, 4, 3),
+        Vec3::Z,
+        BallType::Standard,
+    ));
+    sim.state = State::Resolving;
+
+    assert!(
+        cross(&mut sim, 0, cell_center(4, 4, 3), cell_center(4, 4, 4)),
+        "the first scrambler threw the shot off"
+    );
+    assert!(
+        cross(&mut sim, 0, cell_center(4, 4, 4), cell_center(4, 4, 5)),
+        "and the one next door threw it off again: the run is not the ball's own"
+    );
+}
+
+/// The clear run is a distance, and the ball's own speed is what turns it into
+/// the time the scrambler holds off for: the same three cells of flight for
+/// every ball, so a quick one is free of the scrambler first.
+#[test]
+fn the_clear_run_is_a_distance_the_ball_flies() {
+    for ball in BallType::ALL {
+        let mut sim = at_rest_sim();
+        sim.field.clear();
+        sim.field.set(4, 4, 4, Entry::Device(Device::scrambler()));
+        sim.balls
+            .push(Ball::with_ball_type(0, cell_center(4, 4, 3), Vec3::Z, ball));
+        sim.state = State::Resolving;
+        assert!(cross(
+            &mut sim,
+            0,
+            cell_center(4, 4, 3),
+            cell_center(4, 4, 4)
+        ));
+
+        let run = sim.balls[0].scatter.secs * ball.speed();
+        assert!(
+            (run - SCATTER_LOCK_CELLS * CELL).abs() < 1e-4,
+            "{ball:?} was given {run} m of clear run, not the design's {} m",
+            SCATTER_LOCK_CELLS * CELL
+        );
+        assert!(
+            run > 2.0 * CELL,
+            "the run has to outlast the shortest trip back into the scrambler's \
+             own cell, which is one cell out and one cell back"
+        );
+    }
 }
 
 #[test]
@@ -304,6 +436,50 @@ fn the_anti_loop_scrambler_leaves_with_its_round() {
             .iter()
             .any(|entry| entry.device().is_some_and(|device| device.is_triggered())),
         "and nothing else triggered is left behind either"
+    );
+}
+
+/// The intervention is one throw. The scrambler the cube puts on a stalled
+/// ball's path is the one that has just thrown that ball off, so it owes the
+/// ball the same clear run any other scrambler does — and the ball keeps the
+/// line the cube gave it rather than being thrown off again by the very cell
+/// the cube put in its way.
+#[test]
+fn the_anti_loop_s_own_scrambler_leaves_the_ball_it_threw_off_alone() {
+    let mut sim = at_rest_sim();
+    // A scrambler of the round's own, one cell beyond the stalled ball.
+    sim.field.set(4, 4, 5, Entry::Device(Device::scrambler()));
+    sim.since_impact = LOOP_TIMEOUT;
+    sim.balls.push(Ball::with_ball_type(
+        0,
+        cell_center(4, 4, 4),
+        Vec3::Z,
+        BallType::Standard,
+    ));
+    sim.state = State::Resolving;
+
+    sim.update(STEP, &[]);
+
+    let placed = sim.events.iter().find_map(|event| match event {
+        Event::Scrambled {
+            spawned_at: Some(cell),
+            ..
+        } => Some(*cell),
+        _ => None,
+    });
+    assert_eq!(
+        placed,
+        Some((4, 4, 4)),
+        "the cube put its own scrambler on the stalled ball's path"
+    );
+
+    assert!(
+        !cross(&mut sim, 0, cell_center(4, 4, 3), cell_center(4, 4, 4)),
+        "the intervention's scrambler threw the same ball off a second time"
+    );
+    assert!(
+        cross(&mut sim, 0, cell_center(4, 4, 4), cell_center(4, 4, 5)),
+        "the round's own scrambler is a different cell, and still counts"
     );
 }
 
