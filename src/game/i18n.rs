@@ -179,11 +179,13 @@ impl I18nKey<Language> for Key {
                 En => Cow::Borrowed(
                     "BBVR\nA VR BRICK GAME\n\n\
                      DESIGN, CODE AND SOUND\nDISCRETETOM\n\n\
+                     BGM SHANGHAI NIGHTS\nGENERATED WITH MINIMAX MUSIC-3.0 (AI)\n\n\
                      BUILT ON THE DRACLYN ENGINE",
                 ),
                 Zh => Cow::Borrowed(
                     "BBVR\n一款 VR 打砖游戏\n\n\
                      设计、程序与音效\nDISCRETETOM\n\n\
+                     背景音乐 SHANGHAI NIGHTS\n由 MINIMAX MUSIC-3.0 生成（AI）\n\n\
                      基于 DRACLYN 引擎构建",
                 ),
             },

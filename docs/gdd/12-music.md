@@ -24,6 +24,18 @@ The music ships as one piece in two parts:
 - The split is what gives the music a beginning: the track opens on the intro
   when the app starts, and again whenever the player comes back to the menu.
 
+## Credit
+
+The track is **Shanghai Nights**, cut into the intro and the body above. It was
+generated with **Minimax Music-3.0**, an AI music model: no performer played it,
+and it is not a recording.
+
+- The credits screen carries the attribution: the panel names the track and the
+  model that made it, under the game's own author.
+- The source clips ship in `assets/bgm/` as *Shanghai Nights part 1.ogg* and
+  *Shanghai Nights part 2.ogg*.
+- The sound effects stay the game's own: only the music is generated.
+
 ## When it plays
 
 - The music belongs to the **session**, not a run: it begins when the app opens

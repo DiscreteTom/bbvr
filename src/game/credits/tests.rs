@@ -77,6 +77,24 @@ fn back_closes_the_credits() {
     assert!(!is_open(&app.world), "the credits are gone");
 }
 
+/// The music is not the game's own hands: the credits name the track and how it
+/// was made, so an AI-generated piece is attributed rather than passed off.
+#[test]
+fn the_credits_name_the_background_music_and_its_source() {
+    let mut app = credits_app();
+
+    open(&mut app.world);
+
+    let body = Key::CreditsBody.tr(Language::En);
+    assert!(body.contains("SHANGHAI NIGHTS"), "{body}");
+    assert!(body.contains("MINIMAX MUSIC-3.0"), "{body}");
+    let worn = panel_text(&mut app.world);
+    assert!(
+        worn.iter().any(|text| text == &body),
+        "and the panel wears it: {worn:?}"
+    );
+}
+
 #[test]
 fn opening_the_credits_twice_does_nothing_the_second_time() {
     let mut app = credits_app();

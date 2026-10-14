@@ -52,7 +52,9 @@ pub fn open(world: &mut World) {
         world,
         root,
         Key::CreditsBody,
-        UiNode::bar(Vec2::new(CANVAS.x, 250.0), 236.0),
+        // A tall block, centred between the title and the way out: the body is
+        // the author, the background music's own credit, and the engine.
+        UiNode::bar(Vec2::new(CANVAS.x, 460.0), 216.0),
         30.0,
         Color::rgb(0.86, 0.90, 0.98),
     );
