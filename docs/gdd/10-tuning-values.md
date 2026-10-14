@@ -269,7 +269,7 @@ Every block is the same material: what a block is, is its hit points.
 | Either stick | Turns the room about its own middle, its near face going the way the stick is pushed: right swings it right, up tips it up. The push is read in the player's own frame, so the room tips the way they see it however they are turned and a push up is never a roll. 2.5 rad/s at a full push. Both sticks do the same, and working them together is capped at a full push |
 | Moving the room | The squeeze alone: a hand holding the room carries it rigidly. No stick translates it |
 | Stick dead zone | 0.05 of a full push: below it a stick reads as resting, and a resting stick never drifts the room. A hand that is holding the room is the control, so the sticks are read only while no hand has it |
-| Reset | A headset recentre, the left controller's `Y`, or `R` in the desktop stand-in puts the room back in front of the player's own head, wherever the reset base has left them: 92 cm ahead of the eye and 38 cm below it, turned to meet them. A room a hand is holding is left alone, and with no head pose to read the room falls back to the play space's own home |
+| Reset | A headset recentre, the left controller's `Y`, or `R` in the desktop stand-in puts the room back in front of the player's own head, wherever the reset base has left them: 92 cm ahead of the eye and 38 cm below it, turned to meet them. A room a hand is holding is left alone, and with no head pose to read the room falls back to the play space's own home. Starting a run resets it too, and lets go of any hand holding it |
 | Face bars | 12 mm square |
 | Face ribs | 2 each way on a closed face; the window's stand aside |
 | Glass alpha | 0.30 on a closed face, 0.08 on the window |

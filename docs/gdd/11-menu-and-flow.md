@@ -98,6 +98,11 @@ The menu offers the six things a menu like this always does, in one column:
   summary at the end of a run, are summoned in front of the player again.
 - Only what moves the *player* out from under a panel puts it back in front: a
   recentred play space, or the desktop stand-in's own reset key.
+- **Starting a run puts the room back in front of the player.** The title's
+  menu and the summary's *play again* both reset the room — out of a hand still
+  carrying it, if that is where it was — so a run never opens on a room the
+  player has turned away from. *Continue* resumes a run instead of starting one,
+  so it leaves the room exactly where the run was paused.
 
 ## Reaching the menu
 

@@ -86,6 +86,11 @@ pub fn start_run(world: &mut World) {
     forget_views(world);
     super::sync::restore_the_room(world);
     world.resource_mut::<Game>().0 = Sim::new(super::input::fresh_seed());
+    // The player has been reading the menu and looking about, and the room has
+    // held its place in the world while they did. A fresh run opens with the
+    // room in front of them rather than wherever the last one left it — or in a
+    // hand still carrying it, so the run never starts on a room behind them.
+    super::cube::reset_room(world);
     set(world, Run::Playing);
     log::info!("a new run starts");
 }

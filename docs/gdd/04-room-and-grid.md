@@ -128,6 +128,10 @@ of rounds rather than the hundred-odd a flat eight would take.
   head — out past the eye and below it, turned to meet them — rather than back
   at the play space's origin, because a headset recentre resets the play space's
   base and leaves the player wherever they are standing in it.
+- Starting a run resets the room the same way, and lets go of any hand holding
+  it: the title's menu and the summary's *play again* both open with the room in
+  front of the player, wherever the last run left it. A fresh run is not a
+  resume, so it never begins on a room behind the player or still in their grip.
 
 Turning the cube is the whole of "choosing the way in". The player is not
 turning the world: they are turning a box in their hands, and the gun's aim
