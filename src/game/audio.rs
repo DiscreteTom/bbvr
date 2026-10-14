@@ -164,7 +164,7 @@ pub fn play(world: &mut World, events: &[Event], walls: &[Vec3]) {
                         speed: 1.0,
                     });
                 }
-                Event::Refused => {
+                Event::Refused { .. } => {
                     // A refused trigger makes the same knock the field's
                     // advance makes: the player reads it as the game saying the
                     // shot did not happen, not as a shot that missed.

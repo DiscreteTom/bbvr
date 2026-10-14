@@ -64,7 +64,7 @@ pub fn drive_world(world: &mut World) {
     super::magazine::update(world);
     super::ghost::update(world);
     // The readout last: it shows the frame everything else has already settled.
-    super::readout::update(world);
+    super::readout::update(world, dt);
 }
 
 /// Take the room and the gun out of the way while a panel is the interface.
@@ -131,6 +131,9 @@ fn handle_events(world: &mut World, walls: &[Vec3]) {
     };
     super::audio::play(world, &events, walls);
     super::effects::on_events(world, &events);
+    // A refused trigger is answered on the readout as well as in the sound:
+    // this is what turns the red aim line into a reason the player can read.
+    super::readout::on_events(world, &events);
     // And the same events in the gun hand: the one channel that reaches the
     // player with their eyes on the cube.
     super::haptics::on_events(world, &events);

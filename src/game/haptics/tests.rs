@@ -124,7 +124,9 @@ fn nothing_but_the_ball_coming_home_is_felt() {
         Event::Grown {
             gen: crate::sim::RoundGen::default(),
         },
-        Event::Refused,
+        Event::Refused {
+            reason: crate::sim::Refusal::Inside,
+        },
         Event::RoundEnded {
             round: 9,
             dealt_damage: true,

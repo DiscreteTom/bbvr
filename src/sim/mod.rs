@@ -224,8 +224,8 @@ impl Sim {
         if dir == Vec3::ZERO {
             return false;
         }
-        if !enters_the_room(muzzle, dir) {
-            self.events.push(Event::Refused);
+        if let Some(reason) = refusal(muzzle, dir) {
+            self.events.push(Event::Refused { reason });
             return false;
         }
         self.muzzle = muzzle;
@@ -269,7 +269,31 @@ fn window_for(muzzle: Vec3, dir: Vec3) -> Face {
 /// before the pull, and a ball that a bounce has sent off across the play space
 /// is called home.
 pub fn enters_the_room(from: Vec3, dir: Vec3) -> bool {
-    !Face::contains_point(from) && Face::entered_by(from, dir).is_some()
+    refusal(from, dir).is_none()
+}
+
+/// Why the room would refuse a shot from `from` along `dir`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Refusal {
+    /// The muzzle is already inside the room, so there is no face to enter by.
+    Inside,
+    /// The line does not reach the room at all: the shot would miss the cube.
+    Outside,
+}
+
+/// Why the room would refuse a shot from `from` along `dir`, or `None` when it
+/// would take it.
+///
+/// This is [`enters_the_room`] with a reason attached: the trigger is refused
+/// for exactly these two things, and the view names the one that happened.
+pub fn refusal(from: Vec3, dir: Vec3) -> Option<Refusal> {
+    if Face::contains_point(from) {
+        Some(Refusal::Inside)
+    } else if Face::entered_by(from, dir).is_some() {
+        None
+    } else {
+        Some(Refusal::Outside)
+    }
 }
 
 /// Something the simulation did, for the view to show.
@@ -296,8 +320,9 @@ pub enum Event {
     Collected,
     /// The trigger was refused: the shot would not have gone into the room — a
     /// line that misses the cube, or a muzzle already inside it — so no round
-    /// started and nothing was spent.
-    Refused,
+    /// started and nothing was spent. The reason is carried so the view can say
+    /// which one it was.
+    Refused { reason: Refusal },
     /// The round ended and the field grew: this round's blocks and devices
     /// landed at random positions in the room.
     Grown { gen: generate::RoundGen },

@@ -57,6 +57,10 @@ pub enum Key {
         score: u64,
         secs: u32,
     },
+    /// The warning a refused trigger wears on the readout — why the shot did
+    /// not happen — one key per way the room refuses a shot.
+    RefusedOutside,
+    RefusedInside,
 
     /// The main menu, and every word it says.
     Tagline,
@@ -135,6 +139,14 @@ impl I18nKey<Language> for Key {
                     "回合 {round}    得分 {score}    时间 {}",
                     clock(secs)
                 )),
+            },
+            Key::RefusedOutside => match locale {
+                En => Cow::Borrowed("SHOT REFUSED — AIM INTO THE ROOM"),
+                Zh => Cow::Borrowed("无法射击 — 请瞄准房间"),
+            },
+            Key::RefusedInside => match locale {
+                En => Cow::Borrowed("SHOT REFUSED — GUN IS INSIDE THE ROOM"),
+                Zh => Cow::Borrowed("无法射击 — 枪口在房间内"),
             },
 
             Key::Tagline => match locale {
@@ -287,13 +299,15 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 39] = [
+    const ALL: [Key; 41] = [
         Key::Controls,
         Key::Readout {
             round: 3,
             score: 1200,
             secs: 83,
         },
+        Key::RefusedOutside,
+        Key::RefusedInside,
         Key::Tagline,
         Key::StartGame,
         Key::Continue,

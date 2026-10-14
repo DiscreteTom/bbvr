@@ -60,6 +60,10 @@ player has to be able to tell before they pull, not only after.
 - A refused pull still makes a sound — the growth's knock — so a player who
   pulls without watching the line hears that no shot happened rather than
   hearing a shot go somewhere.
+- A refused pull also says *why* on the readout: the run's numbers give way for
+  a moment to a short line naming the refusal — aiming into the room, or taking
+  the gun back out of it — and then come back. The red line answers a look; the
+  warning answers a pull.
 
 ## Devices
 

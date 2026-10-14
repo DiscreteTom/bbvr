@@ -148,6 +148,14 @@ pub const READOUT_TEXT_COLOR: Color = Color::rgb(0.88, 0.94, 1.0);
 /// numbers mirrored (see [`crate::game::readout`]). Fully opaque, so nothing of
 /// the front reads through it.
 pub const READOUT_BACK: Color = Color::rgb(0.03, 0.05, 0.08);
+/// The warning a refused trigger wears on the readout, and how long it stands
+/// in place of the run's numbers before they come back.
+///
+/// The red aim line already says *that* the shot would be refused, before the
+/// trigger is pulled; this says *why* a trigger that was pulled did nothing. It
+/// wears the same red, so the two read as one message.
+pub const READOUT_NOTICE_SECS: f32 = 1.4;
+pub const READOUT_NOTICE_COLOR: Color = Color::rgb(1.0, 0.42, 0.34);
 
 /// Mouse look sensitivity, radians per pixel.
 pub const MOUSE_SENS: f32 = 0.0032;

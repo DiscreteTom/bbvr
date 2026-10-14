@@ -33,7 +33,8 @@
 //! headset resolve it the same way, so the layout is inspectable in the window.
 //!
 //! Nothing here decides anything: the numbers come from [`text`], the pose from
-//! wherever that hand is, and the words from the game's [`Key`]s.
+//! wherever that hand is, and every word — the controls, and the warning a
+//! refused trigger puts up — from the game's [`Key`]s.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
@@ -46,7 +47,7 @@ use crate::game::hold::{grip_poses, hand_index, HandPose};
 use crate::game::i18n::{self, Key};
 use crate::game::tuning::*;
 use crate::sim::options::Language;
-use crate::sim::Sim;
+use crate::sim::{Event, Refusal, Sim};
 
 /// The readouts on the player's hands: one panel per hand, and the line of the
 /// run's numbers each of them wears.
@@ -54,6 +55,16 @@ use crate::sim::Sim;
 pub struct Readout {
     /// One per hand, indexed by [`hand_index`].
     hands: [HandReadout; 2],
+    /// The warning a refused trigger just put up, standing in place of the
+    /// run's numbers until it runs out.
+    notice: Option<Notice>,
+}
+
+/// A warning on the readout, and how long it has left.
+#[derive(Clone, Copy, Debug)]
+struct Notice {
+    key: Key,
+    left: f32,
 }
 
 /// One hand's readout: the panel, and the run's numbers it wears.
@@ -95,6 +106,43 @@ pub fn spawn(world: &mut World) -> Readout {
     }
     Readout {
         hands: hands.try_into().expect("one panel per hand"),
+        notice: None,
+    }
+}
+
+/// Take a refused trigger as a warning on both readouts, naming why the room
+/// would not take the shot.
+///
+/// The red aim line already told the player the pull would be refused, before
+/// they made it; this tells them what the red line meant. It stands in place of
+/// the run's numbers for [`READOUT_NOTICE_SECS`], then they come back.
+pub fn refuse(world: &mut World, reason: Refusal) {
+    let key = match reason {
+        Refusal::Inside => Key::RefusedInside,
+        Refusal::Outside => Key::RefusedOutside,
+    };
+    let Some(mut readout) = world.get_resource_mut::<Readout>() else {
+        return;
+    };
+    readout.notice = Some(Notice {
+        key,
+        left: READOUT_NOTICE_SECS,
+    });
+}
+
+/// The frame's events, as the readout answers them: a refused trigger is the
+/// one moment it has something to say beyond the run's numbers.
+pub fn on_events(world: &mut World, events: &[Event]) {
+    // The last refusal of the frame is the one the player just made, and the
+    // one worth naming.
+    let mut refusal = None;
+    for event in events {
+        if let Event::Refused { reason } = event {
+            refusal = Some(*reason);
+        }
+    }
+    if let Some(reason) = refusal {
+        refuse(world, reason);
     }
 }
 
@@ -151,7 +199,7 @@ fn spawn_panel(world: &mut World) -> HandReadout {
 }
 
 /// Put a panel on each hand, and write this frame's numbers onto both.
-pub fn update(world: &mut World) {
+pub fn update(world: &mut World, dt: f32) {
     let Some(hands) = world.get_resource::<Readout>().map(|readout| readout.hands) else {
         return;
     };
@@ -178,14 +226,44 @@ pub fn update(world: &mut World) {
         set_shown(world, panel.root, shown(world, poses[index].is_some()));
     }
 
-    let content = text(&world.resource::<Game>().0, i18n::language_of(world));
+    // The run's numbers, or the warning a refused trigger put up in their place.
+    // The warning runs out on its own, and the numbers come back.
+    let notice = tick_notice(world, dt);
+    let language = i18n::language_of(world);
+    let content = match notice {
+        Some(key) => key.tr(language).into_owned(),
+        None => text(&world.resource::<Game>().0, language),
+    };
+    let colour = if notice.is_some() {
+        READOUT_NOTICE_COLOR
+    } else {
+        READOUT_TEXT_COLOR
+    };
     for panel in hands {
         if let Some(mut text) = world.get_mut::<UiText>(panel.numbers) {
             if text.content != content {
                 text.content = content.clone();
             }
+            if text.color != Some(colour) {
+                text.color = Some(colour);
+            }
         }
     }
+}
+
+/// Count the notice down, and hand back the key it is wearing while it lasts.
+fn tick_notice(world: &mut World, dt: f32) -> Option<Key> {
+    let mut readout = world.resource_mut::<Readout>();
+    let Some(mut notice) = readout.notice else {
+        return None;
+    };
+    notice.left -= dt;
+    if notice.left > 0.0 {
+        readout.notice = Some(notice);
+        return Some(notice.key);
+    }
+    readout.notice = None;
+    None
 }
 
 /// Whether the readout is part of the interface this frame.
@@ -338,6 +416,9 @@ mod tests {
     use draclyn::ecs::prelude::QueryState;
     use draclyn::{XrFrame, XrPose, XrSessionState, XrTracker};
 
+    /// One 60 Hz frame, which is what the tests step the readout by.
+    const FRAME: f32 = 1.0 / 60.0;
+
     /// A world with everything the readout reads, and nothing that draws:
     /// enough to place the panels and write their numbers.
     fn world_with_readout() -> World {
@@ -446,7 +527,7 @@ mod tests {
     fn the_run_s_numbers_are_written_onto_the_panel() {
         let mut world = world_with_readout();
 
-        update(&mut world);
+        update(&mut world, FRAME);
 
         let wanted = text(&world.resource::<Game>().0, Language::En);
         for panel in panels(&world) {
@@ -519,7 +600,7 @@ mod tests {
     fn the_readout_hangs_off_the_hand_that_carries_it() {
         let mut world = world_with_readout();
 
-        update(&mut world);
+        update(&mut world, FRAME);
 
         let rig = DesktopRig::default();
         for hand in [XrHand::Right, XrHand::Left] {
@@ -687,7 +768,7 @@ mod tests {
         runtime.frame = Some(frame);
         world.insert_resource(runtime);
 
-        update(&mut world);
+        update(&mut world, FRAME);
 
         let placed = |world: &World, hand: XrHand, pose: HandPose| {
             let panel = panels(world)[hand_index(hand)];
@@ -706,7 +787,7 @@ mod tests {
         );
 
         world.insert_resource(PreferredHand(XrHand::Left));
-        update(&mut world);
+        update(&mut world, FRAME);
 
         assert!(
             placed(&world, XrHand::Left, left) && placed(&world, XrHand::Right, right),
@@ -769,14 +850,14 @@ mod tests {
     #[test]
     fn the_readout_is_hidden_without_a_hand_to_carry_it() {
         let mut world = world_with_readout();
-        update(&mut world);
+        update(&mut world, FRAME);
         for panel in panels(&world) {
             assert!(visible(&world, panel.root), "a hand carries it");
             assert_eq!(size_meters(&world, panel.root), READOUT_METERS);
         }
 
         world.remove_resource::<DesktopRig>();
-        update(&mut world);
+        update(&mut world, FRAME);
 
         for panel in panels(&world) {
             assert!(
@@ -791,10 +872,92 @@ mod tests {
         }
 
         world.insert_resource(DesktopRig::default());
-        update(&mut world);
+        update(&mut world, FRAME);
         for panel in panels(&world) {
             assert!(visible(&world, panel.root), "the hands bring them back");
             assert_eq!(size_meters(&world, panel.root), READOUT_METERS);
         }
+    }
+
+    /// A refused trigger says why on the panel: the run's numbers give way to
+    /// the warning for a moment, then come back. The red aim line is the answer
+    /// *before* the pull; this is the answer to the pull itself.
+    #[test]
+    fn a_refused_trigger_warns_on_the_panel_and_then_the_numbers_come_back() {
+        let mut world = world_with_readout();
+        update(&mut world, FRAME);
+        let numbers = line_text(&world, panels(&world)[0].numbers);
+
+        on_events(
+            &mut world,
+            &[Event::Refused {
+                reason: Refusal::Inside,
+            }],
+        );
+        update(&mut world, FRAME);
+
+        let warning = line_text(&world, panels(&world)[0].numbers);
+        assert_eq!(
+            warning,
+            Key::RefusedInside.tr(Language::En),
+            "the warning names why the shot was refused"
+        );
+        assert_ne!(
+            warning, numbers,
+            "and it stands in place of the run's numbers"
+        );
+        for panel in panels(&world) {
+            assert_eq!(
+                line_text(&world, panel.numbers),
+                warning,
+                "both hands carry the same warning"
+            );
+            assert_eq!(
+                world
+                    .get::<UiText>(panel.numbers)
+                    .and_then(|text| text.color),
+                Some(READOUT_NOTICE_COLOR),
+                "worn in the refused red, the same colour as the aim line"
+            );
+        }
+
+        // The warning runs out on its own, and the numbers come back.
+        let mut elapsed = FRAME;
+        while elapsed <= READOUT_NOTICE_SECS + FRAME {
+            update(&mut world, FRAME);
+            elapsed += FRAME;
+        }
+        for panel in panels(&world) {
+            assert_eq!(
+                line_text(&world, panel.numbers),
+                numbers,
+                "the run's numbers come back when the warning runs out"
+            );
+            assert_eq!(
+                world
+                    .get::<UiText>(panel.numbers)
+                    .and_then(|text| text.color),
+                Some(READOUT_TEXT_COLOR),
+                "and the panel goes back to its own colour"
+            );
+        }
+    }
+
+    /// Each way the room refuses a shot gets its own words, so the player reads
+    /// what to do rather than only that nothing happened.
+    #[test]
+    fn the_two_refusals_say_two_different_things() {
+        let outside = Key::RefusedOutside.tr(Language::En);
+        let inside = Key::RefusedInside.tr(Language::En);
+        assert_ne!(outside, inside, "the two refusals are not the same words");
+
+        let mut world = world_with_readout();
+        refuse(&mut world, Refusal::Outside);
+        update(&mut world, FRAME);
+        assert_eq!(line_text(&world, panels(&world)[0].numbers), outside);
+
+        refuse(&mut world, Refusal::Inside);
+        update(&mut world, FRAME);
+        assert_eq!(line_text(&world, panels(&world)[0].numbers), inside);
     }
 }

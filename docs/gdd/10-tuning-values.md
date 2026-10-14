@@ -286,6 +286,7 @@ Every block is the same material: what a block is, is its hit points.
 | Line | The round, the score and the run's timer, at 26 canvas pixels |
 | Run timer | The run's own clock, `m:ss`, counting up from the first frame: wall-clock seconds, aiming included, and it stops when the room is full. Minutes are not capped, so a long run reads `123:45` rather than wrapping |
 | Controls line | A second row under the numbers, at 22 canvas pixels: a line for trigger or `A` fires, squeeze grabs the cube, `X` swaps hands and `Y` resets the room, with a short line under it for either stick turning the room and `B` swapping between the VR view and AR passthrough |
+| Refused trigger | The run's numbers give way for 1.4 s to a warning naming why the shot did not happen — aim into the room, or take the gun out of it — worn in the refused red, then the numbers come back |
 | Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing |
 | Back | A blank slate, never the numbers mirrored: the panel's own back is a flat fill of the front's slate at full opacity (`PanelBack::Fill`), so turning the palm away shows the panel's colour rather than the canvas drawn from behind |

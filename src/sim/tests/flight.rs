@@ -9,6 +9,7 @@ use super::super::devices::Device;
 use super::super::face::Face;
 use super::super::grid::{cell_center, Entry};
 use super::*;
+use crate::sim::Refusal;
 
 #[test]
 fn a_shot_always_opens_the_face_it_is_pointed_at() {
@@ -178,15 +179,27 @@ fn a_shot_the_room_will_not_take_is_refused() {
     assert_eq!(sim.state, State::Ready, "the round never started");
     assert_eq!(sim.magazine, 1, "and no ball was spent");
     assert!(sim.balls.is_empty(), "and nothing left the gun");
-    let refusals = sim
+    // Each refusal names why the room would not take the shot, so the view can
+    // say which one it was: the two lines that miss the room, and the muzzle
+    // already inside it.
+    let refusals: Vec<Refusal> = sim
         .events
         .iter()
-        .filter(|event| matches!(event, Event::Refused))
-        .count();
+        .filter_map(|event| match event {
+            Event::Refused { reason } => Some(*reason),
+            _ => None,
+        })
+        .collect();
     assert_eq!(
-        refusals, 3,
-        "and every refusal is reported, so the view can answer it: {:?}",
+        refusals.len(),
+        3,
+        "every refusal is reported, so the view can answer it: {:?}",
         sim.events
+    );
+    assert_eq!(
+        refusals,
+        vec![Refusal::Outside, Refusal::Outside, Refusal::Inside],
+        "and each one says which way it was refused"
     );
 }
 
