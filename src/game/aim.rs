@@ -69,11 +69,13 @@ pub fn other_hand(hand: XrHand) -> XrHand {
     }
 }
 
-/// Swap the hand the gun is in when the player presses A or X.
+/// Swap the hand the gun is in when the player presses X.
 ///
-/// Either controller's face button does it, so the player who has just swapped
-/// can swap back with the same reach. This is the whole of the game's handedness
-/// setting: nothing else about the run changes with the hand.
+/// The left controller's face button is the whole of the game's handedness
+/// setting: nothing else about the run changes with the hand. `A` is the fire
+/// button — it does everything the trigger does (see [`super::input`]) — so the
+/// swap lives on `X` alone: the left controller's button, and the preview's own
+/// `X` key.
 pub fn update_handedness(world: &mut World) {
     if !swap_pressed(world) {
         return;
@@ -83,17 +85,12 @@ pub fn update_handedness(world: &mut World) {
     log::info!("the gun is held in the {:?} hand now", preferred.0);
 }
 
-/// Whether the player asked for the other hand this frame: `A` on the right
-/// controller, `X` on the left, or `X` again in the desktop preview.
+/// Whether the player asked for the other hand this frame: `X` on the left
+/// controller, or `X` in the desktop preview.
 fn swap_pressed(world: &World) -> bool {
     if let Some(runtime) = world.get_resource::<XrRuntime>() {
         if runtime.is_running() {
-            return [
-                (XrHand::Left, XrControllerButton::X),
-                (XrHand::Right, XrControllerButton::A),
-            ]
-            .into_iter()
-            .any(|(hand, button)| runtime.just_pressed(&XrTracker::Hand(hand), button));
+            return runtime.just_pressed(&XrTracker::Hand(XrHand::Left), XrControllerButton::X);
         }
     }
     world
@@ -378,8 +375,8 @@ mod tests {
         );
     }
 
-    /// A and X are the same button on two controllers, and either one swaps back
-    /// as well as over.
+    /// `X` on the left controller swaps the gun over and back; `A` does not,
+    /// because it is the fire button.
     #[test]
     fn the_face_button_swaps_the_hand_the_gun_is_in() {
         let mut world = World::new();
@@ -397,12 +394,22 @@ mod tests {
 
         let mut world = World::new();
         world.insert_resource(PreferredHand::default());
-        world.insert_resource(pressing(XrHand::Right, XrControllerButton::A));
-        update_handedness(&mut world);
-        assert_eq!(preferred_hand(&world), XrHand::Left, "A on the right hand");
         world.insert_resource(pressing(XrHand::Left, XrControllerButton::X));
         update_handedness(&mut world);
-        assert_eq!(preferred_hand(&world), XrHand::Right, "X on the left one");
+        assert_eq!(preferred_hand(&world), XrHand::Left, "X on the left hand");
+        world.insert_resource(pressing(XrHand::Left, XrControllerButton::X));
+        update_handedness(&mut world);
+        assert_eq!(preferred_hand(&world), XrHand::Right, "and it swaps back");
+
+        let mut world = World::new();
+        world.insert_resource(PreferredHand::default());
+        world.insert_resource(pressing(XrHand::Right, XrControllerButton::A));
+        update_handedness(&mut world);
+        assert_eq!(
+            preferred_hand(&world),
+            XrHand::Right,
+            "A fires instead, so it leaves the gun where it is"
+        );
 
         let mut idle = World::new();
         idle.insert_resource(PreferredHand::default());

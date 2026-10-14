@@ -95,7 +95,7 @@ is the lowest demand a VR action game can have while still being about the body.
 
 | Variant | Notes |
 | --- | --- |
-| Left or right handed | The gun stays in the hand the player keeps it in, and `A` / `X` swaps which that is; the cube can be held by either |
+| Left or right handed | The gun stays in the hand the player keeps it in, and `X` swaps which that is; the cube can be held by either |
 | One-handed | The cube can be held and turned by one hand, and the gun fired by the other, with no loss |
 | Seated | Fully supported: the cube is held, not reached for on a floor |
 | Vibration | On or off, picked in the settings panel and saved with the profile. Off drops every pulse before it reaches a controller |

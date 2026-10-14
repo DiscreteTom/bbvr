@@ -44,7 +44,7 @@ pub mod tuning;
 mod tests;
 
 use draclyn::ecs::schedule::IntoScheduleConfigs;
-use draclyn::{App, AudioBusLayout, I18n, I18nModule, PhysicsSet3D};
+use draclyn::{App, AudioBusLayout, I18n, I18nModule, PhysicsSet3D, XrUiClick};
 
 use crate::sim::options::Language;
 use crate::sim::Sim;
@@ -131,6 +131,12 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(Aim::default());
     app.world.insert_resource(PreferredHand::default());
     app.world.insert_resource(DesktopRig::default());
+    // `A` fires and confirms exactly as the trigger does, so the engine's UI
+    // pointer — the trigger is its click — has to answer to it as well: aiming
+    // at a menu button and pressing `A` opens it, in the headset and in the
+    // preview's own ray alike.
+    app.world
+        .insert_resource(XrUiClick(vec![(input::FIRE_HAND, input::FIRE_BUTTON)]));
     app.world.insert_resource(Recoil::default());
     app.world.insert_resource(Effects::default());
     app.world.insert_resource(laser_fx::Lasers::default());
