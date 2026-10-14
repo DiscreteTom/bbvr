@@ -95,6 +95,22 @@ fn the_credits_name_the_background_music_and_its_source() {
     );
 }
 
+/// The panel names the build: the version of the running app sits at the foot of
+/// the credits, so a screenshot from a headset says which build it came from.
+#[test]
+fn the_credits_show_the_version_of_the_build() {
+    let mut app = credits_app();
+    let expected = version_tag(&app.world);
+
+    open(&mut app.world);
+
+    let worn = panel_text(&mut app.world);
+    assert!(
+        worn.iter().any(|text| text == &expected),
+        "the credits name the build ({expected}): {worn:?}"
+    );
+}
+
 #[test]
 fn opening_the_credits_twice_does_nothing_the_second_time() {
     let mut app = credits_app();

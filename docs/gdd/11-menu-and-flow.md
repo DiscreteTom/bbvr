@@ -46,6 +46,10 @@ The menu offers the six things a menu like this always does, in one column:
   runs finished on this headset, kept with the profile so they survive a
   restart. It is where a good run is measured against the ones before it (see
   [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)).
+- The **credits** are the game's record of itself: who made it, the background
+  music and the AI model that generated it (see
+  [12-music.md](./12-music.md)), the engine it is built on, and the version of
+  the running build along the foot of the panel.
 - The leaderboard, the settings and the credits are drawn **instead of** the
   menu, not beside it, and the menu comes back when they close. There is never
   more than one panel in front of the player.
