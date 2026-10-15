@@ -5,9 +5,11 @@
 //! put down: it sits the same distance in front of the eye whatever they do, and
 //! reading it costs them the field. The same numbers now ride the player's own
 //! hands — a panel on each, in the play space, that moves and turns exactly as
-//! the hand under it does, lying along the **inside of the wrist**: a watch worn
-//! face-in, so the player turns a palm toward their face to read them and turns
-//! it away to be rid of them.
+//! the hand under it does, standing in the **web between the thumb and the index
+//! finger**: the crook a fist closed around the gun's grip leaves open, and the
+//! one place on a hand that looks back at the player holding it. So the run is
+//! read off the hand that is already holding the gun, with no wrist turned for
+//! it — a glance down, and the numbers are there.
 //!
 //! Both hands carry one, so which hand the answer is read off is the player's to
 //! choose rather than the game's, and swapping the gun from one hand to the other
@@ -16,16 +18,24 @@
 //! Which way round a hand is is not the game's to decide: it comes from OpenXR's
 //! grip pose, whose `X` is the ray normal to the palm, whose `-Y` is the way the
 //! fingers point, and whose `-Z` runs from the little finger to the index finger.
-//! The panel is turned to lie against the palm of that frame — its face
-//! out of the palm's own side of the wrist, its top edge toward the fingers, and
-//! its long edge along the hand's `Z`: the grip itself, the axis the fist closes
-//! around. So a panel starts out parallel to the grip it is worn beside.
+//! A panel in the plane of that hand — out of the palm, like a watch worn
+//! face-in, or out of the back of the hand — faces along the grip rather than
+//! back at the player: on the hand holding the gun it looks out across the
+//! barrel, and its long edge runs down the barrel, so its line of numbers would
+//! have to be read edge-on and sideways. This panel covers that plane instead:
+//! its face comes back along the hand's own `+Y`, its top edge runs up the hand
+//! toward the index finger (`-Z`), and its long edge runs across the hand (`X`),
+//! so the line reads the way a line in front of the eye does.
 //!
-//! On top of that it is rolled a little in its own plane (see [`READOUT_TILT`]),
-//! so it meets a wrist turned palm-up part of the way rather than asking the arm
-//! to turn further. The roll is signed per hand, so the two hands wear mirror
-//! images of one panel rather than two copies of it — a pair of anything worn on
-//! both wrists has to mirror, or one of them reads as fitted wrong.
+//! It then leans **the way the counter on the gun leans** (see
+//! [`MAGAZINE_NUMBER_TILT`]): the same tilt, read off the same hand, so the run's
+//! numbers and the balls left in the gun read together rather than at two
+//! different angles. It stands clear of the barrel the gun is drawn with (see
+//! [`READOUT_WEB_UP`]).
+//!
+//! The **place** a panel stands in is the hand's own — the web — so it rides the
+//! wrist. The **tilt** is not: it is the one the counter on the gun wears, and both
+//! hands' panels wear it, so the numbers read the same way round on both.
 //!
 //! The panel is a world panel, the same kind of thing the menus are: a UI
 //! subtree presented on a quad in the play space, drawn through the camera at
@@ -42,7 +52,7 @@ use draclyn::{
     UiPresenter, UiTarget, UiText, Vec2, Vec3, Visibility, XrHand, XrRuntime,
 };
 
-use crate::game::components::{CubePose, DesktopRig, Game};
+use crate::game::components::{CubePose, DesktopRig, Game, RigRefs};
 use crate::game::hold::{grip_poses, hand_index, HandPose};
 use crate::game::i18n::{self, Key};
 use crate::game::tuning::*;
@@ -151,10 +161,10 @@ pub fn on_events(world: &mut World, events: &[Event]) {
 fn spawn_panel(world: &mut World) -> HandReadout {
     let root = world
         .spawn((
-            // The canvas is worn face-in on the wrist, so the player turns its
-            // back to themselves whenever they turn the palm away. A UI panel is
-            // a card rather than a two-sided sheet, and this one's back is a
-            // blank slate: the numbers are never shown mirrored.
+            // The canvas faces the player from the web, so they turn its back to
+            // themselves whenever they turn the hand over. A UI panel is a card
+            // rather than a two-sided sheet, and this one's back is a blank
+            // slate: the numbers are never shown mirrored.
             UiPresenter::panel(READOUT_CANVAS, READOUT_METERS).back(PanelBack::Fill(READOUT_BACK)),
             Transform::default(),
             Visibility::Visible,
@@ -206,13 +216,18 @@ pub fn update(world: &mut World, dt: f32) {
 
     // The hands first: a readout exists where a hand does, and nowhere else.
     let poses = hand_poses(world);
+    let leaning = panel_turn(gun_rotation(world));
     for hand in [XrHand::Right, XrHand::Left] {
         let index = hand_index(hand);
         let panel = hands[index];
         if let Some(pose) = poses[index] {
-            let (mut translation, mut rotation) = panel_pose(hand, pose);
-            // The hand's pose is a play-space one; the room's own frame is what
-            // the scene draws in, so the panel wears the rig's pose on top of it.
+            // The place is the hand's, and the tilt is the gun's: the panel rides
+            // the web the hand wears, and leans the way the counter on the gun
+            // leans (see [`panel_turn`]).
+            let mut translation = panel_pose(pose);
+            let mut rotation = leaning;
+            // Both of those are play-space ones; the room's own frame is what the
+            // scene draws in, so the panel wears the rig's pose on top of them.
             if let Some(pose) = world.get_resource::<CubePose>().copied() {
                 let (t, r) = pose.rig();
                 translation = t + r * translation;
@@ -297,10 +312,17 @@ fn hand_poses(world: &World) -> [Option<HandPose>; 2] {
 }
 
 /// The hand the desktop stand-in holds up: the player's own, below the eye and
-/// out to the side its arm is on, wearing the pose the readout is read in — the
-/// palm turned toward the face and the fingers up, as a watch worn face-in is
-/// read — which is the panel's own turn on a hand, so the panel it carries faces
-/// the eye.
+/// out to the side its arm is on, **holding the wand the way the gun hand holds
+/// it** — the handle pointing the way the player is looking, the palm turned in
+/// toward the other hand, the fingers wrapped down the far side of the grip —
+/// which is the pose the readout is read in, so the panel it carries faces the
+/// eye.
+///
+/// That pose is the head's own frame, except for the hand's place: the grip pose
+/// of a hand on a wand pointing where the player looks has its `-Z` down the way
+/// they are looking and its `+Y` up. Both hands wear it, because the two hands'
+/// grip poses are mirror images of each other and this turn is the same on
+/// either.
 fn desktop_hand(rig: &DesktopRig, hand: XrHand) -> HandPose {
     let head = Quat::from_rotation_y(rig.yaw) * Quat::from_rotation_x(rig.pitch);
     let side = match hand {
@@ -309,76 +331,61 @@ fn desktop_hand(rig: &DesktopRig, hand: XrHand) -> HandPose {
     };
     HandPose {
         translation: rig.pos + head * (DESKTOP_HAND_OFFSET * Vec3::new(side, 1.0, 1.0)),
-        rotation: head * panel_turn(hand),
+        rotation: head,
     }
 }
 
-/// Which way the panel faces in the hand's own frame: out of the **palm**, so the
-/// readout rides the inside of the wrist — a watch worn face-in — rather than the
-/// back of the hand.
+/// Where the panel's centre stands, from the hand that carries it: the hand's own
+/// place, in the play space.
 ///
-/// OpenXR's grip pose puts the ray normal to the palm on the hand's own `X`,
-/// pointing away from the left hand's palm and into the right hand's, so the
-/// palm's own side is `+X` on the left hand and `-X` on the right. This is the
-/// axis the panel's face comes out of, and the side it floats off the skin on.
-fn palm_side(hand: XrHand) -> f32 {
-    match hand {
-        XrHand::Left => 1.0,
-        XrHand::Right => -1.0,
-    }
+/// The **place** is the hand's: the web between the thumb and the index finger, a
+/// hair off the grip ([`panel_offset`]), so the panel moves with the hand and
+/// swings as the wrist does. The **turn** is not the hand's — see [`panel_turn`].
+fn panel_pose(hand: HandPose) -> Vec3 {
+    hand.translation + hand.rotation * panel_offset()
 }
 
-/// The turn the panel starts from in the hand's own frame: its face out of the
-/// palm, so it lies against the inside of the wrist; its top edge toward the
-/// fingers; and its long edge along the hand's own `Z`.
+/// The turn the panel wears, where the panel is drawn: **the turn the counter on
+/// the gun wears** ([`MAGAZINE_NUMBER_TILT`]).
 ///
-/// A half turn about the diagonal of the palm's own plane does both at once. The
-/// panel would otherwise face the hand's own `+Y` — an axis in the plane of the
-/// palm, which stands the panel across the wrist instead of along it — and the
-/// turn brings its face out along the palm's own axis ([`palm_side`]) and its top
-/// edge round to the way the fingers point, the grip pose's `-Y`. The grip pose's
-/// `Z` is the grip itself — the axis the curled fingers close around — so the
-/// panel's long edge ends up along the handle it is worn beside, which is the same
-/// direction the gun's own grip runs. [`panel_roll`] turns the panel within that
-/// plane from there.
-fn panel_turn(hand: XrHand) -> Quat {
-    let axis = Vec3::new(1.0, 0.0, palm_side(hand)).normalize();
-    Quat::from_axis_angle(axis, core::f32::consts::PI)
-}
-
-/// How far the panel is rolled in its own plane, in radians, signed so that the
-/// pair stay mirror images: counter-clockwise as the player reads the left hand's
-/// panel, clockwise the right hand's. Both start from their long edge along the
-/// grip ([`panel_turn`]), and the roll turns them the opposite ways from there.
-fn panel_roll(hand: XrHand) -> f32 {
-    match hand {
-        XrHand::Left => READOUT_TILT,
-        XrHand::Right => -READOUT_TILT,
-    }
-}
-
-/// Where the panel's centre floats, in the hand's own frame: a hair off the palm,
-/// and a little way **down the hand** toward the wrist, so the panel sits on the
-/// inside of the wrist rather than out over the palm.
-fn panel_offset(hand: XrHand) -> Vec3 {
-    Vec3::new(
-        READOUT_SKIN_GAP * palm_side(hand),
-        READOUT_DOWN_THE_HAND,
-        0.0,
-    )
-}
-
-/// Where the panel goes, from the hand that carries it.
+/// The counter is a child of the gun, so it is turned by the gun's own pose and
+/// then by that tilt. The panel wears exactly the same, so the run's numbers lean
+/// the way the balls left in the gun lean.
 ///
-/// Both its place and its turn are read in the hand's own frame, so the panel
-/// moves and turns exactly as the hand does: it is a readout held a hair off the
-/// palm and lying along the inside of the wrist, not a label that keeps turned to
-/// the player.
-fn panel_pose(carrier: XrHand, hand: HandPose) -> (Vec3, Quat) {
-    (
-        hand.translation + hand.rotation * panel_offset(carrier),
-        hand.rotation * panel_turn(carrier) * Quat::from_rotation_z(panel_roll(carrier)),
-    )
+/// Writing the tilt in the **hand's** frame instead does not: the counter is worn
+/// in the *aim* pose's frame — the wand down the way the player is looking — while
+/// a panel hanging off the grip pose is turned in the *grip* frame, and the two
+/// frames are related by whatever base transform the runtime uses for that
+/// controller profile. A tilt written in the hand's frame is therefore leaned off
+/// from the counter by that base transform, which is what leaves a panel square to
+/// the grip while the counter looks right.
+///
+/// The *place* stays the hand's, so the panel still rides the web; only its tilt
+/// is the gun's. Both hands' panels wear it, so the pair read the same way.
+fn panel_turn(gun: Quat) -> Quat {
+    gun * Quat::from_rotation_x(MAGAZINE_NUMBER_TILT)
+}
+
+/// Where the gun is turned, in the play space, this frame. The identity where
+/// there is no gun to read — a world with no rig in it at all.
+fn gun_rotation(world: &World) -> Quat {
+    world
+        .get_resource::<RigRefs>()
+        .and_then(|refs| world.get::<Transform>(refs.gun))
+        .map(|gun| gun.rotation)
+        .unwrap_or(Quat::IDENTITY)
+}
+
+/// Where the panel's centre stands, in the hand's own frame: out past the palm's
+/// centre toward the finger bases, and a little way up the hand.
+///
+/// That is the **web between the thumb and the index finger** — the crook the
+/// gun's grip sits in, and the one place on a hand holding the gun that looks
+/// back at the player. It is centred across the hand, and it stands clear of the
+/// barrel the gun is drawn with: the panel is off the line the wand runs along
+/// (`-Z`, out past the palm's centre) by as much as the web is up the hand.
+fn panel_offset() -> Vec3 {
+    Vec3::new(0.0, READOUT_WEB_UP, -READOUT_WEB_OUT)
 }
 
 /// Draw the panel or stand it down, without touching a frame that changes
@@ -594,8 +601,8 @@ mod tests {
         );
     }
 
-    /// Each panel wears its own hand's frame, so the readouts turn with the wrists
-    /// and the player reads one by raising that hand rather than by looking up.
+    /// Each panel rides its own hand — the place is that hand's web — while both
+    /// hands' panels lean the one way the counter on the gun leans.
     #[test]
     fn the_readout_hangs_off_the_hand_that_carries_it() {
         let mut world = world_with_readout();
@@ -603,9 +610,10 @@ mod tests {
         update(&mut world, FRAME);
 
         let rig = DesktopRig::default();
+        let leaning = panel_turn(gun_rotation(&world));
         for hand in [XrHand::Right, XrHand::Left] {
             let panel = panels(&world)[hand_index(hand)];
-            let (translation, rotation) = panel_pose(hand, desktop_hand(&rig, hand));
+            let translation = panel_pose(desktop_hand(&rig, hand));
             let transform = *world.get::<Transform>(panel.root).expect("a placed panel");
             assert!(
                 (transform.translation - translation).length() < 1e-5,
@@ -613,72 +621,71 @@ mod tests {
                 transform.translation
             );
             assert!(
-                (transform.rotation * Vec3::Z - rotation * Vec3::Z).length() < 1e-4,
-                "{hand:?}: and wears that hand's turn: {:?}",
+                (transform.rotation * Vec3::Z - leaning * Vec3::Z).length() < 1e-4,
+                "{hand:?}: and leans the way the counter on the gun leans: {:?}",
                 transform.rotation
             );
         }
     }
 
-    /// The panel lies along the inside of the wrist with its long edge along the
-    /// grip, so the readout is read by turning the palm up rather than by turning
-    /// the hand edge on, and it starts out parallel to the handle the hand is
-    /// closed around — the direction the gun's own grip runs.
+    /// The panel stands in the web, flipped up out of the hand's own plane with
+    /// its face looking back toward the player: the line of numbers is read off
+    /// the hand that is holding the gun, with no wrist turned for it, and the line
+    /// runs across the hand rather than down it.
     ///
     /// The grip pose's own frame decides those directions: `X` is the ray normal
     /// to the palm, `-Y` is the way the fingers point, and `-Z` runs from the
-    /// little finger to the index finger. A panel facing the hand's `+Y` lies in
-    /// the plane of the palm and so stands across the wrist, which is the bug this
-    /// guards. The roll the panel then wears ([`panel_roll`]) turns it within that
-    /// plane, so it is taken back out here: the plane is what this test is about.
+    /// little finger to the index finger, the axis a hand closed around the grip
+    /// wraps. A panel in the plane of the hand — its face out of the palm, or out
+    /// of the back of the hand, as a watch worn either way round would be — faces
+    /// out across the grip instead: that is the bug this guards.
     #[test]
-    fn the_readout_lies_along_the_inside_of_the_wrist() {
+    fn the_readout_stands_in_the_web_looking_back_at_the_player() {
         let held = HandPose {
             translation: Vec3::ZERO,
             rotation: Quat::IDENTITY,
         };
 
-        for (hand, palm) in [(XrHand::Left, Vec3::X), (XrHand::Right, Vec3::NEG_X)] {
-            let (at, rolled) = panel_pose(hand, held);
-            let turn = rolled * Quat::from_rotation_z(-panel_roll(hand));
+        let at = panel_pose(held);
+        // No gun in this world, so the panel leans the counter's tilt alone.
+        let turn = panel_turn(gun_rotation(&World::new()));
 
-            let face = turn * Vec3::Z;
-            let up = turn * Vec3::Y;
-            let across = turn * Vec3::X;
-
-            assert!(
-                (face - palm).length() < 1e-4,
-                "{hand:?}: the panel's face comes out of the palm: {face:?}"
-            );
-            assert!(
-                up.dot(palm).abs() < 1e-4 && across.dot(palm).abs() < 1e-4,
-                "{hand:?}: and the rest of it lies in the plane of the wrist: {up:?} {across:?}"
-            );
-            assert!(
-                (up - Vec3::NEG_Y).length() < 1e-4,
-                "{hand:?}: its top edge runs toward the fingers: {up:?}"
-            );
-            assert!(
-                across.z.abs() > 1.0 - 1e-4,
-                "{hand:?}: and its long edge runs along the grip: {across:?}"
-            );
-            assert!(
-                at.dot(palm) > 0.0 && at.dot(palm) <= READOUT_SKIN_GAP + 1e-5,
-                "{hand:?}: kept close to the skin, off the palm: {at:?}"
-            );
-            assert!(
-                (at.y - READOUT_DOWN_THE_HAND).abs() < 1e-5,
-                "{hand:?}: and only a little way down the hand toward the wrist: {at:?}"
-            );
-        }
+        // The face leans the way the counter on the gun leans
+        // ([`MAGAZINE_NUMBER_TILT`]): up and back along the hand, read off the same
+        // hand while the gun is being held.
+        let face = turn * Vec3::Z;
+        let leaning = Quat::from_rotation_x(MAGAZINE_NUMBER_TILT) * Vec3::Z;
+        assert!(
+            (face - leaning).length() < 1e-4,
+            "the panel leans with the counter on the gun: {face:?} vs {leaning:?}"
+        );
+        assert!(
+            face.y > 0.5 && face.z > 0.5,
+            "and that lean looks up the hand toward the eye: {face:?}"
+        );
+        // Its long edge runs across the hand, and its top edge stands up the hand
+        // toward the index finger's own side: the line reads like a line in front
+        // of the eye.
+        let up = turn * Vec3::Y;
+        let across = turn * Vec3::X;
+        assert!(
+            up.y > 0.5 && up.z < -0.2 && across.x > 0.9,
+            "its top edge stands up the hand and its line runs across it: {up:?} {across:?}"
+        );
+        // It stands in the web: out past the palm's centre toward the finger
+        // bases, and up the hand clear of the line the wand runs along.
+        assert!(
+            (at.y - READOUT_WEB_UP).abs() < 1e-5
+                && (at.z + READOUT_WEB_OUT).abs() < 1e-5
+                && at.x.abs() < 1e-5,
+            "the panel is centred in the web: {at:?}"
+        );
     }
 
-    /// The two panels are mirror images of each other: one hand held where its
-    /// twin would be, mirrored, wears its panel in the mirrored place and at the
-    /// mirrored turn. A wrist worn device has to be symmetric this way, or the two
-    /// hands read as two different fittings.
+    /// The two panels stand in mirrored places: one hand held where its twin would
+    /// be, mirrored, carries its panel in the mirrored place.
     #[test]
-    fn the_two_panels_are_mirror_images() {
+    fn the_two_panels_stand_in_mirrored_places() {
         let mirror = glam::Mat3::from_diagonal(Vec3::new(-1.0, 1.0, 1.0));
         let left = HandPose {
             translation: Vec3::new(-0.30, 1.25, -0.45),
@@ -689,26 +696,21 @@ mod tests {
             rotation: Quat::from_mat3(&(mirror * glam::Mat3::from_quat(left.rotation) * mirror)),
         };
 
-        let (at, turn) = panel_pose(XrHand::Left, left);
-        let (at_mirrored, turn_mirrored) = panel_pose(XrHand::Right, right);
+        let at = panel_pose(left);
+        let at_mirrored = panel_pose(right);
 
         assert!(
             (at_mirrored - mirror * at).length() < 1e-4,
             "mirrored hands wear their panels in mirrored places: {at_mirrored:?} vs {:?}",
             mirror * at
         );
-        let want_turn = Quat::from_mat3(&(mirror * glam::Mat3::from_quat(turn) * mirror));
-        assert!(
-            (turn_mirrored * Vec3::Z - want_turn * Vec3::Z).length() < 1e-4
-                && (turn_mirrored * Vec3::Y - want_turn * Vec3::Y).length() < 1e-4,
-            "and in the mirrored turn: {turn_mirrored:?} vs {want_turn:?}"
-        );
     }
 
-    /// The readout is held in the hand, so the wrist turns it and swings it: it
-    /// is not a label that keeps turned to the player.
+    /// The readout is held in the hand, so the wrist swings it about — and working
+    /// the hand does not lean the panel: its tilt is the counter's, worn off the
+    /// gun, so a rolled wrist never leaves the two readouts at odds.
     #[test]
-    fn the_readout_turns_with_the_wrist() {
+    fn the_wrist_swings_the_readout_without_leaning_it() {
         let held = HandPose {
             translation: Vec3::new(-0.30, 1.25, -0.45),
             rotation: Quat::IDENTITY,
@@ -718,30 +720,33 @@ mod tests {
             ..held
         };
 
-        let (at, turn) = panel_pose(XrHand::Left, held);
-        let (swung, turned) = panel_pose(XrHand::Left, rolled);
+        let at = panel_pose(held);
+        let swung = panel_pose(rolled);
 
-        assert!(
-            (turned * Vec3::Z - turn * Vec3::Z).length() > 0.5,
-            "the wrist turns the panel: {:?} vs {:?}",
-            turn * Vec3::Z,
-            turned * Vec3::Z
-        );
         assert!(
             (swung - at).length() > 0.02,
             "and swings it about the hand: {swung:?} vs {at:?}"
         );
         assert!(
-            (at - held.translation).length()
-                >= Vec3::new(READOUT_SKIN_GAP, READOUT_DOWN_THE_HAND, 0.0).length() - 1e-5,
+            (at - held.translation).length() >= READOUT_WEB_OUT - 1e-5,
             "it is held clear of the hand: {:?}",
             at - held.translation
+        );
+        // The turn takes the gun and not the hand, so a gun turned by any amount
+        // leans the panel by that much on top of the counter's own tilt.
+        let gun = Quat::from_rotation_x(0.3);
+        let leaning = Quat::from_axis_angle(Vec3::X, 0.3 + MAGAZINE_NUMBER_TILT) * Vec3::Z;
+        assert!(
+            (panel_turn(gun) * Vec3::Z - leaning).length() < 1e-4,
+            "the panel's tilt is the counter's, worn off the gun: {:?} vs {leaning:?}",
+            panel_turn(gun) * Vec3::Z
         );
     }
 
     /// With a session running the hands are the ones the runtime reports, not the
     /// stand-in: this is the pose the player actually reads the run off. Each
-    /// hand carries its own panel, so which of them holds the gun moves neither.
+    /// hand carries its own panel, so which of them holds the gun moves neither
+    /// panel's place — and the gun's own turn leans both, whichever hand has it.
     #[test]
     fn the_readout_rides_both_tracked_hands() {
         let mut world = world_with_readout();
@@ -767,15 +772,44 @@ mod tests {
         }
         runtime.frame = Some(frame);
         world.insert_resource(runtime);
+        // The gun, turned off the play space's own axes: the panels lean with it
+        // rather than with the hand that happens to be holding it.
+        let gun = Quat::from_rotation_y(0.4) * Quat::from_rotation_x(-0.3);
+        let anchor = world
+            .spawn(Transform {
+                rotation: gun,
+                ..Default::default()
+            })
+            .id();
+        let face = || crate::game::spawn::FaceParts {
+            glass: anchor,
+            frame: Vec::new(),
+            ribs: Vec::new(),
+        };
+        world.insert_resource(RigRefs {
+            origin: anchor,
+            camera: anchor,
+            gun: anchor,
+            aim_line: Vec::new(),
+            barrel: anchor,
+            cube: crate::game::spawn::CubeParts {
+                root: anchor,
+                faces: [face(), face(), face(), face(), face(), face()],
+            },
+            cage: crate::game::physics::RoomCage { faces: [anchor; 6] },
+            light: anchor,
+            impact_flashes: Vec::new(),
+            laser_beams: Vec::new(),
+        });
 
         update(&mut world, FRAME);
 
+        let leaning = panel_turn(gun);
         let placed = |world: &World, hand: XrHand, pose: HandPose| {
             let panel = panels(world)[hand_index(hand)];
-            let (translation, rotation) = panel_pose(hand, pose);
             let transform = *world.get::<Transform>(panel.root).expect("a placed panel");
-            (transform.translation - translation).length() < 1e-5
-                && (transform.rotation * Vec3::Z - rotation * Vec3::Z).length() < 1e-4
+            (transform.translation - panel_pose(pose)).length() < 1e-5
+                && (transform.rotation * Vec3::Z - leaning * Vec3::Z).length() < 1e-4
         };
         assert!(
             placed(&world, XrHand::Left, left),
@@ -796,9 +830,10 @@ mod tests {
     }
 
     /// The desktop stand-in has no hand to track, so it puts one in front of the
-    /// player — and that hand has to carry the readout where the eye can read it.
+    /// player, holding the wand the way the gun hand holds it — and that hand has
+    /// to carry the readout where the eye can read it while the gun is up.
     #[test]
-    fn the_stand_in_holds_the_readout_up_to_the_eye() {
+    fn the_stand_in_holds_a_hand_on_the_gun_and_the_readout_looks_up_at_the_eye() {
         let rig = DesktopRig {
             yaw: 0.6,
             pitch: -0.2,
@@ -808,28 +843,41 @@ mod tests {
         let head = Quat::from_rotation_y(rig.yaw) * Quat::from_rotation_x(rig.pitch);
         for (hand, side) in [(XrHand::Left, -1.0), (XrHand::Right, 1.0)] {
             let carried = desktop_hand(&rig, hand);
-            let (at, rotation) = panel_pose(hand, carried);
+            let at = panel_pose(carried);
+            // The stand-in's gun is held at the eye, pointing where the player
+            // looks, so the panels lean that way — exactly as the counter it
+            // carries does.
+            let rotation = panel_turn(head);
 
+            // The panel leans with the counter on the gun, which is what a player
+            // reads while aiming: its face looks up the hand toward the eye, which
+            // sits above and behind a hand held on the wand.
             let face = rotation * Vec3::Z;
+            let to_eye = (rig.pos - at).normalize();
+            assert!(
+                face.dot(to_eye) > 0.85 && face.y > 0.5 && face.z > 0.5,
+                "{hand:?}: the panel looks up toward the eye: {face:?} against {to_eye:?}"
+            );
+            // The line of numbers runs level rather than down the hand: the panel
+            // is not rolled, only leaned.
             let up = rotation * Vec3::Y;
+            let across = rotation * Vec3::X;
             assert!(
-                (face - head * Vec3::Z).length() < 1e-4,
-                "the panel faces the eye: {face:?}"
+                up.y > 0.5 && up.z < -0.2 && across.y.abs() < 1e-4,
+                "{hand:?}: and its line runs level across the view: {up:?} {across:?}"
             );
-            // The eye is the one frame that can name the roll's way round: the
-            // panel's top edge tips the way that hand wears it, so the left hand's
-            // panel rolls counter-clockwise as the player reads it and the right
-            // hand's clockwise — a mirrored pair, not two copies.
-            let roll = panel_roll(hand);
-            let rolled = head * Vec3::new(-roll.sin(), roll.cos(), 0.0);
+            // The hand itself holds the wand: the handle runs down the way the
+            // player is looking, the palm turns in toward the other hand, and the
+            // fingers wrap down the far side of it.
+            let fingers = carried.rotation * Vec3::NEG_Y;
+            let index_side = carried.rotation * Vec3::NEG_Z;
             assert!(
-                (up - rolled).length() < 1e-4,
-                "{hand:?}: the panel reads rolled the way the pair mirrors: {up:?} vs {rolled:?}"
+                (fingers - head * Vec3::NEG_Y).length() < 1e-4,
+                "{hand:?}: the fingers wrap down the grip: {fingers:?}"
             );
-            let palm = carried.rotation * (Vec3::X * palm_side(hand));
             assert!(
-                (palm - head * Vec3::Z).length() < 1e-4,
-                "the hand it hangs off wears the reading pose, palm to the eye: {palm:?}"
+                (index_side - head * Vec3::NEG_Z).length() < 1e-4,
+                "{hand:?}: with the handle down the way the player is looking: {index_side:?}"
             );
             let held = head.inverse() * (at - rig.pos);
             assert!(held.z < -0.2, "it is held out in front: {held:?}");
@@ -837,9 +885,8 @@ mod tests {
                 held.x * side > 0.1,
                 "the hand is out on the side it is on: {held:?}"
             );
-            // The panel rides the inside of the wrist, which in the pose the window
-            // is read in lies between the eye and the hand it hangs off: it sits a
-            // hair in front of the hand — and stays below the eye.
+            // The panel stands up out of the web the hand is wearing: further out
+            // than the hand is, and above it, but still below the eye.
             assert!(held.y < -0.1, "and below the eye line: {held:?}");
         }
     }

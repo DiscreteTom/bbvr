@@ -285,10 +285,10 @@ Every block is the same material: what a block is, is its hit points.
 
 | Constant | Value |
 | --- | --- |
-| Where it is | On each of the player's hands, one panel apiece: on the **inside of the wrist** — the palm's own side, where a watch worn face-in sits. 4 cm out of the pose's own palm centre (measured from the middle of the hand, not the skin), and 4 cm down the hand toward the wrist rather than out over the palm |
-| How it is turned | A half turn in the hand's own frame, about the diagonal of the palm's plane: the panel's face comes out of the palm and its top edge runs toward the fingers. So the readout turns with the wrist, and turning the palm up brings it up to read |
-| Long edge | Along the grip the hand is closed around — the grip pose's own `Z`, which is the direction the gun's grip runs — before the roll below turns it. The panel starts out parallel to the handle it is worn beside |
-| Roll | 60° in the panel's own plane (`π/3`), signed per hand so the pair stay mirror images: counter-clockwise as the player reads the left hand's panel, clockwise the right hand's. It is a roll and nothing else: the plane the panel lies in and the place it hangs do not move |
+| Where it is | On each of the player's hands, one panel apiece, standing in the **web between the thumb and the index finger** — the crook a fist closed around the gun's grip leaves open. 9 cm out past the pose's own palm centre (measured from the middle of the hand, not the skin) toward the finger bases, and 3 cm up the hand, which is what keeps it clear of the barrel the gun is drawn along; it is centred across the hand |
+| How it is turned | The turn the counter on the gun wears: the panel **stands across the view** rather than lying on the hand. Its long edge runs across, its top edge up, and its face leans back up toward the eye by the counter's own tilt. So the run is read off the hand already holding the gun, with no wrist turned for it |
+| Tilt | **The counter's own turn** on the gun (`MAGAZINE_NUMBER_TILT`, 0.6 rad up toward the eye looking along the gun). The run's numbers lean exactly the way the balls left in the gun lean, so the two readouts a player has up at once are read the same way — and the turn is read off the *gun's* pose rather than written in the hand's, because a runtime's base transform between a hand's grip pose and the wand's aim pose would otherwise lean the panel off from the number it is read beside. The place stays the hand's web; only the tilt is the gun's, and both hands' panels wear it |
+| Which way round | The line of numbers reads left to right across the hand on both hands. `+Y` and `-Z` are the same physical directions on the two hands' grip poses, and `X` is the way round that reads the same on either: the pair are one fitting, not two copies |
 | Panel size | 0.36 × 0.0675 m, laid out on a 960 × 180 pixel canvas: wide enough for the longest line it ever wears, the English controls |
 | Text height | 26 canvas pixels, which is 9.7 mm of panel: arm's-length reading |
 | Line | The round, the score and the run's timer, at 26 canvas pixels |
@@ -297,20 +297,25 @@ Every block is the same material: what a block is, is its hit points.
 | Refused trigger | The run's numbers give way for 1.4 s to a warning naming why the shot did not happen — aim into the room, or take the gun out of it — worn in the refused red, then the numbers come back |
 | Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing |
-| Back | A blank slate, never the numbers mirrored: the panel's own back is a flat fill of the front's slate at full opacity (`PanelBack::Fill`), so turning the palm away shows the panel's colour rather than the canvas drawn from behind |
+| Back | A blank slate, never the numbers mirrored: the panel's own back is a flat fill of the front's slate at full opacity (`PanelBack::Fill`), so turning the hand over shows the panel's colour rather than the canvas drawn from behind |
 | While a panel is up | Not drawn: the title, the pause, the leaderboard, the settings, the credits and the end of a run are the interface while they are up |
-| Desktop stand-in | A hand held 22 cm out to the side its arm is on, 34 cm below the eye and 42 cm in front, wearing the pose the readout is read in — the palm toward the eye, the fingers up — so the panel it carries faces the eye |
+| Desktop stand-in | A hand held 20 cm out to the side its arm is on, 24 cm below the eye and 60 cm in front, **holding the wand the way the gun hand holds it** — the handle pointing the way the player is looking, the palm turned in, the fingers wrapped down the far side of the grip — so the panel it carries stands where a hand on the gun carries it: below the eye, flipped up out of the flat |
 
 The panel is placed in the hand's own frame, and that frame is the one OpenXR's
 grip pose defines: `X` is the ray normal to the palm (away from the left hand's
 palm and into the right hand's), `-Y` is the way the fingers point, and `-Z` runs
-from the little finger to the index finger. So the palm's own side is the frame's
-`+X` on the left hand and `-X` on the right, and the panel's face comes out of the
-palm there, against the inside of the wrist. A panel on the frame's `+Y` would lie
-in the plane of the palm and stand across the wrist, which is what it must not do.
-The roll is signed per hand, so the left and right panels are mirror images of
-each other rather than two copies: worn on both wrists, anything else reads as one
-of them fitted wrong.
+from the little finger to the index finger — the way up for a hand closed around
+the gun. A panel in the plane of that hand — out of the palm, as a watch worn
+face-in is, or out of the back of the hand — faces along the grip instead: on the
+hand holding the gun it looks out across the barrel, and its line of numbers runs
+down the barrel, so it would be read edge-on and sideways. This one stands in the
+web instead, turned the way the counter on the gun is turned: its long edge runs
+across the view, its top edge up it, and its face leaning back up toward the eye.
+
+The panel's own place and turn are written once, in the frame's own axes, and the
+two hands' grip poses are mirror images of each other: the same fitting on the
+other hand is the mirrored one, so the pair read as one panel worn twice rather
+than two copies of it, and neither reads right to left.
 
 ## The hands
 

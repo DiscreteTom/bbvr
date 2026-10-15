@@ -95,7 +95,7 @@ pub const TRUSTED_EYE_HEIGHT: f32 = 0.3;
 /// Where the desktop stand-in puts a hand: below the eye and out to the side its
 /// arm is on, and out in front, so the readout it carries sits beside the view
 /// rather than over the middle of it.
-pub const DESKTOP_HAND_OFFSET: Vec3 = Vec3::new(-0.22, -0.34, -0.42);
+pub const DESKTOP_HAND_OFFSET: Vec3 = Vec3::new(-0.20, -0.24, -0.60);
 
 /// The readout on the player's hands: a panel of `READOUT_CANVAS` logical pixels
 /// presented over `READOUT_METERS` meters, worn by one hand each.
@@ -123,29 +123,20 @@ pub const READOUT_HINT_FONT: f32 = 22.0;
 pub const READOUT_HINT_Y: f32 = 102.0;
 pub const READOUT_HINT_HEIGHT: f32 = 56.0;
 pub const READOUT_HINT_COLOR: Color = Color::rgb(0.62, 0.72, 0.86);
-/// How far the panel floats off the hand, in the hand's own frame: a hair off the
-/// **palm** — the inside of the wrist, a watch worn face-in — and a little way
-/// **down the hand** toward the wrist, so the readout sits on the inside of the
-/// wrist rather than out over the palm. The grip pose's origin is the centre of
-/// the palm, so both are measured from the middle of the hand and not from the
-/// skin.
+/// Where the panel stands in the hand's own frame, in meters: out past the
+/// palm's centre toward the finger bases, and a little way **up the hand** — the
+/// way the back of a fist closed around the wand faces. That is the **web between
+/// the thumb and the index finger**: the crook a fist closed around the gun's
+/// grip leaves open, clear of the barrel the gun is drawn along, and the one
+/// place on a hand holding the gun that looks back at the player.
+///
+/// The grip pose's origin is the centre of the palm, so both are measured from
+/// the middle of the hand rather than from the skin.
 ///
 /// The two sit on different axes of the hand's frame, so they are kept as the
-/// lengths they are here and turned into an offset where those axes are named —
-/// see [`crate::game::readout`].
-pub const READOUT_SKIN_GAP: f32 = 0.04;
-pub const READOUT_DOWN_THE_HAND: f32 = 0.04;
-/// How far the panel is rolled **within its own plane**, in radians, as the
-/// player reads it. A wrist turned palm-up to be read off is not square to the
-/// eye, so the panel meets it part of the way instead of asking the arm to turn
-/// further.
-///
-/// The roll is signed per hand so that the pair stay mirror images of each other:
-/// the left hand's panel rolls counter-clockwise as the player looks at it and the
-/// right hand's clockwise. The plane the panel lies in is not touched — this is a
-/// roll about the panel's own face, not a tilt of it — and neither is the place it
-/// hangs.
-pub const READOUT_TILT: f32 = core::f32::consts::PI / 3.0;
+/// lengths they are here and turned into an offset where those axes are named.
+pub const READOUT_WEB_OUT: f32 = 0.09;
+pub const READOUT_WEB_UP: f32 = 0.03;
 /// The readout's own look: a dark slate the light text reads on, wherever the
 /// hand is and whatever the room's light is doing.
 pub const READOUT_BACKDROP: Color = Color::rgba(0.03, 0.05, 0.08, 0.78);
@@ -154,8 +145,8 @@ pub const READOUT_BORDER_WIDTH: f32 = 2.0;
 pub const READOUT_CORNER: f32 = 18.0;
 pub const READOUT_TEXT_COLOR: Color = Color::rgb(0.88, 0.94, 1.0);
 /// The readout's own back: the front's slate at full opacity. The canvas is worn
-/// face-in on the wrist, so the player turns its back to themselves whenever they
-/// turn the palm away, and the panel's back is this flat fill rather than the
+/// face-out at the web, so the player turns its back to themselves whenever they
+/// turn the hand over, and the panel's back is this flat fill rather than the
 /// numbers mirrored (see [`crate::game::readout`]). Fully opaque, so nothing of
 /// the front reads through it.
 pub const READOUT_BACK: Color = Color::rgb(0.03, 0.05, 0.08);

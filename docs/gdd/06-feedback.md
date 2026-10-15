@@ -231,18 +231,19 @@ the list of the runs it is measured by.
   number that is read while aiming, and the one the run's whole power curve is
   about.
 - The run's numbers — the round, the score and how long the run has been going —
-  are on a panel riding each of the player's hands — one apiece, lying along the
-  inside of the wrist under it, a watch worn face-in. The player turns a palm up
-  to read them and turns it away to put them away, and either hand will do.
-- The panels move and turn with the hands, lying against the inside of each wrist
-  — a hair clear of the skin — rather than standing across it: reading one costs a
-  turned palm, not a turn of the hand edge on. It is an object with a place in the
-  room, not a label on the player's face, and nothing the player has to read ever
-  follows their head.
-- Turning a palm away puts the readout away, so its back is the same slate as its
-  front and never the numbers mirrored: a world panel is a card, and this one's
-  back is a flat fill of the panel's own slate rather than the canvas drawn from
-  behind.
+  are on a panel riding each of the player's hands, one apiece, standing in the
+  **web between the thumb and the index finger**: the crook a hand closed around
+  the gun's grip leaves open, which is where that hand looks back at the player.
+  The run is read by glancing down at the hand that is already holding the gun,
+  with no wrist turned for it, and either hand will do.
+- The panels move and turn with the hands, standing in the web and clear of the
+  barrel the gun is drawn with: reading one costs a glance, not a turned wrist.
+  It is an object with a place in the room, not a label on the player's face, and
+  nothing the player has to read ever follows their head.
+- Turning the hand over puts the readout away, so its back is the same slate as
+  its front and never the numbers mirrored: a world panel is a card, and this
+  one's back is a flat fill of the panel's own slate rather than the canvas drawn
+  from behind.
 - The panel is the whole of the interface, and it is deliberately thin: the
   round, the score and the run's own timer, and nothing else but the controls.
   The timer counts *up*, from the moment the run starts: it is a measurement of
