@@ -287,11 +287,11 @@ Every block is the same material: what a block is, is its hit points.
 | How it is turned | A half turn in the hand's own frame, about the diagonal of the palm's plane: the panel's face comes out of the palm and its top edge runs toward the fingers. So the readout turns with the wrist, and turning the palm up brings it up to read |
 | Long edge | Along the grip the hand is closed around — the grip pose's own `Z`, which is the direction the gun's grip runs — before the roll below turns it. The panel starts out parallel to the handle it is worn beside |
 | Roll | 60° in the panel's own plane (`π/3`), signed per hand so the pair stay mirror images: counter-clockwise as the player reads the left hand's panel, clockwise the right hand's. It is a roll and nothing else: the plane the panel lies in and the place it hangs do not move |
-| Panel size | 0.30 × 0.0675 m, laid out on an 800 × 180 pixel canvas |
+| Panel size | 0.36 × 0.0675 m, laid out on a 960 × 180 pixel canvas: wide enough for the longest line it ever wears, the English controls |
 | Text height | 26 canvas pixels, which is 9.7 mm of panel: arm's-length reading |
 | Line | The round, the score and the run's timer, at 26 canvas pixels |
 | Run timer | The run's own clock, `m:ss`, counting up from the first frame: wall-clock seconds, aiming included, and it stops when the room is full. Minutes are not capped, so a long run reads `123:45` rather than wrapping |
-| Controls line | A second row under the numbers, at 22 canvas pixels: a line for trigger or `A` fires, squeeze grabs the cube, `X` swaps hands and `Y` resets the room, with a short line under it for either stick turning the room and `B` swapping between the VR view and AR passthrough |
+| Controls line | A second row under the numbers, at 22 canvas pixels: a line for trigger or `A` fires, `X` swaps hands and `B` swaps between the VR view and AR passthrough, with a short line under it for either stick turning the room, squeeze moving the room and `Y` putting it back in front of the player. Each line is centred on the panel rather than left-aligned to the one above it |
 | Refused trigger | The run's numbers give way for 1.4 s to a warning naming why the shot did not happen — aim into the room, or take the gun out of it — worn in the refused red, then the numbers come back |
 | Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing |
@@ -344,7 +344,7 @@ a run — is placed in front of the player again.
 | --- | --- |
 | Entries | Continue, start new game, leaderboard, settings, credits, quit — one column, up to six rows |
 | Continue | The first entry, and only on the menu when there is a run to pick up: the one held under a pause, or the one saved at the end of the last round. With neither, the menu opens on *start new game* |
-| Title | The game's name, and a one-line tagline under it |
+| Title | The game's name, alone: no tagline under it |
 | Screens | The leaderboard, the settings and the credits are drawn instead of the menu, and the menu comes back when they close |
 | The pause | The menu over a running game. The run's clock does not tick, the physical world does not step, and the room is not worked: balls keep their pose and velocity, and the room holds still, until the run resumes |
 | The end of a run | The summary's two columns — the run's numbers and the leaderboard — and its buttons: *play again* and *main menu* |

@@ -252,9 +252,10 @@ the list of the runs it is measured by.
   has an empty cell — so there is nothing to count down to, and what is left in
   the cube and in the gun is read off the cube and the volley themselves.
 - The panel carries the game's controls under the numbers — trigger or `A`
-  fires, squeeze grabs the cube, `X` swaps the hands, `Y` puts the room back in
-  front of the player, and `B` swaps between the opaque VR view and AR
-  passthrough, where the real room shows through around the cube — so the game
-  can be played without being told anything and without a tutorial.
+  fires, `X` swaps the hands, and `B` swaps between the opaque VR view and AR
+  passthrough, where the real room shows through around the cube; under that,
+  either stick turns the room, squeeze moves the room, and `Y` puts the room
+  back in front of the player — so the game can be played without being told
+  anything and without a tutorial.
 - The numbers are written there because the physical alternatives are not built
   yet. The end state replaces the panel with objects in the room.

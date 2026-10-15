@@ -63,7 +63,6 @@ pub enum Key {
     RefusedInside,
 
     /// The main menu, and every word it says.
-    Tagline,
     StartGame,
     Continue,
     Credits,
@@ -86,7 +85,6 @@ pub enum Key {
 
     /// The settings panel, and every row in it.
     Settings,
-    SettingsNote,
     AimLineRow,
     LineWidthRow,
     LineBrightnessRow,
@@ -132,12 +130,12 @@ impl I18nKey<Language> for Key {
         match self {
             Key::Controls => match locale {
                 En => Cow::Borrowed(
-                    "TRIGGER/A FIRES   SQUEEZE GRABS   X SWAPS HANDS   Y RESETS\n\
-                     EITHER STICK TURNS   SQUEEZE MOVES   B SWAPS AR / VR",
+                    "TRIGGER/A FIRES   X SWAPS HANDS   B SWAPS AR / VR\n\
+                     STICK TURNS THE ROOM   SQUEEZE MOVES THE ROOM   Y RESETS THE ROOM",
                 ),
                 Zh => Cow::Borrowed(
-                    "扳机/A 开火   抓握抓取方块   X 切换左右手   Y 复位方块房间\n\
-                     任意摇杆旋转   抓握平移   B 切换 AR / VR",
+                    "扳机/A 开火   X 切换左右手   B 切换 AR / VR\n\
+                     摇杆旋转房间   抓握移动房间   Y 复位房间",
                 ),
             },
             Key::Readout { round, score, secs } => match locale {
@@ -159,10 +157,6 @@ impl I18nKey<Language> for Key {
                 Zh => Cow::Borrowed("无法射击 — 枪口在房间内"),
             },
 
-            Key::Tagline => match locale {
-                En => Cow::Borrowed("HOLD THE CUBE, TURN IT, SHOOT INTO IT"),
-                Zh => Cow::Borrowed("握住方块，转动它，向里面开火"),
-            },
             Key::StartGame => match locale {
                 En => Cow::Borrowed("START NEW GAME"),
                 Zh => Cow::Borrowed("开始新游戏"),
@@ -177,14 +171,12 @@ impl I18nKey<Language> for Key {
             },
             Key::CreditsBody => match locale {
                 En => Cow::Borrowed(
-                    "BBVR\nA VR BRICK GAME\n\n\
-                     DESIGN, CODE AND SOUND\nDISCRETETOM\n\n\
+                    "DESIGN, CODE AND SOUND\nDISCRETETOM\n\n\
                      BGM SHANGHAI NIGHTS\nGENERATED WITH MINIMAX MUSIC-3.0 (AI)\n\n\
                      BUILT ON THE DRACLYN ENGINE",
                 ),
                 Zh => Cow::Borrowed(
-                    "BBVR\n一款 VR 打砖游戏\n\n\
-                     设计、程序与音效\nDISCRETETOM\n\n\
+                    "设计、程序与音效\nDISCRETETOM\n\n\
                      背景音乐 SHANGHAI NIGHTS\n由 MINIMAX MUSIC-3.0 生成（AI）\n\n\
                      基于 DRACLYN 引擎构建",
                 ),
@@ -222,10 +214,6 @@ impl I18nKey<Language> for Key {
             Key::Settings => match locale {
                 En => Cow::Borrowed("SETTINGS"),
                 Zh => Cow::Borrowed("设置"),
-            },
-            Key::SettingsNote => match locale {
-                En => Cow::Borrowed("NOTHING HERE CHANGES THE RULES"),
-                Zh => Cow::Borrowed("这里的一切都不改变规则"),
             },
             Key::AimLineRow => match locale {
                 En => Cow::Borrowed("AIM LINE"),
@@ -328,7 +316,7 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 45] = [
+    const ALL: [Key; 43] = [
         Key::Controls,
         Key::Readout {
             round: 3,
@@ -337,7 +325,6 @@ mod tests {
         },
         Key::RefusedOutside,
         Key::RefusedInside,
-        Key::Tagline,
         Key::StartGame,
         Key::Continue,
         Key::Credits,
@@ -353,7 +340,6 @@ mod tests {
             score: 2400,
         },
         Key::Settings,
-        Key::SettingsNote,
         Key::AimLineRow,
         Key::LineWidthRow,
         Key::LineBrightnessRow,

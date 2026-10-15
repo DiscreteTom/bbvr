@@ -296,14 +296,6 @@ fn open(world: &mut World) {
             UiNode::bar(Vec2::new(CANVAS.x, 96.0), 84.0),
             Some(root),
         );
-    panel::translated_label(
-        world,
-        root,
-        Key::Tagline,
-        UiNode::bar(Vec2::new(CANVAS.x, 30.0), 190.0),
-        24.0,
-        Color::rgb(0.55, 0.60, 0.72),
-    );
 
     // One column of buttons under the title. Its rows are centred on the middle
     // of the space below the title, so the six-row menu — the tallest a menu

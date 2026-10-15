@@ -81,14 +81,6 @@ pub(crate) fn open(world: &mut World) {
         52.0,
         Color::WHITE,
     );
-    panel::translated_label(
-        world,
-        root,
-        Key::SettingsNote,
-        UiNode::bar(Vec2::new(CANVAS.x, 30.0), 104.0),
-        22.0,
-        Color::rgb(0.55, 0.60, 0.72),
-    );
 
     let settings = *world.resource::<Settings>();
     let mut buttons = Vec::new();

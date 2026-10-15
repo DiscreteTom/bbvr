@@ -52,9 +52,11 @@ pub fn open(world: &mut World) {
         world,
         root,
         Key::CreditsBody,
-        // A tall block, centred between the title and the way out: the body is
-        // the author, the background music's own credit, and the engine.
-        UiNode::bar(Vec2::new(CANVAS.x, 460.0), 216.0),
+        // A tall block between the title and the way out: the body is the
+        // author, the background music's own credit, and the engine. It sits
+        // above the middle of that space, so the heading it no longer has does
+        // not leave a hole under the title.
+        UiNode::bar(Vec2::new(CANVAS.x, 460.0), 168.0),
         30.0,
         Color::rgb(0.86, 0.90, 0.98),
     );

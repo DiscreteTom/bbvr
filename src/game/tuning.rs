@@ -95,11 +95,14 @@ pub const DESKTOP_HAND_OFFSET: Vec3 = Vec3::new(-0.22, -0.34, -0.42);
 /// The canvas is the layout, in pixels; the meters are the size the panel is
 /// presented at, and they are what the player sees — the engine draws a world
 /// panel through the camera in the headset and in the desktop preview alike. The
-/// two must keep the same shape, or the text is stretched.
-pub const READOUT_CANVAS: Vec2 = Vec2::new(800.0, 180.0);
-pub const READOUT_METERS: Vec2 = Vec2::new(0.30, 0.0675);
-/// Height of the readout's text, in canvas pixels. 26 px over 0.30 m is a line
-/// 9.7 mm tall: arm's-length reading, not a label on a wall.
+/// two must keep the same shape, or the text is stretched, and the width is set
+/// by the longest line the panel ever wears — the English controls, at 807 px —
+/// with room either side of it.
+pub const READOUT_CANVAS: Vec2 = Vec2::new(960.0, 180.0);
+pub const READOUT_METERS: Vec2 = Vec2::new(0.36, 0.0675);
+/// Height of the readout's text, in canvas pixels. 26 px at the panel's
+/// 0.375 mm to the pixel is a line 9.7 mm tall: arm's-length reading, not a
+/// label on a wall.
 pub const READOUT_FONT: f32 = 26.0;
 /// Where the line of the run's numbers sits in the canvas, and how tall its row
 /// is.
