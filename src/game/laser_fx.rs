@@ -10,7 +10,6 @@ use draclyn::{Mesh3D, Transform, Vec3};
 
 use crate::game::components::RigRefs;
 use crate::game::effects::{flash_cell, scaled};
-use crate::game::settings::Settings;
 use crate::game::tuning::*;
 use crate::sim::devices::{AXIS_X, AXIS_Y, AXIS_Z};
 use crate::sim::grid::cell_center;
@@ -82,13 +81,10 @@ pub fn update(world: &mut World, dt: f32) {
     if sweeps.is_empty() {
         return;
     }
-    let sweep_scale = world.resource::<Settings>().0.laser_sweep.scale();
     for sweep in sweeps.iter_mut() {
         sweep.elapsed += dt;
-        // How long the beam takes is one of the player's comfort settings.
-        let sweep_secs = LASER_SWEEP_SECS * sweep_scale;
-        let progress = (sweep.elapsed / sweep_secs).clamp(0.0, 1.0);
-        let fade = 1.0 - ((sweep.elapsed - sweep_secs) / LASER_FADE_SECS).clamp(0.0, 1.0);
+        let progress = (sweep.elapsed / LASER_SWEEP_SECS).clamp(0.0, 1.0);
+        let fade = 1.0 - ((sweep.elapsed - LASER_SWEEP_SECS) / LASER_FADE_SECS).clamp(0.0, 1.0);
 
         for (entity, axis, direction) in sweep.beams.clone() {
             let length = reach_to_face(sweep.origin, axis, direction) * progress;
@@ -104,7 +100,7 @@ pub fn update(world: &mut World, dt: f32) {
         flash_along_the_beam(world, sweep, progress);
     }
 
-    let done_after = sweep_scale * LASER_SWEEP_SECS + LASER_FADE_SECS;
+    let done_after = LASER_SWEEP_SECS + LASER_FADE_SECS;
     sweeps.retain(|sweep| {
         let done = sweep.elapsed >= done_after;
         if done {

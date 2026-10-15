@@ -145,9 +145,9 @@ mod tests {
         let mut profile = Profile::new();
         profile.bank(40_000, 31);
         profile.bank(12_000, 4);
-        profile.options.laser_sweep = super::super::options::LaserSweep::Quick;
         profile.options.haptics = 0.25;
         profile.options.music = 0.5;
+        profile.options.language = super::super::options::Language::Zh;
         let restored = Profile::from_text(&profile.to_text());
         assert_eq!(restored, profile);
     }

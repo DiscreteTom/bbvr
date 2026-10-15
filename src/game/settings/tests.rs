@@ -5,7 +5,7 @@ use super::*;
 use crate::game::i18n::{self, Key};
 use crate::game::meta::Meta;
 
-use crate::sim::options::{Language, LaserSweep};
+use crate::sim::options::Language;
 use draclyn::ecs::prelude::World;
 use draclyn::{
     App, Camera, Fs, I18n, I18nModule, InputModule, Range, SceneModule, UiEvents, UiModule, Vec3,
@@ -40,18 +40,14 @@ fn click(world: &mut World, entity: Entity) {
     update(world);
 }
 
-fn button_for(app: &App, wanted: Choice) -> Entity {
+fn button_for(app: &App, wanted: Language) -> Entity {
     app.world
         .resource::<SettingsPanel>()
         .buttons
         .iter()
-        .find(|(_, choice)| match (choice, &wanted) {
-            (Choice::LaserSweep(a), Choice::LaserSweep(b)) => a == b,
-            (Choice::Language(a), Choice::Language(b)) => a == b,
-            _ => false,
-        })
+        .find(|(_, language)| *language == wanted)
         .map(|(button, _)| *button)
-        .expect("the panel offers this choice")
+        .expect("the panel offers this language")
 }
 
 /// The slider that sets `level`, and the label beside it that reads the level
@@ -95,7 +91,7 @@ fn the_panel_offers_every_setting_the_design_lists() {
     assert!(panel.close.is_some(), "and a way out of it");
     assert_eq!(
         panel.buttons.len(),
-        LaserSweep::ALL.len() + Language::ALL.len(),
+        Language::ALL.len(),
         "a button per choice"
     );
     assert_eq!(
@@ -109,13 +105,12 @@ fn the_panel_offers_every_setting_the_design_lists() {
 fn choosing_a_value_changes_it_and_marks_it() {
     let mut app = settings_app();
     open(&mut app.world);
-    let quick = button_for(&app, Choice::LaserSweep(LaserSweep::Quick));
+    let zh = button_for(&app, Language::Zh);
 
-    click(&mut app.world, quick);
+    click(&mut app.world, zh);
 
-    let options = app.world.resource::<Settings>().0;
-    assert_eq!(options.laser_sweep, LaserSweep::Quick);
-    let label = label_of(&app.world, quick);
+    assert_eq!(app.world.resource::<Settings>().0.language, Language::Zh);
+    let label = label_of(&app.world, zh);
     assert!(
         label.starts_with('-'),
         "the chosen value is marked in the panel: {label}"
@@ -144,34 +139,6 @@ fn a_level_slider_sets_its_option_and_reads_it_back() {
         1.0,
         "and the other levels are left alone"
     );
-}
-
-#[test]
-fn a_choice_is_saved_with_the_profile() {
-    let mut app = settings_app();
-    // A save path this test owns, so it never touches the player's own profile.
-    let dir = std::env::temp_dir().join("bbvr-settings-test");
-    app.world.insert_resource(Fs {
-        public: dir.clone(),
-        user: dir.clone(),
-    });
-    open(&mut app.world);
-    let quick = button_for(&app, Choice::LaserSweep(LaserSweep::Quick));
-
-    click(&mut app.world, quick);
-
-    assert_eq!(
-        app.world.resource::<Meta>().profile.options.laser_sweep,
-        LaserSweep::Quick
-    );
-    assert!(!app.world.resource::<Meta>().dirty, "and flushed to disk");
-    let saved = app
-        .world
-        .resource::<Fs>()
-        .read_user(crate::sim::profile::PROFILE_KEY)
-        .expect("the profile was written");
-    assert!(saved.contains("laser_sweep=quick"), "{saved}");
-    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// A level is saved with the profile too, so a player only sets it once.
@@ -214,7 +181,7 @@ fn choosing_a_language_switches_the_interface_and_saves_it() {
         app.world.resource::<I18n<Language>>().locale(),
         Language::En
     );
-    let zh = button_for(&app, Choice::Language(Language::Zh));
+    let zh = button_for(&app, Language::Zh);
 
     click(&mut app.world, zh);
 

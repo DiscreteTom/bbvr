@@ -388,7 +388,6 @@ entry, and saved with the profile. None of them changes a rule.
 
 | Option | Values |
 | --- | --- |
-| Laser sweep | Standard 0.24 s, or 0.4× that for a calmer sweep |
 | Vibration | A slider from silent to full, scaling every haptic pulse |
 | Music | A slider from silent to the music's own −10 dB |
 | Effects | A slider from silent to the level the effects were mixed at |
@@ -397,7 +396,8 @@ entry, and saved with the profile. None of them changes a rule.
 Each level is a square on the amplitude, so half way up a slider is half as
 loud rather than half the signal. What is *not* an option is part of the
 design: the aim line is always the reflected one at its own 7 mm, the light an
-event adds is always full, and neither is a row in the panel.
+event adds is always full, a laser's beam always sweeps at its own 0.24 s, and
+none of them is a row in the panel.
 
 ## Anti-loop intervention
 

@@ -23,7 +23,7 @@ use std::borrow::Cow;
 use draclyn::ecs::prelude::World;
 use draclyn::{I18n, I18nKey};
 
-use crate::sim::options::{Language, LaserSweep};
+use crate::sim::options::Language;
 
 /// The language the interface is speaking: the resource the engine keeps, or the
 /// default until one is set.
@@ -83,12 +83,10 @@ pub enum Key {
 
     /// The settings panel, and every row in it.
     Settings,
-    LaserSweepRow,
     HapticsRow,
     MusicRow,
     EffectsRow,
     LanguageRow,
-    LaserSweep(LaserSweep),
     /// A language's own name for itself, which is what a language picker shows:
     /// a player looking for their language looks for these words, whichever
     /// language the game is currently speaking.
@@ -206,10 +204,6 @@ impl I18nKey<Language> for Key {
                 En => Cow::Borrowed("SETTINGS"),
                 Zh => Cow::Borrowed("设置"),
             },
-            Key::LaserSweepRow => match locale {
-                En => Cow::Borrowed("LASER SWEEP"),
-                Zh => Cow::Borrowed("激光扫描"),
-            },
             Key::HapticsRow => match locale {
                 En => Cow::Borrowed("VIBRATION"),
                 Zh => Cow::Borrowed("手柄震动"),
@@ -225,12 +219,6 @@ impl I18nKey<Language> for Key {
             Key::LanguageRow => match locale {
                 En => Cow::Borrowed("LANGUAGE"),
                 Zh => Cow::Borrowed("语言"),
-            },
-            Key::LaserSweep(value) => match (value, locale) {
-                (LaserSweep::Standard, En) => Cow::Borrowed("STANDARD"),
-                (LaserSweep::Standard, Zh) => Cow::Borrowed("标准"),
-                (LaserSweep::Quick, En) => Cow::Borrowed("QUICK"),
-                (LaserSweep::Quick, Zh) => Cow::Borrowed("快"),
             },
             Key::Language(value) => match value {
                 Language::En => Cow::Borrowed("ENGLISH"),
@@ -265,7 +253,7 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 29] = [
+    const ALL: [Key; 26] = [
         Key::Controls,
         Key::Readout {
             round: 3,
@@ -289,13 +277,10 @@ mod tests {
             score: 2400,
         },
         Key::Settings,
-        Key::LaserSweepRow,
         Key::HapticsRow,
         Key::MusicRow,
         Key::EffectsRow,
         Key::LanguageRow,
-        Key::LaserSweep(LaserSweep::Standard),
-        Key::LaserSweep(LaserSweep::Quick),
         Key::Language(Language::En),
         Key::Language(Language::Zh),
         Key::RoundsAndBest {

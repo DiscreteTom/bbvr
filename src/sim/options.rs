@@ -1,44 +1,8 @@
 //! The adjustments the player can make to how the game presents itself.
 //!
-//! None of these touch the rules: they change how long a laser's beam takes to
-//! sweep, how hard the controllers buzz, and how loud the music and the effects
-//! are. They live here, as plain data, so the profile can save them and so the
-//! view reads them in exactly one place.
-
-/// How fast a laser's beam sweeps the lines it cleared.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub enum LaserSweep {
-    #[default]
-    Standard,
-    /// Shorter and less movement across the view, for a player who is sensitive
-    /// to it.
-    Quick,
-}
-
-impl LaserSweep {
-    pub const ALL: [LaserSweep; 2] = [LaserSweep::Standard, LaserSweep::Quick];
-
-    /// Multiplier on the beam's sweep time.
-    pub fn scale(self) -> f32 {
-        match self {
-            LaserSweep::Standard => 1.0,
-            LaserSweep::Quick => 0.4,
-        }
-    }
-
-    pub fn name(self) -> &'static str {
-        match self {
-            LaserSweep::Standard => "standard",
-            LaserSweep::Quick => "quick",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        LaserSweep::ALL
-            .into_iter()
-            .find(|value| value.name() == text)
-    }
-}
+//! None of these touch the rules: they change how hard the controllers buzz and
+//! how loud the music and the effects are. They live here, as plain data, so the
+//! profile can save them and so the view reads them in exactly one place.
 
 /// The languages the game speaks.
 ///
@@ -74,7 +38,6 @@ impl Language {
 /// `0.0`..=`1.0`, and they are the panel's sliders (see [`super::super::game::settings`]).
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Options {
-    pub laser_sweep: LaserSweep,
     /// How hard the controllers buzz. The one level that is felt rather than
     /// heard: every pulse is scaled by it, so zero is a silent hand rather than
     /// a second code path.
@@ -92,7 +55,6 @@ pub struct Options {
 impl Default for Options {
     fn default() -> Self {
         Self {
-            laser_sweep: LaserSweep::default(),
             haptics: 1.0,
             music: 1.0,
             effects: 1.0,
@@ -105,8 +67,7 @@ impl Options {
     /// The profile lines for these options.
     pub fn to_text(&self) -> String {
         format!(
-            "laser_sweep={}\nhaptics={:.2}\nmusic={:.2}\neffects={:.2}\nlanguage={}\n",
-            self.laser_sweep.name(),
+            "haptics={:.2}\nmusic={:.2}\neffects={:.2}\nlanguage={}\n",
             self.haptics,
             self.music,
             self.effects,
@@ -118,9 +79,6 @@ impl Options {
     /// so a save from an older build still loads.
     pub fn read(&mut self, key: &str, value: &str) {
         match key {
-            "laser_sweep" => {
-                self.laser_sweep = LaserSweep::parse(value).unwrap_or(self.laser_sweep)
-            }
             "haptics" => self.haptics = level(value).unwrap_or(self.haptics),
             "music" => self.music = level(value).unwrap_or(self.music),
             "effects" => self.effects = level(value).unwrap_or(self.effects),
@@ -150,7 +108,6 @@ mod tests {
     #[test]
     fn the_defaults_are_the_designs_defaults() {
         let options = Options::default();
-        assert_eq!(options.laser_sweep, LaserSweep::Standard);
         assert_eq!(options.haptics, 1.0);
         assert_eq!(options.music, 1.0);
         assert_eq!(options.effects, 1.0);
@@ -160,7 +117,6 @@ mod tests {
     #[test]
     fn every_setting_survives_a_round_trip_through_text() {
         let options = Options {
-            laser_sweep: LaserSweep::Quick,
             haptics: 0.35,
             music: 0.0,
             effects: 0.6,
@@ -174,10 +130,12 @@ mod tests {
         assert_eq!(restored, options);
     }
 
+    /// A key the game no longer has — an older save's `laser_sweep`, say — is
+    /// left alone rather than read into something else.
     #[test]
     fn an_unknown_value_leaves_the_option_where_it_was() {
         let mut options = Options::default();
-        options.read("laser_sweep", "teleport");
+        options.read("laser_sweep", "quick");
         options.read("music", "loud");
         options.read("nonsense", "1");
         assert_eq!(options, Options::default());

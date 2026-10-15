@@ -125,9 +125,9 @@ is the lowest demand a VR action game can have while still being about the body.
   settings and the end-of-run panel. A language is added by adding one variant
   to the locale — the build then fails until every key has that language's text,
   so no screen can be left behind in the old one.
-- **Motion sensitivity.** There is no artificial movement to reduce. The
-  available adjustment is the beam sweep duration: a laser's beam can be made
-  to sweep in 0.4× the time.
+- **Motion sensitivity.** There is no artificial movement to reduce: nothing
+  moves the player, and the camera goes where the head goes. What does move is
+  a laser's beam, which sweeps a line in a fixed 0.24 s and then fades.
 
 ## Session length
 
