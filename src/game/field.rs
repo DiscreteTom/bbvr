@@ -61,23 +61,30 @@ pub fn sync(world: &mut World) {
                     continue;
                 }
                 views.snapshot[at] = *entry;
-                match (views.cells[at], *entry) {
-                    (Some(e), Entry::Empty) => {
+                match (views.cells[at], previous, *entry) {
+                    (Some(e), _, Entry::Empty) => {
                         views.cells[at] = None;
                         ops.push(Op::Despawn(e));
                     }
-                    (None, Entry::Empty) => {}
+                    (None, _, Entry::Empty) => {}
                     // A block standing where a block stood is the same block:
                     // only what it is worth has changed, and the field's own
                     // mesh and numbers are drawn from the field rather than
                     // restyled in place, so there is nothing to do here.
-                    (Some(_), Entry::Block(_)) => {}
-                    (Some(e), new) => {
+                    //
+                    // It is where the block *was* that says the entity is the
+                    // block's own, not what the cell holds now: a device brings
+                    // a drawing of its own, and the round's sweep and the
+                    // round's scatter run in the same call, so a cell can go
+                    // straight from a laser to a block with no empty frame in
+                    // between. That cell is rebuilt rather than kept.
+                    (Some(_), Entry::Block(_), Entry::Block(_)) => {}
+                    (Some(e), _, new) => {
                         views.cells[at] = None;
                         ops.push(Op::Despawn(e));
                         ops.push(Op::Spawn(at, new));
                     }
-                    (None, new) => ops.push(Op::Spawn(at, new)),
+                    (None, _, new) => ops.push(Op::Spawn(at, new)),
                 }
             }
             // The field has moved on: anything drawn from it is now stale.
@@ -221,6 +228,7 @@ mod tests {
     use super::*;
     use crate::game::effects::test_support::world_with;
     use crate::sim::grid::{idx, Block};
+    use crate::sim::{Device, Rng};
 
     #[test]
     fn a_block_is_its_collision_and_its_cell() {
@@ -295,6 +303,69 @@ mod tests {
             (drawn - block_size()).abs() < 1e-5,
             "and the mesh is the same cube: {drawn} m against {} m",
             block_size()
+        );
+    }
+
+    /// Set one cell of the field, and say the view has to re-read it.
+    fn put_cell(world: &mut World, at: (i32, i32, i32), entry: Entry) {
+        let mut game = world.resource_mut::<Game>();
+        game.0.field.set(at.0, at.1, at.2, entry);
+        game.0.field_dirty = true;
+    }
+
+    /// A block scattered into the cell a device has just left takes the cell:
+    /// the device's own drawing goes with the device.
+    ///
+    /// Both halves of this happen in the one frame a round ends on. The sweep
+    /// that takes out a device the round reached and the scatter that grows the
+    /// field run in the same call — `Sim::end_round` — so the field a frame
+    /// reports can go from a laser to a block in the same cell, with no empty
+    /// frame in between.
+    ///
+    /// What stood there last time is what says whether the entity is a block's.
+    /// Reading only the new entry — a block where anything stood is a block
+    /// that is being hit, and is left in place — left the device standing in the
+    /// cell the block took: the room drew the laser's sphere and bars inside
+    /// that block, and the block was never given the collision that is the whole
+    /// of the entity a block is.
+    #[test]
+    fn a_block_grown_over_a_device_takes_the_cell_from_it() {
+        let mut world = world_with(1);
+        let at = (4, 4, 4);
+        put_cell(
+            &mut world,
+            at,
+            Entry::Device(Device::laser(&mut Rng::new(2))),
+        );
+
+        sync(&mut world);
+
+        let device =
+            world.resource::<Views>().cells[idx(4, 4, 4)].expect("the laser stands in the room");
+        assert!(
+            world.get::<Mesh3D>(device).is_some(),
+            "a device is drawn with a mesh of its own"
+        );
+
+        put_cell(&mut world, at, Entry::Block(Block { hp: 5 }));
+
+        sync(&mut world);
+
+        assert!(
+            world.get_entity(device).is_err(),
+            "the laser the block grew over is gone, drawing and all"
+        );
+        let block =
+            world.resource::<Views>().cells[idx(4, 4, 4)].expect("the block stands in the room");
+        assert!(
+            world.get::<Mesh3D>(block).is_none(),
+            "and what stands there is the block, not the device: the field \
+             draws a block, and the cell is its collision"
+        );
+        assert_eq!(
+            world.get::<Cell>(block).map(|cell| cell.0),
+            Some(at),
+            "the new entity is the cell the rules hit"
         );
     }
 }

@@ -332,6 +332,86 @@ fn a_laser_that_fired_is_gone_by_the_next_round() {
     );
 }
 
+/// The sweep that takes a device out and the scatter that grows the field are
+/// two halves of the one call that ends a round, so the cell a laser fired from
+/// can hold a block by the end of the frame — with no frame in between in which
+/// the room says it is empty.
+///
+/// The room is the view's to draw cell by cell, and what stands in a cell is
+/// the whole of what the cell is: a block's collision, or a device's own
+/// drawing. A transition the field makes in one frame is one the view has to
+/// rebuild the cell for, which is what
+/// `crate::game::field::tests::a_block_grown_over_a_device_takes_the_cell_from_it`
+/// holds up.
+#[test]
+fn a_round_can_grow_a_block_into_the_cell_a_laser_fired_from() {
+    let at = (4, 4, 4);
+    let away = (5, 5, 5);
+
+    // One round, played from the end it is written down at: the room holds
+    // everything but two cells, one of which is where a laser of this round
+    // fired its last shot from.
+    let round_ending = |seed: u64| {
+        let mut sim = Sim::new(seed);
+        sim.field.clear();
+        for k in INNER_MIN..=INNER_MAX {
+            for j in INNER_MIN..=INNER_MAX {
+                for i in INNER_MIN..=INNER_MAX {
+                    if (i, j, k) != at && (i, j, k) != away {
+                        sim.field.set(i, j, k, block(1));
+                    }
+                }
+            }
+        }
+        sim.field.set(
+            at.0,
+            at.1,
+            at.2,
+            Entry::Device(Device::Laser {
+                axes: devices::AXIS_X,
+                triggered: true,
+            }),
+        );
+        // The volley is home: the next frame is the one that ends the round.
+        sim.state = State::Resolving;
+        sim.update(STEP, &[]);
+        sim
+    };
+
+    // The sweep leaves two cells, and the round's pickup and its first block
+    // take one each, drawn one after the other. Which way round that falls is
+    // the room's own business; the test is about the round that lands the block
+    // in the laser's cell.
+    let seed = (0..64)
+        .find(|seed| {
+            matches!(
+                round_ending(*seed).field.get(at.0, at.1, at.2),
+                Entry::Block(_)
+            )
+        })
+        .expect("64 rounds, and not one grew a block over the laser: the draw is stuck");
+    let sim = round_ending(seed);
+
+    assert_eq!(sim.round, 2, "the round ended");
+    assert_eq!(
+        sim.state,
+        State::Lost,
+        "and its scatter filled the room's last cell"
+    );
+    assert!(
+        matches!(sim.field.get(at.0, at.1, at.2), Entry::Block(_)),
+        "the laser's own cell holds the block the round grew into it: {:?}",
+        sim.field.get(at.0, at.1, at.2)
+    );
+    assert!(
+        matches!(
+            sim.field.get(away.0, away.1, away.2),
+            Entry::Device(Device::BallPickup)
+        ),
+        "and the pickup the round deals went to the cell next to it"
+    );
+}
+
 #[test]
 fn a_scrambler_that_scrambled_is_gone_by_the_next_round() {
     let mut sim = at_rest_sim();
