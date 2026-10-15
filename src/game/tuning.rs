@@ -82,6 +82,16 @@ pub const AIM_LINE_RADIUS: f32 = 0.007;
 pub const AIM_LINE_START: f32 = 0.08;
 /// Eye height used by the desktop rig, in meters.
 pub const EYE_HEIGHT: f32 = 1.60;
+/// The least height a tracked head has to report before the game places
+/// anything against it, in meters.
+///
+/// The first frames of a session can hand over a pose that is *valid* but
+/// parked at floor level, before 6DoF tracking has settled. The engine's own
+/// camera refuses to follow a head below this for that reason (see
+/// `draclyn_xr::systems::update_xr_transforms`), and the game's opening
+/// placement waits for the same thing: a room and a menu put in front of such a
+/// head are put in front of nobody, and the game only gets to place them once.
+pub const TRUSTED_EYE_HEIGHT: f32 = 0.3;
 /// Where the desktop stand-in puts a hand: below the eye and out to the side its
 /// arm is on, and out in front, so the readout it carries sits beside the view
 /// rather than over the middle of it.

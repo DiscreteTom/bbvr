@@ -26,6 +26,10 @@ pub fn drive_world(world: &mut World) {
     // A recentred headset moved the play space under the room, so anything
     // anchored in the world goes back in front of the player.
     super::recenter::follow(world);
+    // And the game's own recentre, made once: the first frame the session can
+    // see the player, the room and the interface come to them, so the app does
+    // not open on a menu that is behind the player who launched it.
+    super::recenter::settle_in(world);
     super::aim::update_handedness(world);
     super::ar::update_mode(world);
     super::aim::update_aim(world);

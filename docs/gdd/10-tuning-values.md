@@ -274,6 +274,7 @@ Every block is the same material: what a block is, is its hit points.
 | Moving the room | The squeeze alone: a hand holding the room carries it rigidly. No stick translates it |
 | Stick dead zone | 0.05 of a full push: below it a stick reads as resting, and a resting stick never drifts the room. A hand that is holding the room is the control, so the sticks are read only while no hand has it |
 | Reset | A headset recentre, the left controller's `Y`, or `R` in the desktop stand-in puts the room back in front of the player's own head, wherever the reset base has left them: 1.05 m ahead of the eye and 38 cm below it, turned to meet them. A room a hand is holding is left alone, and with no head pose to read the room falls back to the play space's own home. Starting a run resets it too, and lets go of any hand holding it |
+| Opening the app | The game's own recentre, and the one placement it makes for the player: the first frame the session reports a tracked head higher than **0.3 m** — the height a runtime can report a valid pose at while 6DoF tracking settles, and the height below which the engine's own camera refuses to follow the head — the room and the menu come to the player, exactly where a long press of the system button would leave them. Once: after that the room is the player's to move |
 | Face bars | 12 mm square |
 | Face ribs | 2 each way on a closed face; the window's stand aside |
 | Glass alpha | 0.30 on a closed face, 0.08 on the window |
@@ -331,8 +332,9 @@ it is put up, so a look up or down, or a head cocked over, never leaves the pane
 hanging crooked. The room's own turn stays in, since that is the ground the
 player is standing on. It then holds that place: it is fixed in the world with
 all six degrees of freedom, and goes back in front only when something moves the
-player out from under it — a recentred play space, or the desktop stand-in's
-reset key.
+player out from under it — a recentred play space, the desktop stand-in's reset
+key, or the game's own opening, which puts the interface in front of the player
+on the first frame the session can see them.
 
 Its own screens stand where it does: the leaderboard, the settings and the
 credits are put up where the menu is standing rather than in front of the player,

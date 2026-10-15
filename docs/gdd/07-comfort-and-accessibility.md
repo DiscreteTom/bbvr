@@ -54,6 +54,12 @@ space: the cube is held in front of the player, not walked to.
   head rather than at the play space's origin: it comes back to the eye that is
   looking for it, turned to meet them. A cube a hand is holding walks with the
   hand and is left alone.
+- **The game makes that recentre itself when it opens.** The first frame the
+  session reports a head it can place things against, the room and the menu come
+  to the player, so a session opened from off the play space's own base never
+  starts with the board behind them. It happens once: from then on the room is
+  the player's to move, and `Y` — or `R` in the desktop stand-in — is there for
+  whenever they want it back.
 
 ## Nothing has a physical presence except the cube
 

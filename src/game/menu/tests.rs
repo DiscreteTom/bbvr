@@ -721,3 +721,50 @@ fn a_recentre_puts_the_open_menu_in_front_of_where_the_player_ends_up() {
         placed.translation
     );
 }
+
+/// The app opens in front of the player it opened *for*: the menu is summoned
+/// on the frame the game starts, when a session has not reported a head yet, and
+/// the game's own opening brings it to the player once one arrives — the same
+/// place the system button's long press would leave it.
+#[test]
+fn the_game_opens_with_the_menu_in_front_of_the_player() {
+    let mut app = rigged_menu_app();
+    app.world
+        .insert_resource(crate::game::recenter::Opening::default());
+    // The first frame: the menu is the interface before the session has a head
+    // to be summoned in front of, so it is put up against the vantage the app
+    // starts with.
+    update(&mut app.world);
+    let root = app.world.resource::<MainMenu>().root.expect("a panel");
+
+    // The session comes up with the player off the play space's own base, turned
+    // away from it, and the engine leaves the camera at the pose it reports.
+    let head = XrPose {
+        translation: Vec3::new(1.1, 1.5, 0.7),
+        rotation: Quat::from_rotation_y(2.2),
+    };
+    let camera = camera_of(&mut app.world);
+    *app.world.get_mut::<Transform>(camera).expect("the camera") = Transform {
+        translation: head.translation,
+        rotation: head.rotation,
+        ..Default::default()
+    };
+    app.world
+        .insert_resource(crate::game::recenter::test_support::tracking(Some(head)));
+
+    crate::game::cube::update(&mut app.world);
+    crate::game::recenter::settle_in(&mut app.world);
+
+    let (eye, turned) = eye_in_world(&app.world);
+    let ahead = eye + turned * Vec3::new(0.0, HEIGHT, -DISTANCE);
+    let placed = *app.world.get::<Transform>(root).expect("the panel");
+    assert!(
+        (placed.translation - ahead).length() < 1e-3,
+        "the menu is in front of the player who launched the app: {:?} vs {ahead:?}",
+        placed.translation
+    );
+    assert!(
+        app.world.resource::<crate::game::recenter::Opening>().0,
+        "and the game has opened on them"
+    );
+}

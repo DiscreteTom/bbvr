@@ -132,6 +132,14 @@ of rounds rather than the hundred-odd a flat eight would take.
   it: the title's menu and the summary's *play again* both open with the room in
   front of the player, wherever the last run left it. A fresh run is not a
   resume, so it never begins on a room behind the player or still in their grip.
+- **The game does it by itself when it opens.** The play space's base is fixed
+  and the player is standing somewhere in it, so an app opened by a player off
+  that base — or turned away from it — opens with the room behind them and the
+  menu with it. The first frame the session reports a head it can place things
+  against, the room comes to the player: out past the eye, below it, turned to
+  meet them, exactly where a long press of the system button would leave it. It
+  is the one placement the game makes for the player; from then on the room is
+  theirs, and a held room is left in the hand holding it.
 
 Turning the cube is the whole of "choosing the way in". The player is not
 turning the world: they are turning a box in their hands, and the gun's aim

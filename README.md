@@ -88,6 +88,12 @@ run pauses the run: its clock and the room both stop, so a pause mid-volley
 resumes exactly where it was. The settings and the leaderboard are saved with the
 profile.
 
+The game opens **in front of the player**: the room and the panel come to them
+the first frame the session reports a head it can place things against, so an
+app launched from off the play space's own base — or facing away from it — never
+starts with the board behind them. It is the recentre the system button's long
+press would make, made once by the game.
+
 So is the run in progress. *Continue* is the menu's first entry, and it is only
 there when there is a run to pick up: the one held under a pause, or the one the
 last round ended with. A run is written down at the end of every round — the

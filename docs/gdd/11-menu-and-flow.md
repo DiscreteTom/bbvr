@@ -18,6 +18,10 @@ all before a single ball is fired.
 
 - The game opens on the **title** screen. The menu is the whole interface, and
   nothing behind it is ticking: the run's clock has not started.
+- The title opens **in front of the player**, wherever in the play space they
+  happen to be standing: the game makes the recentre the player would otherwise
+  have to ask for, once the session can see them (see
+  [What the menu does with the room](#what-the-menu-does-with-the-room)).
 - The title is also where the run the last session left is waiting, if it left
   one: *continue* picks it back up from here (see
   [The run is written down every round](#the-run-is-written-down-every-round)).
@@ -127,7 +131,10 @@ The menu offers the six things a menu like this always does, in one column:
   being played has no panel over it, so its place is let go: the pause, and the
   summary at the end of a run, are summoned in front of the player again.
 - Only what moves the *player* out from under a panel puts it back in front: a
-  recentred play space, or the desktop stand-in's own reset key.
+  recentred play space, the desktop stand-in's own reset key, or the game's own
+  opening — the first frame the session reports a head it can place the
+  interface against, which is what keeps an app opened from off the play space's
+  base from opening on a menu behind the player who launched it.
 - **Starting a run puts the room back in front of the player.** The title's
   menu and the summary's *play again* both reset the room — out of a hand still
   carrying it, if that is where it was — so a run never opens on a room the

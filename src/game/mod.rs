@@ -125,6 +125,10 @@ pub fn build_game(app: &mut App) {
     // Where the interface stands while it is up, so its own screens stand where
     // the one they replace stood (see [`panel::stand`]).
     app.world.insert_resource(panel::Interface::default());
+    // Whether the game has already come to the player: the app's own recentre,
+    // made once, the first frame the session can see them (see
+    // [`recenter::settle_in`]).
+    app.world.insert_resource(recenter::Opening::default());
     app.world.insert_resource(menu::MainMenu::default());
     app.world.insert_resource(credits::Credits::default());
     app.world
