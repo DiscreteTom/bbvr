@@ -286,8 +286,8 @@ Every block is the same material: what a block is, is its hit points.
 | Constant | Value |
 | --- | --- |
 | Where it is | On each of the player's hands, one panel apiece, standing in the **web between the thumb and the index finger** — the crook a fist closed around the gun's grip leaves open. 9 cm out past the pose's own palm centre (measured from the middle of the hand, not the skin) toward the finger bases, and 3 cm up the hand, which is what keeps it clear of the barrel the gun is drawn along; it is centred across the hand |
-| How it is turned | The turn the counter on the gun wears: the panel **stands across the view** rather than lying on the hand. Its long edge runs across, its top edge up, and its face leans back up toward the eye by the counter's own tilt. So the run is read off the hand already holding the gun, with no wrist turned for it |
-| Tilt | **The counter's own turn** on the gun (`MAGAZINE_NUMBER_TILT`, 0.6 rad up toward the eye looking along the gun). The run's numbers lean exactly the way the balls left in the gun lean, so the two readouts a player has up at once are read the same way — and the turn is read off the *gun's* pose rather than written in the hand's, because a runtime's base transform between a hand's grip pose and the wand's aim pose would otherwise lean the panel off from the number it is read beside. The place stays the hand's web; only the tilt is the gun's, and both hands' panels wear it |
+| How it is turned | The turn the counter on the gun wears, worn off the **aim pose of the hand carrying it**: the panel **stands across the view** rather than lying on the hand. Its long edge runs across, its top edge up, and its face leans back up toward the eye by the counter's own tilt. So the run is read off the hand already holding the gun, with no wrist turned for it |
+| Tilt | **The counter's own turn** on the gun (`MAGAZINE_NUMBER_TILT`, 0.6 rad up toward the eye looking along the gun), worn off each hand's own aim pose. The run's numbers lean the way the balls left in the gun lean — on the gun hand exactly like the counter beside it, which is worn in that same pose — and each panel follows the hand it is on, so working one hand never turns the other hand's readout. The lean cannot be written in the *grip* frame instead: the base transform a runtime puts between a hand's grip pose and its wand's aim pose, per controller profile, would lean the panel off from the counter by that much. The place is the hand's web; the tilt is the wand's of the hand wearing it |
 | Which way round | The line of numbers reads left to right across the hand on both hands. `+Y` and `-Z` are the same physical directions on the two hands' grip poses, and `X` is the way round that reads the same on either: the pair are one fitting, not two copies |
 | Panel size | 0.36 × 0.0675 m, laid out on a 960 × 180 pixel canvas: wide enough for the longest line it ever wears, the English controls |
 | Text height | 26 canvas pixels, which is 9.7 mm of panel: arm's-length reading |
@@ -309,7 +309,8 @@ the gun. A panel in the plane of that hand — out of the palm, as a watch worn
 face-in is, or out of the back of the hand — faces along the grip instead: on the
 hand holding the gun it looks out across the barrel, and its line of numbers runs
 down the barrel, so it would be read edge-on and sideways. This one stands in the
-web instead, turned the way the counter on the gun is turned: its long edge runs
+web instead, turned the way the counter on the gun is turned — off the wand of the
+hand that is wearing it, so each panel follows its own hand: its long edge runs
 across the view, its top edge up it, and its face leaning back up toward the eye.
 
 The panel's own place and turn are written once, in the frame's own axes, and the

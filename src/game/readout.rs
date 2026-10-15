@@ -33,9 +33,12 @@
 //! different angles. It stands clear of the barrel the gun is drawn with (see
 //! [`READOUT_WEB_UP`]).
 //!
-//! The **place** a panel stands in is the hand's own — the web — so it rides the
-//! wrist. The **tilt** is not: it is the one the counter on the gun wears, and both
-//! hands' panels wear it, so the numbers read the same way round on both.
+//! Each panel follows the hand it is worn on, for its place *and* its tilt: it
+//! stands in that hand's web, and it leans the way a counter on *that* hand's wand
+//! would — the tilt the counter on the gun wears ([`MAGAZINE_NUMBER_TILT`]), worn
+//! off the hand's own aim pose. So the panel on the hand holding the gun leans
+//! exactly like the counter beside it, and the other hand's panel leans the same
+//! way about its own wand rather than turning with its neighbour.
 //!
 //! The panel is a world panel, the same kind of thing the menus are: a UI
 //! subtree presented on a quad in the play space, drawn through the camera at
@@ -49,10 +52,10 @@
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
     I18nKey, LabelBuilder, PanelBack, PanelBuilder, Quat, TextAlign, Transform, Translated, UiNode,
-    UiPresenter, UiTarget, UiText, Vec2, Vec3, Visibility, XrHand, XrRuntime,
+    UiPresenter, UiTarget, UiText, Vec2, Vec3, Visibility, XrHand, XrRuntime, XrTracker,
 };
 
-use crate::game::components::{CubePose, DesktopRig, Game, RigRefs};
+use crate::game::components::{CubePose, DesktopRig, Game};
 use crate::game::hold::{grip_poses, hand_index, HandPose};
 use crate::game::i18n::{self, Key};
 use crate::game::tuning::*;
@@ -216,16 +219,16 @@ pub fn update(world: &mut World, dt: f32) {
 
     // The hands first: a readout exists where a hand does, and nowhere else.
     let poses = hand_poses(world);
-    let leaning = panel_turn(gun_rotation(world));
+    let aims = aim_poses(world);
     for hand in [XrHand::Right, XrHand::Left] {
         let index = hand_index(hand);
         let panel = hands[index];
         if let Some(pose) = poses[index] {
-            // The place is the hand's, and the tilt is the gun's: the panel rides
-            // the web the hand wears, and leans the way the counter on the gun
-            // leans (see [`panel_turn`]).
+            // Both the place and the tilt are this hand's own: the panel rides the
+            // web the hand wears, and leans with that hand's wand (see
+            // [`panel_turn`]).
             let mut translation = panel_pose(pose);
-            let mut rotation = leaning;
+            let mut rotation = panel_turn(aims[index].unwrap_or(pose.rotation));
             // Both of those are play-space ones; the room's own frame is what the
             // scene draws in, so the panel wears the rig's pose on top of them.
             if let Some(pose) = world.get_resource::<CubePose>().copied() {
@@ -345,35 +348,44 @@ fn panel_pose(hand: HandPose) -> Vec3 {
     hand.translation + hand.rotation * panel_offset()
 }
 
-/// The turn the panel wears, where the panel is drawn: **the turn the counter on
-/// the gun wears** ([`MAGAZINE_NUMBER_TILT`]).
+/// The turn the panel wears, from the wand of the hand carrying it: **the turn the
+/// counter on the gun wears** ([`MAGAZINE_NUMBER_TILT`]).
 ///
-/// The counter is a child of the gun, so it is turned by the gun's own pose and
-/// then by that tilt. The panel wears exactly the same, so the run's numbers lean
-/// the way the balls left in the gun lean.
+/// The counter is a child of the gun, so it is turned by the gun's pose and then
+/// by that tilt. A panel is worn on a *hand*, so it is turned by that hand's own
+/// **aim** pose — the wand down the way that hand points — and then by the same
+/// tilt: the panel on the hand holding the gun leans exactly like the counter that
+/// is really there, and the other hand's panel leans that way about its own wand.
+/// Each panel follows the hand it is worn on and neither follows the other.
 ///
-/// Writing the tilt in the **hand's** frame instead does not: the counter is worn
-/// in the *aim* pose's frame — the wand down the way the player is looking — while
-/// a panel hanging off the grip pose is turned in the *grip* frame, and the two
-/// frames are related by whatever base transform the runtime uses for that
-/// controller profile. A tilt written in the hand's frame is therefore leaned off
-/// from the counter by that base transform, which is what leaves a panel square to
-/// the grip while the counter looks right.
-///
-/// The *place* stays the hand's, so the panel still rides the web; only its tilt
-/// is the gun's. Both hands' panels wear it, so the pair read the same way.
-fn panel_turn(gun: Quat) -> Quat {
-    gun * Quat::from_rotation_x(MAGAZINE_NUMBER_TILT)
+/// The tilt cannot be written in the *grip* frame instead: a runtime puts a base
+/// transform between a hand's grip pose and its aim pose, per controller profile,
+/// and a tilt written in the grip frame is leaned off from the counter by that
+/// much — which left the panel square to the grip while the counter a few
+/// centimetres away looked right. Wearing the aim pose outright settles it: that
+/// base transform is the runtime's own and is never written down here.
+fn panel_turn(facing: Quat) -> Quat {
+    facing * Quat::from_rotation_x(MAGAZINE_NUMBER_TILT)
 }
 
-/// Where the gun is turned, in the play space, this frame. The identity where
-/// there is no gun to read — a world with no rig in it at all.
-fn gun_rotation(world: &World) -> Quat {
-    world
-        .get_resource::<RigRefs>()
-        .and_then(|refs| world.get::<Transform>(refs.gun))
-        .map(|gun| gun.rotation)
-        .unwrap_or(Quat::IDENTITY)
+/// Each hand's aim pose as a turn, in the play space: index 0 is the right hand, 1
+/// the left. `None` where no session is driving the view — the desktop stand-in —
+/// or where that hand's wand has not been reported yet; the hand's own pose stands
+/// in for it then.
+fn aim_poses(world: &World) -> [Option<Quat>; 2] {
+    let Some(frame) = world
+        .get_resource::<XrRuntime>()
+        .and_then(|runtime| runtime.frame())
+    else {
+        return [None, None];
+    };
+    let aim = |hand: XrHand| {
+        frame
+            .controller_aim
+            .get(&XrTracker::Hand(hand))
+            .map(|pose| pose.rotation)
+    };
+    [aim(XrHand::Right), aim(XrHand::Left)]
 }
 
 /// Where the panel's centre stands, in the hand's own frame: out past the palm's
@@ -601,8 +613,7 @@ mod tests {
         );
     }
 
-    /// Each panel rides its own hand — the place is that hand's web — while both
-    /// hands' panels lean the one way the counter on the gun leans.
+    /// Each panel rides its own hand, for its place and its lean alike.
     #[test]
     fn the_readout_hangs_off_the_hand_that_carries_it() {
         let mut world = world_with_readout();
@@ -610,10 +621,10 @@ mod tests {
         update(&mut world, FRAME);
 
         let rig = DesktopRig::default();
-        let leaning = panel_turn(gun_rotation(&world));
         for hand in [XrHand::Right, XrHand::Left] {
             let panel = panels(&world)[hand_index(hand)];
-            let translation = panel_pose(desktop_hand(&rig, hand));
+            let carried = desktop_hand(&rig, hand);
+            let translation = panel_pose(carried);
             let transform = *world.get::<Transform>(panel.root).expect("a placed panel");
             assert!(
                 (transform.translation - translation).length() < 1e-5,
@@ -621,8 +632,9 @@ mod tests {
                 transform.translation
             );
             assert!(
-                (transform.rotation * Vec3::Z - leaning * Vec3::Z).length() < 1e-4,
-                "{hand:?}: and leans the way the counter on the gun leans: {:?}",
+                (transform.rotation * Vec3::Z - panel_turn(carried.rotation) * Vec3::Z).length()
+                    < 1e-4,
+                "{hand:?}: and leans with the wand that hand is on: {:?}",
                 transform.rotation
             );
         }
@@ -647,8 +659,9 @@ mod tests {
         };
 
         let at = panel_pose(held);
-        // No gun in this world, so the panel leans the counter's tilt alone.
-        let turn = panel_turn(gun_rotation(&World::new()));
+        // No wand reported for this hand, so the panel leans the counter's tilt on
+        // the hand's own pose.
+        let turn = panel_turn(held.rotation);
 
         // The face leans the way the counter on the gun leans
         // ([`MAGAZINE_NUMBER_TILT`]): up and back along the hand, read off the same
@@ -706,11 +719,11 @@ mod tests {
         );
     }
 
-    /// The readout is held in the hand, so the wrist swings it about — and working
-    /// the hand does not lean the panel: its tilt is the counter's, worn off the
-    /// gun, so a rolled wrist never leaves the two readouts at odds.
+    /// The readout is held in the hand, so the wrist swings it about — and the lean
+    /// it wears is the counter's tilt, worn off the wand that hand points: the
+    /// wand's own turn leans the panel by that much on top.
     #[test]
-    fn the_wrist_swings_the_readout_without_leaning_it() {
+    fn the_wrist_swings_the_readout_and_its_wand_leans_it() {
         let held = HandPose {
             translation: Vec3::new(-0.30, 1.25, -0.45),
             rotation: Quat::IDENTITY,
@@ -732,23 +745,24 @@ mod tests {
             "it is held clear of the hand: {:?}",
             at - held.translation
         );
-        // The turn takes the gun and not the hand, so a gun turned by any amount
-        // leans the panel by that much on top of the counter's own tilt.
-        let gun = Quat::from_rotation_x(0.3);
+        // The turn takes the hand's own wand, so a wand turned by any amount leans
+        // the panel by that much on top of the counter's own tilt.
+        let wand = Quat::from_rotation_x(0.3);
         let leaning = Quat::from_axis_angle(Vec3::X, 0.3 + MAGAZINE_NUMBER_TILT) * Vec3::Z;
         assert!(
-            (panel_turn(gun) * Vec3::Z - leaning).length() < 1e-4,
-            "the panel's tilt is the counter's, worn off the gun: {:?} vs {leaning:?}",
-            panel_turn(gun) * Vec3::Z
+            (panel_turn(wand) * Vec3::Z - leaning).length() < 1e-4,
+            "the panel's tilt is the counter's, worn off that hand's wand: {:?} vs {leaning:?}",
+            panel_turn(wand) * Vec3::Z
         );
     }
 
     /// With a session running the hands are the ones the runtime reports, not the
     /// stand-in: this is the pose the player actually reads the run off. Each
-    /// hand carries its own panel, so which of them holds the gun moves neither
-    /// panel's place — and the gun's own turn leans both, whichever hand has it.
+    /// hand's panel follows its own hand — the place off the grip pose it hangs in,
+    /// the lean off the aim pose its wand points along — so working one hand never
+    /// turns the other hand's panel.
     #[test]
-    fn the_readout_rides_both_tracked_hands() {
+    fn the_readout_follows_the_hand_it_is_worn_on() {
         let mut world = world_with_readout();
         let left = HandPose {
             translation: Vec3::new(-0.35, 1.28, -0.55),
@@ -758,73 +772,80 @@ mod tests {
             translation: Vec3::new(0.4, 1.31, -0.48),
             rotation: Quat::from_rotation_y(0.6),
         };
-        let mut runtime = XrRuntime::default();
-        runtime.state = XrSessionState::Focused;
-        let mut frame = XrFrame::default();
-        for (hand, pose) in [(XrHand::Left, left), (XrHand::Right, right)] {
-            frame.controller_poses.insert(
-                XrTracker::Hand(hand),
-                XrPose {
-                    translation: pose.translation,
-                    rotation: pose.rotation,
-                },
-            );
-        }
-        runtime.frame = Some(frame);
-        world.insert_resource(runtime);
-        // The gun, turned off the play space's own axes: the panels lean with it
-        // rather than with the hand that happens to be holding it.
-        let gun = Quat::from_rotation_y(0.4) * Quat::from_rotation_x(-0.3);
-        let anchor = world
-            .spawn(Transform {
-                rotation: gun,
-                ..Default::default()
-            })
-            .id();
-        let face = || crate::game::spawn::FaceParts {
-            glass: anchor,
-            frame: Vec::new(),
-            ribs: Vec::new(),
+        // Each hand's wand sits off its grip pose by that hand's own base
+        // transform — the runtime's, and not the same on the two hands.
+        let aims = [
+            Quat::from_rotation_y(0.9) * Quat::from_rotation_x(0.35),
+            Quat::from_rotation_y(-0.4) * Quat::from_rotation_x(-0.3),
+        ];
+        let set_frame = |world: &mut World, aims: [Quat; 2]| {
+            let mut runtime = XrRuntime::default();
+            runtime.state = XrSessionState::Focused;
+            let mut frame = XrFrame::default();
+            for (hand, pose) in [(XrHand::Left, left), (XrHand::Right, right)] {
+                let aim = aims[hand_index(hand)];
+                frame.controller_poses.insert(
+                    XrTracker::Hand(hand),
+                    XrPose {
+                        translation: pose.translation,
+                        rotation: pose.rotation,
+                    },
+                );
+                frame.controller_aim.insert(
+                    XrTracker::Hand(hand),
+                    XrPose {
+                        translation: pose.translation,
+                        rotation: aim,
+                    },
+                );
+            }
+            runtime.frame = Some(frame);
+            world.insert_resource(runtime);
         };
-        world.insert_resource(RigRefs {
-            origin: anchor,
-            camera: anchor,
-            gun: anchor,
-            aim_line: Vec::new(),
-            barrel: anchor,
-            cube: crate::game::spawn::CubeParts {
-                root: anchor,
-                faces: [face(), face(), face(), face(), face(), face()],
-            },
-            cage: crate::game::physics::RoomCage { faces: [anchor; 6] },
-            light: anchor,
-            impact_flashes: Vec::new(),
-            laser_beams: Vec::new(),
-        });
-
-        update(&mut world, FRAME);
-
-        let leaning = panel_turn(gun);
-        let placed = |world: &World, hand: XrHand, pose: HandPose| {
+        let wears = |world: &World, hand: XrHand, pose: HandPose, aim: Quat| {
             let panel = panels(world)[hand_index(hand)];
             let transform = *world.get::<Transform>(panel.root).expect("a placed panel");
             (transform.translation - panel_pose(pose)).length() < 1e-5
-                && (transform.rotation * Vec3::Z - leaning * Vec3::Z).length() < 1e-4
+                && (transform.rotation * Vec3::Z - panel_turn(aim) * Vec3::Z).length() < 1e-4
         };
+
+        set_frame(&mut world, aims);
+        update(&mut world, FRAME);
+
         assert!(
-            placed(&world, XrHand::Left, left),
-            "the left hand carries its own readout"
+            wears(&world, XrHand::Left, left, aims[1]),
+            "the left hand carries its own readout, leaning with its own wand"
         );
         assert!(
-            placed(&world, XrHand::Right, right),
-            "and the right hand carries another"
+            wears(&world, XrHand::Right, right, aims[0]),
+            "and the right hand carries another, leaning with its own"
         );
 
+        // The hand holding the gun swings its wand: only that hand's panel turns.
+        // A panel whose lean was read off the gun itself turned the left hand's
+        // readout along with the right hand's, which is what this guards.
+        let mut turned = aims;
+        turned[0] = Quat::from_rotation_y(1.4) * aims[0];
+        set_frame(&mut world, turned);
+        update(&mut world, FRAME);
+
+        assert!(
+            wears(&world, XrHand::Right, right, turned[0]),
+            "the gun hand's panel turns with the wand it is on"
+        );
+        assert!(
+            wears(&world, XrHand::Left, left, aims[1]),
+            "and the other hand's readout stays where its own hand leaves it"
+        );
+
+        // Which hand is holding the gun moves neither panel: both are their own
+        // hand's.
         world.insert_resource(PreferredHand(XrHand::Left));
         update(&mut world, FRAME);
 
         assert!(
-            placed(&world, XrHand::Left, left) && placed(&world, XrHand::Right, right),
+            wears(&world, XrHand::Left, left, aims[1])
+                && wears(&world, XrHand::Right, right, turned[0]),
             "and swapping the gun's hand moves neither readout"
         );
     }
