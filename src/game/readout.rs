@@ -220,6 +220,10 @@ pub fn update(world: &mut World, dt: f32) {
     // The hands first: a readout exists where a hand does, and nowhere else.
     let poses = hand_poses(world);
     let aims = aim_poses(world);
+    // The readout is the run's own, so it fades with the run: a panel coming in
+    // takes the numbers away with the field it stands over (see
+    // [`super::fade`]).
+    let alpha = super::fade::play_alpha(world);
     for hand in [XrHand::Right, XrHand::Left] {
         let index = hand_index(hand);
         let panel = hands[index];
@@ -241,7 +245,12 @@ pub fn update(world: &mut World, dt: f32) {
                 transform.rotation = rotation;
             }
         }
-        set_shown(world, panel.root, shown(world, poses[index].is_some()));
+        set_shown(
+            world,
+            panel.root,
+            shown(poses[index].is_some(), alpha),
+            alpha,
+        );
     }
 
     // The run's numbers, or the warning a refused trigger put up in their place.
@@ -284,14 +293,13 @@ fn tick_notice(world: &mut World, dt: f32) -> Option<Key> {
     None
 }
 
-/// Whether the readout is part of the interface this frame.
+/// Whether the readout is drawn this frame.
 ///
-/// It needs a hand to hang off, and it stands aside whenever a panel is the
-/// interface — the title screen, the pause menu, the settings or the end of the
-/// run — rather than being read through one. Those are exactly the frames a run
-/// is not being played.
-fn shown(world: &World, carried: bool) -> bool {
-    carried && super::flow::playing(world)
+/// It needs a hand to hang off, and it is part of the *run* rather than of the
+/// panel standing over it: it stands aside as the run does, and only once the
+/// run's share of the frame is gone (see [`super::fade`]).
+fn shown(carried: bool, alpha: f32) -> bool {
+    carried && alpha > 0.0
 }
 
 /// Where each hand is in the play space this frame: index 0 is the right hand,
@@ -400,14 +408,17 @@ fn panel_offset() -> Vec3 {
     Vec3::new(0.0, READOUT_WEB_UP, -READOUT_WEB_OUT)
 }
 
-/// Draw the panel or stand it down, without touching a frame that changes
-/// nothing: the flag is propagated down the subtree when it does change.
+/// Draw the panel at `alpha` or stand it down, without touching a frame that
+/// changes nothing: the flag is propagated down the subtree when it does change.
 ///
 /// Standing down takes the panel's physical size away with its visibility. An
 /// invisible panel still answers a controller's ray, and the readout is not
 /// something to be read through when a menu is up in front of it — a menu the
 /// panel swallowed the pointer for would simply not respond.
-fn set_shown(world: &mut World, root: Entity, shown: bool) {
+fn set_shown(world: &mut World, root: Entity, shown: bool, alpha: f32) {
+    if shown {
+        super::fade::apply(world, root, alpha);
+    }
     let hidden = matches!(world.get::<Visibility>(root), Some(Visibility::Hidden));
     if shown == !hidden {
         return;
@@ -604,8 +615,8 @@ mod tests {
         // Standing a readout down (a menu is up) and bringing it back has to
         // keep the back: `set_shown` rewrites the presenter's target.
         let root = panels(&world)[0].root;
-        set_shown(&mut world, root, false);
-        set_shown(&mut world, root, true);
+        set_shown(&mut world, root, false, 0.0);
+        set_shown(&mut world, root, true, 1.0);
         assert_eq!(
             world.get::<UiPresenter>(root).expect("a panel").back,
             PanelBack::Fill(READOUT_BACK),

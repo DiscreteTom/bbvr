@@ -110,7 +110,9 @@ The menu offers the six things a menu like this always does, in one column:
 
 - While a panel is the interface — the title, the pause, the leaderboard, the
   settings, the credits or the summary — the room and the gun step aside rather
-  than sitting between the player and the text.
+  than sitting between the player and the text. Stepping aside is a fade on the
+  run's side, not a cut (see
+  [The interface fades out, and then fades in](#the-interface-fades-out-and-then-fades-in)).
 - The room is also held still: the squeeze, the thumbsticks, `Y` and the desktop
   stand-in's own controls are all part of *playing* the room, so a panel over the
   game leaves it exactly where it was. Working the room under a menu would also
@@ -149,6 +151,41 @@ The menu offers the six things a menu like this always does, in one column:
   *continue* that picks a saved run back up has no such place to leave it — the
   room the save names has never been in this player's hands — so that run opens
   with the room in front of the player, like a fresh one.
+
+## The interface fades out, and then fades in
+
+- A switch takes **0.32 s**, both ways: starting a run, continuing one, and the
+  menu coming up over a pause. The view going out fades all the way to nothing
+  over the first half of it, and the one coming in comes up over the second.
+- **The two are never on screen together.** They are deliberately not crossed:
+  fading both at once puts a half-transparent panel over a half-transparent room,
+  and the middle of the switch reads as one washed-together double instead of as
+  one thing leaving and another arriving. What the player sees is the run going,
+  and then the panel turning up.
+- The seam between the two halves is a moment with nothing drawn at all — one
+  frame of it, at most. That is not a black veil over the frame either: it is
+  simply nothing, so in passthrough AR the moment shows the player's own room,
+  which is the one thing a transition here can never cover.
+- The fade is the two views' **own opacity** — the engine's subtree modulate,
+  and nothing else. The obvious way to move between screens, a black rectangle
+  drawn over the frame with the swap hidden behind it, is the one thing this game
+  cannot do: in passthrough AR the app is drawn over the player's own room, and a
+  black veil is a black veil stretched across it.
+- What fades on the run's side is everything the run *is*: the room and its
+  field, the numbers on the blocks, the gun, the balls in the air, and the readout
+  on the player's hands. They arrive and leave as one thing.
+- **The interface's own screens do not fade with each other.** Opening the
+  leaderboard, the settings or the credits from the menu puts the new screen up
+  where the menu stood, with no fade at all: the interface never has two panels
+  standing at once, and there is no run between the two of them to fade through.
+- A panel on its way out is still drawn while it fades, but it is not the
+  interface any more: it answers no button, and the menu it is fading into is not
+  put up until it has gone. Pausing again in the middle of a fade takes the panel
+  on its way out down on the spot and brings the menu back up — the two are never
+  seen together.
+- The app's own opening is not a fade: the first frame of a session is already
+  where the interface belongs, on the title's menu, so nothing is faded in from
+  nothing.
 
 ## Reaching the menu
 

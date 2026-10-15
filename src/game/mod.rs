@@ -12,6 +12,7 @@ pub mod credits;
 pub mod cube;
 pub mod digits;
 pub mod effects;
+pub mod fade;
 pub mod field;
 pub mod flight;
 pub mod flow;
@@ -228,4 +229,11 @@ pub fn build_game(app: &mut App) {
     } else if input::autoplay() {
         flow::begin(&mut app.world);
     }
+
+    // The fade between a run and the panel standing over it, settled where the
+    // interface already is — the title's menu, or whichever screen a development
+    // switch above opened — so the app does not fade its own opening in (see
+    // [`fade`]).
+    let fade = fade::Fade::settled(&app.world);
+    app.world.insert_resource(fade);
 }

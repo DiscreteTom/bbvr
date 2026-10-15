@@ -10,8 +10,8 @@ use crate::sim::options::Language;
 use crate::sim::{RunSave, Sim};
 use draclyn::ecs::prelude::{QueryState, World};
 use draclyn::{
-    App, Camera, ChildOf, I18nModule, InputModule, InputState, KeyCode, Quat, SceneModule,
-    UiEvents, UiModule, UiPointers, Vec3, XrOrigin, XrPose,
+    App, Camera, ChildOf, I18nModule, InputModule, InputState, KeyCode, Modulate, Quat,
+    SceneModule, UiEvents, UiModule, UiPointers, Vec3, XrOrigin, XrPose,
 };
 
 /// A world with a camera and everything the menu reads, and nothing that draws a
@@ -269,6 +269,51 @@ fn start_game_begins_a_run_and_takes_the_menu_down() {
     assert_eq!(get(&app.world), Run::Playing, "a fresh run is playing");
     assert!(!is_open(&app.world), "and the menu is out of the way");
     assert_eq!(app.world.resource::<Game>().0.score, 0, "a fresh run");
+}
+
+/// Starting a run does not blink the menu out of the frame: the run starts
+/// first, and the menu is left standing to be faded out of it, wearing the part
+/// of the frame the run has not taken (see [`crate::game::fade`]).
+#[test]
+fn starting_a_run_leaves_the_menu_standing_to_fade_out_of_it() {
+    let mut app = menu_app();
+    let fade = crate::game::fade::Fade::settled(&app.world);
+    app.world.insert_resource(fade);
+    update(&mut app.world);
+    let menu = app
+        .world
+        .resource::<MainMenu>()
+        .root
+        .expect("the menu is up");
+    let start = button_for(&app, Item::Start);
+
+    click(&mut app.world, start);
+
+    assert_eq!(get(&app.world), Run::Playing, "the run starts");
+    assert!(!is_open(&app.world), "and the menu is out of the interface");
+    assert!(
+        app.world.get_entity(menu).is_ok(),
+        "but it is still standing there, to be faded out of the run's frame"
+    );
+
+    // One frame of the fade, and the menu is on its way out with the run still
+    // nowhere: the two are never drawn together (see [`crate::game::fade`]).
+    crate::game::fade::update(&mut app.world, 1.0 / 90.0);
+    let menu_share = crate::game::fade::panel_alpha(&app.world);
+    assert!(
+        menu_share > 0.0 && menu_share < 1.0,
+        "the menu is fading out of the frame: {menu_share}"
+    );
+    assert_eq!(
+        app.world.get::<Modulate>(menu),
+        Some(&Modulate::alpha(menu_share)),
+        "and it is drawn at the share of the frame it has left"
+    );
+    assert_eq!(
+        crate::game::fade::play_alpha(&app.world),
+        0.0,
+        "with the run not drawn beside it while it goes"
+    );
 }
 
 #[test]

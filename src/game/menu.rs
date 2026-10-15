@@ -25,11 +25,11 @@
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    despawn_recursive, AppExit, Color, InputState, KeyCode, LabelBuilder, PanelBuilder, TextAlign,
-    Transform, UiEvent, UiEvents, UiNode, UiPresenter, Vec2, XrControllerButton, XrHand, XrRuntime,
-    XrTracker,
+    AppExit, Color, InputState, KeyCode, LabelBuilder, PanelBuilder, TextAlign, Transform, UiEvent,
+    UiEvents, UiNode, UiPresenter, Vec2, XrControllerButton, XrHand, XrRuntime, XrTracker,
 };
 
+use crate::game::components::PanelRoot;
 use crate::game::flow::{self, Run};
 use crate::game::i18n::Key;
 use crate::game::meta::Meta;
@@ -141,16 +141,19 @@ pub fn update(world: &mut World) {
         };
         match item {
             Item::Start => {
-                close(world);
+                // The run starts first, so the menu is standing down *into* one:
+                // that is what tells the fade to carry it out rather than take
+                // it down on the spot (see [`super::fade::dismiss`]).
                 flow::start_run(world);
+                close(world);
                 return;
             }
             Item::Continue => {
-                close(world);
                 // Nothing to continue — a save that has gone since the button
                 // was put up — leaves the player at the menu, which is where
                 // they were.
                 flow::resume(world);
+                close(world);
                 return;
             }
             Item::Leaderboard => {
@@ -276,7 +279,11 @@ fn continuable(world: &World) -> bool {
 
 fn open(world: &mut World) {
     let root = world
-        .spawn((UiPresenter::panel(CANVAS, METERS), Transform::default()))
+        .spawn((
+            UiPresenter::panel(CANVAS, METERS),
+            Transform::default(),
+            PanelRoot,
+        ))
         .id();
     PanelBuilder::new()
         .fill(Color::rgba(0.05, 0.06, 0.09, 0.97))
@@ -331,7 +338,7 @@ fn open(world: &mut World) {
 fn close(world: &mut World) {
     let root = world.resource_mut::<MainMenu>().root.take();
     if let Some(root) = root {
-        despawn_recursive(world, root);
+        super::fade::dismiss(world, root);
     }
     world.resource_mut::<MainMenu>().items.clear();
 }

@@ -298,7 +298,7 @@ Every block is the same material: what a block is, is its hit points.
 | Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing |
 | Back | A blank slate, never the numbers mirrored: the panel's own back is a flat fill of the front's slate at full opacity (`PanelBack::Fill`), so turning the hand over shows the panel's colour rather than the canvas drawn from behind |
-| While a panel is up | Not drawn: the title, the pause, the leaderboard, the settings, the credits and the end of a run are the interface while they are up |
+| While a panel is up | Not drawn: the title, the pause, the leaderboard, the settings, the credits and the end of a run are the interface while they are up. It is part of the run rather than of the panel, so it fades out with the run and back in with it over the interface's 0.32 s fade |
 | Desktop stand-in | A hand held 20 cm out to the side its arm is on, 24 cm below the eye and 60 cm in front, **holding the wand the way the gun hand holds it** — the handle pointing the way the player is looking, the palm turned in, the fingers wrapped down the far side of the grip — so the panel it carries stands where a hand on the gun carries it: below the eye, flipped up out of the flat |
 
 The panel is placed in the hand's own frame, and that frame is the one OpenXR's
@@ -357,6 +357,7 @@ a run — is placed in front of the player again.
 | Screens | The leaderboard, the settings and the credits are drawn instead of the menu, and the menu comes back when they close |
 | The pause | The menu over a running game. The run's clock does not tick, the physical world does not step, and the room is not worked: balls keep their pose and velocity, and the room holds still, until the run resumes |
 | The end of a run | The summary's two columns — the run's numbers and the leaderboard — and its buttons: *play again* and *main menu* |
+| Fade | 0.32 s between a run and the panel standing over it, both ways: the view going out fades over the first half, and the one coming in over the second — the two are never drawn together, so the middle of a switch holds one view leaving and not yet the next. It is the two views' own opacity, never a veil over them, because a black veil is visible in passthrough AR. Screens of the interface replacing one another do not fade at all |
 
 ## The save
 

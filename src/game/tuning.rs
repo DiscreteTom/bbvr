@@ -161,6 +161,16 @@ pub const READOUT_NOTICE_COLOR: Color = Color::rgb(1.0, 0.42, 0.34);
 
 /// Mouse look sensitivity, radians per pixel.
 pub const MOUSE_SENS: f32 = 0.0032;
+
+/// How long the interface takes to switch between the run and the panel standing
+/// over it, in either direction: what the player sees when a run starts, when
+/// one is continued, and when the menu pauses one.
+///
+/// A switch is two fades, one after the other — the view going out over the
+/// first half of this and the one coming in over the second (see
+/// [`crate::game::fade`]) — so the run and the panel are never drawn together,
+/// and each of them has half of this to arrive or leave on.
+pub const FADE_SECS: f32 = 0.32;
 /// How fast the desktop stand-in turns the cube, radians per pixel of drag.
 pub const DESKTOP_SPIN: f32 = 0.008;
 /// How fast a thumbstick turns the room, radians per second at a full push in

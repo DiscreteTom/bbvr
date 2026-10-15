@@ -141,7 +141,12 @@ is the lowest demand a VR action game can have while still being about the body.
   own pick is what the profile holds from then on.
 - **Motion sensitivity.** There is no artificial movement to reduce: nothing
   moves the player, and the camera goes where the head goes. What does move is
-  a laser's beam, which sweeps a line in a fixed 0.24 s and then fades.
+  a laser's beam, which sweeps a line in a fixed 0.24 s and then fades. The
+  interface moves between a run and the panel over it over a 0.32 s fade of the
+  two views' own opacity — the one going out first, the other arriving after it:
+  a fade is not movement, and it is the one transition that does not have to
+  cover the player's own room to hide the swap (see
+  [11-menu-and-flow.md](./11-menu-and-flow.md)).
 
 ## Session length
 

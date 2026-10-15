@@ -454,11 +454,15 @@ fn the_room_a_run_is_picked_back_up_in_draws_the_devices_in_it() {
     );
 
     // The player presses *continue*: the run is rebuilt, and the room it is
-    // built with is drawn in that same frame.
+    // built with is drawn once the menu has finished going out of the frame and
+    // the run has started coming in (see [`crate::game::fade`]) — and the room
+    // is rebuilt while it is still the menu's turn, so every device's mesh is in
+    // it before it is shown.
     assert!(
         flow::resume(&mut app.world),
         "the save is there to continue"
     );
+    crate::game::fade::update(&mut app.world, crate::game::tuning::FADE_SECS);
     crate::game::field::sync(&mut app.world);
     step_aside(&mut app.world);
     propagate.run(&mut app.world);

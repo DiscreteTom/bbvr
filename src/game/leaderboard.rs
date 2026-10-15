@@ -8,10 +8,9 @@
 //! ones before it rather than on its own.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{
-    despawn_recursive, Color, PanelBuilder, Transform, UiEvent, UiEvents, UiNode, UiPresenter, Vec2,
-};
+use draclyn::{Color, PanelBuilder, Transform, UiEvent, UiEvents, UiNode, UiPresenter, Vec2};
 
+use crate::game::components::PanelRoot;
 use crate::game::i18n::Key;
 use crate::game::meta::Meta;
 use crate::game::panel::{self, CANVAS, METERS};
@@ -34,7 +33,11 @@ pub(crate) fn open(world: &mut World) {
         return;
     }
     let root = world
-        .spawn((UiPresenter::panel(CANVAS, METERS), Transform::default()))
+        .spawn((
+            UiPresenter::panel(CANVAS, METERS),
+            Transform::default(),
+            PanelRoot,
+        ))
         .id();
     PanelBuilder::new()
         .fill(Color::rgba(0.05, 0.06, 0.09, 0.97))
@@ -114,7 +117,7 @@ pub(crate) fn open(world: &mut World) {
 pub(crate) fn close(world: &mut World) {
     let root = world.resource_mut::<Leaderboard>().root.take();
     if let Some(root) = root {
-        despawn_recursive(world, root);
+        super::fade::dismiss(world, root);
     }
     world.resource_mut::<Leaderboard>().back = None;
     log::info!("leaderboard closed");

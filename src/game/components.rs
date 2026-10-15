@@ -237,6 +237,15 @@ pub struct CubeRoot;
 #[derive(Component)]
 pub struct GunRoot;
 
+/// A panel standing in for the run: the main menu, a screen opened from it, or
+/// the summary at the end of a run.
+///
+/// It is what the fade calls the *panel* view (see [`super::fade`]): the
+/// panel's share of the frame is put on every one of these as a subtree, and the
+/// run wears what is left of it.
+#[derive(Component)]
+pub struct PanelRoot;
+
 /// The barrel that recoils when the gun hand is struck.
 #[derive(Component)]
 pub struct GunBarrel;

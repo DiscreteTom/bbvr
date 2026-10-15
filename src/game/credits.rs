@@ -6,10 +6,10 @@
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    despawn_recursive, Color, GameConfig, PanelBuilder, Transform, UiEvent, UiEvents, UiNode,
-    UiPresenter, Vec2,
+    Color, GameConfig, PanelBuilder, Transform, UiEvent, UiEvents, UiNode, UiPresenter, Vec2,
 };
 
+use crate::game::components::PanelRoot;
 use crate::game::i18n::Key;
 use crate::game::panel::{self, CANVAS, METERS};
 
@@ -31,7 +31,11 @@ pub fn open(world: &mut World) {
         return;
     }
     let root = world
-        .spawn((UiPresenter::panel(CANVAS, METERS), Transform::default()))
+        .spawn((
+            UiPresenter::panel(CANVAS, METERS),
+            Transform::default(),
+            PanelRoot,
+        ))
         .id();
     PanelBuilder::new()
         .fill(Color::rgba(0.05, 0.06, 0.09, 0.97))
@@ -108,7 +112,7 @@ fn version_tag(world: &World) -> String {
 pub fn close(world: &mut World) {
     let root = world.resource_mut::<Credits>().root.take();
     if let Some(root) = root {
-        despawn_recursive(world, root);
+        super::fade::dismiss(world, root);
     }
     world.resource_mut::<Credits>().back = None;
 }

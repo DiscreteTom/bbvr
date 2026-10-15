@@ -57,6 +57,9 @@ pub fn drive_world(world: &mut World) {
     super::settings::update(world);
     super::credits::update(world);
     super::summary::update(world);
+    // Where the interface has got to: the run and the panel standing over it
+    // trade the frame over a fade, and both of them are about to be drawn.
+    super::fade::update(world, dt);
     // The music follows the game: it opens on the menu, holds with the pause and
     // starts over on the way back, so it reads the phase once the frame has
     // settled where the run is.
@@ -88,6 +91,11 @@ pub fn drive_world(world: &mut World) {
 /// run — so the room and the gun step aside rather than sitting between the
 /// player and the text.
 ///
+/// Stepping aside is a fade, not a cut: the run is drawn at the share of the
+/// frame a panel has left it with, and stands down only once that share is gone
+/// (see [`super::fade`]), so the panel arrives over the room instead of the room
+/// blinking away under it.
+///
 /// What steps aside is the *drawing*: everything drawn in the room's own space
 /// hangs off the room's root and goes with it — the field's blocks are one mesh
 /// there, and its numbers another (see [`super::blocks`] and
@@ -97,7 +105,7 @@ fn step_aside(world: &mut World) {
     let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
         return;
     };
-    let hidden = !super::flow::playing(world);
+    let alpha = super::fade::play_alpha(world);
     let mut pieces = vec![refs.cube.root];
     // The gun hangs off the player's own rig rather than the room, so it is not
     // covered by hiding the room: it steps aside on its own.
@@ -114,7 +122,8 @@ fn step_aside(world: &mut World) {
     // rather than hanging in front of the panel.
     pieces.extend(world.resource::<super::flight::Flights>().entities());
     for entity in pieces {
-        set_visible(world, entity, !hidden);
+        super::fade::apply(world, entity, alpha);
+        set_visible(world, entity, alpha > 0.0);
     }
 }
 

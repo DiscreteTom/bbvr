@@ -7,11 +7,11 @@
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    despawn_recursive, Color, I18nKey, LabelBuilder, PanelBuilder, TextAlign, Transform, UiEvent,
-    UiEvents, UiNode, UiPresenter, UiText, Vec2,
+    Color, I18nKey, LabelBuilder, PanelBuilder, TextAlign, Transform, UiEvent, UiEvents, UiNode,
+    UiPresenter, UiText, Vec2,
 };
 
-use crate::game::components::Game;
+use crate::game::components::{Game, PanelRoot};
 use crate::game::flow::{self, Run};
 use crate::game::i18n::{self, Key};
 use crate::game::meta::{flush, Meta};
@@ -80,7 +80,11 @@ pub fn on_run_lost(world: &mut World) {
 
 fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
     let root = world
-        .spawn((UiPresenter::panel(CANVAS, METERS), Transform::default()))
+        .spawn((
+            UiPresenter::panel(CANVAS, METERS),
+            Transform::default(),
+            PanelRoot,
+        ))
         .id();
     PanelBuilder::new()
         .fill(Color::rgba(0.05, 0.06, 0.09, 0.97))
@@ -223,7 +227,7 @@ pub(crate) fn replace_in_front(world: &mut World) {
 fn close(world: &mut World) {
     let root = world.resource_mut::<Summary>().root.take();
     if let Some(root) = root {
-        despawn_recursive(world, root);
+        super::fade::dismiss(world, root);
     }
     let mut summary = world.resource_mut::<Summary>();
     summary.play = None;
@@ -235,14 +239,17 @@ fn close(world: &mut World) {
 
 /// Start a fresh run.
 fn play_again(world: &mut World) {
-    close(world);
+    // The run starts before the panel it replaces is stood down: that is what
+    // tells the fade the summary is fading *into* a run (see
+    // [`super::fade::dismiss`]).
     flow::start_run(world);
+    close(world);
 }
 
 /// Go back to the title screen, leaving the finished run behind.
 fn back_to_menu(world: &mut World) {
-    close(world);
     flow::set(world, Run::Title);
+    close(world);
     log::info!("back to the main menu");
 }
 
