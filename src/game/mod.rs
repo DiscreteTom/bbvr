@@ -23,6 +23,7 @@ pub mod i18n;
 pub mod input;
 pub mod laser_fx;
 pub mod leaderboard;
+pub mod locale;
 pub mod magazine;
 pub mod marker;
 pub mod menu;

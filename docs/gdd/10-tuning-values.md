@@ -399,7 +399,7 @@ entry, and saved with the profile. None of them changes a rule.
 | Vibration | A slider from silent to full, scaling every haptic pulse |
 | Music | A slider from silent to the music's own −10 dB |
 | Effects | A slider from silent to the level the effects were mixed at |
-| Language | English or Chinese (中文), each in its own name; saved as `en` / `zh` |
+| Language | English or Chinese (中文), each in its own name; saved as `en` / `zh`. The default is the system's own: a first launch with no profile opens in the system's language — Chinese on a system set to Chinese, English on any other |
 
 Each level is a square on the amplitude, so half way up a slider is half as
 loud rather than half the signal. What is *not* an option is part of the

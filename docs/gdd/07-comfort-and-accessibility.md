@@ -109,7 +109,7 @@ is the lowest demand a VR action game can have while still being about the body.
 | One-handed | The cube can be held and turned by one hand, and the gun fired by the other, with no loss |
 | Seated | Fully supported: the cube is held, not reached for on a floor |
 | Vibration | A level from silent to full, picked in the settings panel and saved with the profile. A level of zero drops every pulse before it reaches a controller |
-| Language | English or Chinese, picked in the settings panel and saved with the profile |
+| Language | English or Chinese, picked in the settings panel and saved with the profile. A launch with no profile to read opens in the language the system itself is set to |
 
 ## Perception variants
 
@@ -133,6 +133,12 @@ is the lowest demand a VR action game can have while still being about the body.
   settings and the end-of-run panel. A language is added by adding one variant
   to the locale — the build then fails until every key has that language's text,
   so no screen can be left behind in the old one.
+- **Language, before the player has picked one.** The screen that offers the
+  other language is itself written in the language in force, so a player who
+  reads only Chinese cannot be asked to find it in an English panel. A launch
+  with no profile to read therefore opens in the language the system is set to —
+  Chinese on a system set to Chinese, English on any other — and the player's
+  own pick is what the profile holds from then on.
 - **Motion sensitivity.** There is no artificial movement to reduce: nothing
   moves the player, and the camera goes where the head goes. What does move is
   a laser's beam, which sweeps a line in a fixed 0.24 s and then fades.

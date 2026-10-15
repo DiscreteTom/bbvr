@@ -8,6 +8,8 @@ use crate::sim::profile::PROFILE_KEY;
 use crate::sim::save::{RunSave, RUN_KEY};
 use crate::sim::Profile;
 
+use super::locale;
+
 /// The save: the profile that outlives every run, and the run itself, if there
 /// is one to pick back up.
 #[derive(Resource, Default)]
@@ -24,17 +26,32 @@ pub struct Meta {
 
 /// Read the profile, falling back to a fresh one when there is no save or the
 /// save cannot be read.
+///
+/// A fresh profile speaks the machine's own language rather than the game's
+/// default one (see [`super::locale`]): a player who has never played has
+/// nothing saved that says what they read, and the one screen that would say it
+/// — the settings panel — is written in whatever language the game opens in.
+/// Once the profile holds a language, that is the language, whatever the
+/// machine the game is opened on is set to.
 pub fn load(world: &World) -> Profile {
     let Some(fs) = world.get_resource::<Fs>() else {
-        return Profile::default();
+        return fresh();
     };
     match fs.read_user(PROFILE_KEY) {
         Ok(text) => Profile::from_text(&text),
         Err(err) => {
             log::info!("no profile yet ({err}); starting a fresh one");
-            Profile::default()
+            fresh()
         }
     }
+}
+
+/// The profile a machine without one starts with: the default records and
+/// settings, in the language the machine itself is set to.
+fn fresh() -> Profile {
+    let mut profile = Profile::default();
+    profile.options.language = locale::system();
+    profile
 }
 
 /// Write the profile back. A failure is logged and otherwise ignored: losing
@@ -164,6 +181,7 @@ mod tests {
     use draclyn::ecs::prelude::World;
     use std::path::PathBuf;
 
+    use crate::sim::options::Language;
     use crate::sim::Sim;
 
     /// A world with a user data directory of its own, so a test saves and reads
@@ -178,6 +196,40 @@ mod tests {
             user: user.clone(),
         });
         (world, user)
+    }
+
+    /// A machine with nothing saved is asked what it speaks: a player who has
+    /// never played picks no language, so the fresh profile is the machine's
+    /// own answer rather than the game's default.
+    #[test]
+    fn a_machine_with_no_profile_starts_in_the_machine_s_own_language() {
+        let (world, user) = world_with_data_dir("first-launch");
+        assert_eq!(load(&world).options.language, locale::system());
+        std::fs::remove_dir_all(user.parent().unwrap()).ok();
+    }
+
+    /// The machine is asked once. A profile that holds a language is the
+    /// language from then on, whatever machine the game is opened on: a player
+    /// who picked English on a Chinese headset keeps it.
+    #[test]
+    fn a_saved_language_beats_the_one_the_machine_is_set_to() {
+        let (world, user) = world_with_data_dir("language-chosen");
+        std::fs::create_dir_all(&user).unwrap();
+        let chosen = Language::ALL
+            .into_iter()
+            .find(|language| *language != locale::system())
+            .expect("the machine cannot be speaking both at once");
+        std::fs::write(
+            user.join(PROFILE_KEY),
+            format!("haptics=0.25\nlanguage={}\n", chosen.name()),
+        )
+        .unwrap();
+
+        let profile = load(&world);
+
+        assert_eq!(profile.options.language, chosen);
+        assert_eq!(profile.options.haptics, 0.25, "and the rest of the save");
+        std::fs::remove_dir_all(user.parent().unwrap()).ok();
     }
 
     #[test]

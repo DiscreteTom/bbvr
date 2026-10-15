@@ -86,7 +86,10 @@ button. It is where a run is started or continued, and where the settings panel
 leaderboard of the machine's best runs, and the credits live. Opening it over a
 run pauses the run: its clock and the room both stop, so a pause mid-volley
 resumes exactly where it was. The settings and the leaderboard are saved with the
-profile.
+profile. A launch with no profile to read has nothing to go on, so it opens in
+the language the system itself is set to — Chinese on a system set to Chinese,
+English on any other — and the settings panel is where it is changed from then
+on.
 
 The game opens **in front of the player**: the room and the panel come to them
 the first frame the session reports a head it can place things against, so an
