@@ -68,8 +68,11 @@ pub enum Key {
     Quit,
     /// The way out of the settings and the credits.
     Back,
-    /// The way back to the main menu from the end-of-run summary.
+    /// The way back to the main menu: out of the end-of-run summary, and out of
+    /// the pause menu.
     BackToMenu,
+    /// The pause menu's own word, over the run it has stopped.
+    Paused,
 
     /// The leaderboard: the panel the main menu opens, and the list the
     /// end-of-run summary shows beside the run's own numbers.
@@ -182,6 +185,10 @@ impl I18nKey<Language> for Key {
                 En => Cow::Borrowed("MAIN MENU"),
                 Zh => Cow::Borrowed("主菜单"),
             },
+            Key::Paused => match locale {
+                En => Cow::Borrowed("PAUSED"),
+                Zh => Cow::Borrowed("已暂停"),
+            },
 
             Key::Leaderboard => match locale {
                 En => Cow::Borrowed("LEADERBOARD"),
@@ -253,7 +260,7 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 26] = [
+    const ALL: [Key; 27] = [
         Key::Controls,
         Key::Readout {
             round: 3,
@@ -269,6 +276,7 @@ mod tests {
         Key::Quit,
         Key::Back,
         Key::BackToMenu,
+        Key::Paused,
         Key::Leaderboard,
         Key::LeaderboardNote,
         Key::LeaderboardEmpty,

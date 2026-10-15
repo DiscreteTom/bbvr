@@ -299,11 +299,11 @@ fn a_flying_reward_steps_aside_with_the_room() {
         "a reward flies in the open while the run is played"
     );
 
-    world.insert_resource(crate::game::flow::Run::Paused);
+    world.insert_resource(crate::game::flow::Run::Title);
     step_aside(&mut world);
     assert!(
         !shown(&world, reward),
-        "and steps aside when a panel is the interface"
+        "and steps aside when the title's menu is the interface"
     );
 }
 
@@ -454,15 +454,19 @@ fn the_room_a_run_is_picked_back_up_in_draws_the_devices_in_it() {
     );
 
     // The player presses *continue*: the run is rebuilt, and the room it is
-    // built with is drawn once the menu has finished going out of the frame and
-    // the run has started coming in (see [`crate::game::fade`]) — and the room
-    // is rebuilt while it is still the menu's turn, so every device's mesh is in
-    // it before it is shown.
+    // built with is drawn once the fade has finished (see [`crate::game::fade`])
+    // — and the room is rebuilt while the menu is still the thing on screen, so
+    // every device's mesh is in it before it is shown.
     assert!(
         flow::resume(&mut app.world),
         "the save is there to continue"
     );
-    crate::game::fade::update(&mut app.world, crate::game::tuning::FADE_SECS);
+    // One fade takes the menu out of the frame and the next brings the run in,
+    // so the frame is walked on until the run is the thing being drawn.
+    let whole_fade = crate::game::tuning::FADE_SECS;
+    while crate::game::fade::run_alpha(&app.world) <= 0.0 {
+        crate::game::fade::update(&mut app.world, whole_fade);
+    }
     crate::game::field::sync(&mut app.world);
     step_aside(&mut app.world);
     propagate.run(&mut app.world);

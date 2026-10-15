@@ -9,12 +9,12 @@ all before a single ball is fired.
 
 ## The phases
 
-| Phase | The menu | The run |
+| Phase | The panel | The run |
 | --- | --- | --- |
-| Title | up, with no run to play and a saved run to pick up, if there is one | none yet |
-| Playing | down | live, its clock counting |
-| Paused | up over the run | live but held: the clock and the room both stop |
-| Over | down; the summary is the interface | finished, the score banked |
+| Title | the main menu, with no run to play and a saved run to pick up, if there is one | none yet |
+| Playing | none | live, its clock counting |
+| Paused | the pause menu, **over** the run | live but held: the clock and the room both stop |
+| Over | the summary, in the run's place | finished, the score banked |
 
 - The game opens on the **title** screen. The menu is the whole interface, and
   nothing behind it is ticking: the run's clock has not started.
@@ -33,7 +33,9 @@ all before a single ball is fired.
   [07-comfort-and-accessibility.md](./07-comfort-and-accessibility.md)).
 - **Playing** is the game with no menu up. This is the only phase a run
   advances in.
-- **Paused** is a run with the menu, or a screen opened from it, over the top.
+- **Paused** is a run with the **pause menu** over the top. The run is still
+  there, held exactly where the pause caught it, and it goes on being drawn under
+  the panel (see [The pause menu](#the-pause-menu)).
 - **Over** is a full room. The summary takes over from the menu (see
   [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)).
 
@@ -43,7 +45,7 @@ The menu offers the six things a menu like this always does, in one column:
 
 | Entry | What it does |
 | --- | --- |
-| Continue | Picks the run back up. The menu's first entry, and only there when there is one |
+| Continue | Picks the saved run back up. The menu's first entry, and only there when there is one |
 | Start new game | Begins a fresh run, throwing away whatever run there was |
 | Leaderboard | Opens the machine's best runs |
 | Settings | Opens the adjustments and language panel |
@@ -51,13 +53,14 @@ The menu offers the six things a menu like this always does, in one column:
 | Quit | Stops the app |
 
 - **Continue** is the menu's first entry and its only conditional one. It is
-  there whenever there is a run to pick up — the run the player paused, or the
-  run the last round ended with — and it is not there at all when there is
-  neither: the menu opens on *start new game* instead, one row shorter.
-- Over a pause, *continue* resumes the run that is in memory, exactly where it
-  stopped. On the title screen there is no run in memory, so it picks the saved
-  run back up instead — which is what lets a run outlive the session that played
-  it.
+  there whenever there is a run written down to pick up — the run the last round
+  ended with, or one left half-played — and it is not there at all when there is
+  none: the menu opens on *start new game* instead, one row shorter.
+- The menu is the title screen's own panel, so what *continue* picks up is the
+  **saved** run: the run as the last round left it, which is what lets a run
+  outlive the session that played it. A run the player is in the middle of is the
+  pause menu's business, and *continue* there gives it back exactly where it
+  stopped (see [The pause menu](#the-pause-menu)).
 - The **leaderboard** is the machine's own board, not a network one: the best
   runs finished on this headset, kept with the profile so they survive a
   restart. It is where a good run is measured against the ones before it (see
@@ -69,6 +72,34 @@ The menu offers the six things a menu like this always does, in one column:
 - The leaderboard, the settings and the credits are drawn **instead of** the
   menu, not beside it, and the menu comes back when they close. There is never
   more than one panel in front of the player.
+
+## The pause menu
+
+- The menu button stops a run where it is, and what stands over it is the pause
+  menu — **not** the main menu. A paused run is still there, held exactly where
+  the pause caught it, and the player deciding whether to carry on is looking at
+  it, so the run goes on being drawn with the panel in front of it.
+- It has two entries, and they are the whole of the decision: **continue** puts
+  the run back in the player's hands where it stopped — a volley in flight and
+  all, because a pause is a pause — and **main menu** leaves it and goes back to
+  the title.
+- The same button resumes: a pause is closed the way it was opened.
+- The panel is small on purpose. The main menu, the settings, the credits, the
+  leaderboard and the summary are read *instead of* the game and are sized to be
+  read; the pause menu has two words in it, so it stands over the room it is
+  about without covering it up.
+- Nothing about the run is worked under it: the room holds still, the room's own
+  reset and the trigger are not read, and the run's clock does not tick (see
+  [Pausing holds the run, not just the input](#pausing-holds-the-run-not-just-the-input)).
+- **Leaving a run for the main menu does not throw it away.** A run is written
+  down at the end of every round, so the title's *continue* has the run the
+  player was in — as its last round left it, which is what a save is. Only what
+  was played since that round end is left out of it, exactly as it would be if
+  the session had been closed mid-round.
+- The panel stands where the interface stands (see
+  [What the menu does with the room](#what-the-menu-does-with-the-room)), and a
+  run being played lets that place go — so the first pause of a run puts the
+  panel in front of the player, and a recentred play space puts it back there.
 
 ## The run is written down every round
 
@@ -108,11 +139,16 @@ The menu offers the six things a menu like this always does, in one column:
 
 ## What the menu does with the room
 
-- While a panel is the interface — the title, the pause, the leaderboard, the
-  settings, the credits or the summary — the room and the gun step aside rather
-  than sitting between the player and the text. Stepping aside is a fade on the
-  run's side, not a cut (see
-  [The interface fades out, and then fades in](#the-interface-fades-out-and-then-fades-in)).
+- While a panel is the interface — the title, the leaderboard, the settings, the
+  credits or the summary — the room and the gun step aside rather than sitting
+  between the player and the text. Stepping aside is a fade on the run's side,
+  not a cut (see
+  [The interface fades, and one layer moves at a time](#the-interface-fades-and-one-layer-moves-at-a-time)).
+- **The pause menu is the one panel that does not put the room aside**, because
+  the run it stands over is the thing the player is deciding about: the room, the
+  gun and the readout on their hands go on being drawn behind it, and a paused
+  run is read at a glance as a game that is still there (see
+  [The pause menu](#the-pause-menu)).
 - The room is also held still: the squeeze, the thumbsticks, `Y` and the desktop
   stand-in's own controls are all part of *playing* the room, so a panel over the
   game leaves it exactly where it was. Working the room under a menu would also
@@ -136,8 +172,9 @@ The menu offers the six things a menu like this always does, in one column:
   place**. The leaderboard, the settings and the credits are put up where the
   menu is standing rather than in front of the player, so switching from one
   screen to another — and back again — never moves the panel being read. A run
-  being played has no panel over it, so its place is let go: the pause, and the
-  summary at the end of a run, are summoned in front of the player again.
+  being played has no panel over it, so its place is let go: the first pause of a
+  run, and the summary at the end of one, are summoned in front of the player
+  again.
 - Only what moves the *player* out from under a panel puts it back in front: a
   recentred play space, the desktop stand-in's own reset key, or the game's own
   opening — the first frame the session reports a head it can place the
@@ -152,21 +189,35 @@ The menu offers the six things a menu like this always does, in one column:
   room the save names has never been in this player's hands — so that run opens
   with the room in front of the player, like a fresh one.
 
-## The interface fades out, and then fades in
+## The interface fades, and one layer moves at a time
 
-- A switch takes **0.32 s**, both ways: starting a run, continuing one, and the
-  menu coming up over a pause. The view going out fades all the way to nothing
-  over the first half of it, and the one coming in comes up over the second.
-- **The two are never on screen together.** They are deliberately not crossed:
-  fading both at once puts a half-transparent panel over a half-transparent room,
-  and the middle of the switch reads as one washed-together double instead of as
-  one thing leaving and another arriving. What the player sees is the run going,
-  and then the panel turning up.
-- The seam between the two halves is a moment with nothing drawn at all — one
-  frame of it, at most. That is not a black veil over the frame either: it is
-  simply nothing, so in passthrough AR the moment shows the player's own room,
-  which is the one thing a transition here can never cover.
-- The fade is the two views' **own opacity** — the engine's subtree modulate,
+Every phase is two layers — the run, and the panel over it — and where the two
+stand is the phase's own word:
+
+| Phase | The run | The panel |
+| --- | --- | --- |
+| Playing | drawn | — |
+| Paused | drawn | the pause menu, over it |
+| Title, Over | — | the menu, or the summary, in its place |
+
+- A layer takes **0.16 s** to fade out, or to fade in.
+- **Only one layer moves at a time.** A switch that moved both at once would put
+  two half-drawn layers on screen together — a half-transparent menu over a
+  half-transparent room — and the middle of it reads as one washed-together
+  double instead of as one thing leaving and another arriving.
+- Where a panel stands **over** the run, the run does not move at all: the pause
+  menu fades in over a room that is drawn at full, and fades back out of it. A
+  pause is that one 0.16 s fade, and the run under it is never touched — which is
+  what makes a pause read as the game still being there rather than as the game
+  restarting behind a menu.
+- Where a panel takes the run's place, or gives it back — starting a run,
+  continuing one from the title, or leaving one for the title — the two move one
+  after the other, the layer going out first: **0.32 s end to end**. The seam
+  between the two legs is a moment with nothing drawn at all — one frame of it,
+  at most. That is not a black veil over the frame either: it is simply nothing,
+  so in passthrough AR the moment shows the player's own room, which is the one
+  thing a transition here can never cover.
+- The fade is the two layers' **own opacity** — the engine's subtree modulate,
   and nothing else. The obvious way to move between screens, a black rectangle
   drawn over the frame with the swap hidden behind it, is the one thing this game
   cannot do: in passthrough AR the app is drawn over the player's own room, and a
@@ -178,6 +229,9 @@ The menu offers the six things a menu like this always does, in one column:
   leaderboard, the settings or the credits from the menu puts the new screen up
   where the menu stood, with no fade at all: the interface never has two panels
   standing at once, and there is no run between the two of them to fade through.
+  The title's menu and the pause menu are the same arrangement: *main menu* puts
+  the menu where the pause menu stood, and the room the pause menu was standing
+  over fades out from under it.
 - A panel on its way out is still drawn while it fades, but it is not the
   interface any more: it answers no button, and the menu it is fading into is not
   put up until it has gone. Pausing again in the middle of a fade takes the panel
@@ -189,7 +243,9 @@ The menu offers the six things a menu like this always does, in one column:
 
 ## Reaching the menu
 
-- The left controller's **menu button** opens and closes it.
+- The left controller's **menu button** stops a run and puts the pause menu up
+  over it; pressed again, it puts the run back. At the title the menu is already
+  what is up, so the button does nothing there.
 - `O` and `Esc` are the desktop stand-in's own keys.
 - When a screen opened from the menu is up, the menu button closes that screen
   and returns to the menu first.

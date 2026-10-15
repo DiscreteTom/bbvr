@@ -53,6 +53,7 @@ pub fn drive_world(world: &mut World) {
     // for the frame when a screen of its own is opened.
     super::menu::toggle(world);
     super::menu::update(world);
+    super::pause::update(world);
     super::leaderboard::update(world);
     super::settings::update(world);
     super::credits::update(world);
@@ -105,7 +106,7 @@ fn step_aside(world: &mut World) {
     let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
         return;
     };
-    let alpha = super::fade::play_alpha(world);
+    let alpha = super::fade::run_alpha(world);
     let mut pieces = vec![refs.cube.root];
     // The gun hangs off the player's own rig rather than the room, so it is not
     // covered by hiding the room: it steps aside on its own.

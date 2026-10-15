@@ -1,16 +1,18 @@
-//! The main menu: what the game opens on, and what the menu button brings up.
+//! The main menu: what the game opens on, and where a run is left from.
 //!
 //! It is one panel standing in the world, so the headset can point at it and
-//! the desktop preview's own aim ray can too. It is the same panel whether the
-//! player is at the title screen — no run yet — or has paused one in flight, so
-//! there is one menu to learn and one place every screen hangs off.
+//! the desktop preview's own aim ray can too. It is the title screen's own
+//! panel: the menu button no longer brings it up over a running game — a pause
+//! puts the run's own small pause menu up instead, over the run rather than in
+//! place of it (see [`super::pause`]) — so a run reaches the menu by being left
+//! from there.
 //!
 //! Its own entries are the six a menu like this always has:
 //!
-//! - **continue** resumes the run in progress, and is the first thing the menu
-//!   says. It is only there when there is a run to continue: the one held under
-//!   a pause, or the one saved at the end of the last round, which is what lets
-//!   a run outlive the session that played it.
+//! - **continue** picks a run back up, and is the first thing the menu says. It
+//!   is only there when there is one to pick up: the run saved at the end of its
+//!   last round, which is what lets a run outlive the session that played it, and
+//!   what a player who left a run from the pause menu comes back to.
 //! - **start new game** begins a fresh run, throwing away whatever run there
 //!   was.
 //! - **leaderboard** opens the machine's best runs ([`super::leaderboard`]).
@@ -20,8 +22,8 @@
 //!
 //! The leaderboard, the settings and the credits are drawn *instead of* the menu
 //! rather than beside it, and the menu reappears when they close: [`update`] puts
-//! the menu back up every frame the game is at the title or paused and nothing of
-//! its own has taken over.
+//! the menu back up every frame the game is at the title and nothing of its own
+//! has taken over.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
@@ -66,9 +68,13 @@ pub fn is_open(world: &World) -> bool {
 }
 
 /// Whether the main menu belongs on screen this frame: the game is at the title
-/// or paused, and no screen opened from the menu has taken over.
+/// and no screen opened from the menu has taken over.
+///
+/// A paused run is not the menu's business any more: the pause menu stands over
+/// the run instead (see [`super::pause`]), and the menu is what the player gets
+/// back to by leaving that run.
 fn wanted(world: &World) -> bool {
-    matches!(flow::get(world), Run::Title | Run::Paused)
+    matches!(flow::get(world), Run::Title)
         && !super::leaderboard::is_open(world)
         && !super::settings::is_open(world)
         && !super::credits::is_open(world)
@@ -77,9 +83,9 @@ fn wanted(world: &World) -> bool {
 /// Open or close the menu on the menu button.
 ///
 /// A screen opened from the menu closes back to it first; otherwise the button
-/// pauses a run, or resumes the one under the menu. At the title screen the menu
-/// is already up, and while the run is over the summary owns the interface, so
-/// the button does nothing in those two.
+/// stops a run under the pause menu ([`super::pause`]), or puts that run back. At
+/// the title screen the menu is already up, and while the run is over the summary
+/// owns the interface, so the button does nothing in those two.
 pub fn toggle(world: &mut World) {
     if !pressed(world) {
         return;
@@ -264,17 +270,18 @@ fn standing(world: &World) -> Vec<Item> {
         .collect()
 }
 
-/// Whether *continue* has anything to offer: a run live under a pause, or a run
-/// saved at the end of its last round.
+/// Whether *continue* has anything to offer: a run saved at the end of its last
+/// round.
 ///
-/// On the title screen there is no run in memory, so it comes down to the save
-/// the last session left; over a pause it is the run that is already in memory,
-/// which is what makes the pause a pause rather than an exit.
+/// The menu is only ever the title screen's now — a paused run has the pause
+/// menu over it instead (see [`super::pause`]) — so the run to pick back up is
+/// always the one written down: at the end of the last round of the last run
+/// played here, or the moment the run in flight started, which is what lets a
+/// run outlive the session that played it.
 fn continuable(world: &World) -> bool {
-    flow::live(world)
-        || world
-            .get_resource::<Meta>()
-            .is_some_and(|meta| meta.run.is_some())
+    world
+        .get_resource::<Meta>()
+        .is_some_and(|meta| meta.run.is_some())
 }
 
 fn open(world: &mut World) {

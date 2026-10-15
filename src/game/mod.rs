@@ -31,6 +31,7 @@ pub mod menu;
 pub mod meta;
 pub mod music;
 pub mod panel;
+pub mod pause;
 pub mod perf;
 pub mod physics;
 pub mod pickup_text;
@@ -132,6 +133,7 @@ pub fn build_game(app: &mut App) {
     // [`recenter::settle_in`]).
     app.world.insert_resource(recenter::Opening::default());
     app.world.insert_resource(menu::MainMenu::default());
+    app.world.insert_resource(pause::Pause::default());
     app.world.insert_resource(credits::Credits::default());
     app.world
         .insert_resource(leaderboard::Leaderboard::default());

@@ -1,5 +1,5 @@
-//! What carries the two views in and out without ever drawing them together,
-//! and when a panel standing down leaves the world.
+//! What carries the run and the panel over it in and out, and when a panel
+//! standing down leaves the world.
 
 use super::*;
 
@@ -14,7 +14,7 @@ fn world_on(phase: flow::Run) -> World {
     world
 }
 
-/// The modulate `entity` is wearing, which is how both views are drawn.
+/// The modulate `entity` is wearing, which is how both layers are drawn.
 fn worn(world: &World, entity: Entity) -> Option<Modulate> {
     world.get::<Modulate>(entity).copied()
 }
@@ -25,113 +25,160 @@ fn drawn_at(share: f32) -> Option<Modulate> {
     (share < 1.0).then(|| Modulate::alpha(share))
 }
 
-/// A switch is two legs, one after the other: the view going out fades all the
-/// way to nothing over the first, and only then does the one coming in start to
-/// come up. **The two are never drawn in the same frame** — crossed at once
-/// they put a half-transparent panel over a half-transparent room, and the
-/// middle of the switch reads as one washed-together double rather than as one
-/// thing leaving and another arriving.
+/// A pause is a panel arriving **over** a run that stays: the room the player
+/// stopped is still in front of them while the pause menu comes up, so the run
+/// is drawn at full the whole way through and only the panel moves.
 #[test]
-fn the_run_goes_out_and_the_panel_comes_in_but_never_together() {
+fn the_pause_menu_arrives_over_a_run_that_never_moves() {
     let mut world = world_on(flow::Run::Playing);
-    assert_eq!(play_alpha(&world), 1.0, "the run has the whole frame");
-    assert_eq!(panel_alpha(&world), 0.0, "and the panel has none of it");
+    assert_eq!(
+        (run_alpha(&world), panel_alpha(&world)),
+        (1.0, 0.0),
+        "a run being played is alone in the frame"
+    );
 
-    // The player pauses: the run stops being what is played, and the menu is
-    // put up over it.
     world.insert_resource(flow::Run::Paused);
-    let panel = world.spawn(PanelRoot).id();
-    let run = world.spawn(()).id();
-    // A frame in which no time passes: the views are driven to where the fade
-    // already is, without moving it.
+    let pause = world.spawn(PanelRoot).id();
     update(&mut world, 0.0);
 
-    let (mut was_run, mut was_panel) = (1.0_f32, 0.0_f32);
     let mut frames = 0;
     while panel_alpha(&world) < 1.0 {
-        let run_share = play_alpha(&world);
-        let panel_share = panel_alpha(&world);
-        assert!(
-            run_share == 0.0 || panel_share == 0.0,
-            "the two are never drawn together: {run_share} of the run and \
-             {panel_share} of the panel"
-        );
-        assert!(
-            run_share <= was_run && panel_share >= was_panel,
-            "the run only goes out and the panel only comes in: \
-             {run_share} of the run, {panel_share} of the panel"
-        );
-        (was_run, was_panel) = (run_share, panel_share);
-
-        apply(&mut world, run, run_share);
         assert_eq!(
-            (worn(&world, panel), worn(&world, run)),
-            (drawn_at(panel_share), drawn_at(run_share)),
-            "and each is drawn at its own share of the frame"
+            run_alpha(&world),
+            1.0,
+            "the run is drawn, unmoved, the whole way through"
+        );
+        assert_eq!(
+            worn(&world, pause),
+            drawn_at(panel_alpha(&world)),
+            "and the pause menu comes up over it"
         );
         update(&mut world, FRAME);
         frames += 1;
-        assert!(frames < 1000, "the fade finishes");
+        assert!(frames < 1000, "the pause menu arrives");
     }
-    assert!(
-        was_run == 0.0,
-        "the run went all the way out before the panel was drawn at all"
-    );
     assert!(
         (frames as f32 * FRAME - FADE_SECS).abs() <= FRAME,
         "in the time the design gives it: {frames} frames"
     );
-    assert_eq!(play_alpha(&world), 0.0, "the panel has the whole frame");
-    assert_eq!(panel_alpha(&world), 1.0);
 }
 
-/// The panel standing down into a run is kept until it has faded, then taken
-/// out of the world: fading it out *is* the transition, so there is nothing to
-/// fade if it goes the moment it is dismissed.
+/// The title's menu is the other case: the run is not there at all, so the menu
+/// goes out of the frame *before* the run comes in. The two are never drawn
+/// together — crossed at once they put a half-transparent panel over a
+/// half-transparent room, which reads as one washed-together double rather than
+/// as one thing leaving and another arriving.
 #[test]
-fn a_panel_standing_down_leaves_once_it_has_faded() {
-    let mut world = world_on(flow::Run::Playing);
-    let menu = world.spawn(PanelRoot).id();
-    // The menu is fully up, as it is when *start new game* is pressed.
-    world.resource_mut::<Fade>().weight = 1.0;
-
-    dismiss(&mut world, menu);
-    assert!(
-        world.get_entity(menu).is_ok(),
-        "the menu stays to be faded out of"
+fn the_title_and_its_run_never_share_the_frame() {
+    let mut world = world_on(flow::Run::Title);
+    assert_eq!(
+        (run_alpha(&world), panel_alpha(&world)),
+        (0.0, 1.0),
+        "the title screen's menu is the whole frame"
     );
 
+    world.insert_resource(flow::Run::Playing);
+    let menu = world.spawn(PanelRoot).id();
+    update(&mut world, 0.0);
+
+    let mut frames = 0;
+    while run_alpha(&world) < 1.0 {
+        let (run, panel) = (run_alpha(&world), panel_alpha(&world));
+        assert!(
+            run == 0.0 || panel == 0.0,
+            "the two are never drawn together: {run} of the run and {panel} of the menu"
+        );
+        assert_eq!(worn(&world, menu), drawn_at(panel));
+
+        update(&mut world, FRAME);
+        frames += 1;
+        assert!(frames < 1000, "the run arrives");
+    }
+    assert_eq!(panel_alpha(&world), 0.0, "the menu is gone before it does");
+    assert!(
+        (frames as f32 * FRAME - 2.0 * FADE_SECS).abs() <= 2.0 * FRAME,
+        "one fade to take the menu out and one to bring the run in: {frames} frames"
+    );
+}
+
+/// Leaving a run for the title is a fade of the run only: the menu takes the
+/// pause menu's place standing, and the room the pause menu has been standing
+/// over goes out from under it.
+#[test]
+fn a_run_left_for_the_menu_fades_out_under_the_panel() {
+    let mut world = world_on(flow::Run::Paused);
+    assert_eq!(
+        (run_alpha(&world), panel_alpha(&world)),
+        (1.0, 1.0),
+        "a paused run has the pause menu standing over it"
+    );
+
+    world.insert_resource(flow::Run::Title);
+    let menu = world.spawn(PanelRoot).id();
+    update(&mut world, 0.0);
+
+    let mut frames = 0;
+    while run_alpha(&world) > 0.0 {
+        assert_eq!(
+            panel_alpha(&world),
+            1.0,
+            "the menu is the whole interface while the run goes"
+        );
+        assert_eq!(worn(&world, menu), None);
+        update(&mut world, FRAME);
+        frames += 1;
+        assert!(frames < 1000, "the run goes");
+    }
+    assert!(
+        (frames as f32 * FRAME - FADE_SECS).abs() <= FRAME,
+        "in the time the design gives it: {frames} frames"
+    );
+}
+
+/// A panel standing down into a run is kept until it has faded, then taken out
+/// of the world: fading it out *is* the transition, so there is nothing to fade
+/// if it goes the moment it is dismissed.
+#[test]
+fn a_panel_standing_down_leaves_once_it_has_faded() {
+    let mut world = world_on(flow::Run::Paused);
+    let pause = world.spawn(PanelRoot).id();
+    // The pause menu is fully up, as it is when *continue* is pressed.
+    world.insert_resource(flow::Run::Playing);
+    dismiss(&mut world, pause);
+
+    assert!(
+        world.get_entity(pause).is_ok(),
+        "the panel stays to be faded out of"
+    );
     let mut frames = 0;
     loop {
-        if world.get_entity(menu).is_err() {
+        if world.get_entity(pause).is_err() {
             assert_eq!(
                 panel_alpha(&world),
                 0.0,
-                "and the menu goes once it has faded all the way out, not before"
+                "and it goes once it has faded all the way out, not before"
             );
             break;
         }
         let share = panel_alpha(&world);
         assert_eq!(
-            worn(&world, menu),
+            worn(&world, pause),
             drawn_at(share),
-            "the menu is drawn at the panel's share while it goes"
+            "the panel is drawn at its own share while it goes"
         );
         update(&mut world, FRAME);
         frames += 1;
         assert!(frames < 1000, "the fade carries it out");
     }
-    assert!(
-        play_alpha(&world) > 0.0,
-        "and it is out of the way before the run has finished coming in"
-    );
+    assert_eq!(run_alpha(&world), 1.0, "and the run is left standing");
 }
 
-/// A panel replaced by another is taken down at once: the two do not cross,
-/// because the interface never has two panels standing at the same time.
+/// A panel replaced by another is taken down at once: the two do not fade with
+/// each other, because the interface never has two panels standing at the same
+/// time.
 #[test]
 fn a_panel_replaced_by_another_does_not_wait_for_a_fade() {
-    let mut world = world_on(flow::Run::Paused);
+    let mut world = world_on(flow::Run::Title);
     let menu = world.spawn(PanelRoot).id();
 
     // The leaderboard opens where the menu stood.
@@ -141,58 +188,68 @@ fn a_panel_replaced_by_another_does_not_wait_for_a_fade() {
         world.get_entity(menu).is_err(),
         "the menu is gone before the leaderboard is drawn"
     );
-    assert_eq!(weight(&world), 1.0, "and the panel never leaves the frame");
 }
 
 /// A fade turned back round puts the panel up again rather than leaving the one
 /// on its way out standing there beside it.
 #[test]
 fn a_fade_turned_back_round_does_not_leave_two_panels_standing() {
-    let mut world = world_on(flow::Run::Playing);
-    let menu = world.spawn(PanelRoot).id();
-    world.resource_mut::<Fade>().weight = 1.0;
-    dismiss(&mut world, menu);
-
+    let mut world = world_on(flow::Run::Paused);
+    let pause = world.spawn(PanelRoot).id();
+    // The player resumes, and the pause menu is on its way out over the run.
+    world.insert_resource(flow::Run::Playing);
+    dismiss(&mut world, pause);
     for _ in 0..5 {
         update(&mut world, FRAME);
     }
     assert!(
-        world.get_entity(menu).is_ok(),
-        "the menu is still on its way out"
+        world.get_entity(pause).is_ok(),
+        "the pause menu is still on its way out"
     );
 
-    // The player pauses again, and the menu is put back up.
+    // The player pauses again before it has gone.
     world.insert_resource(flow::Run::Paused);
     let again = world.spawn(PanelRoot).id();
     update(&mut world, 0.0);
 
     assert!(
-        world.get_entity(menu).is_err(),
+        world.get_entity(pause).is_err(),
         "the one on its way out goes rather than fading back up"
     );
     assert!(
-        world.get_entity(again).is_ok() && weight(&world) < 1.0,
-        "and the one taking its place fades in from where the fade had got to"
+        world.get_entity(again).is_ok() && panel_alpha(&world) < 1.0,
+        "and the one taking its place fades back up from where the fade had got to"
     );
+    assert_eq!(run_alpha(&world), 1.0, "over a run that never moved");
 }
 
-/// The fade is the game's own state: with none in the world, the two views read
+/// The fade is the game's own state: with none in the world, the two layers read
 /// as the cut it replaced, which is what keeps a hand-driven test honest.
 #[test]
 fn a_world_with_no_fade_cuts_instead() {
     let mut world = World::new();
     world.insert_resource(flow::Run::Playing);
-    assert_eq!(play_alpha(&world), 1.0);
+    assert_eq!((run_alpha(&world), panel_alpha(&world)), (1.0, 0.0));
 
     world.insert_resource(flow::Run::Paused);
-    assert_eq!(play_alpha(&world), 0.0, "the panel takes the frame at once");
-    assert_eq!(weight(&world), 1.0);
+    assert_eq!(
+        (run_alpha(&world), panel_alpha(&world)),
+        (1.0, 1.0),
+        "the pause menu takes its place over the run at once"
+    );
+
+    world.insert_resource(flow::Run::Title);
+    assert_eq!(
+        (run_alpha(&world), panel_alpha(&world)),
+        (0.0, 1.0),
+        "and a run left for the title is gone at once"
+    );
 
     let menu = world.spawn(PanelRoot).id();
     dismiss(&mut world, menu);
     assert!(
         world.get_entity(menu).is_err(),
-        "and a panel dismissed there goes at once"
+        "a panel dismissed there goes at once"
     );
 }
 
@@ -216,18 +273,16 @@ fn the_game_s_own_colours_come_back_when_the_fade_is_over() {
 }
 
 /// The game opens on the title screen with its menu already up, so the fade
-/// starts settled there: opening the app does not fade its own front end in
-/// from the room behind it.
+/// starts settled there: opening the app does not fade its own front end in from
+/// the room behind it.
 #[test]
 fn the_app_opens_on_a_settled_interface_rather_than_fading_in() {
     let mut app = draclyn::App::new_frame_loop();
     crate::game::build_game(&mut app);
 
     assert_eq!(
-        weight(&app.world),
-        1.0,
+        (run_alpha(&app.world), panel_alpha(&app.world)),
+        (0.0, 1.0),
         "the title's menu is the whole frame from the first one"
     );
-    assert_eq!(play_alpha(&app.world), 0.0);
-    assert_eq!(panel_alpha(&app.world), 1.0);
 }

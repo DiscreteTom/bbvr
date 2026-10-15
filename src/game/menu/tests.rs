@@ -310,23 +310,10 @@ fn starting_a_run_leaves_the_menu_standing_to_fade_out_of_it() {
         "and it is drawn at the share of the frame it has left"
     );
     assert_eq!(
-        crate::game::fade::play_alpha(&app.world),
+        crate::game::fade::run_alpha(&app.world),
         0.0,
         "with the run not drawn beside it while it goes"
     );
-}
-
-#[test]
-fn continue_resumes_the_paused_run() {
-    let mut app = menu_app();
-    flow::set(&mut app.world, Run::Paused);
-    update(&mut app.world);
-    let continue_button = button_for(&app, Item::Continue);
-
-    click(&mut app.world, continue_button);
-
-    assert_eq!(get(&app.world), Run::Playing, "the run resumes");
-    assert!(!is_open(&app.world), "and the menu goes");
 }
 
 /// The run the last session left is picked back up: its own numbers, its own
@@ -482,7 +469,11 @@ fn the_menu_button_pauses_a_run_and_resumes_it() {
     toggle(&mut app.world);
     assert_eq!(get(&app.world), Run::Paused, "the menu button pauses");
     update(&mut app.world);
-    assert!(is_open(&app.world), "and the menu comes up");
+    assert!(
+        !is_open(&app.world),
+        "and the menu stays down: a paused run has the pause menu over it \
+         instead (see [`crate::game::pause`])"
+    );
 
     let mut input = InputState::default();
     input.keyboard.press(KeyCode::KeyO);
@@ -602,16 +593,18 @@ fn switching_screens_leaves_the_interface_where_it_stands() {
     );
 }
 
-/// A run being played has no interface over it, so the pause summons the menu in
-/// front of the player again rather than leaving it where the last panel stood.
+/// A run being played has no panel over it and lets the interface's place go, so
+/// coming back to the title summons the menu in front of the player again rather
+/// than leaving it where the last panel stood. This is where leaving a run from
+/// the pause menu lands.
 #[test]
-fn a_pause_summons_the_interface_in_front_of_the_player_again() {
+fn the_menu_comes_back_in_front_of_the_player_after_a_run() {
     let mut app = menu_app();
     update(&mut app.world);
     let menu = app.world.resource::<MainMenu>().root.expect("a panel");
     let at_the_title = *app.world.get::<Transform>(menu).expect("the panel");
 
-    // A run starts, and is paused from somewhere else entirely: the player has
+    // A run starts, and is left from somewhere else entirely: the player has
     // walked aside and turned around since the title's own menu was put up.
     flow::set(&mut app.world, Run::Playing);
     update(&mut app.world);
@@ -623,7 +616,7 @@ fn a_pause_summons_the_interface_in_front_of_the_player_again() {
         ..Default::default()
     };
     *app.world.get_mut::<Transform>(camera).expect("the camera") = head;
-    flow::set(&mut app.world, Run::Paused);
+    flow::set(&mut app.world, Run::Title);
     update(&mut app.world);
 
     let menu = app.world.resource::<MainMenu>().root.expect("the panel");
@@ -631,7 +624,7 @@ fn a_pause_summons_the_interface_in_front_of_the_player_again() {
     let ahead = head.translation + head.rotation * Vec3::new(0.0, HEIGHT, -DISTANCE);
     assert!(
         (placed.translation - ahead).length() < 1e-3,
-        "the pause puts the menu in front of the player: {:?} vs {ahead:?}",
+        "the title puts the menu in front of the player: {:?} vs {ahead:?}",
         placed.translation
     );
     assert!(

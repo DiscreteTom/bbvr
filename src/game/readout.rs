@@ -223,7 +223,7 @@ pub fn update(world: &mut World, dt: f32) {
     // The readout is the run's own, so it fades with the run: a panel coming in
     // takes the numbers away with the field it stands over (see
     // [`super::fade`]).
-    let alpha = super::fade::play_alpha(world);
+    let alpha = super::fade::run_alpha(world);
     for hand in [XrHand::Right, XrHand::Left] {
         let index = hand_index(hand);
         let panel = hands[index];
@@ -296,8 +296,10 @@ fn tick_notice(world: &mut World, dt: f32) -> Option<Key> {
 /// Whether the readout is drawn this frame.
 ///
 /// It needs a hand to hang off, and it is part of the *run* rather than of the
-/// panel standing over it: it stands aside as the run does, and only once the
-/// run's share of the frame is gone (see [`super::fade`]).
+/// panel standing over it: it stands aside with the rest of the run, and only
+/// once the run is not drawn at all (see [`super::fade`]). A paused run is still
+/// drawn — the pause menu stands over it rather than in its place — so the
+/// numbers stay readable while the player decides.
 fn shown(carried: bool, alpha: f32) -> bool {
     carried && alpha > 0.0
 }

@@ -3,9 +3,9 @@
 //! The game used to start playing the moment it launched: there was nothing
 //! between opening the app and aiming the gun. This module is the small state
 //! machine that stands in front of that — the title screen, a run, the pause the
-//! menu puts over it, and the summary that waits when the room is full — and it
-//! owns the one rule every one of those shares: **a run only advances while it
-//! is being played.**
+//! menu button puts over it, and the summary that waits when the room is full —
+//! and it owns the one rule every one of those shares: **a run only advances
+//! while it is being played.**
 //!
 //! The rule is kept in two places, because a run is two things: the rules'
 //! clock, which stops when [`super::sync`] leaves [`super::rules::advance`]
@@ -29,8 +29,10 @@ pub enum Run {
     Title,
     /// A run is in progress and the player is playing it.
     Playing,
-    /// A run is in progress and the main menu — or a screen opened from it — is
-    /// up over it. The run, and its clock, wait.
+    /// A run is in progress and the pause menu is up over it (see
+    /// [`super::pause`]). The run, and its clock, wait — and the run itself goes
+    /// on being drawn, because the pause menu stands over it rather than in its
+    /// place.
     Paused,
     /// The room is full and the run is done: the summary is up.
     Over,
@@ -43,8 +45,11 @@ impl Run {
     }
 
     /// Whether there is a run that can be resumed: the player is in the middle
-    /// of one, playing it or paused over it. This is what the menu's *continue*
-    /// offers, and there is nothing to offer on the title screen.
+    /// of one, playing it or paused over it. This is the run the pause menu's
+    /// *continue* hands back, exactly where the pause caught it. The main menu's
+    /// own *continue* is a different thing: at the title there is no run in
+    /// memory to answer for, so it picks up the run as it was written down
+    /// instead, and a run left for the title from the pause menu is one of those.
     pub fn live(self) -> bool {
         matches!(self, Run::Playing | Run::Paused)
     }
@@ -99,7 +104,9 @@ pub fn start_run(world: &mut World) {
     log::info!("a new run starts");
 }
 
-/// Continue: pick a run back up.
+/// Continue: pick a run back up. This is both *continue* buttons — the pause
+/// menu's, which hands back the run the player stopped, and the title menu's,
+/// which has only the save to go on.
 ///
 /// Two runs can be picked up, and the one in memory comes first. A run the
 /// player has paused resumes exactly where it stopped — balls in the air and

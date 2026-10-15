@@ -10,7 +10,8 @@
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
     place_panel_in_front, ButtonBuilder, Color, InputState, LabelBuilder, MouseButton, Quat,
-    TextAlign, Transform, Translated, UiNode, UiPointer, UiPointerId, UiPointers, Vec2, Vec3,
+    TextAlign, Transform, Translated, UiNode, UiPointer, UiPointerId, UiPointers, UiPresenter,
+    UiTarget, Vec2, Vec3,
 };
 
 use crate::game::components::{Aim, CubePose};
@@ -130,6 +131,11 @@ fn place(world: &World) -> Option<Transform> {
 /// In a headset the engine does this for each controller; doing it by hand here
 /// is what makes every panel usable in the preview window, and it keeps one
 /// menu working the same way on both.
+///
+/// The panel's own canvas and its own size are what the ray is read against, so
+/// a panel that is not the game's full size — the pause menu, which is small
+/// enough to stand over the room (see [`super::pause`]) — is pointed at as
+/// precisely as the screens that fill the view.
 pub fn report_desktop_pointer(world: &mut World, root: Entity) {
     if world.resource::<Aim>().tracked {
         return;
@@ -137,8 +143,17 @@ pub fn report_desktop_pointer(world: &mut World, root: Entity) {
     let Some(panel) = world.get::<Transform>(root).copied() else {
         return;
     };
+    let Some(UiTarget::Panel {
+        logical,
+        size_meters,
+    }) = world
+        .get::<UiPresenter>(root)
+        .map(|presenter| presenter.target)
+    else {
+        return;
+    };
     let (muzzle, dir) = aimed_ray(world);
-    let hit = hit(panel, muzzle, dir);
+    let hit = hit(panel, muzzle, dir, size_meters);
     let (pressed, just_pressed, just_released) = match world.get_resource::<InputState>() {
         Some(input) => (
             input.mouse_buttons.pressed(MouseButton::Left),
@@ -153,12 +168,12 @@ pub fn report_desktop_pointer(world: &mut World, root: Entity) {
     let Some(local) = hit else {
         return;
     };
-    let u = (local.x / METERS.x + 0.5).clamp(0.0, 1.0);
-    let v = (0.5 - local.y / METERS.y).clamp(0.0, 1.0);
+    let u = (local.x / size_meters.x + 0.5).clamp(0.0, 1.0);
+    let v = (0.5 - local.y / size_meters.y).clamp(0.0, 1.0);
     pointers.report(UiPointer {
         id: PANEL_POINTER,
         space: Some(root),
-        position: Vec2::new(u * CANVAS.x, v * CANVAS.y),
+        position: Vec2::new(u * logical.x, v * logical.y),
         pressed,
         just_pressed,
         just_released,
@@ -181,8 +196,8 @@ fn aimed_ray(world: &World) -> (Vec3, Vec3) {
     (translation + rotation * aim.muzzle, rotation * aim.dir)
 }
 
-/// Where the ray meets the panel, in the panel's local meters, or `None`.
-fn hit(panel: Transform, origin: Vec3, dir: Vec3) -> Option<Vec3> {
+/// Where the ray meets a panel of `size` meters, in its local meters, or `None`.
+fn hit(panel: Transform, origin: Vec3, dir: Vec3, size: Vec2) -> Option<Vec3> {
     let normal = panel.rotation * Vec3::Z;
     let denom = dir.dot(normal);
     if denom.abs() < 1e-5 {
@@ -193,7 +208,7 @@ fn hit(panel: Transform, origin: Vec3, dir: Vec3) -> Option<Vec3> {
         return None;
     }
     let local = panel.rotation.inverse() * (origin + dir * t - panel.translation);
-    if local.x.abs() <= METERS.x * 0.5 && local.y.abs() <= METERS.y * 0.5 {
+    if local.x.abs() <= size.x * 0.5 && local.y.abs() <= size.y * 0.5 {
         Some(local)
     } else {
         None
@@ -285,7 +300,7 @@ mod tests {
     fn a_ray_straight_at_the_panel_lands_in_the_middle() {
         let panel = panel_at(Vec3::new(0.0, 1.5, -1.4), Quat::IDENTITY);
         assert_eq!(
-            hit(panel, Vec3::new(0.0, 1.5, 0.0), Vec3::NEG_Z),
+            hit(panel, Vec3::new(0.0, 1.5, 0.0), Vec3::NEG_Z, METERS),
             Some(Vec3::ZERO)
         );
     }
@@ -294,7 +309,7 @@ mod tests {
     fn a_ray_past_the_edge_misses() {
         let panel = panel_at(Vec3::new(0.0, 1.5, -1.4), Quat::IDENTITY);
         assert_eq!(
-            hit(panel, Vec3::new(2.0, 1.5, 0.0), Vec3::NEG_Z),
+            hit(panel, Vec3::new(2.0, 1.5, 0.0), Vec3::NEG_Z, METERS),
             None,
             "the ray passes to the side of the panel"
         );
@@ -303,7 +318,37 @@ mod tests {
     #[test]
     fn a_ray_behind_the_panel_does_not_hit_the_back() {
         let panel = panel_at(Vec3::new(0.0, 1.5, -1.4), Quat::IDENTITY);
-        assert_eq!(hit(panel, Vec3::new(0.0, 1.5, -2.0), Vec3::NEG_Z), None);
+        assert_eq!(
+            hit(panel, Vec3::new(0.0, 1.5, -2.0), Vec3::NEG_Z, METERS),
+            None
+        );
+    }
+
+    /// A panel is pointed at by its own size, not by the full-size canvas the
+    /// game's screens share: a ray that lands on the small pause menu and one
+    /// that lands on the same spot of a full-size panel are the same ray.
+    #[test]
+    fn a_small_panel_is_hit_by_its_own_size() {
+        let panel = panel_at(Vec3::new(0.0, 1.5, -1.4), Quat::IDENTITY);
+        let small = Vec2::new(0.72, 0.306);
+        let at = |x: f32, y: f32| Vec3::new(x, 1.5 + y, 0.0);
+
+        assert!(
+            hit(panel, at(0.30, 0.0), Vec3::NEG_Z, small).is_some(),
+            "a ray inside the small panel hits it"
+        );
+        assert_eq!(
+            hit(panel, at(0.30, 0.0), Vec3::NEG_Z, METERS),
+            hit(panel, at(0.30, 0.0), Vec3::NEG_Z, small),
+            "and the hit is the same point on either"
+        );
+        assert_eq!(
+            hit(panel, at(0.60, 0.0), Vec3::NEG_Z, small),
+            None,
+            "while a ray that clears the small panel misses it, though it would \
+             be on the full-size one"
+        );
+        assert!(hit(panel, at(0.60, 0.0), Vec3::NEG_Z, METERS).is_some());
     }
 
     /// The pointer is the gun's aim ray, and a panel is put in front of the eye
@@ -344,7 +389,7 @@ mod tests {
             world.insert_resource(pose);
 
             let (muzzle, ray) = aimed_ray(&world);
-            let Some(local) = hit(panel, muzzle, ray) else {
+            let Some(local) = hit(panel, muzzle, ray, METERS) else {
                 panic!("the pointer missed the panel with the room held at {room:?}");
             };
             assert!(

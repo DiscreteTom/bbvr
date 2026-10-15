@@ -32,7 +32,10 @@ space: the cube is held in front of the player, not walked to.
   that place, so looking around never carries them along, and they are placed
   level with the ground, so a look up or down or a cocked head never leaves one
   hanging crooked. Only a play-space recentre, or the desktop stand-in's own
-  reset key, puts an open one back in front.
+  reset key, puts an open one back in front. The pause menu is the small one: it
+  stands over a room that is still drawn and still where the player left it, so
+  a pause never takes the game away from them, and it is read on the panel rather
+  than by a word on a wall.
 - Taking hold of the cube is a squeeze and a rigid attachment: the cube follows
   the hand exactly, with no spring, no drift and no rubber banding.
 - The squeeze is remote: it takes the cube wherever the hand is, so the player
@@ -142,10 +145,9 @@ is the lowest demand a VR action game can have while still being about the body.
 - **Motion sensitivity.** There is no artificial movement to reduce: nothing
   moves the player, and the camera goes where the head goes. What does move is
   a laser's beam, which sweeps a line in a fixed 0.24 s and then fades. The
-  interface moves between a run and the panel over it over a 0.32 s fade of the
-  two views' own opacity — the one going out first, the other arriving after it:
-  a fade is not movement, and it is the one transition that does not have to
-  cover the player's own room to hide the swap (see
+  interface moves between a run and the panel over it by fading one layer at a
+  time, 0.16 s each: a fade is not movement, and it is the one transition that
+  does not have to cover the player's own room to hide the swap (see
   [11-menu-and-flow.md](./11-menu-and-flow.md)).
 
 ## Session length
@@ -154,7 +156,9 @@ is the lowest demand a VR action game can have while still being about the body.
   is comes down to how much material the player clears per round: they control
   it by how hard they make each shot.
 - There are no forced breaks, no timers and no interruptions between rounds.
-- The menu button pauses a run at any moment, mid-volley included. The pause
-  holds the run exactly where it was — the clock and the room both stop — so
-  leaving mid-run, or mid-bounce, costs nothing but the wait. See
+- The menu button pauses a run at any moment, mid-volley included, and puts the
+  pause menu up over it. The pause holds the run exactly where it was — the clock
+  and the room both stop — and the room stays in front of the player, so leaving
+  mid-run, or mid-bounce, costs nothing but the wait and the game is still where
+  they left it when they come back. See
   [11-menu-and-flow.md](./11-menu-and-flow.md).
