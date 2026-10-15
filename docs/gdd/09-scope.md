@@ -55,9 +55,9 @@ In:
 - A laser's beam sweeping the lines it cleared, and a collected pickup flying to
   the player.
 - Either hand can aim the gun, and either hand can hold the cube.
-- A settings panel for the aim line (reflected or short), its width and
-  brightness, the laser sweep time, how much light the cube's events add, and the
-  language. It is opened from the main menu.
+- A settings panel for the language, the laser sweep time, and the levels the
+  game plays at — the controllers' buzz, the music and the effects. It is opened
+  from the main menu.
 - One material for every block, with one impact and one shatter voice, strayed
   per hit, and a look of its own for every ball type.
 

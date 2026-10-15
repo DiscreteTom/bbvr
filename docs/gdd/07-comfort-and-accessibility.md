@@ -100,7 +100,7 @@ is the lowest demand a VR action game can have while still being about the body.
 | Left or right handed | The gun stays in the hand the player keeps it in, and `X` swaps which that is; the cube can be held by either |
 | One-handed | The cube can be held and turned by one hand, and the gun fired by the other, with no loss |
 | Seated | Fully supported: the cube is held, not reached for on a floor |
-| Vibration | On or off, picked in the settings panel and saved with the profile. Off drops every pulse before it reaches a controller |
+| Vibration | A level from silent to full, picked in the settings panel and saved with the profile. A level of zero drops every pulse before it reaches a controller |
 | Language | English or Chinese, picked in the settings panel and saved with the profile |
 
 ## Perception variants
@@ -110,12 +110,14 @@ is the lowest demand a VR action game can have while still being about the body.
   block is the same size whatever state it is in, so size never has to be read
   at all. The game must be playable in monochrome.
 - **Low vision.** A block's colour goes by how much material it has left rather
-  than by how far away it is, and the aim line's thickness and brightness are
-  adjustable. The readout is held rather than fixed to the view, so the player
-  can bring it as close as their own eyes want it.
+  than by how far away it is, and the aim line is drawn thick and bright enough
+  to read against any room. The readout is held rather than fixed to the view,
+  so the player can bring it as close as their own eyes want it.
 - **Hearing.** Every sound that carries gameplay information has a visual
   equivalent, because sound is a primary information channel here. The growth,
-  the laser trigger, the pickup and the loss all have visible signals.
+  the laser trigger, the pickup and the loss all have visible signals. The music
+  and the effects have a level each, so the game can be made quieter — or
+  silent — without losing a channel.
 - **Touch.** The controller's buzz is the one channel that needs neither the
   eyes nor the ears, and it is the only one that can be switched off without
   losing anything: every word it says is also said in sound and light.
@@ -124,8 +126,8 @@ is the lowest demand a VR action game can have while still being about the body.
   to the locale — the build then fails until every key has that language's text,
   so no screen can be left behind in the old one.
 - **Motion sensitivity.** There is no artificial movement to reduce. The
-  available adjustments are the aim line, the beam sweep duration, and the
-  intensity of the light the cube's events add.
+  available adjustment is the beam sweep duration: a laser's beam can be made
+  to sweep in 0.4× the time.
 
 ## Session length
 

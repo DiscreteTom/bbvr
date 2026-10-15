@@ -182,15 +182,20 @@ fn the_play_order_is_the_intro_once_then_the_body_over_and_over() {
 /// The music is played on its own bus, at its own level under the effects.
 #[test]
 fn the_track_plays_on_the_music_bus_below_the_effects() {
-    let play = settings(PlaybackMode::Loop, false);
+    let play = settings(PlaybackMode::Loop, false, 1.0);
     assert_eq!(play.bus_name(), MUSIC_BUS);
     assert!(
         play.volume.to_linear() < 0.5,
         "the music is a bed, not a signal"
     );
+    assert!(
+        volume(0.5).to_linear() < play.volume.to_linear(),
+        "and the player's level turns that bed down further"
+    );
+    assert_eq!(volume(0.0).to_linear(), 0.0, "all the way down is silence");
     assert!(!play.paused, "a part not held starts playing");
     assert!(
-        settings(PlaybackMode::Once, true).paused,
+        settings(PlaybackMode::Once, true, 1.0).paused,
         "a part born while the run is paused starts held"
     );
 }

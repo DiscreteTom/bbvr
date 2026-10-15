@@ -76,10 +76,8 @@ pub const AIM_LINE_LEN: f32 = 6.0;
 /// How many beams the reflected aim line can be drawn with: the first run plus
 /// one per reflection.
 pub const AIM_LINE_SEGMENTS: usize = crate::sim::tuning::AIM_LINE_REFLECTIONS as usize + 1;
-/// How far the short (hardcore) aim ray reaches, in meters.
-pub const SHORT_RAY_LEN: f32 = 0.8;
-/// Thickness of the aim line.
-pub const AIM_LINE_RADIUS: f32 = 0.0035;
+/// Radius of the aim line, in meters: how thick the beam is drawn.
+pub const AIM_LINE_RADIUS: f32 = 0.007;
 /// How far in front of the muzzle the aim line starts drawing.
 pub const AIM_LINE_START: f32 = 0.08;
 /// Eye height used by the desktop rig, in meters.

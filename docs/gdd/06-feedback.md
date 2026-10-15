@@ -149,7 +149,7 @@ the gun. Everything else the game does is left to the sound and the light.
 **The gun and the hand are the same moment.** Every buzz has a matching kick of
 the barrel, and every kick a matching buzz: they are one value, applied in one
 place, so what the player sees in the gun and what they feel in the hand never
-say different things. Turning vibration off silences the hand and leaves the
+say different things. Turning the vibration down silences the hand and leaves the
 kick, since the gun's own movement is part of how it looks.
 
 The other hand does not buzz, and no other moment does either. A volley that

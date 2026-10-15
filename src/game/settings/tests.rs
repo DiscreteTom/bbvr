@@ -1,13 +1,14 @@
-//! The settings panel: one button per choice, and the choices stick.
+//! The settings panel: one button per choice, one slider per level, and the
+//! choices stick.
 
 use super::*;
 use crate::game::i18n::{self, Key};
 use crate::game::meta::Meta;
 
-use crate::sim::options::{AimLine, AimWidth, Haptics, Language, RoomLight};
+use crate::sim::options::{Language, LaserSweep};
 use draclyn::ecs::prelude::World;
 use draclyn::{
-    App, Camera, Fs, I18n, I18nModule, InputModule, SceneModule, UiEvents, UiModule, Vec3,
+    App, Camera, Fs, I18n, I18nModule, InputModule, Range, SceneModule, UiEvents, UiModule, Vec3,
 };
 
 fn settings_app() -> App {
@@ -45,16 +46,44 @@ fn button_for(app: &App, wanted: Choice) -> Entity {
         .buttons
         .iter()
         .find(|(_, choice)| match (choice, &wanted) {
-            (Choice::AimLine(a), Choice::AimLine(b)) => a == b,
-            (Choice::AimWidth(a), Choice::AimWidth(b)) => a == b,
-            (Choice::AimBrightness(a), Choice::AimBrightness(b)) => a == b,
             (Choice::LaserSweep(a), Choice::LaserSweep(b)) => a == b,
-            (Choice::RoomLight(a), Choice::RoomLight(b)) => a == b,
             (Choice::Language(a), Choice::Language(b)) => a == b,
             _ => false,
         })
         .map(|(button, _)| *button)
         .expect("the panel offers this choice")
+}
+
+/// The slider that sets `level`, and the label beside it that reads the level
+/// back.
+fn slider_for(app: &App, wanted: Level) -> (Entity, Entity) {
+    app.world
+        .resource::<SettingsPanel>()
+        .sliders
+        .iter()
+        .find(|(_, level, _)| *level == wanted)
+        .map(|(slider, _, readout)| (*slider, *readout))
+        .expect("the panel offers this level")
+}
+
+/// Move a slider the way the engine's own dragging does: the value changes and
+/// the panel is told about it.
+fn drag(world: &mut World, slider: Entity, value: f32) {
+    world.get_mut::<Range>(slider).unwrap().set_value(value);
+    world
+        .resource_mut::<UiEvents>()
+        .0
+        .push(UiEvent::ValueChanged(slider));
+    update(world);
+}
+
+/// What a control's label reads.
+fn label_of(world: &World, entity: Entity) -> String {
+    world
+        .get::<UiText>(entity)
+        .expect("the control has a label")
+        .content
+        .clone()
 }
 
 #[test]
@@ -66,13 +95,13 @@ fn the_panel_offers_every_setting_the_design_lists() {
     assert!(panel.close.is_some(), "and a way out of it");
     assert_eq!(
         panel.buttons.len(),
-        AimLine::ALL.len()
-            + AimWidth::ALL.len()
-            + AimBrightness::ALL.len()
-            + LaserSweep::ALL.len()
-            + RoomLight::ALL.len()
-            + Haptics::ALL.len()
-            + Language::ALL.len()
+        LaserSweep::ALL.len() + Language::ALL.len(),
+        "a button per choice"
+    );
+    assert_eq!(
+        panel.sliders.len(),
+        3,
+        "and a slider each for the vibration, the music and the effects"
     );
 }
 
@@ -80,24 +109,40 @@ fn the_panel_offers_every_setting_the_design_lists() {
 fn choosing_a_value_changes_it_and_marks_it() {
     let mut app = settings_app();
     open(&mut app.world);
-    let short = button_for(&app, Choice::AimLine(AimLine::Short));
-    let dim = button_for(&app, Choice::AimBrightness(AimBrightness::Dim));
+    let quick = button_for(&app, Choice::LaserSweep(LaserSweep::Quick));
 
-    click(&mut app.world, short);
-    click(&mut app.world, dim);
+    click(&mut app.world, quick);
 
     let options = app.world.resource::<Settings>().0;
-    assert_eq!(options.aim_line, AimLine::Short);
-    assert_eq!(options.aim_brightness, AimBrightness::Dim);
-    let label = app
-        .world
-        .get::<UiText>(short)
-        .expect("the button has a label")
-        .content
-        .clone();
+    assert_eq!(options.laser_sweep, LaserSweep::Quick);
+    let label = label_of(&app.world, quick);
     assert!(
         label.starts_with('-'),
         "the chosen value is marked in the panel: {label}"
+    );
+}
+
+/// A level is a slider rather than a set of buttons: moving it changes the
+/// option, and the panel reads the number back beside it.
+#[test]
+fn a_level_slider_sets_its_option_and_reads_it_back() {
+    let mut app = settings_app();
+    open(&mut app.world);
+    let (slider, readout) = slider_for(&app, Level::Music);
+    assert_eq!(label_of(&app.world, readout), "100%");
+
+    drag(&mut app.world, slider, 0.4);
+
+    assert_eq!(app.world.resource::<Settings>().0.music, 0.4);
+    assert_eq!(
+        label_of(&app.world, readout),
+        "40%",
+        "the label beside the slider reads the level back"
+    );
+    assert_eq!(
+        app.world.resource::<Settings>().0.haptics,
+        1.0,
+        "and the other levels are left alone"
     );
 }
 
@@ -111,18 +156,46 @@ fn a_choice_is_saved_with_the_profile() {
         user: dir.clone(),
     });
     open(&mut app.world);
-    let thick = button_for(&app, Choice::AimWidth(AimWidth::Thick));
+    let quick = button_for(&app, Choice::LaserSweep(LaserSweep::Quick));
 
-    click(&mut app.world, thick);
+    click(&mut app.world, quick);
 
-    assert!(app.world.resource::<Meta>().profile.options.aim_width == AimWidth::Thick);
+    assert_eq!(
+        app.world.resource::<Meta>().profile.options.laser_sweep,
+        LaserSweep::Quick
+    );
     assert!(!app.world.resource::<Meta>().dirty, "and flushed to disk");
     let saved = app
         .world
         .resource::<Fs>()
         .read_user(crate::sim::profile::PROFILE_KEY)
         .expect("the profile was written");
-    assert!(saved.contains("aim_width=thick"), "{saved}");
+    assert!(saved.contains("laser_sweep=quick"), "{saved}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A level is saved with the profile too, so a player only sets it once.
+#[test]
+fn a_level_slider_is_saved_with_the_profile() {
+    let mut app = settings_app();
+    let dir = std::env::temp_dir().join("bbvr-levels-test");
+    app.world.insert_resource(Fs {
+        public: dir.clone(),
+        user: dir.clone(),
+    });
+    open(&mut app.world);
+    let (vibration, _) = slider_for(&app, Level::Haptics);
+
+    drag(&mut app.world, vibration, 0.25);
+
+    assert_eq!(app.world.resource::<Meta>().profile.options.haptics, 0.25);
+    assert!(!app.world.resource::<Meta>().dirty, "and flushed to disk");
+    let saved = app
+        .world
+        .resource::<Fs>()
+        .read_user(crate::sim::profile::PROFILE_KEY)
+        .expect("the profile was written");
+    assert!(saved.contains("haptics=0.25"), "{saved}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

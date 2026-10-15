@@ -57,6 +57,9 @@ pub fn drive_world(world: &mut World) {
     // starts over on the way back, so it reads the phase once the frame has
     // settled where the run is.
     super::music::update(world);
+    // And the player's levels reach the mix once the frame has settled what they
+    // are — the settings panel may have just moved a slider.
+    super::audio::apply_levels(world);
 
     super::field::sync(world);
     super::hp_text::update(world);
@@ -320,18 +323,17 @@ fn sync_gun(world: &mut World, dt: f32) {
         return;
     };
 
-    let (path, root, shooting, refused, options) = {
+    let (path, root, shooting, refused) = {
         let game = world.resource::<Game>();
         let aim = world.resource::<Aim>();
         let pose = *world.resource::<CubePose>();
-        let options = world.resource::<super::settings::Settings>().0;
         let root = world
             .get::<Transform>(refs.gun)
             .copied()
             .unwrap_or_default();
         // The line is worked out inside the cube and drawn in the play space,
         // so it follows the room around when the player turns it.
-        let path: Vec<Vec3> = super::aim::path(&game.0, aim, &options)
+        let path: Vec<Vec3> = super::aim::path(&game.0, aim)
             .into_iter()
             .map(|point| pose.to_world(point))
             .collect();
@@ -339,9 +341,9 @@ fn sync_gun(world: &mut World, dt: f32) {
         // refusal itself: the view asks the same question the rules ask, so a
         // muzzle inside the room is red here for the same reason it is refused.
         let refused = !crate::sim::enters_the_room(aim.local_muzzle, aim.local_dir);
-        (path, root, game.0.state != State::Ready, refused, options)
+        (path, root, game.0.state != State::Ready, refused)
     };
-    draw_aim_line(world, &refs, &root, &path, shooting, refused, &options);
+    draw_aim_line(world, &refs, &root, &path, shooting, refused);
 
     let mut recoil = world.resource_mut::<Recoil>();
     recoil.0 = (recoil.0 - dt * 1.6).max(0.0);
@@ -370,19 +372,16 @@ fn draw_aim_line(
     path: &[Vec3],
     shooting: bool,
     refused: bool,
-    options: &crate::sim::Options,
 ) {
     let shapes = aim_segments(path, root, AIM_LINE_START, shooting);
-    // The segments are unit-thick boxes: the player's width setting is a
-    // multiplier on the mesh they were spawned with, and the brightness setting
-    // is a multiplier on its colour.
-    let width = options.aim_width.radius() / AIM_LINE_RADIUS;
-    let base = if refused {
+    // The meshes are already as thick as the line is drawn (see
+    // [`super::spawn::spawn_gun`]); the refusal is the one thing about the
+    // line's look that changes at runtime.
+    let colour = if refused {
         AIM_LINE_REFUSED_COLOR
     } else {
         AIM_LINE_COLOR
     };
-    let colour = scaled(base, options.aim_brightness.scale());
     for (entity, shape) in refs.aim_line.iter().zip(shapes) {
         if let Some(mut mesh) = world.get_mut::<Mesh3D>(*entity) {
             mesh.color = colour;
@@ -394,14 +393,14 @@ fn draw_aim_line(
             Some((midpoint, rotation, length)) => {
                 transform.translation = midpoint;
                 transform.rotation = rotation;
-                transform.scale = Vec3::new(width, width, length);
+                transform.scale = Vec3::new(1.0, 1.0, length);
             }
             None => transform.scale = Vec3::ZERO,
         }
     }
 }
 
-/// A colour turned down or up, for the aim line's brightness setting.
+/// A colour turned down or up.
 fn scaled(color: draclyn::Color, k: f32) -> draclyn::Color {
     draclyn::Color::rgb(color.r * k, color.g * k, color.b * k)
 }

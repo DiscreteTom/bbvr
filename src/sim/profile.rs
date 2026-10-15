@@ -15,7 +15,7 @@ pub const PROFILE_KEY: &str = "profile.txt";
 pub const LEADERBOARD_ENTRIES: usize = 10;
 
 /// Everything that outlives a run.
-#[derive(Clone, PartialEq, Eq, Debug, Default)]
+#[derive(Clone, PartialEq, Debug, Default)]
 pub struct Profile {
     /// The best score any run has finished with.
     pub best_score: u64,
@@ -145,8 +145,9 @@ mod tests {
         let mut profile = Profile::new();
         profile.bank(40_000, 31);
         profile.bank(12_000, 4);
-        profile.options.aim_line = super::super::options::AimLine::Short;
-        profile.options.room_light = super::super::options::RoomLight::Calm;
+        profile.options.laser_sweep = super::super::options::LaserSweep::Quick;
+        profile.options.haptics = 0.25;
+        profile.options.music = 0.5;
         let restored = Profile::from_text(&profile.to_text());
         assert_eq!(restored, profile);
     }

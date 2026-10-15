@@ -11,20 +11,18 @@
 //! hand holding the gun, and only there: the other hand stays still, and
 //! everything else the game does is left to the sound and the light.
 //!
-//! The whole feature is one switch. A pulse is scaled by the player's
-//! [`Haptics`](crate::sim::options::Haptics) option before it goes anywhere, so
-//! *off* is a pulse of nothing rather than a second code path — and the engine
-//! drops a pulse on a machine with no controllers, so the desktop preview and
-//! the headset run exactly the same code. The barrel is not a pulse: it is part
-//! of how the gun looks, so it moves whether or not the player wants to feel
-//! anything.
+//! The whole feature is one level. A pulse is scaled by the player's vibration
+//! setting before it goes anywhere, so *nothing* is a pulse of zero rather than
+//! a second code path — and the engine drops a pulse on a machine with no
+//! controllers, so the desktop preview and the headset run exactly the same
+//! code. The barrel is not a pulse: it is part of how the gun looks, so it moves
+//! whether or not the player wants to feel anything.
 
 use draclyn::ecs::prelude::World;
 use draclyn::{Haptic, XrHand, XrRuntime};
 
 use crate::game::components::Recoil;
 use crate::game::settings::Settings;
-use crate::sim::options::Haptics;
 use crate::sim::Event;
 
 /// A moment the gun hand is struck by, as one thing: how far the barrel is
@@ -99,8 +97,9 @@ fn kick(world: &mut World, hand: XrHand, moment: Kick) {
 pub(crate) fn buzz(world: &mut World, hand: XrHand, pulse: Haptic) {
     let scale = world
         .get_resource::<Settings>()
-        .map(|settings| settings.0.haptics.scale())
-        .unwrap_or_else(|| Haptics::default().scale());
+        .map(|settings| settings.0.haptics)
+        .unwrap_or(1.0)
+        .clamp(0.0, 1.0);
     if scale <= 0.0 {
         return;
     }

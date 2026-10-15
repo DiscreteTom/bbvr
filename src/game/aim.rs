@@ -19,7 +19,7 @@ use draclyn::{
 use crate::game::components::{Aim, CubePose, DesktopRig, Game, PreferredHand, RigRefs};
 use crate::game::tuning::*;
 use crate::sim::tuning::AIM_LINE_REFLECTIONS;
-use crate::sim::{trace, Face, Options, Sim};
+use crate::sim::{trace, Face, Sim};
 
 /// The line the shot would follow: through the window, then reflected off the
 /// closed faces, up to the tuning value's number of bounces, stopping at the
@@ -28,22 +28,14 @@ use crate::sim::{trace, Face, Options, Sim};
 /// A device does not stop the line, exactly as it does not stop a ball: the shot
 /// passes through it, so the line does too and carries on to the first thing
 /// that will actually turn the ball around.
-///
-/// The player's own settings decide how much of that is shown: the default is
-/// the whole reflected line, and the short ray stops at a fixed distance with no
-/// reflections at all.
-pub fn path(sim: &Sim, aim: &Aim, options: &Options) -> Vec<Vec3> {
-    let (reach, reflections) =
-        options
-            .aim_line
-            .reach(AIM_LINE_LEN, SHORT_RAY_LEN, AIM_LINE_REFLECTIONS);
+pub fn path(sim: &Sim, aim: &Aim) -> Vec<Vec3> {
     trace::trace(
         &sim.field,
         sim.window,
         aim.local_muzzle,
         aim.local_dir,
-        reach,
-        reflections,
+        AIM_LINE_LEN,
+        AIM_LINE_REFLECTIONS,
     )
     .points
 }
@@ -438,26 +430,24 @@ mod tests {
         );
     }
 
+    /// The line is the whole prediction: it is drawn out to the tuning's own
+    /// reach, bending off the room's faces on the way.
     #[test]
-    fn the_short_ray_stops_at_its_own_length_and_never_reflects() {
+    fn the_line_runs_out_to_its_own_reach_and_bends_with_the_room() {
         let sim = Sim::new(1);
         let aim = Aim {
             local_muzzle: Vec3::new(0.0, 0.0, -1.5),
             local_dir: Vec3::Z,
             ..Default::default()
         };
-        let options = Options {
-            aim_line: crate::sim::options::AimLine::Short,
-            ..Default::default()
-        };
 
-        let drawn = path(&sim, &aim, &options);
+        let drawn = path(&sim, &aim);
 
-        assert_eq!(drawn.len(), 2, "a straight run, with no bends: {drawn:?}");
-        let travelled = drawn[0].distance(drawn[1]);
+        assert!(drawn.len() > 2, "the line bends off the room: {drawn:?}");
+        let travelled: f32 = drawn.windows(2).map(|run| run[0].distance(run[1])).sum();
         assert!(
-            (travelled - SHORT_RAY_LEN).abs() < 1e-3,
-            "and it stops at the short ray's own length, not at {travelled}"
+            (AIM_LINE_LEN * 0.9..=AIM_LINE_LEN * 1.1).contains(&travelled),
+            "the line is drawn out to its own reach, not {travelled} of {AIM_LINE_LEN}"
         );
     }
 

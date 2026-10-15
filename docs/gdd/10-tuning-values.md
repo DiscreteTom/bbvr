@@ -41,7 +41,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Ball size in a run | One size for every ball: 42 mm |
 | Ball collected when | It reaches the gun outside the window |
 | Aim line reflections shown | 6 |
-| Aim line thickness | 3.5 mm |
+| Aim line thickness | 7 mm across, drawn as a beam of a 3.5 mm radius |
 | Aim line starts | 8 cm in front of the muzzle |
 | Aim line colour | The shot's own blue into the room; the room's red while the trigger would be refused |
 
@@ -172,7 +172,7 @@ The session's one continuous sound. It belongs to the session, not a run (see
 | Across runs | A run carries the music on: starting a run does not restart it |
 | A pause | The music is held with the run and goes on where it left off |
 | Starts over | On coming back to the main menu, the track restarts from the intro |
-| Level | −10 dB, a bed under every effect, on a level of its own |
+| Level | −10 dB, a bed under every effect, on a bus of its own, scaled by the player's music level |
 
 ## Haptics
 
@@ -180,7 +180,8 @@ The controller's own channel. Every pulse is a strength (`0..=1` on the
 controller) and a duration in seconds; the frequency is left to the runtime,
 because devices differ in what they can render. The engine holds a pulse to what
 a device can take and caps one at 5 s. Everything here is scaled by the player's
-vibration setting, so *off* is a pulse of nothing.
+vibration level, so a level of zero is a pulse of nothing and half way up is
+half as hard.
 
 | Pulse | Strength | Duration |
 | --- | --- | --- |
@@ -387,13 +388,16 @@ entry, and saved with the profile. None of them changes a rule.
 
 | Option | Values |
 | --- | --- |
-| Aim line | Reflected (the default) or a short 0.8 m ray with no reflections |
-| Line width | 4 mm / 7 mm / 13 mm |
-| Line brightness | 0.45× / 1.0× / 1.7× on the line's colour |
 | Laser sweep | Standard 0.24 s, or 0.4× that for a calmer sweep |
-| Flash | How bright the flash a laser or an impact adds is, at 1.0× or 0.2× |
-| Vibration | On (the default) or off, which scales every haptic pulse to nothing |
+| Vibration | A slider from silent to full, scaling every haptic pulse |
+| Music | A slider from silent to the music's own −10 dB |
+| Effects | A slider from silent to the level the effects were mixed at |
 | Language | English or Chinese (中文), each in its own name; saved as `en` / `zh` |
+
+Each level is a square on the amplitude, so half way up a slider is half as
+loud rather than half the signal. What is *not* an option is part of the
+design: the aim line is always the reflected one at its own 7 mm, the light an
+event adds is always full, and neither is a row in the panel.
 
 ## Anti-loop intervention
 

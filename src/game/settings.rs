@@ -1,4 +1,5 @@
-//! The adjustments panel: the aim line, and how much light the events add.
+//! The adjustments panel: the language, the laser's sweep, and the levels the
+//! game plays at.
 //!
 //! These are accessibility and comfort settings, not gameplay ones — nothing
 //! here changes a rule — so they are a panel the player can open whenever they
@@ -8,32 +9,100 @@
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    despawn_recursive, Color, I18n, I18nKey, PanelBuilder, Transform, UiEvent, UiEvents, UiNode,
-    UiPresenter, UiText, Vec2,
+    despawn_recursive, Color, HSliderBuilder, I18n, I18nKey, PanelBuilder, Range, Transform,
+    UiEvent, UiEvents, UiNode, UiPresenter, UiText, Vec2,
 };
 
 use crate::game::i18n::{self, Key};
 use crate::game::meta::{flush, Meta};
 use crate::game::panel::{self, CANVAS, METERS};
-use crate::sim::options::{
-    AimBrightness, AimLine, AimWidth, Haptics, Language, LaserSweep, RoomLight,
-};
+use crate::sim::options::{Language, LaserSweep};
 use crate::sim::Options;
 
 /// The current settings, as the view reads them.
 #[derive(Resource, Clone, Copy, Default)]
 pub struct Settings(pub Options);
 
+/// Where the rows start, how far apart they are, and the column the controls sit
+/// in. There are five rows, so they stand further apart than the seven that used
+/// to fill the panel.
+const ROW_TOP: f32 = 150.0;
+const ROW_STEP: f32 = 120.0;
+const CONTROL_X: f32 = 560.0;
+const CONTROL_WIDTH: f32 = 760.0;
+/// A level's track, the grabber on it, and the label beside it that reads the
+/// level back as a percentage.
+const LEVEL_TRACK: Vec2 = Vec2::new(560.0, 24.0);
+const LEVEL_GRABBER: f32 = 24.0;
+const LEVEL_READOUT: Vec2 = Vec2::new(180.0, 40.0);
+/// How far one step of a level's arrow-key adjustment moves it: a twentieth of
+/// the whole range.
+const LEVEL_STEP: f32 = 0.05;
+
 /// One line of the panel: what it sets, and what it can be set to.
 #[derive(Clone, Copy)]
 enum Choice {
-    AimLine(AimLine),
-    AimWidth(AimWidth),
-    AimBrightness(AimBrightness),
     LaserSweep(LaserSweep),
-    RoomLight(RoomLight),
-    Haptics(Haptics),
     Language(Language),
+}
+
+/// One of the panel's levels, and the option it sets.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum Level {
+    Haptics,
+    Music,
+    Effects,
+}
+
+impl Level {
+    /// What the options are holding for this level.
+    fn of(self, options: &Options) -> f32 {
+        match self {
+            Level::Haptics => options.haptics,
+            Level::Music => options.music,
+            Level::Effects => options.effects,
+        }
+    }
+
+    /// Set the level. Returns whether it changed anything.
+    fn set(self, options: &mut Options, value: f32) -> bool {
+        let value = value.clamp(0.0, 1.0);
+        let slot = match self {
+            Level::Haptics => &mut options.haptics,
+            Level::Music => &mut options.music,
+            Level::Effects => &mut options.effects,
+        };
+        let changed = *slot != value;
+        *slot = value;
+        changed
+    }
+
+    /// The level's name in the log.
+    fn name(self) -> &'static str {
+        match self {
+            Level::Haptics => "vibration",
+            Level::Music => "music",
+            Level::Effects => "effects",
+        }
+    }
+}
+
+/// One row of the panel: what it sets, and how it is set.
+enum Row {
+    /// Buttons, one per value.
+    Choices(Key, Vec<Choice>),
+    /// A slider.
+    Level(Key, Level),
+}
+
+impl Row {
+    /// The word at the head of the row.
+    fn title(&self) -> Key {
+        match self {
+            Row::Choices(key, _) => *key,
+            Row::Level(key, _) => *key,
+        }
+    }
 }
 
 /// The panel and the controls inside it.
@@ -42,6 +111,9 @@ pub struct SettingsPanel {
     root: Option<Entity>,
     /// Every choice button, with what pressing it means.
     buttons: Vec<(Entity, Choice)>,
+    /// Every level slider: the slider itself, the level it sets, and the label
+    /// beside it that reads the level back.
+    sliders: Vec<(Entity, Level, Entity)>,
     close: Option<Entity>,
 }
 
@@ -84,79 +156,74 @@ pub(crate) fn open(world: &mut World) {
 
     let settings = *world.resource::<Settings>();
     let mut buttons = Vec::new();
-    let mut row = 0.0f32;
-    for (title, choices) in [
-        (
-            Key::AimLineRow,
-            AimLine::ALL
-                .iter()
-                .map(|value| Choice::AimLine(*value))
-                .collect::<Vec<_>>(),
-        ),
-        (
-            Key::LineWidthRow,
-            AimWidth::ALL
-                .iter()
-                .map(|value| Choice::AimWidth(*value))
-                .collect(),
-        ),
-        (
-            Key::LineBrightnessRow,
-            AimBrightness::ALL
-                .iter()
-                .map(|value| Choice::AimBrightness(*value))
-                .collect(),
-        ),
-        (
-            Key::LaserSweepRow,
-            LaserSweep::ALL
-                .iter()
-                .map(|value| Choice::LaserSweep(*value))
-                .collect(),
-        ),
-        (
-            Key::RoomLightRow,
-            RoomLight::ALL
-                .iter()
-                .map(|value| Choice::RoomLight(*value))
-                .collect(),
-        ),
-        (
-            Key::HapticsRow,
-            Haptics::ALL
-                .iter()
-                .map(|value| Choice::Haptics(*value))
-                .collect(),
-        ),
-        (
+    let mut sliders = Vec::new();
+    // The rows, top to bottom. The language comes first: it is the one setting a
+    // player who cannot read the rest of the panel is looking for.
+    let rows = [
+        Row::Choices(
             Key::LanguageRow,
             Language::ALL
                 .iter()
                 .map(|value| Choice::Language(*value))
                 .collect(),
         ),
-    ] {
-        // Seven rows now, so they sit closer together than they used to: the
-        // last one still clears the way out of the panel.
-        let y = 150.0 + row * 92.0;
-        row += 1.0;
+        Row::Choices(
+            Key::LaserSweepRow,
+            LaserSweep::ALL
+                .iter()
+                .map(|value| Choice::LaserSweep(*value))
+                .collect(),
+        ),
+        Row::Level(Key::HapticsRow, Level::Haptics),
+        Row::Level(Key::MusicRow, Level::Music),
+        Row::Level(Key::EffectsRow, Level::Effects),
+    ];
+    for (index, row) in rows.iter().enumerate() {
+        let y = ROW_TOP + index as f32 * ROW_STEP;
         panel::translated_label(
             world,
             root,
-            title,
+            row.title(),
             UiNode::at(Vec2::new(80.0, y), Vec2::new(430.0, 40.0)),
             28.0,
             Color::rgb(0.86, 0.90, 0.98),
         );
-        let span = choices.len() as f32;
-        for (slot, choice) in choices.into_iter().enumerate() {
-            let width = 760.0 / span;
-            let node = UiNode::at(
-                Vec2::new(560.0 + slot as f32 * (width + 10.0), y - 14.0),
-                Vec2::new(width - 10.0, 68.0),
-            );
-            let button = panel::button(world, root, node, 24.0);
-            buttons.push((button, choice));
+        match row {
+            Row::Choices(_, choices) => {
+                let span = choices.len() as f32;
+                for (slot, choice) in choices.iter().enumerate() {
+                    let width = CONTROL_WIDTH / span;
+                    let node = UiNode::at(
+                        Vec2::new(CONTROL_X + slot as f32 * (width + 10.0), y - 14.0),
+                        Vec2::new(width - 10.0, 68.0),
+                    );
+                    let button = panel::button(world, root, node, 24.0);
+                    buttons.push((button, *choice));
+                }
+            }
+            Row::Level(_, level) => {
+                let value = level.of(&settings.0);
+                let slider = HSliderBuilder::new(0.0, 1.0, value)
+                    .step(LEVEL_STEP)
+                    .grabber_size(LEVEL_GRABBER)
+                    .spawn(
+                        world,
+                        UiNode::at(Vec2::new(CONTROL_X, y + 8.0), LEVEL_TRACK),
+                        Some(root),
+                    );
+                let readout = panel::label(
+                    world,
+                    root,
+                    &percent(value),
+                    UiNode::at(
+                        Vec2::new(CONTROL_X + LEVEL_TRACK.x + 20.0, y),
+                        LEVEL_READOUT,
+                    ),
+                    24.0,
+                    Color::rgb(0.86, 0.90, 0.98),
+                );
+                sliders.push((slider, *level, readout));
+            }
         }
     }
     let close_button = panel::translated_button(
@@ -173,6 +240,7 @@ pub(crate) fn open(world: &mut World) {
     let mut panel = world.resource_mut::<SettingsPanel>();
     panel.root = Some(root);
     panel.buttons = buttons;
+    panel.sliders = sliders;
     panel.close = Some(close_button);
     drop(panel);
     refresh(world, &settings.0);
@@ -187,6 +255,7 @@ pub(crate) fn close(world: &mut World) {
     }
     let mut panel = world.resource_mut::<SettingsPanel>();
     panel.buttons.clear();
+    panel.sliders.clear();
     panel.close = None;
     log::info!("settings panel closed");
 }
@@ -204,33 +273,51 @@ pub fn update(world: &mut World) {
     panel::report_desktop_pointer(world, world.resource::<SettingsPanel>().root.unwrap());
 
     let events = world.resource::<UiEvents>().0.clone();
-    let (buttons, close_button) = {
+    let (buttons, sliders, close_button) = {
         let panel = world.resource::<SettingsPanel>();
-        (panel.buttons.clone(), panel.close)
+        (panel.buttons.clone(), panel.sliders.clone(), panel.close)
     };
     let mut changed = false;
     for event in events {
-        let UiEvent::Pressed(entity) = event else {
-            continue;
-        };
-        if Some(entity) == close_button {
-            close(world);
-            return;
-        }
-        let Some((_, choice)) = buttons.iter().find(|(button, _)| *button == entity) else {
-            continue;
-        };
-        if apply(&mut world.resource_mut::<Settings>().0, choice) {
-            changed = true;
-            // The language is the one choice that changes the interface the
-            // moment it is made: the resource every label resolves against moves
-            // with it, and the panel re-writes itself in the new language.
-            if let Choice::Language(language) = choice {
-                if let Some(mut i18n) = world.get_resource_mut::<I18n<Language>>() {
-                    i18n.set_locale(*language);
+        match event {
+            UiEvent::Pressed(entity) => {
+                if Some(entity) == close_button {
+                    close(world);
+                    return;
+                }
+                let Some((_, choice)) = buttons.iter().find(|(button, _)| *button == entity) else {
+                    continue;
+                };
+                if apply(&mut world.resource_mut::<Settings>().0, choice) {
+                    changed = true;
+                    // The language is the one choice that changes the interface
+                    // the moment it is made: the resource every label resolves
+                    // against moves with it, and the panel re-writes itself in
+                    // the new language.
+                    if let Choice::Language(language) = choice {
+                        if let Some(mut i18n) = world.get_resource_mut::<I18n<Language>>() {
+                            i18n.set_locale(*language);
+                        }
+                    }
+                    log::info!("settings: {}", describe(choice));
                 }
             }
-            log::info!("settings: {}", describe(choice));
+            // A level is moved by the slider itself (see the engine's sliders):
+            // the panel only has to read the value off it and write it down.
+            UiEvent::ValueChanged(entity) => {
+                let Some((_, level, _)) = sliders.iter().find(|(slider, _, _)| *slider == entity)
+                else {
+                    continue;
+                };
+                let Some(value) = world.get::<Range>(entity).map(|range| range.value) else {
+                    continue;
+                };
+                if level.set(&mut world.resource_mut::<Settings>().0, value) {
+                    changed = true;
+                    log::info!("settings: {} -> {}", level.name(), percent(value));
+                }
+            }
+            _ => {}
         }
     }
 
@@ -262,12 +349,7 @@ pub(crate) fn replace_in_front(world: &mut World) {
 /// What a choice says when it is taken, as the line the log prints.
 fn describe(choice: &Choice) -> String {
     match choice {
-        Choice::AimLine(value) => format!("aim line -> {}", value.name()),
-        Choice::AimWidth(value) => format!("line width -> {}", value.name()),
-        Choice::AimBrightness(value) => format!("line brightness -> {}", value.name()),
         Choice::LaserSweep(value) => format!("laser sweep -> {}", value.name()),
-        Choice::RoomLight(value) => format!("room light -> {}", value.name()),
-        Choice::Haptics(value) => format!("vibration -> {}", value.name()),
         Choice::Language(value) => format!("language -> {}", value.name()),
     }
 }
@@ -276,39 +358,31 @@ fn describe(choice: &Choice) -> String {
 fn apply(options: &mut Options, choice: &Choice) -> bool {
     let before = *options;
     match choice {
-        Choice::AimLine(value) => options.aim_line = *value,
-        Choice::AimWidth(value) => options.aim_width = *value,
-        Choice::AimBrightness(value) => options.aim_brightness = *value,
         Choice::LaserSweep(value) => options.laser_sweep = *value,
-        Choice::RoomLight(value) => options.room_light = *value,
-        Choice::Haptics(value) => options.haptics = *value,
         Choice::Language(value) => options.language = *value,
     }
     *options != before
 }
 
-/// Label every choice button, marking the one that is in force.
+/// A level as the panel reads it back: a percentage.
+fn percent(level: f32) -> String {
+    format!("{}%", (level.clamp(0.0, 1.0) * 100.0).round() as i32)
+}
+
+/// Label every control, marking the choice that is in force and reading every
+/// level back.
 fn refresh(world: &mut World, options: &Options) {
     let language = i18n::language_of(world);
     let writes: Vec<(Entity, String)> = {
         let panel = world.resource::<SettingsPanel>();
-        panel
+        let mut writes: Vec<(Entity, String)> = panel
             .buttons
             .iter()
             .map(|(button, choice)| {
                 let (key, chosen) = match choice {
-                    Choice::AimLine(value) => (Key::AimLine(*value), *value == options.aim_line),
-                    Choice::AimWidth(value) => (Key::AimWidth(*value), *value == options.aim_width),
-                    Choice::AimBrightness(value) => {
-                        (Key::AimBrightness(*value), *value == options.aim_brightness)
-                    }
                     Choice::LaserSweep(value) => {
                         (Key::LaserSweep(*value), *value == options.laser_sweep)
                     }
-                    Choice::RoomLight(value) => {
-                        (Key::RoomLight(*value), *value == options.room_light)
-                    }
-                    Choice::Haptics(value) => (Key::Haptics(*value), *value == options.haptics),
                     Choice::Language(value) => (Key::Language(*value), *value == options.language),
                 };
                 let label = key.tr(language);
@@ -319,7 +393,14 @@ fn refresh(world: &mut World, options: &Options) {
                 };
                 (*button, text)
             })
-            .collect()
+            .collect();
+        writes.extend(
+            panel
+                .sliders
+                .iter()
+                .map(|(_, level, readout)| (*readout, percent(level.of(options)))),
+        );
+        writes
     };
     for (entity, content) in writes {
         if let Some(mut text) = world.get_mut::<UiText>(entity) {

@@ -1,119 +1,9 @@
 //! The adjustments the player can make to how the game presents itself.
 //!
-//! None of these touch the rules: they change what the aim line shows, how
-//! thick and bright it is, how long a laser's beam takes to sweep, and how much
-//! the room's lighting moves. They live here, as plain data, so the profile can
-//! save them and so the view reads them in exactly one place.
-
-/// How much of the shot the aim line predicts.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub enum AimLine {
-    /// The default: the line reflects off the cube, inside and out, up to its
-    /// reflection budget, and stops at the first block it touches.
-    #[default]
-    Reflected,
-    /// A short fixed-length ray with no reflections, for a player who wants the
-    /// line to be a pointer rather than a prediction.
-    Short,
-}
-
-impl AimLine {
-    pub const ALL: [AimLine; 2] = [AimLine::Reflected, AimLine::Short];
-
-    /// How far the line is drawn, and how many surfaces it may bounce off.
-    pub fn reach(self, reflected_length: f32, short_length: f32, reflections: u32) -> (f32, u32) {
-        match self {
-            AimLine::Reflected => (reflected_length, reflections),
-            AimLine::Short => (short_length, 0),
-        }
-    }
-
-    pub fn name(self) -> &'static str {
-        match self {
-            AimLine::Reflected => "reflected",
-            AimLine::Short => "short",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        AimLine::ALL.into_iter().find(|value| value.name() == text)
-    }
-}
-
-/// How thick the aim line is drawn.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub enum AimWidth {
-    Thin,
-    #[default]
-    Standard,
-    Thick,
-}
-
-impl AimWidth {
-    pub const ALL: [AimWidth; 3] = [AimWidth::Thin, AimWidth::Standard, AimWidth::Thick];
-
-    /// Radius of the drawn line, in meters.
-    pub fn radius(self) -> f32 {
-        match self {
-            AimWidth::Thin => 0.004,
-            AimWidth::Standard => 0.007,
-            AimWidth::Thick => 0.013,
-        }
-    }
-
-    pub fn name(self) -> &'static str {
-        match self {
-            AimWidth::Thin => "thin",
-            AimWidth::Standard => "standard",
-            AimWidth::Thick => "thick",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        AimWidth::ALL.into_iter().find(|value| value.name() == text)
-    }
-}
-
-/// How bright the aim line is drawn.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub enum AimBrightness {
-    Dim,
-    #[default]
-    Standard,
-    Bright,
-}
-
-impl AimBrightness {
-    pub const ALL: [AimBrightness; 3] = [
-        AimBrightness::Dim,
-        AimBrightness::Standard,
-        AimBrightness::Bright,
-    ];
-
-    /// Multiplier on the line's colour, so a dim line stops competing with the
-    /// field and a bright one survives a washed-out display.
-    pub fn scale(self) -> f32 {
-        match self {
-            AimBrightness::Dim => 0.45,
-            AimBrightness::Standard => 1.0,
-            AimBrightness::Bright => 1.7,
-        }
-    }
-
-    pub fn name(self) -> &'static str {
-        match self {
-            AimBrightness::Dim => "dim",
-            AimBrightness::Standard => "standard",
-            AimBrightness::Bright => "bright",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        AimBrightness::ALL
-            .into_iter()
-            .find(|value| value.name() == text)
-    }
-}
+//! None of these touch the rules: they change how long a laser's beam takes to
+//! sweep, how hard the controllers buzz, and how loud the music and the effects
+//! are. They live here, as plain data, so the profile can save them and so the
+//! view reads them in exactly one place.
 
 /// How fast a laser's beam sweeps the lines it cleared.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -150,84 +40,6 @@ impl LaserSweep {
     }
 }
 
-/// How much the lighting moves when a laser fires or a block is struck.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub enum RoomLight {
-    #[default]
-    Full,
-    /// The peaks are kept, but small: the cube still reports the hit without
-    /// flaring.
-    Calm,
-}
-
-impl RoomLight {
-    pub const ALL: [RoomLight; 2] = [RoomLight::Full, RoomLight::Calm];
-
-    /// Multiplier on every flash of light the game adds to the scene.
-    pub fn scale(self) -> f32 {
-        match self {
-            RoomLight::Full => 1.0,
-            RoomLight::Calm => 0.2,
-        }
-    }
-
-    pub fn name(self) -> &'static str {
-        match self {
-            RoomLight::Full => "full",
-            RoomLight::Calm => "calm",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        RoomLight::ALL
-            .into_iter()
-            .find(|value| value.name() == text)
-    }
-}
-
-/// Whether the controllers buzz.
-///
-/// The one option that is felt rather than seen: every impact, the shot itself
-/// and the ball's return can be read with the hands instead of the eyes. Some
-/// players want that and some very much do not, so it is a switch of its own.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub enum Haptics {
-    /// The controllers buzz with the game.
-    #[default]
-    On,
-    /// Silent hands: every buzz is dropped before it reaches a controller.
-    Off,
-}
-
-impl Haptics {
-    pub const ALL: [Haptics; 2] = [Haptics::On, Haptics::Off];
-
-    /// The strength every pulse is scaled by: full when the buzz is on, and
-    /// nothing when it is off.
-    pub fn scale(self) -> f32 {
-        match self {
-            Haptics::On => 1.0,
-            Haptics::Off => 0.0,
-        }
-    }
-
-    /// Whether a pulse can be felt at all.
-    pub fn on(self) -> bool {
-        self.scale() > 0.0
-    }
-
-    pub fn name(self) -> &'static str {
-        match self {
-            Haptics::On => "on",
-            Haptics::Off => "off",
-        }
-    }
-
-    pub fn parse(text: &str) -> Option<Self> {
-        Haptics::ALL.into_iter().find(|value| value.name() == text)
-    }
-}
-
 /// The languages the game speaks.
 ///
 /// This is the game's locale type: the view's translation keys resolve against
@@ -257,33 +69,47 @@ impl Language {
 }
 
 /// Everything the player can adjust about the presentation.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+///
+/// The three levels — the controllers' buzz, the music and the effects — are
+/// `0.0`..=`1.0`, and they are the panel's sliders (see [`super::super::game::settings`]).
+#[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Options {
-    pub aim_line: AimLine,
-    pub aim_width: AimWidth,
-    pub aim_brightness: AimBrightness,
     pub laser_sweep: LaserSweep,
-    pub room_light: RoomLight,
-    /// Whether the controllers buzz (see [`Haptics`]). It is felt rather than
-    /// seen, and it is saved with the rest so a player only ever picks it once.
-    pub haptics: Haptics,
+    /// How hard the controllers buzz. The one level that is felt rather than
+    /// heard: every pulse is scaled by it, so zero is a silent hand rather than
+    /// a second code path.
+    pub haptics: f32,
+    /// How loud the background music plays.
+    pub music: f32,
+    /// How loud the sound effects play.
+    pub effects: f32,
     /// The language the game speaks. It is the one option that changes the
     /// interface rather than the room, and it is saved with the rest so a player
     /// only ever picks it once.
     pub language: Language,
 }
 
+impl Default for Options {
+    fn default() -> Self {
+        Self {
+            laser_sweep: LaserSweep::default(),
+            haptics: 1.0,
+            music: 1.0,
+            effects: 1.0,
+            language: Language::default(),
+        }
+    }
+}
+
 impl Options {
     /// The profile lines for these options.
     pub fn to_text(&self) -> String {
         format!(
-            "aim_line={}\naim_width={}\naim_brightness={}\nlaser_sweep={}\nroom_light={}\nhaptics={}\nlanguage={}\n",
-            self.aim_line.name(),
-            self.aim_width.name(),
-            self.aim_brightness.name(),
+            "laser_sweep={}\nhaptics={:.2}\nmusic={:.2}\neffects={:.2}\nlanguage={}\n",
             self.laser_sweep.name(),
-            self.room_light.name(),
-            self.haptics.name(),
+            self.haptics,
+            self.music,
+            self.effects,
             self.language.name(),
         )
     }
@@ -292,19 +118,28 @@ impl Options {
     /// so a save from an older build still loads.
     pub fn read(&mut self, key: &str, value: &str) {
         match key {
-            "aim_line" => self.aim_line = AimLine::parse(value).unwrap_or(self.aim_line),
-            "aim_width" => self.aim_width = AimWidth::parse(value).unwrap_or(self.aim_width),
-            "aim_brightness" => {
-                self.aim_brightness = AimBrightness::parse(value).unwrap_or(self.aim_brightness)
-            }
             "laser_sweep" => {
                 self.laser_sweep = LaserSweep::parse(value).unwrap_or(self.laser_sweep)
             }
-            "room_light" => self.room_light = RoomLight::parse(value).unwrap_or(self.room_light),
-            "haptics" => self.haptics = Haptics::parse(value).unwrap_or(self.haptics),
+            "haptics" => self.haptics = level(value).unwrap_or(self.haptics),
+            "music" => self.music = level(value).unwrap_or(self.music),
+            "effects" => self.effects = level(value).unwrap_or(self.effects),
             "language" => self.language = Language::parse(value).unwrap_or(self.language),
             _ => {}
         }
+    }
+}
+
+/// One saved level, clamped to `0.0`..=`1.0`.
+///
+/// A save from before the levels were sliders has `on` / `off` here: those are
+/// read as full and silent, so a player who turned a thing off keeps it off.
+/// Anything else that is not a number leaves the option where it was.
+fn level(text: &str) -> Option<f32> {
+    match text {
+        "on" => Some(1.0),
+        "off" => Some(0.0),
+        _ => text.parse::<f32>().ok().map(|value| value.clamp(0.0, 1.0)),
     }
 }
 
@@ -315,31 +150,20 @@ mod tests {
     #[test]
     fn the_defaults_are_the_designs_defaults() {
         let options = Options::default();
-        assert_eq!(options.aim_line, AimLine::Reflected);
-        assert_eq!(options.aim_width, AimWidth::Standard);
-        assert_eq!(options.aim_brightness, AimBrightness::Standard);
         assert_eq!(options.laser_sweep, LaserSweep::Standard);
-        assert_eq!(options.room_light, RoomLight::Full);
-        assert_eq!(options.haptics, Haptics::On);
+        assert_eq!(options.haptics, 1.0);
+        assert_eq!(options.music, 1.0);
+        assert_eq!(options.effects, 1.0);
         assert_eq!(options.language, Language::En);
-    }
-
-    #[test]
-    fn the_short_ray_shows_no_reflections() {
-        let (reach, reflections) = AimLine::Short.reach(40.0, 3.0, 4);
-        assert_eq!(reflections, 0, "the hardcore ray predicts nothing");
-        assert_eq!(reach, 3.0);
     }
 
     #[test]
     fn every_setting_survives_a_round_trip_through_text() {
         let options = Options {
-            aim_line: AimLine::Short,
-            aim_width: AimWidth::Thick,
-            aim_brightness: AimBrightness::Dim,
             laser_sweep: LaserSweep::Quick,
-            room_light: RoomLight::Calm,
-            haptics: Haptics::Off,
+            haptics: 0.35,
+            music: 0.0,
+            effects: 0.6,
             language: Language::Zh,
         };
         let mut restored = Options::default();
@@ -353,16 +177,29 @@ mod tests {
     #[test]
     fn an_unknown_value_leaves_the_option_where_it_was() {
         let mut options = Options::default();
-        options.read("aim_line", "teleport");
+        options.read("laser_sweep", "teleport");
+        options.read("music", "loud");
         options.read("nonsense", "1");
         assert_eq!(options, Options::default());
     }
 
+    /// The levels were switches before they were sliders, and a player who
+    /// turned one off should not have it come back on when the game updates.
     #[test]
-    fn haptics_off_turns_every_pulse_down_to_nothing() {
-        assert_eq!(Haptics::On.scale(), 1.0);
-        assert!(Haptics::On.on());
-        assert_eq!(Haptics::Off.scale(), 0.0);
-        assert!(!Haptics::Off.on(), "a silent hand is not a buzzing one");
+    fn an_old_switch_reads_as_a_level() {
+        let mut options = Options::default();
+        options.read("haptics", "off");
+        options.read("music", "on");
+        assert_eq!(options.haptics, 0.0);
+        assert_eq!(options.music, 1.0);
+    }
+
+    #[test]
+    fn a_level_out_of_range_is_clamped() {
+        let mut options = Options::default();
+        options.read("effects", "9");
+        options.read("music", "-3");
+        assert_eq!(options.effects, 1.0);
+        assert_eq!(options.music, 0.0);
     }
 }

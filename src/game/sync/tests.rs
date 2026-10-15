@@ -77,60 +77,50 @@ fn world_with_one_segment() -> (World, Entity, RigRefs) {
 }
 
 #[test]
-fn the_line_wears_the_width_and_brightness_the_player_chose() {
+fn the_line_is_drawn_at_its_own_thickness_and_colour() {
     let (mut world, segment, refs) = world_with_one_segment();
     let root = gun_at(Vec3::ZERO);
     let path = [Vec3::new(0.0, 0.0, -0.4), Vec3::new(0.0, 0.0, -5.0)];
-    let options = crate::sim::Options {
-        aim_width: crate::sim::options::AimWidth::Thick,
-        aim_brightness: crate::sim::options::AimBrightness::Dim,
-        ..Default::default()
-    };
 
-    draw_aim_line(&mut world, &refs, &root, &path, false, false, &options);
+    draw_aim_line(&mut world, &refs, &root, &path, false, false);
 
     let transform = world.get::<Transform>(segment).expect("the segment");
-    let wanted = crate::sim::options::AimWidth::Thick.radius() / AIM_LINE_RADIUS;
-    assert!(
-        (transform.scale.x - wanted).abs() < 1e-4,
-        "a thick line is drawn thick: {} vs {wanted}",
-        transform.scale.x
+    assert_eq!(
+        (transform.scale.x, transform.scale.y),
+        (1.0, 1.0),
+        "the beam is as thick as its own mesh"
     );
-    let dim = crate::sim::options::AimBrightness::Dim.scale();
+    assert!(
+        transform.scale.z > 0.0,
+        "and as long as the run between its ends: {:?}",
+        transform.scale
+    );
     let colour = world.get::<Mesh3D>(segment).expect("the mesh").color;
-    assert!(
-        (colour.b - AIM_LINE_COLOR.b * dim).abs() < 1e-4,
-        "and a dim line is drawn dim: {} vs {}",
-        colour.b,
-        AIM_LINE_COLOR.b * dim
-    );
+    assert_eq!(colour, AIM_LINE_COLOR, "and it keeps the line's own blue");
 }
 
 /// The aim line is the player's read on the trigger as well as on the shot: it
-/// wears the room's own red while the shot would be refused, and the player's
-/// brightness setting still applies to it.
+/// wears the room's own red while the shot would be refused.
 #[test]
 fn a_refused_shot_draws_the_line_red() {
     let (mut world, segment, refs) = world_with_one_segment();
     let root = gun_at(Vec3::ZERO);
     let path = [Vec3::new(0.0, 0.0, -0.4), Vec3::new(0.0, 0.0, -5.0)];
-    let options = crate::sim::Options::default();
     let colour_of = |world: &World| world.get::<Mesh3D>(segment).expect("the mesh").color;
 
-    draw_aim_line(&mut world, &refs, &root, &path, false, false, &options);
+    draw_aim_line(&mut world, &refs, &root, &path, false, false);
     let colour = colour_of(&world);
     assert!(
         colour.b > colour.r,
         "a shot into the room keeps the line's own blue: {colour:?}"
     );
 
-    draw_aim_line(&mut world, &refs, &root, &path, false, true, &options);
+    draw_aim_line(&mut world, &refs, &root, &path, false, true);
     let colour = colour_of(&world);
     assert!(colour.r > colour.b, "a refused shot reads red: {colour:?}");
-    let wanted = scaled(AIM_LINE_REFUSED_COLOR, options.aim_brightness.scale());
-    assert!(
-        (colour.r - wanted.r).abs() < 1e-4,
-        "and it is the refused colour the player's brightness applies to: {colour:?}"
+    assert_eq!(
+        colour, AIM_LINE_REFUSED_COLOR,
+        "and it is the room's own red: {colour:?}"
     );
 }
 

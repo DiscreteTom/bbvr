@@ -19,6 +19,7 @@ use draclyn::{
 
 use crate::assets::bgm::{SHANGHAI_NIGHTS_PART_1, SHANGHAI_NIGHTS_PART_2};
 use crate::game::flow::{self, Run};
+use crate::game::settings::Settings;
 
 /// The mixing bus the music routes to, under the root `Master` and apart from
 /// the effects (see the engine's `guide::audio`).
@@ -75,6 +76,13 @@ pub struct Music {
     /// Whether the music should be held still: the pause's own answer, kept so
     /// it lands on a sink that is not there yet, and so it can be read back.
     held: bool,
+}
+
+impl Music {
+    /// The entity playing the track, if one is.
+    pub(crate) fn playing(&self) -> Option<Entity> {
+        self.playing.map(|(entity, _)| entity)
+    }
 }
 
 /// Keep the music with the game: the main menu starts the track at its head, the
@@ -190,10 +198,11 @@ fn hand_off_to_the_body(world: &mut World) {
 /// Spawn one part of the track on the music bus, returning its entity.
 fn spawn(world: &mut World, part: Part) -> Entity {
     let held = world.resource::<Music>().held;
+    let level = level_of(world);
     world
         .spawn((
             AudioStreamPlayer::new(part.clip()),
-            settings(part.mode(), held),
+            settings(part.mode(), held, level),
         ))
         .id()
 }
@@ -201,19 +210,49 @@ fn spawn(world: &mut World, part: Part) -> Entity {
 /// The playback settings every part of the track wears: played on the music
 /// bus, at the music's own level under the effects, starting held if the run is
 /// paused.
-fn settings(mode: PlaybackMode, held: bool) -> PlaybackSettings {
+fn settings(mode: PlaybackMode, held: bool, level: f32) -> PlaybackSettings {
     let base = match mode {
         PlaybackMode::Loop => PlaybackSettings::LOOP,
         _ => PlaybackSettings::ONCE,
     };
-    let play = base
-        .with_bus(MUSIC_BUS)
-        .with_volume(Volume::Decibels(MUSIC_DB));
+    let play = base.with_bus(MUSIC_BUS).with_volume(volume(level));
     if held {
         play.paused()
     } else {
         play
     }
+}
+
+/// The volume a part of the track plays at, for the player's music level.
+///
+/// The music's own level is a bed under the effects, so the slider scales *that*
+/// rather than replacing it: the mix the game was tuned with is what a level of
+/// `1.0` plays.
+pub fn volume(level: f32) -> Volume {
+    Volume::Linear(Volume::Decibels(MUSIC_DB).to_linear() * super::audio::level_gain(level))
+}
+
+/// Set the level of the part that is playing, if there is one.
+///
+/// A bus's volume only reaches a sound that has not started yet, and the track
+/// is one long stream, so the player's level has to land on the sink itself
+/// while it plays (see [`super::audio::apply_levels`]).
+pub fn apply_level(world: &mut World, level: f32) {
+    let Some(entity) = world.resource::<Music>().playing() else {
+        return;
+    };
+    if let Some(mut sink) = world.get_mut::<AudioSink>(entity) {
+        sink.set_volume(volume(level));
+    }
+}
+
+/// The player's music level, `0.0`..=`1.0`.
+fn level_of(world: &World) -> f32 {
+    world
+        .get_resource::<Settings>()
+        .map(|settings| settings.0.music)
+        .unwrap_or(1.0)
+        .clamp(0.0, 1.0)
 }
 
 #[cfg(test)]

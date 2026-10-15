@@ -60,3 +60,6 @@ and it is not a recording.
   moved without touching what the cube says.
 - It is the one sound that is present for a whole run, and so the one a player
   is most likely to want down; it never swamps the cube.
+- The settings panel gives the music a level of its own, beside the effects'
+  level, so the two can be balanced against each other. Half way up is half as
+  loud, and all the way down is silence.

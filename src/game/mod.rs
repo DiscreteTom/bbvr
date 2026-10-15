@@ -172,14 +172,18 @@ pub fn build_game(app: &mut App) {
     // The game's background music: the intro and its loop, played across the
     // session (see [`music`]).
     app.world.insert_resource(music::Music::default());
-    // The music has a mixing bus of its own, under the effects, so its level can
-    // be moved without touching a rule. The engine's layout holds only `Master`
-    // until a game asks for more, and a headless run has no audio module at all,
-    // so the bus is only added when there is a layout to add it to: the music
-    // still plays without it, falling back to `Master`.
+    // The music and the effects have a mixing bus each, so the panel's two
+    // levels move apart without touching a rule. The engine's layout holds only
+    // `Master` until a game asks for more, and a headless run has no audio
+    // module at all, so the buses are only added when there is a layout to add
+    // them to: both still play without one, falling back to `Master`.
     if let Some(mut buses) = app.world.get_resource_mut::<AudioBusLayout>() {
         buses.add_bus(music::MUSIC_BUS);
+        buses.add_bus(audio::SFX_BUS);
     }
+    // The levels the player picked, onto the mix before the first sound of the
+    // session is played.
+    audio::apply_levels(&mut app.world);
 
     // One ordered system drives everything, so the aim, the shot and the
     // meshes can never see each other out of order within a frame. It runs

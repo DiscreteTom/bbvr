@@ -6,14 +6,19 @@
 
 use draclyn::ecs::prelude::{Resource, World};
 use draclyn::{
-    AudioSource, AudioStreamPlayer, AudioStreamPlayer2D, PlaybackMode, PlaybackSettings, Transform,
-    Volume,
+    AudioBusLayout, AudioSource, AudioStreamPlayer, AudioStreamPlayer2D, PlaybackMode,
+    PlaybackSettings, Transform, Volume,
 };
 use glam::Vec3;
 
 use crate::game::clips::{blip, chime, encode_wav, sweep, thud, warble};
 use crate::game::components::Game;
+use crate::game::settings::Settings;
 use crate::sim::{Event, Rng};
+
+/// The mixing bus every sound effect routes to, beside the music's own (see
+/// [`super::music`]), so the two levels move apart.
+pub const SFX_BUS: &str = "Sfx";
 
 /// Most impact sounds allowed to start in one frame, so a long bounce does not
 /// spawn hundreds of players a second.
@@ -282,8 +287,41 @@ enum Play {
 fn settings(volume: Volume, speed: f32) -> PlaybackSettings {
     PlaybackSettings {
         mode: PlaybackMode::Despawn,
-        ..PlaybackSettings::ONCE.with_volume(volume).with_speed(speed)
+        ..PlaybackSettings::ONCE
+            .with_bus(SFX_BUS)
+            .with_volume(volume)
+            .with_speed(speed)
     }
+}
+
+/// A level slider's position as a gain.
+///
+/// The slider is linear in how loud the sound *reads*, not in the signal: half
+/// way up is half as loud, which is a square on the amplitude. A level of `1.0`
+/// is the level the sounds were mixed at.
+pub fn level_gain(level: f32) -> f32 {
+    level.clamp(0.0, 1.0).powi(2)
+}
+
+/// Push the player's levels onto the mix: the two buses, and the track that is
+/// already playing.
+///
+/// The engine applies a bus's volume when a sound *starts*, which is what the
+/// effects want — the next knock is at the new level — but the music is one
+/// stream that began when the session did, so it has to be told directly.
+pub fn apply_levels(world: &mut World) {
+    let options = world
+        .get_resource::<Settings>()
+        .map(|settings| settings.0)
+        .unwrap_or_default();
+    if let Some(mut buses) = world.get_resource_mut::<AudioBusLayout>() {
+        buses.set_bus_volume(SFX_BUS, Volume::Linear(level_gain(options.effects)));
+        buses.set_bus_volume(
+            super::music::MUSIC_BUS,
+            Volume::Linear(level_gain(options.music)),
+        );
+    }
+    super::music::apply_level(world, options.music);
 }
 
 fn source(samples: &[f32]) -> AudioSource {

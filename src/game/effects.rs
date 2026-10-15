@@ -25,9 +25,8 @@ use crate::sim::Event;
 pub struct Effects {
     /// Block entities mid-flash, and the seconds each has left.
     flashes: Vec<(Entity, f32)>,
-    /// Impact markers in use, the seconds each has left, and the strength it
-    /// was fired at (which the player's comfort settings decide).
-    markers: Vec<(Entity, f32, f32)>,
+    /// Impact markers in use, and the seconds each has left.
+    markers: Vec<(Entity, f32)>,
     /// Which marker of the pool the next impact takes.
     next_marker: usize,
 }
@@ -99,17 +98,12 @@ pub(super) fn pulse_flash(world: &mut World, cell: (i32, i32, i32)) {
         return;
     }
     let at = world_at(world, cell);
-    let peak = world
-        .resource::<crate::game::settings::Settings>()
-        .0
-        .room_light
-        .scale();
     let entity = {
         let mut effects = world.resource_mut::<Effects>();
         let entity = refs.impact_flashes[effects.next_marker % pool];
         effects.next_marker = effects.next_marker.wrapping_add(1);
-        effects.markers.retain(|(known, _, _)| *known != entity);
-        effects.markers.push((entity, IMPACT_FLASH_SECS, peak));
+        effects.markers.retain(|(known, _)| *known != entity);
+        effects.markers.push((entity, IMPACT_FLASH_SECS));
         entity
     };
     if let Some(mut transform) = world.get_mut::<Transform>(entity) {
@@ -117,18 +111,18 @@ pub(super) fn pulse_flash(world: &mut World, cell: (i32, i32, i32)) {
         transform.scale = Vec3::ONE;
     }
     if let Some(mut mesh) = world.get_mut::<Mesh3D>(entity) {
-        mesh.color = flash_colour(1.0, peak);
+        mesh.color = flash_colour(1.0);
     }
 }
 
 /// The flash's colour at `strength`: the marker's own tint, faded through its
 /// alpha so the blend brings it in and out rather than the tint going black.
-fn flash_colour(strength: f32, peak: f32) -> Color {
+fn flash_colour(strength: f32) -> Color {
     Color::rgba(
         IMPACT_FLASH_COLOR.r,
         IMPACT_FLASH_COLOR.g,
         IMPACT_FLASH_COLOR.b,
-        strength * peak,
+        strength,
     )
 }
 
@@ -162,7 +156,7 @@ fn flashes_and_markers(world: &mut World, dt: f32) {
     });
 
     let mut markers = std::mem::take(&mut world.resource_mut::<Effects>().markers);
-    for (entity, left, peak) in markers.iter_mut() {
+    for (entity, left) in markers.iter_mut() {
         *left -= dt;
         let strength = (*left / IMPACT_FLASH_SECS).clamp(0.0, 1.0);
         // The marker grows as it fades, so the flash reads as a puff leaving
@@ -172,10 +166,10 @@ fn flashes_and_markers(world: &mut World, dt: f32) {
             transform.scale = Vec3::splat(grow);
         }
         if let Some(mut mesh) = world.get_mut::<Mesh3D>(*entity) {
-            mesh.color = flash_colour(strength, *peak);
+            mesh.color = flash_colour(strength);
         }
     }
-    markers.retain(|(entity, left, _)| {
+    markers.retain(|(entity, left)| {
         if *left > 0.0 {
             return true;
         }

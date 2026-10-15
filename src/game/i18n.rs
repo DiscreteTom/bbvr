@@ -23,9 +23,7 @@ use std::borrow::Cow;
 use draclyn::ecs::prelude::World;
 use draclyn::{I18n, I18nKey};
 
-use crate::sim::options::{
-    AimBrightness, AimLine, AimWidth, Haptics, Language, LaserSweep, RoomLight,
-};
+use crate::sim::options::{Language, LaserSweep};
 
 /// The language the interface is speaking: the resource the engine keeps, or the
 /// default until one is set.
@@ -85,19 +83,12 @@ pub enum Key {
 
     /// The settings panel, and every row in it.
     Settings,
-    AimLineRow,
-    LineWidthRow,
-    LineBrightnessRow,
     LaserSweepRow,
-    RoomLightRow,
     HapticsRow,
+    MusicRow,
+    EffectsRow,
     LanguageRow,
-    AimLine(AimLine),
-    AimWidth(AimWidth),
-    AimBrightness(AimBrightness),
     LaserSweep(LaserSweep),
-    RoomLight(RoomLight),
-    Haptics(Haptics),
     /// A language's own name for itself, which is what a language picker shows:
     /// a player looking for their language looks for these words, whichever
     /// language the game is currently speaking.
@@ -215,73 +206,31 @@ impl I18nKey<Language> for Key {
                 En => Cow::Borrowed("SETTINGS"),
                 Zh => Cow::Borrowed("设置"),
             },
-            Key::AimLineRow => match locale {
-                En => Cow::Borrowed("AIM LINE"),
-                Zh => Cow::Borrowed("瞄准线"),
-            },
-            Key::LineWidthRow => match locale {
-                En => Cow::Borrowed("LINE WIDTH"),
-                Zh => Cow::Borrowed("线宽"),
-            },
-            Key::LineBrightnessRow => match locale {
-                En => Cow::Borrowed("LINE BRIGHTNESS"),
-                Zh => Cow::Borrowed("线亮度"),
-            },
             Key::LaserSweepRow => match locale {
                 En => Cow::Borrowed("LASER SWEEP"),
                 Zh => Cow::Borrowed("激光扫描"),
-            },
-            Key::RoomLightRow => match locale {
-                En => Cow::Borrowed("ROOM LIGHT"),
-                Zh => Cow::Borrowed("房间灯光"),
             },
             Key::HapticsRow => match locale {
                 En => Cow::Borrowed("VIBRATION"),
                 Zh => Cow::Borrowed("手柄震动"),
             },
+            Key::MusicRow => match locale {
+                En => Cow::Borrowed("MUSIC VOLUME"),
+                Zh => Cow::Borrowed("BGM 音量"),
+            },
+            Key::EffectsRow => match locale {
+                En => Cow::Borrowed("SFX VOLUME"),
+                Zh => Cow::Borrowed("音效音量"),
+            },
             Key::LanguageRow => match locale {
                 En => Cow::Borrowed("LANGUAGE"),
                 Zh => Cow::Borrowed("语言"),
-            },
-            Key::AimLine(value) => match (value, locale) {
-                (AimLine::Reflected, En) => Cow::Borrowed("REFLECTED"),
-                (AimLine::Reflected, Zh) => Cow::Borrowed("反射"),
-                (AimLine::Short, En) => Cow::Borrowed("SHORT RAY"),
-                (AimLine::Short, Zh) => Cow::Borrowed("短射线"),
-            },
-            Key::AimWidth(value) => match (value, locale) {
-                (AimWidth::Thin, En) => Cow::Borrowed("THIN"),
-                (AimWidth::Thin, Zh) => Cow::Borrowed("细"),
-                (AimWidth::Standard, En) => Cow::Borrowed("STANDARD"),
-                (AimWidth::Standard, Zh) => Cow::Borrowed("标准"),
-                (AimWidth::Thick, En) => Cow::Borrowed("THICK"),
-                (AimWidth::Thick, Zh) => Cow::Borrowed("粗"),
-            },
-            Key::AimBrightness(value) => match (value, locale) {
-                (AimBrightness::Dim, En) => Cow::Borrowed("DIM"),
-                (AimBrightness::Dim, Zh) => Cow::Borrowed("暗"),
-                (AimBrightness::Standard, En) => Cow::Borrowed("STANDARD"),
-                (AimBrightness::Standard, Zh) => Cow::Borrowed("标准"),
-                (AimBrightness::Bright, En) => Cow::Borrowed("BRIGHT"),
-                (AimBrightness::Bright, Zh) => Cow::Borrowed("亮"),
             },
             Key::LaserSweep(value) => match (value, locale) {
                 (LaserSweep::Standard, En) => Cow::Borrowed("STANDARD"),
                 (LaserSweep::Standard, Zh) => Cow::Borrowed("标准"),
                 (LaserSweep::Quick, En) => Cow::Borrowed("QUICK"),
                 (LaserSweep::Quick, Zh) => Cow::Borrowed("快"),
-            },
-            Key::RoomLight(value) => match (value, locale) {
-                (RoomLight::Full, En) => Cow::Borrowed("FULL"),
-                (RoomLight::Full, Zh) => Cow::Borrowed("全亮"),
-                (RoomLight::Calm, En) => Cow::Borrowed("CALM"),
-                (RoomLight::Calm, Zh) => Cow::Borrowed("平静"),
-            },
-            Key::Haptics(value) => match (value, locale) {
-                (Haptics::On, En) => Cow::Borrowed("ON"),
-                (Haptics::On, Zh) => Cow::Borrowed("开"),
-                (Haptics::Off, En) => Cow::Borrowed("OFF"),
-                (Haptics::Off, Zh) => Cow::Borrowed("关"),
             },
             Key::Language(value) => match value {
                 Language::En => Cow::Borrowed("ENGLISH"),
@@ -316,7 +265,7 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 43] = [
+    const ALL: [Key; 29] = [
         Key::Controls,
         Key::Readout {
             round: 3,
@@ -340,27 +289,13 @@ mod tests {
             score: 2400,
         },
         Key::Settings,
-        Key::AimLineRow,
-        Key::LineWidthRow,
-        Key::LineBrightnessRow,
         Key::LaserSweepRow,
-        Key::RoomLightRow,
         Key::HapticsRow,
+        Key::MusicRow,
+        Key::EffectsRow,
         Key::LanguageRow,
-        Key::AimLine(AimLine::Reflected),
-        Key::AimLine(AimLine::Short),
-        Key::AimWidth(AimWidth::Thin),
-        Key::AimWidth(AimWidth::Standard),
-        Key::AimWidth(AimWidth::Thick),
-        Key::AimBrightness(AimBrightness::Dim),
-        Key::AimBrightness(AimBrightness::Standard),
-        Key::AimBrightness(AimBrightness::Bright),
         Key::LaserSweep(LaserSweep::Standard),
         Key::LaserSweep(LaserSweep::Quick),
-        Key::RoomLight(RoomLight::Full),
-        Key::RoomLight(RoomLight::Calm),
-        Key::Haptics(Haptics::On),
-        Key::Haptics(Haptics::Off),
         Key::Language(Language::En),
         Key::Language(Language::Zh),
         Key::RoundsAndBest {

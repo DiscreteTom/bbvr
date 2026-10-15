@@ -1,6 +1,6 @@
 //! The gun hand's moments: the barrel that kicks and the buzz that goes with
 //! it, the hand that feels them, that nothing else is felt, and that the
-//! player's switch really is a switch.
+//! player's level really is a level.
 
 use super::*;
 use crate::game::components::{Game, PreferredHand, Recoil};
@@ -50,11 +50,11 @@ impl XrInterface for Controllers {
 
 /// A world with a run, a pair of hands and a headset that records what it is
 /// told to feel.
-fn world_with_hands(haptics: Haptics) -> (World, Probe) {
+fn world_with_hands(vibration: f32) -> (World, Probe) {
     let probe = Probe::default();
     let mut world = World::new();
     world.insert_resource(Settings(crate::sim::Options {
-        haptics,
+        haptics: vibration,
         ..Default::default()
     }));
     world.insert_resource(PreferredHand::default());
@@ -65,7 +65,7 @@ fn world_with_hands(haptics: Haptics) -> (World, Probe) {
 
 #[test]
 fn firing_kicks_the_hand_the_gun_is_in() {
-    let (mut world, probe) = world_with_hands(Haptics::On);
+    let (mut world, probe) = world_with_hands(1.0);
 
     fire(&mut world, XrHand::Left);
 
@@ -78,7 +78,7 @@ fn firing_kicks_the_hand_the_gun_is_in() {
 
 #[test]
 fn the_ball_coming_home_buzzes_the_gun_hand() {
-    let (mut world, probe) = world_with_hands(Haptics::On);
+    let (mut world, probe) = world_with_hands(1.0);
 
     on_events(&mut world, &[Event::Collected]);
 
@@ -91,7 +91,7 @@ fn the_ball_coming_home_buzzes_the_gun_hand() {
 
 #[test]
 fn the_ball_coming_home_follows_the_gun_to_the_other_hand() {
-    let (mut world, probe) = world_with_hands(Haptics::On);
+    let (mut world, probe) = world_with_hands(1.0);
     world.resource_mut::<PreferredHand>().0 = XrHand::Left;
 
     on_events(&mut world, &[Event::Collected]);
@@ -107,7 +107,7 @@ fn the_ball_coming_home_follows_the_gun_to_the_other_hand() {
 /// it is felt as it is seen, in the hand holding the gun.
 #[test]
 fn a_collected_pickup_buzzes_the_gun_hand() {
-    let (mut world, probe) = world_with_hands(Haptics::On);
+    let (mut world, probe) = world_with_hands(1.0);
 
     on_events(&mut world, &[Event::BallPickup { at: (4, 4, 4) }]);
 
@@ -122,7 +122,7 @@ fn a_collected_pickup_buzzes_the_gun_hand() {
 /// left to the sound and the light.
 #[test]
 fn nothing_but_the_round_s_rewards_is_felt() {
-    let (mut world, probe) = world_with_hands(Haptics::On);
+    let (mut world, probe) = world_with_hands(1.0);
     let events = [
         Event::Hit {
             cell: (4, 4, 4),
@@ -160,7 +160,7 @@ fn nothing_but_the_round_s_rewards_is_felt() {
 /// shows, and a moment nobody feels leaves the gun still.
 #[test]
 fn the_barrel_kicks_with_the_hand_that_feels_it() {
-    let (mut world, _probe) = world_with_hands(Haptics::On);
+    let (mut world, _probe) = world_with_hands(1.0);
     world.insert_resource(Recoil::default());
 
     on_events(
@@ -191,7 +191,7 @@ fn the_barrel_kicks_with_the_hand_that_feels_it() {
 /// gun: the barrel still moves when the gun is struck.
 #[test]
 fn the_barrel_kicks_even_with_vibration_off() {
-    let (mut world, probe) = world_with_hands(Haptics::Off);
+    let (mut world, probe) = world_with_hands(0.0);
     world.insert_resource(Recoil::default());
 
     on_events(&mut world, &[Event::Collected]);
@@ -206,7 +206,7 @@ fn the_barrel_kicks_even_with_vibration_off() {
 /// Vibration off is not a second code path: every pulse is scaled to nothing.
 #[test]
 fn turning_vibration_off_silences_every_pulse() {
-    let (mut world, probe) = world_with_hands(Haptics::Off);
+    let (mut world, probe) = world_with_hands(0.0);
 
     fire(&mut world, XrHand::Right);
     on_events(
@@ -217,11 +217,29 @@ fn turning_vibration_off_silences_every_pulse() {
     assert!(probe.pulses().is_empty(), "a silent hand stays silent");
 }
 
+/// A level between the two ends is a scaled pulse rather than a switch: half
+/// way up, the hand is buzzed half as hard.
+#[test]
+fn a_vibration_level_scales_every_pulse() {
+    let (mut world, probe) = world_with_hands(0.5);
+
+    fire(&mut world, XrHand::Right);
+
+    let pulses = probe.pulses();
+    assert_eq!(pulses.len(), 1, "the shot still reaches the hand");
+    assert_eq!(pulses[0].0, XrHand::Right);
+    assert!(
+        (pulses[0].1.amplitude - FIRE.pulse.amplitude * 0.5).abs() < 1e-5,
+        "half the level is half the buzz: {:?}",
+        pulses[0].1
+    );
+}
+
 /// The desktop preview has no controllers: a pulse is dropped rather than
 /// panicking, so the same gameplay code runs with and without a headset.
 #[test]
 fn a_world_with_no_headset_drops_its_pulses() {
-    let (mut world, _probe) = world_with_hands(Haptics::On);
+    let (mut world, _probe) = world_with_hands(1.0);
     world.remove_resource::<XrRuntime>();
 
     fire(&mut world, XrHand::Right);
