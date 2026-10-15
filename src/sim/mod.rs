@@ -30,6 +30,7 @@ pub mod grid;
 pub mod options;
 pub mod profile;
 pub mod rng;
+pub mod save;
 pub mod trace;
 pub mod tuning;
 
@@ -42,6 +43,7 @@ pub use grid::{Block, Entry, Field};
 pub use options::Options;
 pub use profile::Profile;
 pub use rng::Rng;
+pub use save::RunSave;
 pub use trace::Trace;
 
 use glam::Vec3;

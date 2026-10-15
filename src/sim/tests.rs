@@ -22,6 +22,7 @@ mod devices;
 mod field;
 mod flight;
 mod run;
+mod save;
 
 /// The step the rules are advanced with. The engine's fixed step is 60 Hz, and
 /// the rules ride the frame, so this is what a test hands them.

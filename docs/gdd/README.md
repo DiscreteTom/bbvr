@@ -82,6 +82,7 @@ never scarce; the only thing that runs out is room.
 | Round | One volley: aim, fire, flight, home |
 | Magazine | The balls one trigger pull fires. It starts at 1 and grows with every ball pickup |
 | Leaderboard | The machine's own best finished runs, high to low, kept with the profile. No network |
+| Save | The run in progress, written down at the end of every round: the field cell by cell, the magazine and the numbers. *Continue* picks it back up |
 | Ball pickup | The guaranteed green device in every round: worth one more ball, live from the next round |
 | Block | A destructible grid object with hit points |
 | Device | A grid object that is not a block: lasers, ball pickups, scramblers |

@@ -70,7 +70,9 @@ pub fn on_run_lost(world: &mut World) {
     }
     flush(world);
     // The run is over: there is nothing left to play until the next one, so the
-    // menu's *continue* has nothing to offer from here on.
+    // menu's *continue* has nothing to offer from here on — and the save a
+    // round end would have written is taken down with it.
+    super::meta::discard_run(world);
     flow::set(world, Run::Over);
     log::info!("run over: {rounds} rounds, best round {best_round} damage, {score} score");
     open(world, rounds, best_round, score);

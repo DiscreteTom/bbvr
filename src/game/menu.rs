@@ -7,9 +7,12 @@
 //!
 //! Its own entries are the six a menu like this always has:
 //!
-//! - **start game** begins a fresh run, throwing away whatever run there was.
-//! - **continue** resumes the run in progress. It is disabled until there is
-//!   one: on the title screen there is nothing behind the menu to go back to.
+//! - **continue** resumes the run in progress, and is the first thing the menu
+//!   says. It is only there when there is a run to continue: the one held under
+//!   a pause, or the one saved at the end of the last round, which is what lets
+//!   a run outlive the session that played it.
+//! - **start new game** begins a fresh run, throwing away whatever run there
+//!   was.
 //! - **leaderboard** opens the machine's best runs ([`super::leaderboard`]).
 //! - **settings** opens the adjustments panel ([`super::settings`]).
 //! - **credits** opens who made the game ([`super::credits`]).
@@ -22,13 +25,14 @@
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    despawn_recursive, AppExit, Color, Disabled, InputState, KeyCode, LabelBuilder, PanelBuilder,
-    TextAlign, Transform, UiEvent, UiEvents, UiNode, UiPresenter, Vec2, XrControllerButton, XrHand,
-    XrRuntime, XrTracker,
+    despawn_recursive, AppExit, Color, InputState, KeyCode, LabelBuilder, PanelBuilder, TextAlign,
+    Transform, UiEvent, UiEvents, UiNode, UiPresenter, Vec2, XrControllerButton, XrHand, XrRuntime,
+    XrTracker,
 };
 
 use crate::game::flow::{self, Run};
 use crate::game::i18n::Key;
+use crate::game::meta::Meta;
 use crate::game::panel::{self, CANVAS, METERS};
 
 /// The main menu panel and the buttons in it.
@@ -124,7 +128,6 @@ pub fn update(world: &mut World) {
     let Some(root) = world.resource::<MainMenu>().root else {
         return;
     };
-    refresh(world);
     panel::report_desktop_pointer(world, root);
 
     let events = world.resource::<UiEvents>().0.clone();
@@ -142,12 +145,12 @@ pub fn update(world: &mut World) {
                 flow::start_run(world);
                 return;
             }
-            // Nothing to resume: the title screen has no run behind it.
-            Item::Continue if !flow::live(world) => {}
             Item::Continue => {
                 close(world);
-                flow::set(world, Run::Playing);
-                log::info!("the run resumes");
+                // Nothing to continue — a save that has gone since the button
+                // was put up — leaves the player at the menu, which is where
+                // they were.
+                flow::resume(world);
                 return;
             }
             Item::Leaderboard => {
@@ -196,14 +199,79 @@ fn quit(world: &mut World) {
     }
 }
 
-/// Draw the menu whenever it belongs on screen, and take it down when it does
-/// not: a run starting under it, or a screen of the menu's own opening over it.
+/// Draw the menu whenever it belongs on screen, take it down when it does not —
+/// a run starting under it, or a screen of the menu's own opening over it — and
+/// put it up again when the run behind it changes what it offers: *continue*
+/// arriving with a save, or going when there is nothing left to continue.
 fn reconcile(world: &mut World) {
     match (wanted(world), is_open(world)) {
         (true, false) => open(world),
         (false, true) => close(world),
+        // A menu standing with the wrong rows is put up again where it stands:
+        // its place is the interface's own, so rebuilding it does not move it.
+        (true, true) if standing(world) != offered(world) => {
+            close(world);
+            open(world);
+        }
         _ => {}
     }
+}
+
+/// The entries the menu offers, in the order they stand.
+///
+/// *Continue* is the first thing the menu says and the only entry that comes
+/// and goes: a run that can be picked back up puts it there, and a game with
+/// nothing to continue opens on *start new game* instead.
+fn offered(world: &World) -> Vec<Item> {
+    let mut entries = Vec::with_capacity(6);
+    if continuable(world) {
+        entries.push(Item::Continue);
+    }
+    entries.extend([
+        Item::Start,
+        Item::Leaderboard,
+        Item::Settings,
+        Item::Credits,
+        Item::Quit,
+    ]);
+    entries
+}
+
+/// The word an entry wears: every entry says one fixed thing, so the menu's
+/// list of what pressing a button does is a list of the keys it wears.
+fn entry_key(item: Item) -> Key {
+    match item {
+        Item::Continue => Key::Continue,
+        Item::Start => Key::StartGame,
+        Item::Leaderboard => Key::Leaderboard,
+        Item::Settings => Key::Settings,
+        Item::Credits => Key::Credits,
+        Item::Quit => Key::Quit,
+    }
+}
+
+/// The entries the menu is standing with, which is what a rebuilt one has to
+/// match.
+fn standing(world: &World) -> Vec<Item> {
+    world
+        .resource::<MainMenu>()
+        .items
+        .iter()
+        .map(|(_, item)| *item)
+        .collect()
+}
+
+/// Whether *continue* has anything to offer: a run live under a pause, or a run
+/// saved at the end of its last round.
+///
+/// On the title screen there is no run in memory, so it comes down to the save
+/// the last session left; over a pause it is the run that is already in memory,
+/// which is what makes the pause a pause rather than an exit.
+fn continuable(world: &World) -> bool {
+    flow::live(world)
+        || world
+            .get_resource::<Meta>()
+            .is_some_and(|meta| meta.run.is_some())
 }
 
 fn open(world: &mut World) {
@@ -237,25 +305,23 @@ fn open(world: &mut World) {
         Color::rgb(0.55, 0.60, 0.72),
     );
 
-    let entries = [
-        (Item::Start, Key::StartGame),
-        (Item::Continue, Key::Continue),
-        (Item::Leaderboard, Key::Leaderboard),
-        (Item::Settings, Key::Settings),
-        (Item::Credits, Key::Credits),
-        (Item::Quit, Key::Quit),
-    ];
+    // One column of buttons under the title. Its rows are centred on the middle
+    // of the space below the title, so the six-row menu — the tallest a menu
+    // with *continue* in it ever is — and the five-row one without it both
+    // stand straight rather than one of them hugging the top.
+    const ROW_GAP: f32 = 100.0;
+    const COLUMN_MIDDLE: f32 = 496.0;
+    let entries = offered(world);
+    let rows = entries.len() as f32;
     let mut items = Vec::with_capacity(entries.len());
-    for (slot, (item, key)) in entries.into_iter().enumerate() {
-        // Six rows now, so they sit closer together than they did with five: the
-        // last one still clears the bottom edge with room to spare.
-        let y = 246.0 + slot as f32 * 100.0;
+    for (slot, item) in entries.into_iter().enumerate() {
+        let y = COLUMN_MIDDLE + (slot as f32 - (rows - 1.0) * 0.5) * ROW_GAP;
         let button = panel::translated_button(
             world,
             root,
             UiNode::bar(Vec2::new(520.0, 84.0), y),
             30.0,
-            key,
+            entry_key(item),
         );
         items.push((button, item));
     }
@@ -267,7 +333,6 @@ fn open(world: &mut World) {
     menu.root = Some(root);
     menu.items = items;
     drop(menu);
-    refresh(world);
     log::info!("main menu opened");
 }
 
@@ -277,31 +342,6 @@ fn close(world: &mut World) {
         despawn_recursive(world, root);
     }
     world.resource_mut::<MainMenu>().items.clear();
-}
-
-/// Keep the *continue* button in step with whether there is a run to resume.
-///
-/// A disabled button dims and stops answering, which is exactly what "there is
-/// nothing to continue" should look like.
-fn refresh(world: &mut World) {
-    let button = world
-        .resource::<MainMenu>()
-        .items
-        .iter()
-        .find(|(_, item)| *item == Item::Continue)
-        .map(|(button, _)| *button);
-    let Some(button) = button else {
-        return;
-    };
-    let dimmed = world.get::<Disabled>(button).is_some();
-    if dimmed == !flow::live(world) {
-        return;
-    }
-    if flow::live(world) {
-        world.entity_mut(button).remove::<Disabled>();
-    } else {
-        world.entity_mut(button).insert(Disabled);
-    }
 }
 
 #[cfg(test)]

@@ -129,11 +129,11 @@ pub(crate) fn recentre_room(world: &mut World) {
 /// Put the room back in front of the player, letting go of whatever is holding
 /// it.
 ///
-/// This is what *start game* asks for: a fresh run opens with the room in front
-/// of the player rather than wherever the last run left it — or in the hand that
-/// was still carrying it when that run ended, which a plain recentre would leave
-/// alone. The room is set down where the player is looking, so no run ever opens
-/// on a room behind them or in their grip.
+/// This is what *start new game* asks for: a fresh run opens with the room in
+/// front of the player rather than wherever the last run left it — or in the
+/// hand that was still carrying it when that run ended, which a plain recentre
+/// would leave alone. The room is set down where the player is looking, so no
+/// run ever opens on a room behind them or in their grip.
 pub(crate) fn reset_room(world: &mut World) {
     world.resource_mut::<CubePose>().grab = None;
     place_back(world);

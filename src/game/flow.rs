@@ -92,7 +92,75 @@ pub fn start_run(world: &mut World) {
     // hand still carrying it, so the run never starts on a room behind them.
     super::cube::reset_room(world);
     set(world, Run::Playing);
+    // A run is written down the moment it starts, so *continue* always has the
+    // run that is really in progress to offer — a run not a round old yet
+    // included — and every round it plays writes it again (see [`save_the_run`]).
+    save_the_run(world);
     log::info!("a new run starts");
+}
+
+/// Continue: pick a run back up.
+///
+/// Two runs can be picked up, and the one in memory comes first. A run the
+/// player has paused resumes exactly where it stopped — balls in the air and
+/// all — because that is what makes the pause a pause. With no run in memory —
+/// the game has just opened, or the player is at the title after a session that
+/// ended mid-run — the saved run is rebuilt instead: the run as the end of its
+/// last round left it, which is a round about to start.
+///
+/// Returns whether there was a run to continue.
+pub fn resume(world: &mut World) -> bool {
+    if live(world) {
+        set(world, Run::Playing);
+        log::info!("the run resumes");
+        return true;
+    }
+    let Some(save) = world
+        .get_resource::<super::meta::Meta>()
+        .and_then(|meta| meta.run.clone())
+    else {
+        return false;
+    };
+    // The run is played with the ball the game is played with, exactly as a
+    // fresh one is: the save does not carry a ball type.
+    let ball = world.resource::<Game>().0.ball_type;
+    let restored = Sim::restore(&save, ball);
+    // A save whose room comes back full is a run that was already over when it
+    // was written — a file from some other build, or one a hand has edited —
+    // and a full room has no move left in it. It is let go of rather than
+    // opened on a run that can never be fired, which is the one thing worse
+    // than having no run at all.
+    if restored.state == crate::sim::State::Lost {
+        log::warn!("the saved run has nowhere left to grow; it is dropped");
+        super::meta::discard_run(world);
+        return false;
+    }
+    forget_views(world);
+    super::sync::restore_the_room(world);
+    world.resource_mut::<Game>().0 = restored;
+    // The saved room has never been in this player's hands, and a run opens
+    // with the room in front of the player, so it is put there rather than left
+    // wherever this session's own room happens to be.
+    super::cube::reset_room(world);
+    set(world, Run::Playing);
+    log::info!(
+        "the saved run is picked back up: round {}, score {}, {} balls in the gun",
+        save.round,
+        save.score,
+        save.magazine
+    );
+    true
+}
+
+/// Write the run in progress down: its numbers and every block and device
+/// standing in its room, so a session that ends here has one to continue.
+///
+/// This is called the moment a round ends — every ball is back in the gun and
+/// the room has just grown its next batch — which is the one moment in a run
+/// the room stands still.
+pub(crate) fn save_the_run(world: &mut World) {
+    let save = world.resource::<Game>().0.save();
+    super::meta::store_run(world, save);
 }
 
 /// Play the run already set up rather than replacing it.

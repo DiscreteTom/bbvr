@@ -342,12 +342,28 @@ a run — is placed in front of the player again.
 
 | Constant | Value |
 | --- | --- |
-| Entries | Start game, continue, leaderboard, settings, credits, quit — one column, six rows |
-| Continue | Dimmed and inert until a run is live; the title screen has nothing to resume |
+| Entries | Continue, start new game, leaderboard, settings, credits, quit — one column, up to six rows |
+| Continue | The first entry, and only on the menu when there is a run to pick up: the one held under a pause, or the one saved at the end of the last round. With neither, the menu opens on *start new game* |
 | Title | The game's name, and a one-line tagline under it |
 | Screens | The leaderboard, the settings and the credits are drawn instead of the menu, and the menu comes back when they close |
 | The pause | The menu over a running game. The run's clock does not tick, the physical world does not step, and the room is not worked: balls keep their pose and velocity, and the room holds still, until the run resumes |
 | The end of a run | The summary's two columns — the run's numbers and the leaderboard — and its buttons: *play again* and *main menu* |
+
+## The save
+
+One run, written down at the end of every round and taken down when the run
+ends. It is the machine's own, like the leaderboard: there is one save, and no
+slot to pick between.
+
+| Constant | Value |
+| --- | --- |
+| When it is written | At the end of every round — the last ball back in the gun, the room's next batch just landed — and once more the moment a run starts |
+| What it holds | Every occupied cell of the room: each block with the hit points it has left, and each device, with the laser's axes. Plus the balls in the magazine — the round's pickup already in it, since the save is written once the bonus has joined it — the round, the score, the best round damage, the run's clock, and where the run's own random sequence had got to: the rounds after a save are the ones the run would have played |
+| What a save is | A round about to start: nothing is in flight, and the window is chosen again when the next shot is fired |
+| When it is taken down | The moment the run ends: a full room leaves nothing to continue, and the menu offers none |
+| What it is not | Not the player: where the room was held, how it was turned and where the gun was are not in it, so a run picked back up opens with the room in front of the player |
+| Where it lives | The user data directory, beside the profile (`run.txt`) |
+| Text that is not a save | Turned away rather than half-read: *continue* offers nothing rather than a run that cannot be trusted |
 
 ## The leaderboard
 

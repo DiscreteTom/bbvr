@@ -25,6 +25,24 @@ impl Rng {
         x.wrapping_mul(0x2545_F491_4F6C_DD1D)
     }
 
+    /// The generator's own state, which is what a save writes down: the
+    /// sequence a run has already drawn from goes on from here rather than
+    /// starting over at the seed.
+    pub fn state(&self) -> u64 {
+        self.state
+    }
+
+    /// A generator that goes on from `state`. Nothing is a state a generator
+    /// cannot leave — xorshift stays at zero once it is there — so it starts a
+    /// fresh sequence rather than being handed one that cannot draw.
+    pub fn from_state(state: u64) -> Self {
+        if state == 0 {
+            Self::new(0)
+        } else {
+            Self { state }
+        }
+    }
+
     /// Uniform in `0.0..1.0`.
     pub fn unit(&mut self) -> f32 {
         ((self.next_u64() >> 40) as f32) / ((1u32 << 24) as f32)

@@ -112,6 +112,18 @@ fn step_aside(world: &mut World) {
 }
 
 /// Draw an entity, or stop drawing it, without touching what it is.
+///
+/// Hiding is the engine's own subtree visibility. Showing it again is more than
+/// taking the mode off, which is why this does not just do that: the engine
+/// resolves a hidden subtree **once**, when it is hidden, and holds the answer
+/// on every node in it. A node added to that subtree while it is away — every
+/// cell a run that was picked back up puts in the room, the round's `+1` ball
+/// and the lasers included — is resolved against the answer the subtree was
+/// wearing then, and the resolve that follows the show cannot correct it in
+/// time: the room came back with its devices drawn nowhere. The answers the
+/// subtree is wearing handed down are dropped as it comes back, so the room
+/// resolves from its own modes again and draws as the field it was rebuilt
+/// with; the next hide resolves the whole subtree afresh, new nodes and all.
 fn set_visible(world: &mut World, entity: Entity, visible: bool) {
     use draclyn::Visibility;
     let shown = !matches!(world.get::<Visibility>(entity), Some(Visibility::Hidden));
@@ -119,9 +131,37 @@ fn set_visible(world: &mut World, entity: Entity, visible: bool) {
         return;
     }
     if visible {
+        forget_resolved_visibility(world, entity);
         world.entity_mut(entity).remove::<Visibility>();
     } else {
         world.entity_mut(entity).insert(Visibility::Hidden);
+    }
+}
+
+/// Drop the resolved visibility `entity` and everything drawn under it was
+/// handed down from its ancestors.
+///
+/// This is what makes a subtree that comes back on screen resolve again: with
+/// no answer held, a node is drawn, and the hide that follows writes the answer
+/// for the whole subtree. A node carrying a mode of its own keeps its answer —
+/// it is where the resolving below it starts again — so a nested
+/// [`Visibility::Visible`](draclyn::Visibility::Visible) inside a hidden room is
+/// left alone.
+///
+/// See [`set_visible`] for the frame this is holding together.
+fn forget_resolved_visibility(world: &mut World, entity: Entity) {
+    use draclyn::{Children, InheritedVisibility, Visibility};
+    if world.get::<InheritedVisibility>(entity).is_some() {
+        world.entity_mut(entity).remove::<InheritedVisibility>();
+    }
+    let children: Vec<Entity> = world
+        .get::<Children>(entity)
+        .map(|children| children.iter().copied().collect())
+        .unwrap_or_default();
+    for child in children {
+        if world.get::<Visibility>(child).is_none() {
+            forget_resolved_visibility(world, child);
+        }
     }
 }
 
@@ -146,24 +186,7 @@ fn handle_events(world: &mut World, walls: &[Vec3]) {
     super::haptics::on_events(world, &events);
     for event in &events {
         match event {
-            crate::sim::Event::RoundEnded { round, .. } => {
-                let game = world.resource::<Game>();
-                log::info!(
-                    "round {round} done in {:.1}s: score {} balls {} {}",
-                    game.0.last_round_secs,
-                    game.0.score,
-                    game.0.magazine,
-                    if game.0.state == State::Lost {
-                        "NOWHERE LEFT TO GROW - RUN OVER"
-                    } else {
-                        ""
-                    }
-                );
-                if game.0.state == State::Lost {
-                    super::summary::on_run_lost(world);
-                    dim_the_room(world);
-                }
-            }
+            crate::sim::Event::RoundEnded { round, .. } => round_ended(world, *round),
             crate::sim::Event::Grown { gen } => log::info!(
                 "the field grew: {} blocks, {} pickups, {} lasers, {} scramblers",
                 gen.blocks,
@@ -183,6 +206,41 @@ fn handle_events(world: &mut World, walls: &[Vec3]) {
             },
             _ => {}
         }
+    }
+}
+
+/// See a round out: say what it was worth, write the run down, or — for the one
+/// round that fills the room — end the run here.
+///
+/// A round ends with every ball back in the gun and the room's next batch just
+/// landed, which is the one moment in a run the room stands still: that is when
+/// the run is written down, so a session that ends here — a quit, a flat
+/// battery — still has a run to pick back up, as the end of its last round left
+/// it. The round whose scatter filled the room is not the end of a round but the
+/// end of the run, and the summary takes it from there.
+fn round_ended(world: &mut World, round: u32) {
+    let (over, secs, score, magazine) = {
+        let game = world.resource::<Game>();
+        (
+            game.0.state == State::Lost,
+            game.0.last_round_secs,
+            game.0.score,
+            game.0.magazine,
+        )
+    };
+    log::info!(
+        "round {round} done in {secs:.1}s: score {score} balls {magazine}{}",
+        if over {
+            " NOWHERE LEFT TO GROW - RUN OVER"
+        } else {
+            ""
+        }
+    );
+    if over {
+        super::summary::on_run_lost(world);
+        dim_the_room(world);
+    } else {
+        super::flow::save_the_run(world);
     }
 }
 

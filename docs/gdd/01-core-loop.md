@@ -21,6 +21,11 @@ Steps 1–2 take as long as the player wants: there is no clock. Steps 3–4 tak
 second to about a dozen seconds, depending on the line and the size of the
 magazine. Step 5 takes about two.
 
+Step 5 is also where the run is written down. The last ball is back in the gun,
+so the room is still and the round that is about to be played is exactly what
+the field says it is: that is the moment a run is saved, and *continue* picks it
+up from there (see [11-menu-and-flow.md](./11-menu-and-flow.md)).
+
 ## One volley per round
 
 This is the core design commitment. A round contains exactly one action

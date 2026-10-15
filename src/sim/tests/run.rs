@@ -10,7 +10,7 @@ use super::super::tuning::*;
 use super::*;
 
 /// Fire one shot at `face` and play the round out.
-fn play_at(sim: &mut Sim, face: Face) {
+pub(super) fn play_at(sim: &mut Sim, face: Face) {
     let (muzzle, dir) = shot_at(face);
     sim.track(muzzle, dir);
     assert!(sim.fire(muzzle, dir), "the round armed");

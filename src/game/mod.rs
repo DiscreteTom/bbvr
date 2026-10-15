@@ -101,6 +101,9 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(pose);
     app.world.insert_resource(RoomMotion::default());
     let profile = meta::load(&app.world);
+    // The run the last session left, if it left one: it is what the menu's
+    // *continue* offers at the title, and what it is rebuilt from.
+    let run = meta::load_run(&app.world);
     // The player picked their language once, so the game opens in it.
     app.world
         .resource_mut::<I18n<Language>>()
@@ -129,6 +132,7 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(Meta {
         profile,
         dirty: false,
+        run,
     });
     app.world.insert_resource(summary::Summary::default());
     app.world.insert_resource(magazine);

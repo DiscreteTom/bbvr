@@ -98,7 +98,8 @@ This is not a fixed number of rounds. A player who destroys material faster than
 the scatter adds it keeps empty cells in the room, and can hold the end off for
 as long as their volley keeps clearing what the rounds scatter.
 
-- No continue, no revive, no second chance.
+- No continue, no revive, no second chance: the save goes with the run, so a
+  room that filled cannot be picked back up.
 - The loss is shown as the cube stopping, not as a punishment. The light drops,
   the sound cuts, and the summary appears.
 - The summary leads with the score, then the rounds played and the biggest

@@ -5,9 +5,11 @@
 use super::*;
 use crate::game::balls::Balls;
 use crate::game::components::{CubePose, Grab, RigRefs};
+use crate::game::meta::Meta;
 use crate::game::physics::RoomCage;
 use crate::game::spawn::{CubeParts, FaceParts};
 use crate::game::tuning::CUBE_HOME_OFFSET;
+use crate::sim::{BallType, RunSave};
 use draclyn::ecs::prelude::World;
 use draclyn::{Quat, Transform, Vec3};
 
@@ -19,7 +21,18 @@ fn world() -> World {
     world.insert_resource(Views::default());
     world.insert_resource(Balls::default());
     world.insert_resource(CubePose::default());
+    world.insert_resource(Meta::default());
     world
+}
+
+/// A run saved a few rounds in: the run a session that ended mid-run left
+/// behind, and the one *continue* has to rebuild.
+fn saved_run(round: u32, score: u64, magazine: u32) -> RunSave {
+    let mut sim = Sim::new(3);
+    sim.round = round;
+    sim.score = score;
+    sim.magazine = magazine;
+    sim.save()
 }
 
 #[test]
@@ -77,6 +90,126 @@ fn begin_plays_the_run_already_set_up() {
         world.resource::<Game>().0.score,
         42,
         "the run it was handed is the run it plays"
+    );
+}
+
+/// A run is written down the moment it starts, so *continue* always has the
+/// run that is really in progress to offer — one not a round old yet included.
+#[test]
+fn starting_a_run_writes_the_run_down() {
+    let mut world = world();
+
+    start_run(&mut world);
+
+    let saved = world
+        .resource::<Meta>()
+        .run
+        .clone()
+        .expect("the fresh run is saved");
+    assert_eq!(
+        saved,
+        world.resource::<Game>().0.save(),
+        "the save on record is the run on the table"
+    );
+    assert_eq!(saved.round, 1, "and it is the round the run opens on");
+}
+
+/// *Continue* with a run in memory resumes that run rather than the save: a
+/// pause can land mid-volley, and the run the player paused is the one they
+/// expect to get back, whatever the disk has.
+#[test]
+fn continue_resumes_the_run_in_memory_rather_than_the_save() {
+    let mut world = world();
+    world.resource_mut::<Meta>().run = Some(saved_run(6, 1500, 4));
+    set(&mut world, Run::Paused);
+    world.resource_mut::<Game>().0.score = 41;
+
+    assert!(resume(&mut world), "there was a run to continue");
+
+    assert_eq!(get(&world), Run::Playing, "the run is being played");
+    assert_eq!(
+        world.resource::<Game>().0.score,
+        41,
+        "and it is the run that was paused, not the one on the disk"
+    );
+}
+
+/// With no run in memory, *continue* rebuilds the run saved at the end of its
+/// last round: its numbers, its room and the round it stopped at — and a run
+/// opens with the room in front of the player, so that is where the saved one
+/// opens too.
+#[test]
+fn continue_rebuilds_the_saved_run_when_there_is_no_run_in_memory() {
+    let saved = saved_run(6, 1500, 4);
+    let room = CubePose {
+        translation: Vec3::new(0.9, 0.7, 0.4),
+        rotation: Quat::from_rotation_y(2.0),
+        ..Default::default()
+    };
+    let (mut world, head) = world_with_a_room(room);
+    world.resource_mut::<Meta>().run = Some(saved.clone());
+
+    assert!(resume(&mut world), "there was a run to continue");
+
+    assert_eq!(get(&world), Run::Playing, "the saved run is being played");
+    let game = world.resource::<Game>();
+    assert_eq!(game.0.round, 6);
+    assert_eq!(game.0.score, 1500);
+    assert_eq!(game.0.magazine, 4);
+    assert_eq!(
+        game.0.field.entries(),
+        Sim::restore(&saved, BallType::Standard).field.entries(),
+        "the room the save left standing"
+    );
+    let pose = *world.resource::<CubePose>();
+    assert!(
+        (pose.translation - room_in_front_of(head)).length() < 1e-4,
+        "and the room is in front of the player, not where the last run left it"
+    );
+}
+
+/// Nothing to continue — no run under a pause, nothing on the disk — leaves the
+/// game exactly where it was.
+#[test]
+fn continue_with_nothing_to_continue_leaves_the_game_where_it_is() {
+    let mut world = world();
+    let before = world.resource::<Game>().0.save();
+
+    assert!(!resume(&mut world), "there was nothing to continue");
+
+    assert_eq!(get(&world), Run::Title, "still at the title screen");
+    assert_eq!(world.resource::<Game>().0.save(), before);
+}
+
+/// A save can name a run that was already over — a file a hand has edited, or
+/// one from some other build — and a full room has no move left in it. Such a
+/// save is let go of rather than opened on a run that can never be fired.
+#[test]
+fn continue_lets_go_of_a_save_whose_room_is_already_full() {
+    use crate::sim::tuning::{INNER_MAX, INNER_MIN};
+    use crate::sim::{Block, Entry};
+
+    let mut world = world();
+    {
+        let mut game = world.resource_mut::<Game>();
+        game.0.field.clear();
+        for k in INNER_MIN..=INNER_MAX {
+            for j in INNER_MIN..=INNER_MAX {
+                for i in INNER_MIN..=INNER_MAX {
+                    game.0.field.set(i, j, k, Entry::Block(Block { hp: 1 }));
+                }
+            }
+        }
+    }
+    let full_room = world.resource::<Game>().0.save();
+    world.resource_mut::<Meta>().run = Some(full_room);
+
+    assert!(!resume(&mut world), "there was no run to play");
+
+    assert_eq!(get(&world), Run::Title, "the game stays at the title");
+    assert!(
+        world.resource::<Meta>().run.is_none(),
+        "and the save goes with the run that was over"
     );
 }
 

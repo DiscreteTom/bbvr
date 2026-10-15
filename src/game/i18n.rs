@@ -164,8 +164,8 @@ impl I18nKey<Language> for Key {
                 Zh => Cow::Borrowed("握住方块，转动它，向里面开火"),
             },
             Key::StartGame => match locale {
-                En => Cow::Borrowed("START GAME"),
-                Zh => Cow::Borrowed("开始游戏"),
+                En => Cow::Borrowed("START NEW GAME"),
+                Zh => Cow::Borrowed("开始新游戏"),
             },
             Key::Continue => match locale {
                 En => Cow::Borrowed("CONTINUE"),

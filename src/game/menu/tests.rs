@@ -7,7 +7,7 @@ use crate::game::flow::get;
 use crate::game::i18n::Key;
 use crate::game::panel::{DISTANCE, HEIGHT};
 use crate::sim::options::Language;
-use crate::sim::Sim;
+use crate::sim::{RunSave, Sim};
 use draclyn::ecs::prelude::{QueryState, World};
 use draclyn::{
     App, Camera, ChildOf, I18nModule, InputModule, InputState, KeyCode, Quat, SceneModule,
@@ -58,6 +58,20 @@ fn click(world: &mut World, entity: Entity) {
         .0
         .push(UiEvent::Pressed(entity));
     update(world);
+}
+
+/// A run saved a few rounds in: the run a menu with something to continue is
+/// offering, and the one a test picks back up.
+fn saved_run(round: u32, score: u64, magazine: u32) -> RunSave {
+    let mut sim = Sim::new(3);
+    sim.round = round;
+    sim.score = score;
+    sim.magazine = magazine;
+    sim.save()
+}
+
+fn a_saved_run() -> RunSave {
+    saved_run(4, 700, 3)
 }
 
 fn button_for(app: &App, wanted: Item) -> Entity {
@@ -156,7 +170,7 @@ fn the_app_opens_on_the_title_screen_with_the_menu_up() {
 }
 
 #[test]
-fn the_menu_offers_every_entry_a_menu_this_size_wants() {
+fn the_menu_offers_start_game_and_the_five_that_follow_it_with_nothing_to_continue() {
     let mut app = menu_app();
 
     update(&mut app.world);
@@ -168,12 +182,78 @@ fn the_menu_offers_every_entry_a_menu_this_size_wants() {
         items,
         vec![
             Item::Start,
-            Item::Continue,
             Item::Leaderboard,
             Item::Settings,
             Item::Credits,
             Item::Quit,
-        ]
+        ],
+        "a game with no run behind it opens on *start new game*"
+    );
+}
+
+#[test]
+fn the_menu_says_continue_first_once_there_is_a_run_to_pick_back_up() {
+    let mut app = menu_app();
+    app.world.resource_mut::<Meta>().run = Some(a_saved_run());
+
+    update(&mut app.world);
+
+    let items: Vec<Item> = app
+        .world
+        .resource::<MainMenu>()
+        .items
+        .iter()
+        .map(|(_, item)| *item)
+        .collect();
+    assert_eq!(
+        items,
+        vec![
+            Item::Continue,
+            Item::Start,
+            Item::Leaderboard,
+            Item::Settings,
+            Item::Credits,
+            Item::Quit,
+        ],
+        "the run comes before the run to be started"
+    );
+}
+
+/// A save that has arrived while the menu is standing — the entry it puts on
+/// the menu brings it up where it stands rather than leaving it a row short.
+#[test]
+fn a_save_that_arrives_while_the_menu_is_up_puts_continue_on_it() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    assert!(!app
+        .world
+        .resource::<MainMenu>()
+        .items
+        .iter()
+        .any(|(_, item)| *item == Item::Continue));
+    let standing = standing_panel(&mut app.world);
+    let placed = *app.world.get::<Transform>(standing).expect("the panel");
+
+    app.world.resource_mut::<Meta>().run = Some(a_saved_run());
+    update(&mut app.world);
+
+    let items: Vec<Item> = app
+        .world
+        .resource::<MainMenu>()
+        .items
+        .iter()
+        .map(|(_, item)| *item)
+        .collect();
+    assert_eq!(
+        items.first(),
+        Some(&Item::Continue),
+        "the run is offered: {items:?}"
+    );
+    let panel = standing_panel(&mut app.world);
+    assert_eq!(
+        *app.world.get::<Transform>(panel).expect("the panel"),
+        placed,
+        "and the menu is put up again where it stood, not in front of the player"
     );
 }
 
@@ -192,27 +272,6 @@ fn start_game_begins_a_run_and_takes_the_menu_down() {
 }
 
 #[test]
-fn continue_is_dimmed_until_there_is_a_run_to_resume() {
-    let mut app = menu_app();
-
-    // The title screen: nothing behind the menu to go back to.
-    update(&mut app.world);
-    let continue_button = button_for(&app, Item::Continue);
-    assert!(
-        app.world.get::<Disabled>(continue_button).is_some(),
-        "there is nothing to continue yet"
-    );
-
-    // A run in progress, paused: now there is.
-    flow::set(&mut app.world, Run::Paused);
-    update(&mut app.world);
-    assert!(
-        app.world.get::<Disabled>(continue_button).is_none(),
-        "the run can be resumed"
-    );
-}
-
-#[test]
 fn continue_resumes_the_paused_run() {
     let mut app = menu_app();
     flow::set(&mut app.world, Run::Paused);
@@ -225,14 +284,52 @@ fn continue_resumes_the_paused_run() {
     assert!(!is_open(&app.world), "and the menu goes");
 }
 
+/// The run the last session left is picked back up: its own numbers, its own
+/// room, and the round it stopped at.
 #[test]
-fn pressing_continue_with_nothing_to_resume_does_nothing() {
+fn continue_at_the_title_picks_the_saved_run_back_up() {
     let mut app = menu_app();
+    let saved = saved_run(4, 700, 3);
+    app.world.resource_mut::<Meta>().run = Some(saved.clone());
     update(&mut app.world);
     let continue_button = button_for(&app, Item::Continue);
 
     click(&mut app.world, continue_button);
 
+    assert_eq!(
+        get(&app.world),
+        Run::Playing,
+        "the saved run is being played"
+    );
+    assert!(!is_open(&app.world), "and the menu goes");
+    let game = app.world.resource::<Game>();
+    assert_eq!(game.0.round, 4, "the round it was saved on");
+    assert_eq!(game.0.score, 700);
+    assert_eq!(game.0.magazine, 3, "with the balls that were in the gun");
+    assert_eq!(
+        game.0.field.entries(),
+        Sim::restore(&saved, crate::sim::BallType::Standard)
+            .field
+            .entries(),
+        "and the room it was saved with"
+    );
+}
+
+/// With nothing to continue, the menu simply has no *continue* on it: there is
+/// no run to pick up and no run held under a pause.
+#[test]
+fn there_is_no_continue_on_a_menu_with_nothing_behind_it() {
+    let mut app = menu_app();
+    update(&mut app.world);
+
+    assert!(
+        !app.world
+            .resource::<MainMenu>()
+            .items
+            .iter()
+            .any(|(_, item)| *item == Item::Continue),
+        "nothing is offered"
+    );
     assert_eq!(get(&app.world), Run::Title, "still at the title");
     assert!(is_open(&app.world), "and still at the menu");
 }

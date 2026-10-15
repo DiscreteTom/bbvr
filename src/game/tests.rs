@@ -13,16 +13,16 @@
 
 use draclyn::ecs::prelude::Mut;
 use draclyn::ecs::schedule::IntoScheduleConfigs;
-use draclyn::{App, Quat, Time, Vec3};
+use draclyn::{App, Fs, Quat, Time, Vec3};
 
-use crate::sim::grid::cell_center;
+use crate::sim::grid::{cell_center, idx};
 use crate::sim::tuning::*;
-use crate::sim::{BallType, Entry, Event, Face, Phase, Sim, State};
+use crate::sim::{BallType, Block, Device, Entry, Event, Face, Phase, Sim, State};
 
 use super::balls::Balls;
 use super::components::{CubePose, Game, RoomMotion, Views};
 use super::physics::{self, RoomCage};
-use super::{field, hp_text, pickup_text, rules};
+use super::{field, flow, hp_text, magazine, pickup_text, rules};
 
 /// The whole game, built the way the shipped app builds it.
 ///
@@ -65,6 +65,94 @@ fn the_whole_game_builds() {
 /// How many frames a test will let a round run before it gives up. A round is
 /// a few seconds of flight; this is minutes of it.
 const PATIENCE: u32 = 20_000;
+
+/// Two sessions of the game, one save between them: a run is played, saved and
+/// picked back up, and what the second session draws is what the run was.
+#[test]
+fn a_run_picked_back_up_is_drawn_as_the_run_it_was_saved_as() {
+    // A user data directory of the test's own, so the run is saved and read
+    // back through the real files rather than through the resource alone.
+    let base = std::env::temp_dir().join("bbvr-resume-view");
+    std::fs::remove_dir_all(&base).ok();
+    let fs = Fs {
+        public: base.join("public"),
+        user: base.join("user"),
+    };
+    let pickup_at = (5, 4, 4);
+    let block_at = (4, 4, 4);
+
+    // The session that leaves the run behind: a room with a pickup standing in
+    // it, and a magazine that a pickup has already paid into.
+    let mut app = App::new_frame_loop();
+    app.world.insert_resource(fs.clone());
+    super::build_game(&mut app);
+    let mut sim = Sim::new(7);
+    sim.round = 3;
+    sim.score = 224;
+    sim.magazine = 2;
+    sim.field.clear();
+    sim.field.set(
+        block_at.0,
+        block_at.1,
+        block_at.2,
+        Entry::Block(Block { hp: 3 }),
+    );
+    sim.field.set(
+        pickup_at.0,
+        pickup_at.1,
+        pickup_at.2,
+        Entry::Device(Device::BallPickup),
+    );
+    app.world.insert_resource(Game(sim));
+    flow::save_the_run(&mut app.world);
+
+    // The session that picks it back up: the app opened again, the player is at
+    // the title, and the counter is wearing the fresh run's one ball.
+    let mut app = App::new_frame_loop();
+    app.world.insert_resource(fs);
+    super::build_game(&mut app);
+    magazine::update(&mut app.world);
+    assert_eq!(
+        app.world.resource::<magazine::Magazine>().shown(),
+        Some(1),
+        "a session that has just opened has the fresh run's ball on the counter"
+    );
+
+    assert!(
+        flow::resume(&mut app.world),
+        "the save is there to continue"
+    );
+
+    // The frame that follows draws it.
+    field::sync(&mut app.world);
+    pickup_text::update(&mut app.world);
+    magazine::update(&mut app.world);
+
+    let game = app.world.resource::<Game>();
+    assert_eq!(
+        game.0.magazine, 2,
+        "the run has the balls it was saved with"
+    );
+    assert!(
+        game.0
+            .field
+            .get(pickup_at.0, pickup_at.1, pickup_at.2)
+            .device()
+            .is_some(),
+        "and the pickup it left standing in the room"
+    );
+    let drawn = app.world.resource::<Views>().cells[idx(pickup_at.0, pickup_at.1, pickup_at.2)]
+        .expect("the pickup is drawn");
+    assert!(
+        app.world.get::<pickup_text::PlusOne>(drawn).is_some(),
+        "and it is a `+1`: the marker is dressed on the ball the room drew"
+    );
+    assert_eq!(
+        app.world.resource::<magazine::Magazine>().shown(),
+        Some(2),
+        "and the counter wears the ball the run was saved with"
+    );
+}
 
 /// What the engine's two readings of the frame's steps say about one ball: the
 /// contacts it began (the transitions, which the design turns into hit points),

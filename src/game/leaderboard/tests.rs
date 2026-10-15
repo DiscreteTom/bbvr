@@ -32,6 +32,7 @@ fn leaderboard_app(leaderboard: Vec<u64>) -> App {
             ..Default::default()
         },
         dirty: false,
+        run: None,
     });
     app.world.insert_resource(Aim::default());
     app.world.insert_resource(CubePose::default());

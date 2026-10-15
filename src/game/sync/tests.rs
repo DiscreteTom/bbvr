@@ -1,10 +1,18 @@
-//! What the frame draws: the aim line's shape and dressing, and which face of
-//! the cube reads as the window.
+//! What the frame draws — the aim line's shape and dressing, and which face of
+//! the cube reads as the window — and what it does with the frame's own
+//! moments, the end of a round included.
 
 use super::*;
+use crate::game::components::Views;
 use crate::game::spawn::{CubeParts, FaceParts};
+use crate::game::{flow, meta::Meta, summary};
+use crate::sim::{Block, Device, Entry, Sim};
 use draclyn::ecs::prelude::Entity;
-use draclyn::Vec2;
+use draclyn::ecs::schedule::Schedule;
+use draclyn::{
+    propagate_visibility, App, Camera, Children, Fs, InheritedVisibility, Time, UiEvents,
+    UiPointers, Vec2,
+};
 
 fn gun_at(origin: Vec3) -> Transform {
     Transform {
@@ -307,4 +315,222 @@ fn a_flying_reward_steps_aside_with_the_room() {
         !shown(&world, reward),
         "and steps aside when a panel is the interface"
     );
+}
+
+/// A round ends with every ball back in the gun and the room's next batch just
+/// landed — the one moment in a run the room stands still — so that is where
+/// the run is written down, and a session that ends here still has a run to
+/// continue.
+#[test]
+fn a_round_that_ends_writes_the_run_down() {
+    let mut world = World::new();
+    let mut sim = Sim::new(4);
+    sim.round = 3;
+    sim.score = 900;
+    sim.magazine = 2;
+    world.insert_resource(Game(sim));
+    world.insert_resource(Meta::default());
+
+    round_ended(&mut world, 2);
+
+    let saved = world
+        .resource::<Meta>()
+        .run
+        .clone()
+        .expect("the round wrote the run down");
+    assert_eq!(
+        saved,
+        world.resource::<Game>().0.save(),
+        "the save is the run that is on the table"
+    );
+    assert_eq!(saved.round, 3, "the round about to be played");
+    assert_eq!(saved.score, 900);
+    assert_eq!(
+        saved.magazine, 2,
+        "with the balls the round left in the gun"
+    );
+}
+
+/// The one round that is not written down is the round whose scatter filled the
+/// room: that is the end of the run rather than the end of a round, and the save
+/// goes with it.
+#[test]
+fn the_round_that_fills_the_room_ends_the_run_instead_of_saving_it() {
+    let mut world = World::new();
+    world.init_resource::<Time>();
+    world.spawn((Camera::default_3d(), Transform::default()));
+    world.insert_resource(summary::Summary::default());
+    world.insert_resource(Meta::default());
+    world.insert_resource(UiEvents::default());
+    world.insert_resource(UiPointers::default());
+    world.insert_resource(flow::Run::default());
+    let mut sim = Sim::new(8);
+    sim.state = State::Lost;
+    sim.score = 2400;
+    world.insert_resource(Game(sim));
+
+    round_ended(&mut world, 8);
+
+    assert!(
+        world.resource::<Meta>().run.is_none(),
+        "there is nothing left to continue"
+    );
+    assert_eq!(flow::get(&world), flow::Run::Over, "and the run is over");
+}
+
+/// The room a run is picked back up in draws what the save brought back with it.
+///
+/// The frame that continues a run is also the frame the room it was saved with
+/// is built into the scene — and the room is still off screen while that
+/// happens, because the interface has been standing in front of it since the
+/// title screen. The engine resolves a hidden subtree's visibility once, when
+/// it is hidden, and holds the answer on every node: a cell added to the room
+/// while it is away is resolved against the answer the room was wearing then,
+/// and the resolve that follows the room coming back cannot correct it in time.
+/// So the room came back with everything it was rebuilt with invisible: the
+/// blocks, and every device — the round's `+1` ball, the lasers and the
+/// scramblers, each with the marker it wears.
+///
+/// The devices are the ones this is caught on, and the ones the player is
+/// looking for: a block is drawn by the field's own mesh, which was there
+/// before the room stepped aside, while a device brings its own mesh and its
+/// marker into the room with it.
+#[test]
+fn the_room_a_run_is_picked_back_up_in_draws_the_devices_in_it() {
+    let base = std::env::temp_dir().join("bbvr-resume-visibility");
+    std::fs::remove_dir_all(&base).ok();
+    let fs = Fs {
+        public: base.join("public"),
+        user: base.join("user"),
+    };
+    let block_at = (4, 4, 4);
+    let pickup_at = (5, 4, 4);
+    let laser_at = (2, 3, 4);
+    let scrambler_at = (7, 7, 7);
+
+    // The session that leaves the run behind: a room with a block in it and
+    // one of every device the rounds scatter.
+    let mut app = App::new_frame_loop();
+    app.world.insert_resource(fs.clone());
+    crate::game::build_game(&mut app);
+    let mut sim = Sim::new(7);
+    sim.round = 3;
+    sim.score = 224;
+    sim.magazine = 2;
+    sim.field.clear();
+    sim.field.set(
+        block_at.0,
+        block_at.1,
+        block_at.2,
+        Entry::Block(Block { hp: 3 }),
+    );
+    sim.field.set(
+        pickup_at.0,
+        pickup_at.1,
+        pickup_at.2,
+        Entry::Device(Device::BallPickup),
+    );
+    sim.field.set(
+        laser_at.0,
+        laser_at.1,
+        laser_at.2,
+        Entry::Device(Device::Laser {
+            axes: crate::sim::devices::AXIS_X | crate::sim::devices::AXIS_Z,
+            triggered: false,
+        }),
+    );
+    sim.field.set(
+        scrambler_at.0,
+        scrambler_at.1,
+        scrambler_at.2,
+        Entry::Device(Device::scrambler()),
+    );
+    app.world.insert_resource(Game(sim));
+    flow::save_the_run(&mut app.world);
+
+    // The session that opens on it. The title screen is the interface, so the
+    // room has stepped aside, and the engine has resolved it hidden.
+    let mut app = App::new_frame_loop();
+    app.world.insert_resource(fs);
+    crate::game::build_game(&mut app);
+    let mut propagate = Schedule::default();
+    propagate.add_systems(propagate_visibility);
+    step_aside(&mut app.world);
+    propagate.run(&mut app.world);
+    let room = app.world.resource::<RigRefs>().cube.root;
+    assert!(
+        InheritedVisibility::hidden(app.world.get::<InheritedVisibility>(room)),
+        "the title screen has the room off screen"
+    );
+
+    // The player presses *continue*: the run is rebuilt, and the room it is
+    // built with is drawn in that same frame.
+    assert!(
+        flow::resume(&mut app.world),
+        "the save is there to continue"
+    );
+    crate::game::field::sync(&mut app.world);
+    step_aside(&mut app.world);
+    propagate.run(&mut app.world);
+
+    // Every device the save brought back is drawn, and so is the marker it
+    // wears — the `+1`, the laser's bars or the scrambler's arrows. The ones
+    // left hidden are collected rather than asserted one at a time, so a room
+    // that comes back wrong says everything that is missing from it.
+    let mut missing = Vec::new();
+    for (at, what, marks) in [
+        (pickup_at, "the `+1` ball", 1),
+        (laser_at, "the laser", 2),
+        (scrambler_at, "the scrambler", 1),
+    ] {
+        let device = app.world.resource::<Views>().cells[crate::sim::grid::idx(at.0, at.1, at.2)]
+            .unwrap_or_else(|| panic!("{what} the save brought back is in the room"));
+        if !drawn(&app.world, device) {
+            missing.push(what);
+        }
+        let markers: Vec<Entity> = app
+            .world
+            .get::<Children>(device)
+            .map(|children| children.iter().copied().collect())
+            .unwrap_or_default();
+        assert_eq!(
+            markers.len(),
+            marks,
+            "{what} wears the marker it comes with"
+        );
+        for marker in markers {
+            if !drawn(&app.world, marker) {
+                missing.push(what);
+            }
+        }
+    }
+
+    // And the field's own drawing — the blocks — is drawn with it.
+    let field_mesh = crate::game::blocks::mesh(&mut app.world).expect("the field's mesh");
+    if !drawn(&app.world, field_mesh) {
+        missing.push("the field's own drawing");
+    }
+    assert!(
+        missing.is_empty(),
+        "the room the run is picked back up in is drawn, and these were left \
+         hidden by the room they were added to: {missing:?}"
+    );
+    assert!(
+        app.world
+            .resource::<Game>()
+            .0
+            .field
+            .get(block_at.0, block_at.1, block_at.2)
+            .block()
+            .is_some(),
+        "with the block the save left standing in the room"
+    );
+
+    std::fs::remove_dir_all(&base).ok();
+}
+
+/// Whether the engine is drawing `entity`: not resolved hidden by its own or an
+/// ancestor's [`Visibility`](draclyn::Visibility).
+fn drawn(world: &World, entity: Entity) -> bool {
+    !InheritedVisibility::hidden(world.get::<InheritedVisibility>(entity))
 }

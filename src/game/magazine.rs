@@ -59,6 +59,14 @@ pub fn spawn(world: &mut World, gun: Entity) -> Magazine {
     }
 }
 
+impl Magazine {
+    /// The count the counter is wearing, or `None` before it has drawn one: the
+    /// number the player reads off the gun.
+    pub fn shown(&self) -> Option<u32> {
+        self.drawn
+    }
+}
+
 /// Draw this frame's count, if it has changed.
 pub fn update(world: &mut World) {
     let Some((quad, drawn)) = world

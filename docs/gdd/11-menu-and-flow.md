@@ -11,13 +11,16 @@ all before a single ball is fired.
 
 | Phase | The menu | The run |
 | --- | --- | --- |
-| Title | up, with no run behind it | none yet |
+| Title | up, with no run to play and a saved run to pick up, if there is one | none yet |
 | Playing | down | live, its clock counting |
 | Paused | up over the run | live but held: the clock and the room both stop |
 | Over | down; the summary is the interface | finished, the score banked |
 
 - The game opens on the **title** screen. The menu is the whole interface, and
   nothing behind it is ticking: the run's clock has not started.
+- The title is also where the run the last session left is waiting, if it left
+  one: *continue* picks it back up from here (see
+  [The run is written down every round](#the-run-is-written-down-every-round)).
 - **Playing** is the game with no menu up. This is the only phase a run
   advances in.
 - **Paused** is a run with the menu, or a screen opened from it, over the top.
@@ -30,18 +33,21 @@ The menu offers the six things a menu like this always does, in one column:
 
 | Entry | What it does |
 | --- | --- |
-| Start game | Begins a fresh run, throwing away whatever run there was |
-| Continue | Resumes the run in progress. Dimmed and inert until there is one |
+| Continue | Picks the run back up. The menu's first entry, and only there when there is one |
+| Start new game | Begins a fresh run, throwing away whatever run there was |
 | Leaderboard | Opens the machine's best runs |
 | Settings | Opens the adjustments and language panel |
 | Credits | Opens who made the game |
 | Quit | Stops the app |
 
-- **Continue** is the menu's only conditional entry. On the title screen there is
-  no run behind the menu, so it is dimmed and pressing it does nothing; over a
-  pause it resumes. This is what makes the pause a pause rather than an exit.
-- A run lives in memory only. *Continue* resumes the run this session paused; it
-  does not restore a run across an app restart.
+- **Continue** is the menu's first entry and its only conditional one. It is
+  there whenever there is a run to pick up — the run the player paused, or the
+  run the last round ended with — and it is not there at all when there is
+  neither: the menu opens on *start new game* instead, one row shorter.
+- Over a pause, *continue* resumes the run that is in memory, exactly where it
+  stopped. On the title screen there is no run in memory, so it picks the saved
+  run back up instead — which is what lets a run outlive the session that played
+  it.
 - The **leaderboard** is the machine's own board, not a network one: the best
   runs finished on this headset, kept with the profile so they survive a
   restart. It is where a good run is measured against the ones before it (see
@@ -53,6 +59,30 @@ The menu offers the six things a menu like this always does, in one column:
 - The leaderboard, the settings and the credits are drawn **instead of** the
   menu, not beside it, and the menu comes back when they close. There is never
   more than one panel in front of the player.
+
+## The run is written down every round
+
+- A run is saved at the end of every round: the moment the last ball is back in
+  the gun and the room has grown its next batch of blocks.
+- What the save holds is the room and the gun. Every cell that has something
+  standing in it — each block with the hit points it has left, and each device —
+  along with the balls in the magazine, the round, the score and the run's own
+  clock. The balls are the balls the run has **after** the round that just
+  ended: a pickup the round struck is already counted, because the round's
+  bonus joins the magazine before the round is over.
+- A run is saved once more the moment it starts, so a run that has not finished
+  a round yet is still a run to continue.
+- What *continue* picks up is a round about to start: the room with the field
+  the last scatter left standing, the gun with the balls it had, and the player
+  aiming again. A volley that was in the air when the session ended is not in the
+  save — a save is written when the room is still — so that round is played
+  again from the trigger.
+- The room does not come back as the player had turned it. A saved run opens
+  with the room in front of the player, like any other run about to be played.
+- A finished run leaves no save behind: the room is full, the run is over, and
+  there is nothing to continue.
+- There is **one** save, and it is the machine's own, like the profile's
+  records: the next round overwrites it, and there is no slot to pick between.
 
 ## Pausing holds the run, not just the input
 
@@ -102,7 +132,10 @@ The menu offers the six things a menu like this always does, in one column:
   menu and the summary's *play again* both reset the room — out of a hand still
   carrying it, if that is where it was — so a run never opens on a room the
   player has turned away from. *Continue* resumes a run instead of starting one,
-  so it leaves the room exactly where the run was paused.
+  so resuming a pause leaves the room exactly where the run was paused. A
+  *continue* that picks a saved run back up has no such place to leave it — the
+  room the save names has never been in this player's hands — so that run opens
+  with the room in front of the player, like a fresh one.
 
 ## Reaching the menu
 
@@ -116,5 +149,7 @@ The menu offers the six things a menu like this always does, in one column:
 - The summary is two columns: the run's numbers on the left and the machine's
   leaderboard on the right, so the run that just finished is read against the
   ones before it. The run is banked onto the board before the panel is drawn.
+- The save goes with it: the run ended when the room filled, so there is nothing
+  for *continue* to pick up, and the menu behind the summary offers none.
 - It offers **play again** and **main menu**: the first starts the next run on
   the spot, the second goes back to the title for a player who is done.
