@@ -207,11 +207,12 @@ fn pushing(stick: Vec2) -> Option<Vec2> {
 /// down.
 ///
 /// The headset's own "I have lost the room, put it back where I can reach it" —
-/// the same thing `R` is in the desktop stand-in. The swap and the view toggle
-/// each keep one of their two face buttons (`A` / `X` swaps the gun's hand, `B`
-/// swaps the view), and `Y` is the one that had nothing of its own. A room a
-/// hand is holding is left alone: it walks with the hand and has not gone
-/// anywhere (see [`super::cube::recentre_room`]).
+/// the same thing `R` is in the desktop stand-in. The two hands' face buttons
+/// are all taken — the right controller's `A` swaps the view and its `B` calls
+/// the volley home, and the left controller's `X` swaps the gun's hand — so the
+/// room's own button is the left hand's `Y`, the one that had nothing of its
+/// own. A room a hand is holding is left alone: it walks with the hand and has
+/// not gone anywhere (see [`super::cube::recentre_room`]).
 pub fn update_reset(world: &mut World) {
     // Putting the room back is part of playing it: while a panel is the
     // interface the room is held still, and its own button does nothing.

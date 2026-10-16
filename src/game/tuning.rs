@@ -104,10 +104,10 @@ pub const DESKTOP_HAND_OFFSET: Vec3 = Vec3::new(-0.20, -0.24, -0.60);
 /// presented at, and they are what the player sees — the engine draws a world
 /// panel through the camera in the headset and in the desktop preview alike. The
 /// two must keep the same shape, or the text is stretched, and the width is set
-/// by the longest line the panel ever wears — the English controls, at 807 px —
-/// with room either side of it.
-pub const READOUT_CANVAS: Vec2 = Vec2::new(960.0, 180.0);
-pub const READOUT_METERS: Vec2 = Vec2::new(0.36, 0.0675);
+/// by the longest line the panel ever wears — the English controls, at about
+/// 610 px — with room either side of it.
+pub const READOUT_CANVAS: Vec2 = Vec2::new(960.0, 200.0);
+pub const READOUT_METERS: Vec2 = Vec2::new(0.36, 0.075);
 /// Height of the readout's text, in canvas pixels. 26 px at the panel's
 /// 0.375 mm to the pixel is a line 9.7 mm tall: arm's-length reading, not a
 /// label on a wall.
@@ -116,12 +116,13 @@ pub const READOUT_FONT: f32 = 26.0;
 /// is.
 pub const READOUT_LINE_Y: f32 = 20.0;
 pub const READOUT_ROW_HEIGHT: f32 = 64.0;
-/// The row under them, carrying the game's controls: a line of them, and a
-/// short second line for the AR / VR view. It is read once where the run's
-/// numbers are read every round, so it is written smaller and dimmer.
+/// The rows under them, carrying the game's controls: the gun's own line, the
+/// hand's other buttons, and the line for working the room. They are read once
+/// where the run's numbers are read every round, so they are written smaller
+/// and dimmer.
 pub const READOUT_HINT_FONT: f32 = 22.0;
-pub const READOUT_HINT_Y: f32 = 102.0;
-pub const READOUT_HINT_HEIGHT: f32 = 56.0;
+pub const READOUT_HINT_Y: f32 = 98.0;
+pub const READOUT_HINT_HEIGHT: f32 = 84.0;
 pub const READOUT_HINT_COLOR: Color = Color::rgb(0.62, 0.72, 0.86);
 /// Where the panel stands in the hand's own frame, in meters: out past the
 /// palm's centre toward the finger bases, and a little way **up the hand** — the

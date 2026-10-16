@@ -247,6 +247,35 @@ impl Sim {
     pub fn rounds_survived(&self) -> u32 {
         self.round.saturating_sub(1)
     }
+
+    /// Call the whole volley home, wherever it has got to.
+    ///
+    /// A ball inside the room is meant to find the window on its own: the room
+    /// nudges a shot that has stopped reaching anything, and a ball that is
+    /// trapped in the material grinds its way out of it. This is the player's
+    /// own answer to the round that does not play itself out anyway — a ball
+    /// wedged where none of that reaches it would hold the round open with it.
+    ///
+    /// Every ball still out is sent home at once, and so are the balls of the
+    /// magazine that have not left the muzzle yet: the volley that is called
+    /// home is the whole of it, so the round is over once the last ball is
+    /// caught, exactly as a round that had been fired and flown is. Each ball
+    /// flies the last leg a ball has always flown, because the rules only say
+    /// *that* a ball on that leg is home: it leaves the room still flying the
+    /// way it was, bent onto the run at the gun (see the game's `rules`).
+    ///
+    /// Returns whether there was a volley to call home.
+    pub fn recall(&mut self) -> bool {
+        if self.state != State::Resolving {
+            return false;
+        }
+        for ball in &mut self.balls {
+            ball.phase = Phase::Home;
+        }
+        self.pending = 0;
+        self.events.push(Event::Recalled);
+        true
+    }
 }
 
 /// Which face of the cube a shot from `muzzle` along `dir` would go in through.
@@ -320,6 +349,10 @@ pub enum Event {
     },
     /// A ball came home to the gun.
     Collected,
+    /// The player called the volley home: every ball still out — and every ball
+    /// the magazine had not fired yet — is on its way to the gun, and the round
+    /// is over as soon as the last of them is caught.
+    Recalled,
     /// The trigger was refused: the shot would not have gone into the room — a
     /// line that misses the cube, or a muzzle already inside it — so no round
     /// started and nothing was spent. The reason is carried so the view can say

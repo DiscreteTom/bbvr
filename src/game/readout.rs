@@ -159,7 +159,7 @@ pub fn on_events(world: &mut World, events: &[Event]) {
     }
 }
 
-/// One hand's panel: the backdrop, the line of the run's numbers, and the line
+/// One hand's panel: the backdrop, the line of the run's numbers, and the rows
 /// of the game's controls under them.
 fn spawn_panel(world: &mut World) -> HandReadout {
     let root = world

@@ -113,6 +113,7 @@ decoration.
 | Impact | One voice, strayed and rising: the phrase says how the shot is going, and where it lands says what it is working on |
 | Closed face | The same impact voice as a block, in the same rising phrase: a bounce off the cube is an impact the player hears |
 | Ball home | A short, unmistakable catch, so the player knows the round is over |
+| Call home | One rising tone, the loss's own shape the other way up: the volley gathering back to the player, never a shot going away |
 | Growth | A single heavy mechanical sound, identical every round |
 | Refused trigger | The growth's own knock, borrowed: the shot did not happen, and it must not sound like one that missed |
 | Laser | The beam sweep is the loudest event in the game |
@@ -127,7 +128,7 @@ take makes the growth's knock, so the player hears the game say no rather than
 hearing a shot go somewhere.
 
 The whole soundtrack is synthesised: an impact, a shatter, the growth, a laser,
-a pickup and the loss tone.
+a pickup, the loss tone, the scrambler's warble and the call home.
 
 The music is the one exception: it is a shipped track rather than a synthesised
 sound, it is the only sound that is not the cube's, and it belongs to the
@@ -252,11 +253,11 @@ the list of the runs it is measured by.
   magazine and no state word. A run has no round limit — it lasts while the room
   has an empty cell — so there is nothing to count down to, and what is left in
   the cube and in the gun is read off the cube and the volley themselves.
-- The panel carries the game's controls under the numbers — trigger or `A`
-  fires, `X` swaps the hands, and `B` swaps between the opaque VR view and AR
-  passthrough, where the real room shows through around the cube; under that,
-  either stick turns the room, squeeze moves the room, and `Y` puts the room
-  back in front of the player — so the game can be played without being told
-  anything and without a tutorial.
+- The panel carries the game's controls under the numbers, in three rows: the
+  trigger fires, `X` swaps the hands, and `A` swaps between the opaque VR view
+  and AR passthrough, where the real room shows through around the cube; `B`
+  calls every ball of the volley home and `Y` puts the room back in front of the
+  player; and either stick turns the room while squeeze moves it. So the game
+  can be played without being told anything and without a tutorial.
 - The numbers are written there because the physical alternatives are not built
   yet. The end state replaces the panel with objects in the room.

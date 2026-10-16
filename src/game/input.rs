@@ -2,31 +2,32 @@
 //!
 //! A run fires one ball per round, and the player always has another one: the
 //! only question a round asks is which face of the cube to shoot into, and when.
+//!
+//! The trigger is the gun hand's own, and it is the whole of firing: a round
+//! starts there and nowhere else. The face buttons are the game's other verbs —
+//! `A` swaps the view, `B` calls the volley home, `X` swaps the hands and `Y`
+//! puts the room back in front of the player — so the one thing the trigger
+//! shares with them is the thing the trigger already is: the engine's own click
+//! on a menu (see [`crate::game::build_game`]), which every hand's ray answers.
 
 use draclyn::ecs::prelude::World;
-use draclyn::{InputState, MouseButton, XrControllerButton, XrHand, XrRuntime, XrTracker};
+use draclyn::{InputState, MouseButton, XrHand, XrRuntime, XrTracker};
 
 use crate::game::components::{Aim, Game};
 use crate::sim::grid::cell_center;
 use crate::sim::tuning::{CUBE_SIDE, GRID_N};
 use crate::sim::{trace, Face, State};
 
-/// The face button that does the trigger's whole job, and the hand it is on.
+/// Whether the gun went off this frame: the trigger of the hand holding it, on
+/// whichever platform drives.
 ///
-/// The trigger is the gun hand's trigger; this is the right controller's `A`,
-/// which fires a shot and — because the engine's UI pointer is told to answer to
-/// it too (see [`crate::game::build_game`]) — confirms a menu, exactly as the
-/// trigger does. Some players find a trigger a long reach, and every headset
-/// with a gamepad-style face button has one here.
-pub const FIRE_HAND: XrHand = XrHand::Right;
-pub const FIRE_BUTTON: XrControllerButton = XrControllerButton::A;
-
-/// Whether the fire button went down this frame, on whichever platform drives.
+/// The trigger is read on the gun's own hand and nowhere else: the gun is in one
+/// hand, and the shot comes from the hand that holds it, so the other hand's
+/// trigger is not a second gun.
 fn fire_pressed(world: &mut World, hand: XrHand) -> bool {
     if let Some(runtime) = world.get_resource::<XrRuntime>() {
         if runtime.is_running() {
-            return runtime.trigger_just_pressed(&XrTracker::Hand(hand))
-                || runtime.just_pressed(&XrTracker::Hand(FIRE_HAND), FIRE_BUTTON);
+            return runtime.trigger_just_pressed(&XrTracker::Hand(hand));
         }
     }
     world
@@ -38,11 +39,10 @@ fn fire_pressed(world: &mut World, hand: XrHand) -> bool {
 /// Fire the round's ball, if the player asked for one and the gun is in hand.
 ///
 /// Starting the next run belongs to the end-of-run panel, which opens when a
-/// run ends — with a panel up, the trigger (and [`FIRE_BUTTON`]) is a click, not
-/// a shot.
+/// run ends — with a panel up, the trigger is a click, not a shot.
 pub fn update_fire(world: &mut World) {
-    // A run the player is not playing does not fire: the trigger is a click in a
-    // menu, and so is `A`; the title screen and the pause are both menus over it.
+    // A run the player is not playing does not fire: in a menu the trigger is
+    // the click, and the title screen and the pause are both menus over it.
     if !super::flow::playing(world) {
         return;
     }
@@ -160,7 +160,7 @@ pub fn fresh_seed() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use draclyn::{XrControllerInput, XrFrame, XrSessionState};
+    use draclyn::{XrControllerButton, XrControllerInput, XrFrame, XrSessionState};
 
     /// A running session whose `hand` is holding the trigger down.
     fn trigger_down(hand: XrHand) -> XrRuntime {
@@ -201,16 +201,22 @@ mod tests {
         );
     }
 
-    /// `A` fires too, and does it whichever hand the gun is in: it is the
-    /// player's face button, not the gun's own control. Aiming at a menu with it
-    /// confirms because the engine's UI pointer is told to answer to it (see
-    /// [`crate::game::build_game`]).
+    /// The face buttons are the game's other verbs, not the trigger's double:
+    /// `A` swaps the view and `B` calls the volley home, so neither of them
+    /// fires, on either hand.
     #[test]
-    fn the_face_button_fires_the_gun_wherever_it_is_held() {
+    fn the_face_buttons_do_not_fire_the_gun() {
         let mut world = World::new();
-        world.insert_resource(button_down(FIRE_HAND, FIRE_BUTTON));
-        assert!(fire_pressed(&mut world, XrHand::Right));
-        assert!(fire_pressed(&mut world, XrHand::Left));
+        world.insert_resource(button_down(XrHand::Right, XrControllerButton::A));
+        assert!(!fire_pressed(&mut world, XrHand::Right), "A swaps the view");
+        assert!(!fire_pressed(&mut world, XrHand::Left), "on either hand");
+
+        let mut world = World::new();
+        world.insert_resource(button_down(XrHand::Right, XrControllerButton::B));
+        assert!(
+            !fire_pressed(&mut world, XrHand::Right),
+            "B calls the volley home"
+        );
     }
 
     /// With no session the desktop preview drives, and its trigger is the left

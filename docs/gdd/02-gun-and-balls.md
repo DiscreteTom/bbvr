@@ -7,9 +7,13 @@
 - The gun stays in the hand the player keeps it in. Taking hold of the cube is a
   squeeze and nothing else: it never passes the gun to the other hand.
 - At the start of a run the gun is in the right hand.
-- A button swaps which hand the gun is kept in: `A` on the right controller,
-  `X` on the left, or `X` in the desktop preview. That button is the only thing
-  that moves the gun between hands.
+- A round starts on the trigger: the gun hand's own trigger, and nothing else.
+  The face buttons are the game's other verbs — `A` swaps the view between VR
+  and AR passthrough and confirms a menu, `B` calls the volley home, `Y` puts the
+  room back in front of the player — so none of them fires.
+- A button swaps which hand the gun is kept in: `X` on the left controller, or
+  `X` in the desktop preview. That button is the only thing that moves the gun
+  between hands.
 - The gun can be pointed anywhere the arm can point, but it only fires into the
   room from outside it: a trigger pull whose line would leave the cube, or one
   made with the muzzle already inside the cube, is refused, and nothing is spent
@@ -213,6 +217,33 @@ the outside.
 - A ball that is bouncing without reaching anything is what the cube's
   intervention is for: it nudges the shot rather than ending it. See
   [03-blocks-and-devices.md](./03-blocks-and-devices.md).
+
+### Calling the volley home
+
+The room can close around a ball faster than the ball can work its way out. The
+round is the player's to end, so it does not have to be waited on.
+
+- `B` on the right controller, or `C` in the desktop preview, calls the volley
+  home: every ball still out goes home at once, whichever leg of its journey it
+  is on.
+- The whole volley is called, not only the balls in the air: the balls the
+  magazine has not fired yet never leave the muzzle, so a round called home is
+  over rather than carried on with a thinner volley.
+- A called ball is done with the room the moment it is called. It passes through
+  the field and the room's own faces on its way out, so nothing standing in the
+  way can turn it around, and a ball wedged where it cannot fly is called out of
+  the wedge like any other.
+- The rest of the flight is the last leg every ball flies: it leaves still going
+  the way it was, is bent onto the run at the gun, and is caught by the player's
+  own hand however the room is being worked. It is as if the ball had found its
+  way out of the room on the far side of the field.
+- The round ends when the last called ball is caught, exactly as a round that
+  was fired and flown ends.
+- It costs the round: the field grows at the end of a called round like any
+  other round's, so the button is the way out of a round that has stopped
+  paying rather than a free one.
+- It has no confirmation and no cooldown. The player presses it when they can
+  see the volley is stuck, and the volley comes home.
 
 ## Reading a shot
 

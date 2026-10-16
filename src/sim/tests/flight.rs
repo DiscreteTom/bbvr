@@ -158,6 +158,82 @@ fn a_ball_inside_is_never_called_home_by_a_clock() {
     );
 }
 
+/// A ball is never called home by a clock, but the player can call it home: the
+/// whole volley goes home at once — the balls in the air and the balls the
+/// magazine has not fired yet — and the round ends the way any round does, when
+/// the last of them is caught.
+#[test]
+fn the_player_can_call_the_whole_volley_home() {
+    let mut sim = at_rest_sim();
+    sim.field.clear();
+    sim.magazine = 3;
+    let (muzzle, dir) = shot_at(Face::NegZ);
+    assert!(sim.fire(muzzle, dir));
+
+    // One frame of the volley: the first ball is out, and two are still to
+    // leave the muzzle.
+    let mut flight = Flight::default();
+    flight.step(&mut sim, STEP);
+    assert_eq!(sim.pending, 2);
+    assert_eq!(sim.balls.len(), 1);
+
+    assert!(sim.recall(), "there is a volley to call home");
+    assert_eq!(sim.pending, 0, "and the rest of it is not fired");
+    assert!(
+        sim.balls.iter().all(|ball| ball.phase == Phase::Home),
+        "the ball that was out is on its way home: {:?}",
+        sim.balls
+    );
+    assert!(
+        sim.events
+            .iter()
+            .any(|event| matches!(event, Event::Recalled)),
+        "and the call is reported, so the view can answer it"
+    );
+
+    flight.play_round(&mut sim, STEP);
+
+    assert_eq!(sim.state, State::Ready, "the round ended");
+    assert!(sim.balls.is_empty(), "with nothing left in the air");
+    assert_eq!(
+        sim.events
+            .iter()
+            .filter(|event| matches!(event, Event::Collected))
+            .count(),
+        1,
+        "the one ball of the volley came home to the gun"
+    );
+    assert_eq!(
+        sim.magazine, 3,
+        "and the balls that were never fired are still the player's"
+    );
+}
+
+/// A room with nothing out to call home is not called home: the button is the
+/// volley's, and there is no volley before the trigger or after the round.
+#[test]
+fn a_room_with_no_volley_is_not_called_home() {
+    let mut sim = at_rest_sim();
+    assert!(!sim.recall(), "nothing is out to call home");
+
+    let (muzzle, dir) = shot_at(Face::NegZ);
+    assert!(sim.fire(muzzle, dir));
+    let mut flight = Flight::default();
+    flight.play_round(&mut sim, STEP);
+    assert_eq!(sim.state, State::Ready, "the round played itself out");
+
+    assert!(
+        !sim.recall(),
+        "and a finished round has nothing to call home"
+    );
+    assert!(
+        !sim.events
+            .iter()
+            .any(|event| matches!(event, Event::Recalled)),
+        "so nothing is reported: the view never hears a call that did not happen"
+    );
+}
+
 /// The gun only fires into the room, from outside it: a trigger pull that would
 /// send the ball off into the play space does nothing at all, and neither does
 /// one whose muzzle is already in the cube. The round is still the player's to

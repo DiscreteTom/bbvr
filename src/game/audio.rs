@@ -11,7 +11,7 @@ use draclyn::{
 };
 use glam::Vec3;
 
-use crate::game::clips::{blip, chime, encode_wav, sweep, thud, warble};
+use crate::game::clips::{blip, call, chime, encode_wav, sweep, thud, warble};
 use crate::game::components::Game;
 use crate::game::settings::Settings;
 use crate::sim::{Event, Rng};
@@ -46,6 +46,8 @@ pub struct Sfx {
     quiet: AudioSource,
     /// A shot being sent somewhere else by a scrambler.
     warble: AudioSource,
+    /// The volley being called home.
+    call: AudioSource,
     /// The stray in every impact's pitch, so no two hits land on the same note.
     rng: Rng,
     /// Impacts in the current run of hits, for the rising pitch.
@@ -66,6 +68,7 @@ impl Sfx {
             loss: source(&sweep(420.0, 70.0, 0.90, 3.0)),
             quiet: source(&blip(150.0, 0.30, 9.0, 0.0)),
             warble: source(&warble()),
+            call: source(&call()),
             rng: Rng::new(0x5F3A_91C7),
             chain: 0,
             last_impact: -10.0,
@@ -158,6 +161,16 @@ pub fn play(world: &mut World, events: &[Event], walls: &[Vec3]) {
                     volume: Volume::Decibels(-5.0),
                     speed: 1.0,
                 }),
+                Event::Recalled => {
+                    // The whole volley is coming home at once, from wherever
+                    // each ball had got to, so the moment is heard from
+                    // everywhere rather than from a place in the room.
+                    queued.push(Play::Flat {
+                        clip: sfx.call.clone(),
+                        volume: Volume::Decibels(-4.0),
+                        speed: 1.0,
+                    });
+                }
                 Event::Grown { .. } => {
                     // The field growing is the metronome of the run: one
                     // identical sound every round, so the player never has to

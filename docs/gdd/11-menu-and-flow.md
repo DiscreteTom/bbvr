@@ -89,7 +89,8 @@ The menu offers the six things a menu like this always does, in one column:
   read; the pause menu has two words in it, so it stands over the room it is
   about without covering it up.
 - Nothing about the run is worked under it: the room holds still, the room's own
-  reset and the trigger are not read, and the run's clock does not tick (see
+  reset, the trigger and the call home are not read, and the run's clock does not
+  tick (see
   [Pausing holds the run, not just the input](#pausing-holds-the-run-not-just-the-input)).
 - **Leaving a run for the main menu does not throw it away.** A run is written
   down at the end of every round, so the title's *continue* has the run the

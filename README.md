@@ -74,6 +74,7 @@ and the window mirrors it; without one, the window is a playable stand-in:
 | O or Esc | Open the main menu: continue, start new game, settings, credits, quit |
 | X | Swap the hand the gun is in |
 | P | Swap between the VR view and AR passthrough (with a headset running) |
+| C | Call every ball of the volley home |
 | R | Put the cube back in front of you |
 | W A S D | Walk |
 
@@ -136,9 +137,10 @@ cargo run -- --headless --frames 600
 | Squeeze a hand on the cube | Take hold of the cube: it moves and turns with the hand |
 | Squeeze, then open | Put the cube down where it is |
 | Left or right thumbstick | Turn the room about its own middle, its near face going the way you push: right swings it right, up tips it up. Either stick turns it, and moving the room is the squeeze's job |
-| A (right hand) or X (left hand) | Swap the hand the gun is in |
+| A (right hand) | Confirm the menu button you are aiming at; in a run, swap between the VR view and AR passthrough |
+| B (right hand) | Call every ball of the volley home: a round the room has closed on comes back to the gun |
+| X (left hand) | Swap the hand the gun is in |
 | Y (left hand) | Put the room back in front of you |
-| B (right hand) | Swap between the VR view and AR passthrough |
 | Menu (left hand) | Open the main menu. Over a screen opened from it, closes back to the menu |
 
 ## Tests

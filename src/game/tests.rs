@@ -13,7 +13,7 @@
 
 use draclyn::ecs::prelude::Mut;
 use draclyn::ecs::schedule::IntoScheduleConfigs;
-use draclyn::{App, Fs, PhysicsWorld3D, Quat, Time, Vec3};
+use draclyn::{App, Collider3D, Fs, LayerSet, PhysicsWorld3D, Quat, Time, Vec3};
 
 use crate::sim::grid::{cell_center, idx};
 use crate::sim::tuning::*;
@@ -58,6 +58,19 @@ fn the_whole_game_builds() {
             meshes.iter(&app.world).count(),
             1,
             "and the room's numbers as one more"
+        );
+    }
+    {
+        // `A` is the interface's button as well as the view's: the engine's UI
+        // pointer has to answer to it, or aiming at a menu and pressing it does
+        // nothing.
+        let click = app.world.resource::<draclyn::XrUiClick>();
+        assert!(
+            click
+                .0
+                .contains(&(super::ar::VIEW_HAND, super::ar::VIEW_BUTTON)),
+            "`A` answers a panel as the trigger does: {:?}",
+            click.0
         );
     }
 }
@@ -438,6 +451,114 @@ fn a_full_field_leaves_a_ball_the_room_s_outer_layer_to_fly_in() {
             .iter()
             .any(|event| matches!(event, Event::Collected)),
         "the shot found its way back out of a room walled in by the field"
+    );
+}
+
+/// A volley the player calls home comes out of the room to the gun, whatever
+/// the field has done to it: a ball the field has closed in on has no way out
+/// of its own, and the button is the answer to that.
+///
+/// This is the one flight the rules do not fly: a ball on its last leg is done
+/// with the cube, so the game hands its body a velocity and takes away its
+/// collision, and it flies through whatever stands between it and the hand.
+#[test]
+fn a_volley_called_home_comes_out_of_a_full_field_to_the_gun() {
+    let mut table = Table::new(6);
+    {
+        let mut game = table.game_mut();
+        game.0.field.clear();
+        game.0.magazine = 3;
+        game.0.field_dirty = true;
+    }
+    table.sync_views();
+
+    // Fired across the window rather than straight into it, so the volley is
+    // working the room instead of bouncing straight back out of the window it
+    // came in by.
+    let (muzzle, dir) = table.aim_at(Face::NegZ);
+    table.fire(muzzle, (dir + Vec3::X * 0.6).normalize());
+
+    // The whole magazine out of the muzzle, and every ball of it in the room.
+    let mut frames = 0;
+    loop {
+        table.step();
+        frames += 1;
+        assert!(frames < 600, "the volley never got into the room");
+        let sim = table.sim();
+        if sim.pending == 0
+            && sim.balls.len() == 3
+            && sim.balls.iter().all(|ball| ball.phase == Phase::Inside)
+        {
+            break;
+        }
+    }
+
+    // And the room closes around it: every cell of the inner room fills, so the
+    // volley that is in there has nothing to find its way out by.
+    {
+        let mut game = table.game_mut();
+        let sim = &mut game.0;
+        for k in INNER_MIN..=INNER_MAX {
+            for j in INNER_MIN..=INNER_MAX {
+                for i in INNER_MIN..=INNER_MAX {
+                    sim.field
+                        .set(i, j, k, Entry::Block(crate::sim::Block { hp: 99 }));
+                }
+            }
+        }
+        sim.field_dirty = true;
+    }
+    table.sync_views();
+
+    let ids: Vec<u32> = table.sim().balls.iter().map(|ball| ball.id).collect();
+
+    assert!(table.game_mut().0.recall(), "the volley is called home");
+    // The frame that follows is the one that lets the room go: a ball on its way
+    // home is done with the cube, so nothing standing in it can turn the ball
+    // around.
+    table.step();
+    for id in &ids {
+        let entity = table
+            .app
+            .world
+            .resource::<Balls>()
+            .entity(*id)
+            .expect("a ball in the world");
+        let collider = table
+            .app
+            .world
+            .get::<Collider3D>(entity)
+            .expect("a collider");
+        assert_eq!(
+            collider.mask,
+            LayerSet::NONE,
+            "ball {id} is done with the room"
+        );
+    }
+
+    let (home_frames, collected) = {
+        let mut frames = 0;
+        while table.sim().state == State::Resolving {
+            table.step();
+            frames += 1;
+            assert!(frames < PATIENCE, "the round never finished");
+        }
+        let collected = table
+            .events()
+            .iter()
+            .filter(|event| matches!(event, Event::Collected))
+            .count();
+        (frames, collected)
+    };
+
+    assert_eq!(collected, 3, "every ball came home to the gun");
+    assert!(
+        table.sim().balls.is_empty(),
+        "and the room is left with nothing of the volley in it"
+    );
+    assert!(
+        home_frames < 300,
+        "a called ball is caught in seconds, not ground out of the field: {home_frames} frames"
     );
 }
 

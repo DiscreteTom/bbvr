@@ -34,6 +34,10 @@ pub fn drive_world(world: &mut World) {
     super::ar::update_mode(world);
     super::aim::update_aim(world);
     super::input::update_fire(world);
+    // And the button that calls the volley home, before the rules are stepped:
+    // the balls it sends home are on their way on this frame rather than the
+    // next one, and a round it ends has its last ball already flying.
+    super::recall::update(world);
     // Hold the physical world still whenever a run is not being played, before
     // anything reads it.
     super::flow::enforce(world);

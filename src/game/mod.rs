@@ -36,6 +36,7 @@ pub mod perf;
 pub mod physics;
 pub mod pickup_text;
 pub mod readout;
+pub mod recall;
 pub mod recenter;
 pub mod rules;
 pub mod scrambler_text;
@@ -161,12 +162,14 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(Aim::default());
     app.world.insert_resource(PreferredHand::default());
     app.world.insert_resource(DesktopRig::default());
-    // `A` fires and confirms exactly as the trigger does, so the engine's UI
-    // pointer — the trigger is its click — has to answer to it as well: aiming
-    // at a menu button and pressing `A` opens it, in the headset and in the
-    // preview's own ray alike.
+    // `A` answers a panel as well as the trigger does: the engine's UI pointer —
+    // the trigger is its click — is told about it too, so aiming at a menu
+    // button and pressing `A` opens it, in the headset and in the preview's own
+    // ray alike. The button is the panel's while one is up, so the view it also
+    // swaps waits for a run (see [`ar::update_mode`]); the trigger remains the
+    // engine's own click, in whichever hand's ray.
     app.world
-        .insert_resource(XrUiClick(vec![(input::FIRE_HAND, input::FIRE_BUTTON)]));
+        .insert_resource(XrUiClick(vec![(ar::VIEW_HAND, ar::VIEW_BUTTON)]));
     app.world.insert_resource(Recoil::default());
     app.world.insert_resource(Effects::default());
     app.world.insert_resource(laser_fx::Lasers::default());

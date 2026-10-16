@@ -91,6 +91,15 @@ pub fn warble() -> Vec<f32> {
     out
 }
 
+/// The volley called home: one rising tone, gathered up toward the gun.
+///
+/// It is the loss's own shape the other way up — that one falls away and then
+/// there is nothing, and this one rises and comes to the player — so a call home
+/// is never heard as a shot going somewhere.
+pub fn call() -> Vec<f32> {
+    sweep(300.0, 1500.0, 0.34, 4.5)
+}
+
 /// 16-bit mono PCM in a RIFF container.
 pub fn encode_wav(samples: &[f32]) -> Vec<u8> {
     let data_len = (samples.len() * 2) as u32;
@@ -126,6 +135,7 @@ mod tests {
             sweep(900.0, 200.0, 0.2, 4.0),
             chime(),
             warble(),
+            call(),
         ] {
             let wav = encode_wav(&samples);
             assert_eq!(&wav[0..4], b"RIFF");

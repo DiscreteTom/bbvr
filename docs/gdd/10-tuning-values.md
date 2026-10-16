@@ -29,6 +29,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Stream interval | 0.12 s between balls |
 | Damage per impact | 1, never changes |
 | A shot the room will not take | Refused: the growth's knock plays, and no ball is spent. The room will not take a line that misses the cube, or a muzzle already inside it |
+| Calling the volley home | `B` on the right controller, `C` in the desktop preview. Every ball still out, and every ball the magazine has not fired, goes home at once; the round ends when the last one is caught, and the field grows as it does at the end of any round. A called ball is done with the room as it is called, so nothing in the way can turn it around |
 
 ## Balls
 
@@ -36,7 +37,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | --- | --- |
 | Ball speed, slow / standard / fast | 1.2 / 1.8 / 3.0 m/s |
 | Ball diameter, small / standard / large | 26 / 42 / 98 mm |
-| Ball comes home | By leaving through the window, or from outside the room on a line that no longer points into it. Never by time or by a count of bounces. The last leg is flown in the play space, absolute of how the room is being worked, so a player turning or sliding the room cannot drag the ball off its line |
+| Ball comes home | By leaving through the window, from outside the room on a line that no longer points into it, or when the player calls the volley home. Never by time or by a count of bounces. A called ball is done with the room the moment it is called, so it flies out through the field and the faces. The last leg is flown in the play space, absolute of how the room is being worked, so a player turning or sliding the room cannot drag the ball off its line |
 | The turn onto the way home | 0.35 s, eased at each end. The ball leaves the room still flying the way it arrived and comes round onto the run at the gun: the handoff at the window is not a corner, and the ball settles onto the gun instead of arriving at it still turning. Read in the play space like the rest of the leg, so the arc is the same however the room is worked. It costs about 0.1 s a round |
 | Ball look in flight | Fixed: no change of size, colour or brightness at any point |
 | Ball size in a run | One size for every ball: 42 mm |
@@ -158,7 +159,7 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Rising phrase step | +4.5% pitch per successive impact |
 | Impact pitch stray | ±10% per impact, on top of the phrase's own rise, so no two hits land on the same note |
 | Phrase resets after | 0.35 s without an impact |
-| Clips | Impact, shatter, growth, laser, pickup, loss, a flat tone for a round that dealt no damage |
+| Clips | Impact, shatter, growth, laser, pickup, loss, the scrambler's warble, one rising tone for a volley called home, and a flat tone for a round that dealt no damage |
 
 ## Music
 
@@ -290,11 +291,11 @@ Every block is the same material: what a block is, is its hit points.
 | How it is turned | The turn the counter on the gun wears, worn off the **aim pose of the hand carrying it**: the panel **stands across the view** rather than lying on the hand. Its long edge runs across, its top edge up, and its face leans back up toward the eye by the counter's own tilt. So the run is read off the hand already holding the gun, with no wrist turned for it |
 | Tilt | **The counter's own turn** on the gun (`MAGAZINE_NUMBER_TILT`, 0.6 rad up toward the eye looking along the gun), worn off each hand's own aim pose. The run's numbers lean the way the balls left in the gun lean — on the gun hand exactly like the counter beside it, which is worn in that same pose — and each panel follows the hand it is on, so working one hand never turns the other hand's readout. The lean cannot be written in the *grip* frame instead: the base transform a runtime puts between a hand's grip pose and its wand's aim pose, per controller profile, would lean the panel off from the counter by that much. The place is the hand's web; the tilt is the wand's of the hand wearing it |
 | Which way round | The line of numbers reads left to right across the hand on both hands. `+Y` and `-Z` are the same physical directions on the two hands' grip poses, and `X` is the way round that reads the same on either: the pair are one fitting, not two copies |
-| Panel size | 0.36 × 0.0675 m, laid out on a 960 × 180 pixel canvas: wide enough for the longest line it ever wears, the English controls |
+| Panel size | 0.36 × 0.075 m, laid out on a 960 × 200 pixel canvas: wide enough for the longest line it ever wears, the English controls |
 | Text height | 26 canvas pixels, which is 9.7 mm of panel: arm's-length reading |
 | Line | The round, the score and the run's timer, at 26 canvas pixels |
 | Run timer | The run's own clock, `m:ss`, counting up from the first frame: wall-clock seconds, aiming included, and it stops when the room is full. Minutes are not capped, so a long run reads `123:45` rather than wrapping |
-| Controls line | A second row under the numbers, at 22 canvas pixels: a line for trigger or `A` fires, `X` swaps hands and `B` swaps between the VR view and AR passthrough, with a short line under it for either stick turning the room, squeeze moving the room and `Y` putting it back in front of the player. Each line is centred on the panel rather than left-aligned to the one above it |
+| Controls rows | Three rows under the numbers, at 22 canvas pixels, one per group of controls: the gun (trigger fires, `X` swaps hands, `A` swaps between the VR view and AR passthrough), the hand's other buttons (`B` calls all the balls home, `Y` puts the room back in front of the player) and the room (either stick turns it, squeeze moves it). Each row is centred on the panel rather than left-aligned to the one above it |
 | Refused trigger | The run's numbers give way for 1.4 s to a warning naming why the shot did not happen — aim into the room, or take the gun out of it — worn in the refused red, then the numbers come back |
 | Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing |
@@ -323,9 +324,12 @@ than two copies of it, and neither reads right to left.
 
 | Constant | Value |
 | --- | --- |
-| Fire | The gun hand's trigger, or `A` on the right controller. `A` is the button the engine's UI pointer also reads as a click, so one press fires a shot or confirms a menu — the trigger's whole job, in a reach some players find easier |
+| Fire | The gun hand's trigger, and nothing else: the face buttons are the game's other verbs |
+| A menu's click | The trigger, in either hand's ray, and `A`. The trigger is the engine's own click; `A` is named as one too, so aiming at a menu button and pressing it opens it, in a headset and in the desktop preview alike |
 | The gun's hand | The right hand, until `X` swaps it |
 | Swap | `X` on the left controller; `X` in the desktop preview |
+| Swap the view | `A` on the right controller; `P` in the desktop preview. `A` is the view's own only while a run is being played: with a panel up it belongs to the panel it is aimed at, which is why `P` is read whatever the game is doing. VR is the app's own view, and AR passthrough shows the player's own room through it; a device that cannot composite the two refuses the swap and keeps the view it had |
+| Call the volley home | `B` on the right controller; `C` in the desktop preview. Every ball still out, and every ball the magazine has not fired, goes home at once, and the round is over when the last one is caught |
 | Reset the room | `Y` on the left controller; `R` in the desktop stand-in |
 | The menu | The left controller's menu button; `O` or `Esc` in the desktop preview. A screen opened from the menu closes back to the menu first |
 | The readout's hands | Both: a panel on each, so either hand can be read off and swapping the gun's hand moves neither |
@@ -373,7 +377,7 @@ drawn behind it, so it is sized to leave the room readable around and below it.
 | Canvas and size | 800 × 340 pixels over 0.72 × 0.306 m: 0.9 mm of panel per canvas pixel, so a 30 px word is 27 mm, and a little over a third of the width and a third of the height of the full-size screens |
 | Entries | Continue, main menu — two rows, one above the other |
 | Title | `PAUSED` / `已暂停`, 34 px, at the head of the panel |
-| The run under it | Drawn at full: the room, the field's numbers, the gun, the balls in the air and the readout on the hands. Held still — no squeeze, no sticks, no `Y`, no trigger, no clock |
+| The run under it | Drawn at full: the room, the field's numbers, the gun, the balls in the air and the readout on the hands. Held still — no squeeze, no sticks, no `Y`, no trigger, no `B`, no clock |
 | Main menu | Leaves the run and returns to the title. The run survives as the save written at its last round end, which is what the menu's *continue* offers |
 
 ## The save
