@@ -7,14 +7,15 @@
 //! and keeps every ball at the speed the design gives it. The one flight it
 //! flies itself is the last leg home (see [`fly_home`]): a ball that has left
 //! the room is flown in the play space, where the player working the room cannot
-//! drag it off its line.
+//! drag it off its line, and the turn it makes onto the run at the gun is a bend
+//! over the first of that leg rather than a corner at the window.
 
-use draclyn::ecs::prelude::World;
-use draclyn::{PhysicsWorld3D, Vec3};
+use draclyn::ecs::prelude::{Entity, World};
+use draclyn::{PhysicsWorld3D, Quat, Vec3};
 
 use crate::sim::{BallCommand, BallReport, Phase};
 
-use super::balls::{self, Balls, SpeedCheck};
+use super::balls::{self, Balls, ComingHome, SpeedCheck};
 use super::components::{CubePose, Game, RoomMotion};
 use super::touches::Touches;
 use super::tuning::*;
@@ -40,7 +41,7 @@ pub fn advance(world: &mut World, dt: f32) {
         .map(|ball| ball.id)
         .collect();
     sync_collision(world, &home);
-    fly_home(world, &home);
+    fly_home(world, &home, dt);
     check_speeds(world, dt, &home);
 }
 
@@ -63,13 +64,21 @@ fn sync_collision(world: &mut World, home: &[u32]) {
 /// the room can carry the gun around faster than a ball flies, and a ball that
 /// cannot catch up never comes home, so the round never ends. The flight home
 /// is therefore measured in the play space, and it is absolute of how the room
-/// is being worked: the ball heads straight for the gun at its own speed,
-/// whatever the room does under it.
+/// is being worked: the ball is flown to the gun at its own speed, whatever the
+/// room does under it.
 ///
 /// The room's own motion is what makes that a conversion rather than a step:
 /// the body's world velocity is `rotation * v + drift`, so the velocity the
 /// body is given is the run at the gun with the drift taken back out of it.
-fn fly_home(world: &mut World, home: &[u32]) {
+///
+/// The run at the gun is not the way the ball leaves the room, though: it is
+/// flying out of the window the way it arrived, and turning instantly onto the
+/// gun would be a corner in its path rather than a flight. It is bent round
+/// instead — the way it left, turned onto the run at the gun over
+/// [`HOME_TURN_SECS`] (see [`ComingHome`]) — and that bend is read in the play
+/// space like the rest of the leg, so a room the player is working under the
+/// ball cannot swing it round.
+fn fly_home(world: &mut World, home: &[u32], dt: f32) {
     if home.is_empty() {
         return;
     }
@@ -90,11 +99,39 @@ fn fly_home(world: &mut World, home: &[u32]) {
         .map(|ball| (ball.id, ball.pos, ball.speed))
         .collect();
     for (id, pos, speed) in flying {
+        let Some(entity) = world.resource::<Balls>().entity(id) else {
+            continue;
+        };
         let at = pose.to_world(pos);
         let way = (target - at).normalize_or_zero();
         let drift = motion.velocity_at(pos);
-        balls::fly(world, id, pose.rotation.inverse() * (way * speed - drift));
+        // The way the ball is flying: where the bend has got to, or — the frame
+        // it left the room — the bend it is about to start, read off the flight
+        // it arrived on. That is the one frame the ball's own velocity is still
+        // the flight's, so it is the frame to take it from.
+        let mut coming = world
+            .get::<ComingHome>(entity)
+            .copied()
+            .unwrap_or_else(|| ComingHome::leaving(play_way(world, entity, pose.rotation, drift)));
+        let dir = coming.turn(way, dt);
+        world.entity_mut(entity).insert(coming);
+        balls::fly(world, id, pose.rotation.inverse() * (dir * speed - drift));
     }
+}
+
+/// The way a ball is flying, in the play space.
+///
+/// The physics world's velocity is in the room's own axes, and the room may be
+/// being worked under the ball: the player's own way it is going is that
+/// velocity turned into the play space, with the room's motion of the point it
+/// is at added back. It is the same sum [`fly_home`] undoes when it hands the
+/// next frame's velocity back.
+fn play_way(world: &World, entity: Entity, rotation: Quat, drift: Vec3) -> Vec3 {
+    world
+        .get_resource::<PhysicsWorld3D>()
+        .and_then(|physics| physics.velocity(entity))
+        .map(|(linear, _)| rotation * linear + drift)
+        .unwrap_or(Vec3::ZERO)
 }
 
 /// Where a ball — and a collected pickup — comes home to, in the play space.

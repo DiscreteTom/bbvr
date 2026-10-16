@@ -188,6 +188,15 @@ the outside.
   left the cube, so the player turning or sliding the room carries the room out
   from under it rather than dragging the ball off its line. A ball on its way
   home always reaches the gun, however hard the room is being worked.
+- **It is a bend, not a corner.** The ball leaves the room still flying the way
+  it arrived, and is turned onto the run at the gun over **0.35 s**, eased at
+  each end: it leaves without a step at the window and settles onto the gun
+  rather than arriving at it still turning. Where the gun is when a ball comes
+  out is the player's own business — it is in their hand — so a ball can leave
+  the room going one way with most of a metre of play space to cover sideways,
+  and that turn is the flight, not a change of velocity.
+- The bend is read in the play space like the rest of the leg, so it is the same
+  arc however the room is being worked.
 - The player never has to pick anything up and never has to catch.
 - The round ends when the last ball is in the gun again.
 

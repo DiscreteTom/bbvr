@@ -202,6 +202,16 @@ pub const LASER_LIGHT_PEAK: f32 = 0.9;
 /// the time so a pickup collected near the gun still reads as a flight.
 pub const COLLECT_FLIGHT_SPEED: f32 = 1.6;
 pub const COLLECT_FLIGHT_MIN: f32 = 0.22;
+
+/// How long a ball that has left the room takes to come round from the way it
+/// was flying onto the way home.
+///
+/// The last leg of a ball's flight is the game's own (see [`crate::game::rules`]),
+/// and this is the shape of it: the ball leaves the room still flying the way it
+/// arrived — its own speed and direction, in the play space — and is turned onto
+/// the run at the gun over this long, so leaving the room is a bend rather than
+/// a corner.
+pub const HOME_TURN_SECS: f32 = 0.35;
 /// How far into the flight the reward starts shrinking, and by how much.
 pub const COLLECT_SHRINK_FROM: f32 = 0.35;
 pub const COLLECT_SHRINK: f32 = 0.85;

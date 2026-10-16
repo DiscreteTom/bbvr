@@ -13,7 +13,7 @@
 
 use draclyn::ecs::prelude::Mut;
 use draclyn::ecs::schedule::IntoScheduleConfigs;
-use draclyn::{App, Fs, Quat, Time, Vec3};
+use draclyn::{App, Fs, PhysicsWorld3D, Quat, Time, Vec3};
 
 use crate::sim::grid::{cell_center, idx};
 use crate::sim::tuning::*;
@@ -301,6 +301,15 @@ impl Table {
     /// Whether every ball of the round is home, and what the round did.
     fn events(&self) -> Vec<Event> {
         self.sim().events.clone()
+    }
+
+    /// The way a ball is flying, in the play space: what the player sees it
+    /// doing, rather than what the room's own axes say.
+    fn ball_way(&self, id: u32) -> Option<Vec3> {
+        let entity = self.app.world.resource::<Balls>().entity(id)?;
+        let physics = self.app.world.get_resource::<PhysicsWorld3D>()?;
+        let (linear, _) = physics.velocity(entity)?;
+        Some((self.pose.rotation * linear).normalize_or_zero())
     }
 }
 
@@ -629,6 +638,139 @@ fn a_room_worked_under_a_ball_on_its_way_home_does_not_keep_it_from_coming_back(
             .iter()
             .any(|event| matches!(event, Event::Collected)),
         "the ball came home with the room still being worked"
+    );
+}
+
+/// A ball that has left the room comes round onto the run at the gun rather
+/// than turning on the spot.
+///
+/// Where the gun is when a ball comes out of the window is the player's own
+/// business — it is in their hand — so a ball can leave the room going one way
+/// with most of a metre of play space to cover sideways. The turn it makes is a
+/// bend, spread over the frames of the flight: a flight that changed direction
+/// in one frame is a corner in the ball's path, and that is what the player
+/// sees.
+#[test]
+fn a_ball_out_of_the_room_bends_round_onto_the_gun() {
+    let mut table = empty_table(11);
+    let (muzzle, dir) = table.aim_at(Face::NegZ);
+    // The player carries the gun a long way to the side while the ball is in
+    // the room, so the ball comes out with a corner's worth of a turn to make.
+    let carried = table.pose.to_world(muzzle) + table.pose.rotation * Vec3::new(0.9, 0.3, 0.0);
+    table.fire(muzzle, dir);
+
+    // Where the ball is drawn, and the way it is flying there, on every frame of
+    // its way home.
+    let mut flight: Vec<(Vec3, Vec3)> = Vec::new();
+    let mut frames = 0;
+    while table.sim().state == State::Resolving {
+        // Track the gun into the room's own space every frame, exactly as the
+        // aiming system does.
+        let carried_in_room = table.pose.to_local(carried);
+        table.game_mut().0.track(carried_in_room, dir);
+        table.step();
+        frames += 1;
+        assert!(frames < PATIENCE, "the round never finished");
+        for ball in table.sim().balls.clone() {
+            if ball.phase != Phase::Home {
+                continue;
+            }
+            if let Some(way) = table.ball_way(ball.id) {
+                flight.push((way, table.pose.to_world(ball.pos)));
+            }
+        }
+    }
+
+    let (leaving, _) = *flight.first().expect("the ball left the room");
+    let (arriving, at) = *flight.last().expect("the ball came home");
+    let corner = leaving.angle_between(arriving);
+    assert!(
+        corner > 0.25,
+        "the ball had a real corner to make: {corner} rad"
+    );
+    for pair in flight.windows(2) {
+        let turned = pair[0].0.angle_between(pair[1].0);
+        assert!(
+            turned < 0.3,
+            "and it is bent round a frame at a time rather than turned on the \
+             spot: {turned} rad in one frame"
+        );
+    }
+    let to_gun = (carried - at).normalize_or_zero();
+    assert!(
+        arriving.angle_between(to_gun) < 0.2,
+        "and it has come round onto the run at the gun: {arriving:?} against \
+         {to_gun:?}"
+    );
+}
+
+/// The bend is read in the play space rather than in the room's own axes: a
+/// ball comes out of the window flying the way it arrived, however hard the
+/// room is being worked under it.
+///
+/// This is the rule the straight leg home has always had, and the handoff is
+/// the frame that shows it: up to that frame the ball is the room's, and from
+/// it the ball is the player's. Read off the room's own axes, a room being
+/// turned under the ball would step it sideways in the player's view the moment
+/// it left the window, by as much as the room is carrying it.
+#[test]
+fn the_flight_out_of_the_room_is_not_bent_by_the_room_being_worked() {
+    let mut table = empty_table(4);
+    let (muzzle, dir) = table.aim_at(Face::NegZ);
+    // The gun, in the play space: it stays where the player holds it while the
+    // room is worked under the ball.
+    let gun = table.pose.to_world(muzzle);
+    let gun_dir = table.pose.rotation * dir;
+    table.fire(muzzle, dir);
+
+    // Which leg of its journey the ball was on, and where it was drawn, frame by
+    // frame.
+    let mut flown: Vec<(Phase, Vec3)> = Vec::new();
+    let mut frames = 0;
+    while table.sim().state == State::Resolving {
+        // The player works the room as hard as the sticks can, all the way
+        // through: the room is being turned when the ball leaves it.
+        table.pose.rotation = Quat::from_rotation_y(0.05) * table.pose.rotation;
+        table.pose.translation += Vec3::new(0.02, 0.0, 0.0);
+        let aim = (
+            table.pose.to_local(gun),
+            table.pose.rotation.inverse() * gun_dir,
+        );
+        table.game_mut().0.track(aim.0, aim.1);
+        table.step();
+        frames += 1;
+        assert!(frames < PATIENCE, "the round never finished");
+        for ball in table.sim().balls.clone() {
+            flown.push((ball.phase, table.pose.to_world(ball.pos)));
+        }
+    }
+
+    // The way the ball is going, in the play space: what the player sees it do.
+    let ways: Vec<Vec3> = flown
+        .windows(2)
+        .map(|pair| (pair[1].1 - pair[0].1).normalize_or_zero())
+        .collect();
+    let handoff = flown
+        .windows(2)
+        .position(|pair| pair[0].0 != Phase::Home && pair[1].0 == Phase::Home)
+        .expect("the ball left the room");
+
+    // From the last frame the ball was the room's, over the handoff and through
+    // every frame it is the player's.
+    for i in handoff.saturating_sub(1)..ways.len().saturating_sub(1) {
+        let turned = ways[i].angle_between(ways[i + 1]);
+        assert!(
+            turned < 0.4,
+            "the room being worked steps the ball's flight at frame {i}: \
+             {turned} rad in one frame"
+        );
+    }
+    assert!(
+        table
+            .events()
+            .iter()
+            .any(|event| matches!(event, Event::Collected)),
+        "and the ball still came home"
     );
 }
 

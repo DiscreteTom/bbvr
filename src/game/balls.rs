@@ -16,7 +16,7 @@
 use draclyn::ecs::prelude::{Component, Entity, Resource, World};
 use draclyn::{
     despawn_recursive, Collider3D, ColliderShape3D, FixedStepInterpolation, LayerSet, Mesh3D,
-    PhysicsWorld3D, RigidBody3D, RigidBodyType3D, Transform, Vec3,
+    PhysicsWorld3D, Quat, RigidBody3D, RigidBodyType3D, Transform, Vec3,
 };
 
 use crate::sim::BallType;
@@ -208,6 +208,56 @@ pub fn speed(world: &World, id: u32) -> Option<f32> {
 #[derive(Component, Clone, Copy, Debug)]
 pub struct SpeedCheck(f32);
 
+/// How far round its bend a ball on its way home has come.
+///
+/// The last leg of a ball's journey is not the physics world's: the rules say
+/// when a ball has left the room and when it is home, and the game flies it in
+/// between (see [`super::rules`]). This is the shape of that flight — the way
+/// the ball was going when it left the room, and how long it has been coming
+/// round since.
+#[derive(Component, Clone, Copy, Debug)]
+pub struct ComingHome {
+    /// The way the ball was flying when it left the room, in the play space.
+    ///
+    /// The bend starts from here, which is what makes it the player's own: a
+    /// flight read off the room's own axes would swing round with the room the
+    /// player is working under it.
+    launch: Vec3,
+    /// How long it has been on its way home.
+    secs: f32,
+}
+
+impl ComingHome {
+    /// A ball that has just left the room, flying `launch` in the play space.
+    pub fn leaving(launch: Vec3) -> Self {
+        Self {
+            launch: launch.normalize_or_zero(),
+            secs: 0.0,
+        }
+    }
+
+    /// Count the flight on by `dt`, and hand back the way the ball is going now.
+    ///
+    /// That is the way it left the room, turned toward `way` — the run at the
+    /// gun, both in the play space — over [`HOME_TURN_SECS`]. The turn is eased
+    /// at each end, so the ball leaves the room still flying the way it was,
+    /// with no corner at the handoff, and settles onto the run at the gun rather
+    /// than arriving at it still turning.
+    pub fn turn(&mut self, way: Vec3, dt: f32) -> Vec3 {
+        self.secs += dt;
+        let way = way.normalize_or_zero();
+        if self.launch == Vec3::ZERO || way == Vec3::ZERO {
+            return way;
+        }
+        let along = (self.secs / HOME_TURN_SECS).clamp(0.0, 1.0);
+        // Smooth at both ends: the bend is entered from the flight the ball was
+        // already flying, and left onto the run at the gun.
+        let eased = along * along * (3.0 - 2.0 * along);
+        let arc = Quat::from_rotation_arc(self.launch, way);
+        (Quat::IDENTITY.slerp(arc, eased) * self.launch).normalize_or_zero()
+    }
+}
+
 impl SpeedCheck {
     pub fn new() -> Self {
         Self(SPEED_CHECK_SECS)
@@ -297,6 +347,79 @@ mod tests {
             }
         }
         assert_eq!(checks, 20, "ten seconds of flight, two checks a second");
+    }
+
+    /// A ball on its way home leaves the room flying the way it arrived, and is
+    /// bent onto the run at the gun a little at a time rather than turned on the
+    /// spot: that is the difference between a corner in its path and a curve.
+    #[test]
+    fn a_ball_leaving_the_room_is_bent_round_onto_the_gun() {
+        let launch = Vec3::Z;
+        let way = Vec3::X;
+        let corner = launch.angle_between(way);
+        let bend = |along: f32| {
+            let mut coming = ComingHome::leaving(launch);
+            coming.turn(way, HOME_TURN_SECS * along)
+        };
+
+        assert_eq!(
+            bend(0.0),
+            launch,
+            "the bend starts from the flight the ball arrived on"
+        );
+        assert!(
+            bend(1.0).angle_between(way) < 1e-4,
+            "and ends on the run at the gun: {:?}",
+            bend(1.0)
+        );
+
+        // Eased in and out: a tenth of the way through the bend has turned a
+        // fraction of the corner, and no single step of it is a corner of its
+        // own.
+        let early = launch.angle_between(bend(0.1)).abs();
+        assert!(
+            early < corner * 0.05,
+            "a tenth of the way round is {early} rad of a {corner} rad corner"
+        );
+        let mut last = launch;
+        for step in 1..=24 {
+            let now = bend(step as f32 / 24.0);
+            let turned = last.angle_between(now);
+            assert!(
+                turned < corner * 0.15,
+                "step {step} of the bend turns {turned} rad of {corner}"
+            );
+            assert!(
+                now.angle_between(launch) >= last.angle_between(launch) - 1e-4,
+                "and it never turns back"
+            );
+            last = now;
+        }
+    }
+
+    /// A ball that has to turn right about — the gun directly behind the way it
+    /// is flying — still comes round onto it, and keeps flying the whole way
+    /// round rather than stopping dead on the spot.
+    #[test]
+    fn a_ball_turned_right_about_still_finds_its_way_home() {
+        let mut coming = ComingHome::leaving(Vec3::Z);
+        let mut last = Vec3::Z;
+        for _ in 1..=24 {
+            let now = coming.turn(Vec3::NEG_Z, HOME_TURN_SECS / 24.0);
+            assert!(
+                (now.length() - 1.0).abs() < 1e-4,
+                "the ball is flying somewhere the whole way round: {now:?}"
+            );
+            assert!(
+                last.angle_between(now) < 0.5,
+                "and never jumps: {last:?} to {now:?}"
+            );
+            last = now;
+        }
+        assert!(
+            last.angle_between(Vec3::NEG_Z) < 1e-3,
+            "and it comes round onto the gun: {last:?}"
+        );
     }
 
     /// What the player sees is the ball the physics world flies: the mesh and
