@@ -143,15 +143,13 @@ pub fn report_desktop_pointer(world: &mut World, root: Entity) {
     let Some(panel) = world.get::<Transform>(root).copied() else {
         return;
     };
-    let Some(UiTarget::Panel {
-        logical,
-        size_meters,
-    }) = world
+    let Some(UiTarget::Panel { logical, plane }) = world
         .get::<UiPresenter>(root)
         .map(|presenter| presenter.target)
     else {
         return;
     };
+    let size_meters = plane.size;
     let (muzzle, dir) = aimed_ray(world);
     let hit = hit(panel, muzzle, dir, size_meters);
     let (pressed, just_pressed, just_released) = match world.get_resource::<InputState>() {
