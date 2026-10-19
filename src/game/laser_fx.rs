@@ -9,7 +9,7 @@ use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{Mesh3D, Transform, Vec3};
 
 use crate::game::components::RigRefs;
-use crate::game::effects::{flash_cell, scaled};
+use crate::game::effects::{impact_cell, scaled};
 use crate::game::tuning::*;
 use crate::sim::devices::{AXIS_X, AXIS_Y, AXIS_Z};
 use crate::sim::grid::cell_center;
@@ -122,7 +122,7 @@ fn flash_along_the_beam(world: &mut World, sweep: &mut Sweep, progress: f32) {
         if at > progress {
             break;
         }
-        flash_cell(world, cell);
+        impact_cell(world, cell);
         sweep.flashed += 1;
     }
 }
@@ -180,6 +180,9 @@ fn beam_scale(axis: u8, length: f32) -> Vec3 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::game::components::{RigRefs, Views};
+    use crate::game::effects::test_support;
+    use crate::game::spawn::{CubeParts, FaceParts};
 
     fn cell(n: i32) -> Vec3 {
         cell_center(n, n, n)
@@ -208,5 +211,90 @@ mod tests {
         let far = arrival_progress(origin, cell(crate::sim::tuning::GRID_N - 1), AXIS_X);
         assert!(near < far);
         assert!((0.0..=1.0).contains(&far));
+    }
+
+    #[test]
+    fn a_laser_impact_lights_the_block_and_pulses_around_its_cell() {
+        let mut world = test_support::world_with(11);
+        let marker = world
+            .spawn((
+                Mesh3D::cube(IMPACT_FLASH_SIZE, IMPACT_FLASH_COLOR).blended(),
+                Transform {
+                    scale: Vec3::ZERO,
+                    ..Default::default()
+                },
+            ))
+            .id();
+        let beam = world
+            .spawn((
+                Mesh3D::cuboid(Vec3::ONE, LASER_BEAM_COLOR),
+                Transform::default(),
+            ))
+            .id();
+        let at = (0, 4, 4);
+        let struck = (4, 4, 4);
+        let block = world
+            .spawn((
+                Mesh3D::cube(0.07, draclyn::Color::WHITE),
+                Transform::default(),
+            ))
+            .id();
+        {
+            let mut views = world.resource_mut::<Views>();
+            views.resize((crate::sim::tuning::GRID_N.pow(3)) as usize);
+            views.cells[crate::sim::grid::idx(struck.0, struck.1, struck.2)] = Some(block);
+        }
+        world.insert_resource(refs(marker, beam));
+
+        start(&mut world, at, AXIS_X, &[struck]);
+        let arrival = arrival_progress(cell_center(at.0, at.1, at.2), cell_center(4, 4, 4), AXIS_X);
+        crate::game::effects::update(&mut world, LASER_SWEEP_SECS * arrival);
+
+        let marker_transform = *world.get::<Transform>(marker).expect("the pulse marker");
+        assert_eq!(
+            marker_transform.translation,
+            cell_center(struck.0, struck.1, struck.2),
+            "the pulse is drawn around the block the beam reached"
+        );
+        assert!(
+            world
+                .get::<Mesh3D>(marker)
+                .expect("the marker mesh")
+                .color
+                .a
+                > 0.0,
+            "the pulse is visible"
+        );
+        assert!(
+            world
+                .get::<Mesh3D>(block)
+                .expect("the block mesh")
+                .emissive
+                .r
+                > 0.0,
+            "the struck block lights up like a ball impact"
+        );
+    }
+
+    fn refs(marker: Entity, beam: Entity) -> RigRefs {
+        RigRefs {
+            origin: marker,
+            camera: marker,
+            gun: marker,
+            aim_line: Vec::new(),
+            barrel: marker,
+            cube: CubeParts {
+                root: marker,
+                faces: std::array::from_fn(|_| FaceParts {
+                    glass: marker,
+                    frame: Vec::new(),
+                    ribs: Vec::new(),
+                }),
+            },
+            cage: crate::game::physics::RoomCage { faces: [marker; 6] },
+            light: marker,
+            impact_flashes: vec![marker],
+            laser_beams: vec![beam],
+        }
     }
 }

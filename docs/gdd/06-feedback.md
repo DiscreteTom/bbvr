@@ -79,8 +79,10 @@ A laser firing is the largest event in the game and should be staged like one.
   fires. A short pause is what makes the player look.
 - The beam sweeps its full line rather than appearing instantly. Target: 0.24
   seconds end to end.
-- Every block along the line flashes as the beam passes it, in sequence, so the
-  player can read which line was hit.
+- Every block along the line gets the full impact read as the beam passes it, in
+  sequence: its surface flashes and a white flash pulses around its cell. The
+  laser hit therefore reads the same as a ball hit, and the sequence shows the
+  player which line was cleared.
 - The cube's lighting peaks on the firing and falls back as the beam fades.
 
 ### Ball pickup

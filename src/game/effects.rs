@@ -36,8 +36,7 @@ pub fn on_events(world: &mut World, events: &[Event]) {
     for event in events {
         match event {
             Event::Hit { cell, .. } => {
-                flash_cell(world, *cell);
-                pulse_flash(world, *cell);
+                impact_cell(world, *cell);
             }
             Event::Laser { at, shot } => super::laser_fx::start(world, *at, shot.axes, &shot.cells),
             Event::BallPickup { at } => {
@@ -53,6 +52,14 @@ pub fn on_events(world: &mut World, events: &[Event]) {
             _ => {}
         }
     }
+}
+
+/// Play the full impact read on a block: light its surface and pulse around
+/// its cell. Balls and lasers both use this, so every source of damage reads
+/// the same wherever the player is looking.
+pub(super) fn impact_cell(world: &mut World, cell: (i32, i32, i32)) {
+    flash_cell(world, cell);
+    pulse_flash(world, cell);
 }
 
 /// Move every effect on, and let the finished ones go.

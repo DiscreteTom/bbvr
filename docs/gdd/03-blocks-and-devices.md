@@ -171,6 +171,9 @@ Presentation:
 
 - When a laser fires, a beam sweeps along its lines so the player can see what
   it hit.
+- Every block the beam reaches gets the same impact read as a ball hitting it:
+  the block lights up and a white flash pulses around its cell as the beam
+  passes.
 - The beam is presentation only. The damage was already decided by the grid.
 - The cube's lighting peaks on the firing and falls back as the beam fades.
 - A laser wears a bar for each axis it fires along, so the player can read what
