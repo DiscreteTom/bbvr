@@ -103,8 +103,9 @@ of rounds rather than the hundred-odd a flat eight would take.
   mean "take the cube", so it takes it.
 - The cube then follows the **position** of the hand, but not its rotation:
   turning the wrist neither moves nor turns the room while the squeeze is held.
-  The rotation stays exactly where it was until a stick turns it, so the
-  player's two kinds of room control never compete.
+  The rotation stays exactly where it was until a stick turns it, and the stick
+  can turn it while the squeeze is still held, so the player's two kinds of room
+  control never compete.
 - Turning the cube turns the player around it: the room stays in its own space,
   which is the physics world's own space, and the player's rig wears the inverse
   of the cube's pose. A ball in flight therefore stays exactly where it was in
@@ -117,9 +118,9 @@ of rounds rather than the hundred-odd a flat eight would take.
   is read in the **player's own frame**, not the play space's fixed axes: the
   room tips the way the player sees it wherever they are standing in their play
   space, and a push up is never a sideways roll. Both sticks do the same thing,
-  and working them together is no faster than one at full push. A hand that is
-  holding the room is the control while it holds, so the sticks are read only
-  when no hand has it.
+  and working them together is no faster than one at full push. The sticks keep
+  working while a hand holds the room, so the player can move and turn it at the
+  same time.
 - Moving the room is the squeeze's job alone: it is what a hand that holds the
   room does, and no stick translates it.
 - The desktop stand-in turns the cube with the middle mouse button and puts it

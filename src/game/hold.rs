@@ -6,11 +6,12 @@
 //! move the room with them.
 //!
 //! A **squeeze** takes hold of the room and moves it with the hand's position,
-//! while its rotation stays locked. The two **thumbsticks** are the only way to
-//! turn the room, where it stands. Moving the room is the squeeze's job alone:
-//! it is what a hand that has it does. Both are the headset's; the desktop
-//! stand-in reads the mouse and keyboard instead, because a window has no hands
-//! — that half lives in [`super::cube`] with the room's own pose.
+//! while its rotation can only be changed by the **thumbsticks**. The sticks
+//! turn the room where it stands, whether or not a hand is holding it. Moving
+//! the room is the squeeze's job alone: it is what a hand that has it does.
+//! Both are the headset's; the desktop stand-in reads the mouse and keyboard
+//! instead, because a window has no hands — that half lives in
+//! [`super::cube`] with the room's own pose.
 
 use draclyn::ecs::prelude::World;
 use draclyn::{
@@ -140,9 +141,9 @@ pub(crate) fn update_grab(hands: &[Option<HandPose>; 2], squeeze: &[f32; 2], pos
 /// Work the room with the thumbsticks: either one turns it, and both turn it
 /// the same way.
 ///
-/// The sticks are a second way to work the room, beside the squeeze: a hand
-/// that is already holding the room is the control while it holds, so the
-/// sticks are read only while no hand has it.
+/// The sticks turn the room whether or not a hand is holding it. A held room
+/// can therefore be moved and turned at the same time: the squeeze supplies
+/// translation, while the sticks supply rotation.
 ///
 /// A stick pushed the way the room's near face should go turns that face that
 /// way: pushing right swings it to the player's right, pushing up tips it up.
@@ -160,7 +161,7 @@ pub(crate) fn update_grab(hands: &[Option<HandPose>; 2], squeeze: &[f32; 2], pos
 /// Nothing here moves the room. A squeeze is what carries it, so the hand that
 /// has it is the only thing that translates it.
 pub(crate) fn update_sticks(sticks: &[Vec2; 2], facing: Quat, dt: f32, pose: &mut CubePose) {
-    if pose.grab.is_some() || dt <= 0.0 {
+    if dt <= 0.0 {
         return;
     }
 
@@ -479,8 +480,8 @@ mod tests {
         );
     }
 
-    /// A stick resting near the middle, a frame with no time in it, and a room a
-    /// hand is already holding all leave the room exactly where it was.
+    /// A stick resting near the middle or a frame with no time in it leaves the
+    /// room exactly where it was.
     #[test]
     fn the_sticks_leave_the_room_alone_when_they_have_nothing_to_say() {
         let still = CubePose::default();
@@ -503,25 +504,38 @@ mod tests {
         );
         assert_eq!(still_pose.translation, still.translation);
         assert_eq!(still_pose.rotation, still.rotation);
+    }
 
-        let mut held = CubePose {
+    /// A held room can still be turned by a stick: the squeeze carries it while
+    /// the stick turns it, and neither control undoes the other.
+    #[test]
+    fn a_stick_turns_the_room_while_a_hand_holds_it() {
+        let still = CubePose {
+            translation: Vec3::new(0.2, 1.1, -0.5),
+            rotation: Quat::from_rotation_y(0.3),
             grab: Some(Grab {
                 hand: XrHand::Right,
                 offset_translation: Vec3::ZERO,
             }),
             ..Default::default()
         };
+        let mut held = still;
+
         update_sticks(
-            &[Vec2::new(1.0, 1.0), Vec2::new(1.0, 1.0)],
+            &[Vec2::new(1.0, 0.0), Vec2::ZERO],
             Quat::IDENTITY,
             0.5,
             &mut held,
         );
+
+        assert_ne!(
+            held.rotation, still.rotation,
+            "the stick turns the room while the squeeze holds it"
+        );
         assert_eq!(
             held.translation, still.translation,
-            "a hand that is holding the room is the control"
+            "and the stick still does not move it"
         );
-        assert_eq!(held.rotation, still.rotation);
     }
 
     /// The left controller's `Y` puts a room the player has lost back in front
