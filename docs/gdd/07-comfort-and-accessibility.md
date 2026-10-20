@@ -36,12 +36,13 @@ space: the cube is held in front of the player, not walked to.
   stands over a room that is still drawn and still where the player left it, so
   a pause never takes the game away from them, and it is read on the panel rather
   than by a word on a wall.
-- Taking hold of the cube is a squeeze and a rigid attachment: the cube follows
-  the hand exactly, with no spring, no drift and no rubber banding.
+- Taking hold of the cube is a squeeze: the cube follows the hand's position
+  with no spring, no drift and no rubber banding, while its rotation stays
+  locked. Turning the wrist does not turn the room.
 - The squeeze is remote: it takes the cube wherever the hand is, so the player
   never has to reach out and touch a surface their hand cannot feel. Nothing
   about holding the cube needs the hand to be in any particular place.
-- The two thumbsticks turn the room, as a squeeze does, and a squeeze moves it:
+- The two thumbsticks are the only way to turn the room, and a squeeze moves it:
   both work the *held room* — a small object in front of the player — and
   neither moves the player, so they are the same "move the board, not the body"
   the squeeze already is, and add no locomotion to lose balance over.
@@ -109,7 +110,7 @@ is the lowest demand a VR action game can have while still being about the body.
 | Variant | Notes |
 | --- | --- |
 | Left or right handed | The gun stays in the hand the player keeps it in, and `X` swaps which that is; the cube can be held by either |
-| One-handed | The cube can be held and turned by one hand, and the gun fired by the other, with no loss |
+| One-handed | One hand can move the cube with its squeeze and turn it with its stick in turn, while the other fires the gun, with no loss |
 | Seated | Fully supported: the cube is held, not reached for on a floor |
 | Vibration | A level from silent to full, picked in the settings panel and saved with the profile. A level of zero drops every pulse before it reaches a controller |
 | Language | English or Chinese, picked in the settings panel and saved with the profile. A launch with no profile to read opens in the language the system itself is set to |

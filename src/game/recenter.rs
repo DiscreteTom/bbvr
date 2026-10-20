@@ -334,7 +334,6 @@ mod tests {
             grab: Some(Grab {
                 hand: XrHand::Right,
                 offset_translation: Vec3::ZERO,
-                offset_rotation: Quat::IDENTITY,
             }),
             ..Default::default()
         };
@@ -509,7 +508,6 @@ mod tests {
             grab: Some(Grab {
                 hand: XrHand::Right,
                 offset_translation: Vec3::ZERO,
-                offset_rotation: Quat::IDENTITY,
             }),
             ..Default::default()
         };

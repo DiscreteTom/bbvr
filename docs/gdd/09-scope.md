@@ -8,9 +8,10 @@ actually interesting?**
 
 In:
 
-- The cube: equal on every axis, held and turned by either hand, with one face
-  open and five that bounce. Two layers: the inner room the field fills, and
-  a one-cell layer around it that only the ball flies in.
+- The cube: equal on every axis, moved by either hand's squeeze and turned by
+  either thumbstick, with one face open and five that bounce. Two layers: the
+  inner room the field fills, and a one-cell layer around it that only the ball
+  flies in.
 - The gun, the aim line into the cube, and the rule that the face the volley
   enters by becomes the window for the round.
 - One trigger pull firing the whole magazine along one locked line, as a stream.

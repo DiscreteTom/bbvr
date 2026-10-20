@@ -134,9 +134,9 @@ cargo run -- --headless --frames 600
 | Input | Action |
 | --- | --- |
 | Trigger | Fire into the room, from outside it. A shot the room will not take is refused |
-| Squeeze a hand on the cube | Take hold of the cube: it moves and turns with the hand |
+| Squeeze a hand on the cube | Take hold of the cube: it follows the hand's position while its rotation stays locked |
 | Squeeze, then open | Put the cube down where it is |
-| Left or right thumbstick | Turn the room about its own middle, its near face going the way you push: right swings it right, up tips it up. Either stick turns it, and moving the room is the squeeze's job |
+| Left or right thumbstick | Turn the room about its own middle, its near face going the way you push: right swings it right, up tips it up. Either stick turns it, and the squeeze is the only way to move it |
 | A (right hand) | Confirm the menu button you are aiming at; in a run, swap between the VR view and AR passthrough |
 | B (right hand) | Call every ball of the volley home: a round the room has closed on comes back to the gun |
 | X (left hand) | Swap the hand the gun is in |

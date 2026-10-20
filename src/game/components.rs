@@ -109,13 +109,13 @@ pub struct CubePose {
     pub grab: Option<Grab>,
 }
 
-/// A hand's hold on the cube: where the cube was, expressed in the hand's own
-/// frame, so the cube turns and moves exactly as the hand does.
+/// A hand's hold on the cube: where the cube was relative to the hand when it
+/// was taken. Only the hand's translation carries the cube; its rotation is
+/// ignored while the room is held.
 #[derive(Clone, Copy, Debug)]
 pub struct Grab {
     pub hand: XrHand,
     pub offset_translation: Vec3,
-    pub offset_rotation: Quat,
 }
 
 impl Default for CubePose {

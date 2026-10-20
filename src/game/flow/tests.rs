@@ -321,7 +321,6 @@ fn starting_a_run_takes_the_room_out_of_a_hand() {
         grab: Some(Grab {
             hand: draclyn::XrHand::Right,
             offset_translation: Vec3::ZERO,
-            offset_rotation: Quat::IDENTITY,
         }),
         ..Default::default()
     };

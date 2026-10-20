@@ -5,13 +5,12 @@
 //! This module is the other half: the things that read a hand or a stick and
 //! move the room with them.
 //!
-//! A **squeeze** takes hold of the room and carries it rigidly, wherever the
-//! hand is, which is both turn and translation. The two **thumbsticks** turn
-//! the room where it stands, so it can be turned without a hand on it. Moving
-//! the room is the squeeze's job alone: it is what a hand that has it does.
-//! Both are the headset's; the desktop stand-in reads the mouse and keyboard
-//! instead, because a window has no hands — that half lives in
-//! [`super::cube`] with the room's own pose.
+//! A **squeeze** takes hold of the room and moves it with the hand's position,
+//! while its rotation stays locked. The two **thumbsticks** are the only way to
+//! turn the room, where it stands. Moving the room is the squeeze's job alone:
+//! it is what a hand that has it does. Both are the headset's; the desktop
+//! stand-in reads the mouse and keyboard instead, because a window has no hands
+//! — that half lives in [`super::cube`] with the room's own pose.
 
 use draclyn::ecs::prelude::World;
 use draclyn::{
@@ -93,15 +92,17 @@ pub fn hand_index(hand: XrHand) -> usize {
     }
 }
 
-/// Take hold of the cube with the first hand that squeezes, carry it while that
-/// hand holds on, and let go when it opens.
+/// Take hold of the cube with the first hand that squeezes, carry it by position
+/// while that hand holds on, and let go when it opens.
 ///
 /// The hold is **remote**: the hand does not have to be on the cube. The cube
 /// is drawn, not felt — a hand has nothing to land on — so asking the player to
 /// touch it asks them to judge a distance they cannot sense, and a hand that is
 /// nearly there looks exactly like one that is. A squeeze is the game's one
 /// way to mean "take the cube", and the cube is the only thing it can mean, so
-/// a squeeze takes it from wherever the hand is.
+/// a squeeze takes it from wherever the hand is. While held, the cube follows
+/// the hand's translation but keeps its own rotation: turning the wrist must not
+/// compete with the thumbsticks as a way to turn the room.
 pub(crate) fn update_grab(hands: &[Option<HandPose>; 2], squeeze: &[f32; 2], pose: &mut CubePose) {
     let held = XrControllerInput::ANALOG_THRESHOLD;
 
@@ -119,9 +120,7 @@ pub(crate) fn update_grab(hands: &[Option<HandPose>; 2], squeeze: &[f32; 2], pos
                 };
                 pose.grab = Some(Grab {
                     hand,
-                    offset_translation: hand_pose.rotation.inverse()
-                        * (pose.translation - hand_pose.translation),
-                    offset_rotation: hand_pose.rotation.inverse() * pose.rotation,
+                    offset_translation: pose.translation - hand_pose.translation,
                 });
                 break;
             }
@@ -135,8 +134,7 @@ pub(crate) fn update_grab(hands: &[Option<HandPose>; 2], squeeze: &[f32; 2], pos
     let Some(hand) = hands[index] else {
         return;
     };
-    pose.translation = hand.translation + hand.rotation * grab.offset_translation;
-    pose.rotation = hand.rotation * grab.offset_rotation;
+    pose.translation = hand.translation + grab.offset_translation;
 }
 
 /// Work the room with the thumbsticks: either one turns it, and both turn it
@@ -263,9 +261,9 @@ mod tests {
     }
 
     /// The hold is remote: a squeeze takes the cube from wherever the hand is,
-    /// and what it keeps is the offset the hand took it with, so the cube then
-    /// follows the hand exactly. The first squeeze wins, and opening the hand
-    /// puts it down.
+    /// and what it keeps is the position offset the hand took it with, so the
+    /// cube then follows the hand's position. The first squeeze wins, and
+    /// opening the hand puts it down.
     #[test]
     fn a_squeeze_takes_the_cube_from_wherever_the_hand_is() {
         let mut pose = CubePose::default();
@@ -303,10 +301,8 @@ mod tests {
         };
         update_grab(&[None, Some(moved)], &[0.0, 1.0], &mut pose);
         assert!(
-            (pose.translation - (moved.translation + moved.rotation * held.offset_translation))
-                .length()
-                < 1e-4,
-            "the cube follows the hand that took it"
+            (pose.translation - (moved.translation + held.offset_translation)).length() < 1e-4,
+            "the cube follows the position of the hand that took it"
         );
 
         // Opening the hand lets go, whatever the cube was doing.
@@ -315,7 +311,7 @@ mod tests {
     }
 
     #[test]
-    fn carrying_the_cube_keeps_the_hold_it_was_grabbed_with() {
+    fn carrying_the_cube_ignores_the_hand_s_rotation() {
         let mut pose = CubePose::default();
         let hand = HandPose {
             translation: pose.translation + Vec3::new(0.05, -0.05, 0.05),
@@ -323,29 +319,38 @@ mod tests {
         };
         pose.grab = Some(Grab {
             hand: XrHand::Right,
-            offset_translation: hand.rotation.inverse() * (pose.translation - hand.translation),
-            offset_rotation: hand.rotation.inverse() * pose.rotation,
+            offset_translation: pose.translation - hand.translation,
         });
-        let before = (pose.to_local(Vec3::ZERO), pose.rotation * Vec3::X);
+        let before = pose;
 
-        // The hand turns half a turn: the cube turns with it, keeping the hold.
-        let moved = HandPose {
-            translation: hand.translation + Vec3::new(0.1, 0.0, 0.0),
+        // Turning the wrist alone neither moves nor turns the room.
+        let turned = HandPose {
+            translation: hand.translation,
             rotation: hand.rotation * Quat::from_rotation_y(core::f32::consts::PI),
         };
-        let grab = pose.grab.expect("held");
-        pose.translation = moved.translation + moved.rotation * grab.offset_translation;
-        pose.rotation = moved.rotation * grab.offset_rotation;
-
-        let after_local = pose.to_local(Vec3::ZERO);
-        let after_axis = pose.rotation * Vec3::X;
-        assert!(
-            (after_local - before.0).length() > 1e-3,
-            "the cube moved with the hand"
+        update_grab(&[Some(turned), None], &[1.0, 0.0], &mut pose);
+        assert_eq!(
+            pose.translation, before.translation,
+            "turning the wrist does not move the room"
         );
+        assert_eq!(
+            pose.rotation, before.rotation,
+            "turning the wrist does not turn the room"
+        );
+
+        // Moving the hand does carry the room, and it stays facing the same way.
+        let moved = HandPose {
+            translation: turned.translation + Vec3::new(0.1, 0.0, 0.0),
+            rotation: turned.rotation,
+        };
+        update_grab(&[Some(moved), None], &[1.0, 0.0], &mut pose);
         assert!(
-            (after_axis - before.1).length() > 0.5,
-            "and it turned with it"
+            (pose.translation - (before.translation + Vec3::new(0.1, 0.0, 0.0))).length() < 1e-5,
+            "the cube follows the hand's position"
+        );
+        assert_eq!(
+            pose.rotation, before.rotation,
+            "and keeps its rotation while it is carried"
         );
     }
 
@@ -503,7 +508,6 @@ mod tests {
             grab: Some(Grab {
                 hand: XrHand::Right,
                 offset_translation: Vec3::ZERO,
-                offset_rotation: Quat::IDENTITY,
             }),
             ..Default::default()
         };
@@ -575,7 +579,6 @@ mod tests {
             grab: Some(Grab {
                 hand: XrHand::Right,
                 offset_translation: Vec3::ZERO,
-                offset_rotation: Quat::IDENTITY,
             }),
             ..left
         });

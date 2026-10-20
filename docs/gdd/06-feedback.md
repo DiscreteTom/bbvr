@@ -259,7 +259,8 @@ the list of the runs it is measured by.
   trigger fires, `X` swaps the hands, and `A` swaps between the opaque VR view
   and AR passthrough, where the real room shows through around the cube; `B`
   calls every ball of the volley home and `Y` puts the room back in front of the
-  player; and either stick turns the room while squeeze moves it. So the game
-  can be played without being told anything and without a tutorial.
+  player; and either stick is the only way to turn the room while squeeze moves
+  it. So the game can be played without being told anything and without a
+  tutorial.
 - The numbers are written there because the physical alternatives are not built
   yet. The end state replaces the panel with objects in the room.

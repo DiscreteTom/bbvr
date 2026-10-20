@@ -6,7 +6,8 @@
   the first thing the player can see about it.
 - It is a sealed box of gravity-free space with exactly one open face.
 - The player holds it. It sits in the play space at chest height, out in front
-  of the player, and either hand can take hold of it, move it and turn it.
+  of the player; either hand can take hold of it and move it, and either stick
+  turns it.
 - Nothing in the room is scenery. There is no floor marking, no wall texture and
   no furniture: the cube contains the field and nothing else.
 
@@ -100,25 +101,25 @@ of rounds rather than the hundred-odd a flat eight would take.
   felt — a hand has nothing to land on — so a requirement to touch it would ask
   the player to judge a distance they cannot sense. A squeeze is the one way to
   mean "take the cube", so it takes it.
-- The cube then moves and turns exactly as the hand does: the hold is a rigid
-  attachment, not a grab point with a spring. What it keeps is the offset the
-  hand took it with, wherever it was taken from.
+- The cube then follows the **position** of the hand, but not its rotation:
+  turning the wrist neither moves nor turns the room while the squeeze is held.
+  The rotation stays exactly where it was until a stick turns it, so the
+  player's two kinds of room control never compete.
 - Turning the cube turns the player around it: the room stays in its own space,
   which is the physics world's own space, and the player's rig wears the inverse
   of the cube's pose. A ball in flight therefore stays exactly where it was in
   the room however the room is held — nothing is thrown about by the turn.
 - Opening the hand lets go, and the cube stays where it was left.
-- The cube can be pulled closer, pushed away, or turned to face any of its six
-  faces at the player.
-- The two thumbsticks turn the room as well, so it can be turned without a
-  squeeze. **Either stick turns it**: it spins about its own middle where it
-  stands, and its near face goes the way the stick is pushed — right swings it
-  right, up tips it up. The push is read in the **player's own frame**, not the
-  play space's fixed axes: the room tips the way the player sees it wherever they
-  are standing in their play space, and a push up is never a sideways roll. Both
-  sticks do the same thing, and working them together is no faster than one at
-  full push. A hand that is holding the room is the control while it holds, so
-  the sticks are read only when no hand has it.
+- The cube can be pulled closer or pushed away by moving the holding hand.
+- The two thumbsticks are the only way to turn the room. **Either stick turns
+  it**: it spins about its own middle where it stands, and its near face goes
+  the way the stick is pushed — right swings it right, up tips it up. The push
+  is read in the **player's own frame**, not the play space's fixed axes: the
+  room tips the way the player sees it wherever they are standing in their play
+  space, and a push up is never a sideways roll. Both sticks do the same thing,
+  and working them together is no faster than one at full push. A hand that is
+  holding the room is the control while it holds, so the sticks are read only
+  when no hand has it.
 - Moving the room is the squeeze's job alone: it is what a hand that holds the
   room does, and no stick translates it.
 - The desktop stand-in turns the cube with the middle mouse button and puts it
@@ -142,7 +143,7 @@ of rounds rather than the hundred-odd a flat eight would take.
   theirs, and a held room is left in the hand holding it.
 
 Turning the cube is the whole of "choosing the way in". The player is not
-turning the world: they are turning a box in their hands, and the gun's aim
+turning the world: they are turning the box where it stands, and the gun's aim
 line follows into it.
 
 ### Why turning it matters

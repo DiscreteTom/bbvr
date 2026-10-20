@@ -347,7 +347,6 @@ mod tests {
         let grabbed_by = |hand| Grab {
             hand,
             offset_translation: Vec3::ZERO,
-            offset_rotation: Quat::IDENTITY,
         };
 
         assert_eq!(preferred_hand(&world), XrHand::Left);
