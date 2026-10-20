@@ -2,25 +2,27 @@
 
 Short rules for working in this repository.
 
-## 1. Commits use Conventional Commits
+## 1. Commits
 
 Format every message as `type(scope): subject`, for example `feat(gun): lock aim direction on trigger pull`. Use the imperative mood and keep the subject under ~72 characters. Common types: `feat`, `fix`, `refactor`, `test`, `docs`, `chore`.
 
-## 2. Keep files small
+Never run `git commit`, `git push`, or another history-changing command unless the user explicitly approves it. When approval is given, write the message to a file and commit with `git commit -F <file>`, then read it back with `git log -1 --format=%B` to catch shell-escaping mistakes.
+
+## 2. Read the Draclyn guide before changing game code
+
+The `intro` page of Draclyn's user-facing guide is required reading. It summarizes the engine architecture, frame model, and debug workflow. Find the source tree of the `draclyn` dependency and read `src/guide/intro.md`; in this checkout it is `../draclyn/crates/draclyn/src/guide/intro.md`. The remaining guide pages live next to it under `src/guide/`.
+
+## 3. Keep files small
 
 Aim to keep every code file under 500 lines. When a file grows past that, split it along business-logic boundaries rather than by technical layer.
 
-## 3. Test what is testable
+## 4. Tests guard every change
 
-Add tests for anything that can be tested. Prefer tests that describe behaviour over tests that mirror the implementation, and update them when the behaviour changes.
+Add a test for every bug fix or behaviour change that can be tested, to prevent regressions. When testing is not practical, explain why in the final report. Prefer tests that describe behaviour over tests that mirror the implementation, and update them when the behaviour changes.
 
-## 4. Keep the design documents in sync
+## 5. Keep the design documents in sync
 
 If implementation changes a design decision, update the affected file in `docs/gdd/` in the same change, or add a new document if the decision does not fit an existing one. When a tunable value changes, update `docs/gdd/10-tuning-values.md` as well.
-
-## 5. Do not commit without permission
-
-Never run `git commit` (or any other history-changing command) unless the user explicitly approves it. Finish the work, report what changed, and wait for confirmation.
 
 ## 6. Package the APK when a change is done
 
