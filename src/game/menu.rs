@@ -10,7 +10,8 @@ mod shot;
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    AppExit, InputState, KeyCode, Transform, Vec3, XrControllerButton, XrHand, XrRuntime, XrTracker,
+    despawn_recursive, AppExit, InputState, KeyCode, Transform, Vec3, XrControllerButton, XrHand,
+    XrRuntime, XrTracker,
 };
 
 use crate::game::components::{Aim, CubePose, RigRefs};
@@ -27,7 +28,12 @@ pub(crate) use shot::MenuShot;
 #[derive(Resource, Default)]
 pub struct QuitRequest {
     pending: bool,
+    elapsed: f32,
 }
+
+/// The menu's farewell: the remaining contents fade over the same window in
+/// which the hit ball returns and its break burst plays.
+const QUIT_FADE_SECS: f32 = crate::game::tuning::BREAK_BURST_SECS;
 
 /// The main menu's world root and the options standing under it.
 #[derive(Resource, Default)]
@@ -135,11 +141,23 @@ fn pressed(world: &World) -> bool {
 
 /// Keep the menu in step with the flow and drive its shot and laser.
 pub fn update(world: &mut World) {
-    reconcile(world);
     let dt = world
         .get_resource::<draclyn::Time>()
         .map(|time| time.delta_secs)
         .unwrap_or(0.0);
+    if quit_pending(world) {
+        if let Some((root, items)) = world
+            .get_resource::<MainMenu>()
+            .and_then(|menu| menu.root.map(|root| (root, menu.items.clone())))
+        {
+            scene::animate(world, root, &items);
+            shot::update(world, dt, root, &items);
+        } else {
+            shot::return_home(world, dt);
+        }
+        return;
+    }
+    reconcile(world);
     let Some((root, items)) = world
         .get_resource::<MainMenu>()
         .and_then(|menu| menu.root.map(|root| (root, menu.items.clone())))
@@ -276,7 +294,7 @@ pub(super) fn select(world: &mut World, item: Item) {
             super::credits::open(world);
         }
         Item::Quit => {
-            close(world);
+            remove_item(world, Item::Quit);
             quit(world);
         }
     }
@@ -286,13 +304,41 @@ fn quit(world: &mut World) {
     if world.get_resource::<QuitRequest>().is_none() {
         world.insert_resource(QuitRequest::default());
     }
-    world.resource_mut::<QuitRequest>().pending = true;
+    {
+        let mut request = world.resource_mut::<QuitRequest>();
+        request.pending = true;
+        request.elapsed = 0.0;
+    }
     log::info!("quit requested; waiting for the break burst to finish");
 }
 
-/// Mark the app for exit once the feedback from the selected cube has finished.
-pub(crate) fn finish_quit(world: &mut World) {
-    if !quit_pending(world) || super::break_fx::busy(world) {
+/// Fade what remains of the menu, and mark the app for exit once the hit's
+/// feedback and returning ball have both finished.
+pub(crate) fn finish_quit(world: &mut World, dt: f32) {
+    if !quit_pending(world) {
+        return;
+    }
+    let elapsed = {
+        let mut request = world.resource_mut::<QuitRequest>();
+        request.elapsed = (request.elapsed + dt).min(QUIT_FADE_SECS);
+        request.elapsed
+    };
+    let alpha = 1.0 - elapsed / QUIT_FADE_SECS;
+    let pieces: Vec<Entity> = world
+        .get_resource::<MainMenu>()
+        .map(|menu| {
+            let mut pieces = Vec::new();
+            pieces.extend(menu.root);
+            pieces.extend(menu.title);
+            pieces.extend(menu.items.iter().map(|cube| cube.label));
+            pieces.extend(menu.items.iter().flat_map(|cube| cube.hp));
+            pieces
+        })
+        .unwrap_or_default();
+    for entity in pieces {
+        super::fade::apply(world, entity, alpha);
+    }
+    if super::break_fx::busy(world) || shot_in_flight(world) || elapsed < QUIT_FADE_SECS {
         return;
     }
     close(world);
@@ -301,8 +347,23 @@ pub(crate) fn finish_quit(world: &mut World) {
     }
     if let Some(mut request) = world.get_resource_mut::<QuitRequest>() {
         request.pending = false;
+        request.elapsed = 0.0;
     }
     log::info!("the player quits");
+}
+
+fn remove_item(world: &mut World, item: Item) -> Option<scene::MenuCube> {
+    let cube = {
+        let mut menu = world.resource_mut::<MainMenu>();
+        let at = menu.items.iter().position(|cube| cube.item == item)?;
+        menu.items.remove(at)
+    };
+    despawn_recursive(world, cube.entity);
+    despawn_recursive(world, cube.label);
+    for number in cube.hp {
+        despawn_recursive(world, number);
+    }
+    Some(cube)
 }
 
 /// Draw the menu whenever it belongs on screen, and rebuild it when the player

@@ -33,7 +33,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | A shot the room will not take | Refused: the growth's knock plays, and no ball is spent. The room will not take a line that misses the cube, or a muzzle already inside it |
 | Calling the volley home | `B` on the right controller, `C` in the desktop preview. Every ball still out, and every ball the magazine has not fired, goes home at once; the round ends when the last one is caught, and the field grows as it does at the end of any round. A called ball is done with the room as it is called, so nothing in the way can turn it around |
 | Round-growth animation | 0.28 s per scatter. Every newly landed block starts at 8% of its full size and eases out to 100%; existing blocks do not shrink. Firing, the aim line and target highlight are withheld until it finishes |
-| Quitting | Waits for any live block-break burst, including the one made by hitting the *quit* cube, before closing the menu and exiting |
+| Quitting | Removes the struck quit cube, its word and numbers immediately. The remaining menu fades out over 0.5 s while the ball returns to the gun; exit waits for the fade, any live block-break burst and the ball's return |
 | A volley that touches nothing | Wall bounces do not complete a round. When the last ball comes home, the round stays open with no score change and no scatter, and the player can aim again |
 
 ## Balls

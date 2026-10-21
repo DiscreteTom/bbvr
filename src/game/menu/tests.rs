@@ -735,10 +735,21 @@ fn quit_asks_the_app_to_stop() {
     app.world
         .insert_resource(crate::game::break_fx::BreakBursts::default());
     update(&mut app.world);
+    let quit_cube = cube(&app, Item::Quit);
+    let root = app.world.resource::<MainMenu>().root.expect("the menu");
 
     select(&mut app.world, Item::Quit);
 
     assert!(quit_pending(&app.world));
+    assert!(
+        app.world.get_entity(quit_cube.entity).is_err()
+            && app.world.get_entity(quit_cube.label).is_err()
+            && quit_cube
+                .hp
+                .iter()
+                .all(|number| app.world.get_entity(*number).is_err()),
+        "the hit button, its word and its numbers leave at once"
+    );
     assert!(
         !app.world.resource::<draclyn::AppExit>().has_requested_exit,
         "the app waits for the cube's break burst"
@@ -746,15 +757,19 @@ fn quit_asks_the_app_to_stop() {
 
     let at = Vec3::new(0.0, 1.5, -1.0);
     crate::game::break_fx::start_at(&mut app.world, None, at, 7);
-    finish_quit(&mut app.world);
+    finish_quit(&mut app.world, 0.1);
     assert!(
         !app.world.resource::<draclyn::AppExit>().has_requested_exit,
         "the live burst still holds the exit"
     );
+    assert!(
+        app.world.get::<draclyn::Modulate>(root).is_some(),
+        "the rest of the menu is fading"
+    );
 
     let wait = crate::game::tuning::BREAK_BURST_SECS + crate::game::tuning::BREAK_BURST_CLEANUP_PAD;
     crate::game::break_fx::update(&mut app.world, wait);
-    finish_quit(&mut app.world);
+    finish_quit(&mut app.world, QUIT_FADE_SECS);
 
     assert!(app.world.resource::<draclyn::AppExit>().has_requested_exit);
     assert!(!is_open(&app.world), "the menu stands down before exit");
