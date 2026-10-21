@@ -1,0 +1,47 @@
+//! The title and a run share the same ball feedback.
+
+use draclyn::ecs::prelude::{QueryState, World};
+use draclyn::{AudioStreamPlayer2D, PlaybackSettings};
+
+use super::*;
+use crate::game::audio::Sfx;
+use crate::game::components::Game;
+use crate::sim::{Event, Sim};
+
+fn world() -> World {
+    let mut world = World::new();
+    world.insert_resource(Sfx::new());
+    world.insert_resource(Game(Sim::new(1)));
+    world
+}
+
+fn voices(world: &mut World) -> Vec<(Vec<u8>, f32)> {
+    let mut players = QueryState::<(&AudioStreamPlayer2D, &PlaybackSettings)>::new(world);
+    players
+        .iter(world)
+        .map(|(player, settings)| (player.stream.as_bytes().to_vec(), settings.speed))
+        .collect()
+}
+
+#[test]
+fn a_menu_impact_uses_the_run_s_collision_voice() {
+    let at = Vec3::new(0.1, 0.2, -0.8);
+    let mut run = world();
+    crate::game::audio::play(
+        &mut run,
+        &[Event::Hit {
+            cell: crate::sim::grid::cell_at(at),
+            destroyed: true,
+        }],
+        &[],
+    );
+
+    let mut menu = world();
+    impact(&mut menu, at, true);
+
+    assert_eq!(
+        voices(&mut menu),
+        voices(&mut run),
+        "the menu reuses the run's collision clip and pitch"
+    );
+}

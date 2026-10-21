@@ -162,7 +162,9 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Rising phrase step | +4.5% pitch per successive impact |
 | Impact pitch stray | ±10% per impact, on top of the phrase's own rise, so no two hits land on the same note |
 | Phrase resets after | 0.35 s without an impact |
-| Clips | Impact, shatter, growth, laser, pickup, loss, the scrambler's warble, one rising tone for a volley called home, and a flat tone for a round that dealt no damage |
+| Ball fired | The block-impact clip at −3 dB, played 6% faster and higher at the muzzle, with a ±6% pitch stray. The title's menu ball uses the same clip and variation |
+| Ball home | An 0.11 s bright tick settling downward at −4 dB, played at the muzzle once for every ball returning to the gun. The title's returning menu ball uses the same clip |
+| Clips | Home, impact (also used for shots), shatter, growth, laser, pickup, loss, the scrambler's warble, one rising tone for a volley called home, and a flat tone for a round that dealt no damage |
 
 ## Music
 
@@ -190,14 +192,15 @@ half as hard.
 
 | Pulse | Strength | Duration |
 | --- | --- | --- |
-| Firing | 0.35 | 60 ms |
+| Ball fired | 0.30 | 50 ms |
 | Ball home | 0.30 | 50 ms |
 | Pickup collected | 0.30 | 50 ms |
 
-Only three pulses exist, one for each moment the gun hand is struck: the trigger
-taking, the ball landing back in the gun, and a pickup collected for the round to
-come. Each moment also kicks the barrel, out of the same value, so what the
-player sees and what they feel are always the same moment.
+Only three pulses exist, one for each kind of moment the gun hand is struck: a
+shot (once for every ball leaving the muzzle), the ball landing back in the gun,
+and a pickup collected for the round to come. Firing and the catch share the
+same pulse. Each moment also kicks the barrel, out of the same value, so what
+the player sees and what they feel are always the same moment.
 
 - Which hand feels it: the gun hand, and only the gun hand. The other hand is
   silent, whatever the frame contains.
@@ -239,7 +242,7 @@ Every block is the same material: what a block is, is its hit points.
 | Gun kick | The barrel kicks on the same three moments the hand feels — firing, ball home, pickup collected — and never on an impact |
 | Scrambled ball | Unchanged in size and colour: its turn and the warble are the whole read |
 | Laser beam | 12 mm thick, fades over 0.18 s after the sweep |
-| Collected pickup | Flies home to the gun at 1.6 m/s, shrinking over the last two thirds, and lands on the muzzle — the point a ball's own last leg ends on. The flight is measured in the play space, so a room the player is still working cannot drag the reward off its line |
+| Collected pickup | Flies home to the gun at 1.6 m/s, shrinking over the last two thirds, and lands on the muzzle — the point a ball's own last leg ends on. The flight is measured in the play space, so a room the player is still working cannot drag the reward off its line. Its landing reuses the ball-home burst, catch sound and controller tick |
 
 ## The room's light
 
@@ -364,7 +367,7 @@ stands; closing one returns to the same grid position.
 | Continue | The first cube, and only present when there is a run to pick up: the one held under a pause, or the one saved at the end of the last round. With neither, the menu opens on *start new game* |
 | Gun | The same gun used in a run, with the magazine counter hidden. Its always-blue laser begins at the visible barrel tip with no start gap and stops on the first cube it reaches. No pointer cursor dot is drawn on cubes or helper panels |
 | Selection | The gun hand's trigger always fires one 2.4 cm ball at 5 m/s when none is already out. Hitting a cube selects it; the laser does not select. The laser is hidden while the ball is away and returns when it is caught. A shot that misses returns after the miss delay |
-| Effects | The same particles as a run: yellow firing burst at the muzzle, blue home burst on the catch, and the block-break burst on a cube hit |
+| Effects | The same feedback as a run: the shot sound and controller tick when the menu ball leaves, the home sound and controller tick when it returns, the block-impact sound on a cube hit, yellow firing burst at the muzzle, blue home burst on the catch, and the block-break burst on a cube hit |
 | Miss | The ball keeps flying for 0.5 s, then takes a smooth Hermite bend to the current muzzle over 0.35 s. The curve starts with the outgoing velocity and ends with zero velocity, so there is no speed or direction jump. No second ball can be fired until it has landed |
 | Screens | Help, the leaderboard, the settings and the credits are drawn instead of the cubes, and the cubes come back when they close |
 | The pause | The separate pause panel over a running game. The run's clock does not tick, the physical world does not step, and the room is not worked: balls keep their pose and velocity, and the room holds still, until the run resumes |

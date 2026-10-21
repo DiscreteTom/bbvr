@@ -64,16 +64,72 @@ fn world_with_hands(vibration: f32) -> (World, Probe) {
 }
 
 #[test]
-fn firing_kicks_the_hand_the_gun_is_in() {
+fn every_fired_ball_buzzes_the_gun_hand_once() {
     let (mut world, probe) = world_with_hands(1.0);
 
-    fire(&mut world, XrHand::Left);
+    on_events(
+        &mut world,
+        &[
+            Event::BallFired {
+                at: Vec3::ZERO,
+                dir: Vec3::Z,
+            },
+            Event::BallFired {
+                at: Vec3::ZERO,
+                dir: Vec3::Z,
+            },
+        ],
+    );
 
     assert_eq!(
         probe.pulses(),
-        vec![(XrHand::Left, FIRE.pulse)],
-        "the shot is felt in the hand that made it"
+        vec![(XrHand::Right, SHOT.pulse), (XrHand::Right, SHOT.pulse)],
+        "a stream is felt once for each ball, not once for the trigger"
     );
+}
+
+/// The title and a run share the shot entry point, and the shot uses the same
+/// short pulse as a ball landing back in the gun.
+#[test]
+fn menu_and_run_shots_use_the_same_pulse_as_a_ball_coming_home() {
+    let (mut run, run_probe) = world_with_hands(1.0);
+    on_events(
+        &mut run,
+        &[Event::BallFired {
+            at: Vec3::ZERO,
+            dir: Vec3::Z,
+        }],
+    );
+
+    let (mut menu, menu_probe) = world_with_hands(1.0);
+    shot(&mut menu);
+
+    assert_eq!(
+        run_probe.pulses(),
+        menu_probe.pulses(),
+        "the title and the run give the same feedback"
+    );
+    assert_eq!(
+        shot_pulse(),
+        HOME.pulse,
+        "a shot and its return are the same brief tick"
+    );
+}
+
+#[test]
+fn menu_and_run_homes_use_the_same_pulse() {
+    let (mut run, run_probe) = world_with_hands(1.0);
+    on_events(&mut run, &[Event::Collected { at: Vec3::ZERO }]);
+
+    let (mut menu, menu_probe) = world_with_hands(1.0);
+    home(&mut menu);
+
+    assert_eq!(
+        run_probe.pulses(),
+        menu_probe.pulses(),
+        "the title and the run catch a ball with the same feedback"
+    );
+    assert_eq!(home_pulse(), HOME.pulse);
 }
 
 #[test]
@@ -118,10 +174,10 @@ fn a_collected_pickup_buzzes_the_gun_hand() {
     );
 }
 
-/// Only the round's own two rewards are felt: everything else the game does is
-/// left to the sound and the light.
+/// Only the three moments of the gun hand are felt: everything else the game
+/// does is left to the sound and the light.
 #[test]
-fn nothing_but_the_round_s_rewards_is_felt() {
+fn nothing_but_the_gun_hand_s_moments_is_felt() {
     let (mut world, probe) = world_with_hands(1.0);
     let events = [
         Event::Hit {
@@ -211,7 +267,13 @@ fn the_barrel_kicks_even_with_vibration_off() {
 fn turning_vibration_off_silences_every_pulse() {
     let (mut world, probe) = world_with_hands(0.0);
 
-    fire(&mut world, XrHand::Right);
+    on_events(
+        &mut world,
+        &[Event::BallFired {
+            at: Vec3::ZERO,
+            dir: Vec3::Z,
+        }],
+    );
     on_events(
         &mut world,
         &[
@@ -229,13 +291,19 @@ fn turning_vibration_off_silences_every_pulse() {
 fn a_vibration_level_scales_every_pulse() {
     let (mut world, probe) = world_with_hands(0.5);
 
-    fire(&mut world, XrHand::Right);
+    on_events(
+        &mut world,
+        &[Event::BallFired {
+            at: Vec3::ZERO,
+            dir: Vec3::Z,
+        }],
+    );
 
     let pulses = probe.pulses();
     assert_eq!(pulses.len(), 1, "the shot still reaches the hand");
     assert_eq!(pulses[0].0, XrHand::Right);
     assert!(
-        (pulses[0].1.amplitude - FIRE.pulse.amplitude * 0.5).abs() < 1e-5,
+        (pulses[0].1.amplitude - SHOT.pulse.amplitude * 0.5).abs() < 1e-5,
         "half the level is half the buzz: {:?}",
         pulses[0].1
     );
@@ -248,6 +316,6 @@ fn a_world_with_no_headset_drops_its_pulses() {
     let (mut world, _probe) = world_with_hands(1.0);
     world.remove_resource::<XrRuntime>();
 
-    fire(&mut world, XrHand::Right);
+    shot(&mut world);
     on_events(&mut world, &[Event::Collected { at: Vec3::ZERO }]);
 }

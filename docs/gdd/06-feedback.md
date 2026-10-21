@@ -46,6 +46,11 @@ hit is never missed.
 - Every ball gets a short yellow spark burst as it leaves the muzzle. The
   sparks follow the locked shot direction, so a long volley reads as a stream
   of separate muzzle flashes rather than one flash for the trigger pull.
+- Every ball also gets its own short launch sound and controller tick as it
+  leaves the muzzle. The title's single menu ball and a run's volley use the
+  same feedback, so firing feels the same on both screens.
+- A menu cube is struck with the run's block-impact sound. Shot, return and
+  impact feedback are shared ball feedback, not menu-specific copies.
 - Every ball gets a short blue spark burst at the muzzle when it comes home.
   The blue spray is radial, marking the catch without suggesting that another
   shot went out.
@@ -112,7 +117,9 @@ A laser firing is the largest event in the game and should be staged like one.
 - A pickup is the loudest single sound in the game. It should feel like an
   event even when the player was not looking at it.
 - Collection sends a visible object travelling to the player, so the reward
-  arrives rather than simply appearing in a counter.
+  arrives rather than simply appearing in a counter. When the `+1` reaches the
+  gun, it uses the same home burst, catch sound and controller tick as a ball
+  returning from the room.
 
 ### Scrambler
 
@@ -132,9 +139,10 @@ decoration.
 
 | What | Why |
 | --- | --- |
+| Ball fired | The block-impact knock played slightly higher and faster, with a little pitch stray so each ball is distinct |
 | Impact | One voice, strayed and rising: the phrase says how the shot is going, and where it lands says what it is working on |
 | Closed face | The same impact voice as a block, in the same rising phrase: a bounce off the cube is an impact the player hears |
-| Ball home | A short, unmistakable catch, so the player knows the round is over |
+| Ball home | A short, unmistakable catch, so the player knows the round is over; the menu's returning ball uses the same sound |
 | Call home | One rising tone, the loss's own shape the other way up: the volley gathering back to the player, never a shot going away |
 | Growth | A single heavy mechanical sound, identical every round |
 | Refused trigger | The growth's own knock, borrowed: the shot did not happen, and it must not sound like one that missed |
@@ -149,8 +157,8 @@ The refusal is the one sound that is a copy: a trigger pull the room will not
 take makes the growth's knock, so the player hears the game say no rather than
 hearing a shot go somewhere.
 
-The whole soundtrack is synthesised: an impact, a shatter, the growth, a laser,
-a pickup, the loss tone, the scrambler's warble and the call home.
+The whole soundtrack is synthesised: a shot, an impact, a shatter, the growth, a
+laser, a pickup, the loss tone, the scrambler's warble and the call home.
 
 The music is the one exception: it is a shipped track rather than a synthesised
 sound, it is the only sound that is not the cube's, and it belongs to the
@@ -165,7 +173,7 @@ the gun. Everything else the game does is left to the sound and the light.
 
 | What | The buzz |
 | --- | --- |
-| Firing | A short kick in the gun hand, on the frame the trigger takes |
+| Ball fired | One short tick in the gun hand for every ball leaving the muzzle |
 | Ball home | A tick as the ball lands back in the gun |
 | Pickup collected | A tick as the `+1` is taken — one more ball for the round to come |
 
@@ -174,6 +182,10 @@ the barrel, and every kick a matching buzz: they are one value, applied in one
 place, so what the player sees in the gun and what they feel in the hand never
 say different things. Turning the vibration down silences the hand and leaves the
 kick, since the gun's own movement is part of how it looks.
+
+Firing and a ball coming home use the same brief pulse. A volley therefore
+ticks once for each ball, and the menu's one ball uses both the same firing
+feedback and the same catch feedback as a run's ball.
 
 The other hand does not buzz, and no other moment does either. A volley that
 lands a dozen impacts is heard, not felt: the hands stay quiet so the buzz keeps

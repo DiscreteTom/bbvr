@@ -90,6 +90,10 @@ pub fn update(world: &mut World, dt: f32) {
     }
     let target = super::rules::home_target(world);
     let pose = *world.resource::<CubePose>();
+    // Pickup particles and sounds live in the scene's own space, exactly like
+    // the room and the gun. The flight is authored in the play space, so its
+    // landing point has to be brought back here before it is drawn.
+    let target_in_scene = pose.to_local(target);
     let mut list = std::mem::take(&mut world.resource_mut::<Flights>().list);
     for flight in list.iter_mut() {
         flight.elapsed += dt;
@@ -111,6 +115,9 @@ pub fn update(world: &mut World, dt: f32) {
         if flight.elapsed < flight.secs {
             return true;
         }
+        // The reward has reached the gun. It lands with the same burst, catch
+        // sound and controller tick as a ball returning from the room.
+        super::feedback::home(world, target_in_scene, None);
         despawn_recursive(world, flight.entity);
         false
     });
@@ -138,7 +145,11 @@ mod tests {
     use super::*;
     use crate::game::components::{Aim, Game};
     use crate::game::effects::test_support::world_with;
-    use draclyn::Quat;
+    use draclyn::ecs::prelude::QueryState;
+    use draclyn::{
+        AudioStreamPlayer2D, Haptic, Particles3D, Quat, XrError, XrFrame, XrHand, XrInterface,
+        XrRuntime, XrSessionState,
+    };
 
     /// A world with the room turned as asked and its simulation told the muzzle
     /// the view is aiming with, as the game does every frame. The reward's home
@@ -168,6 +179,50 @@ mod tests {
     /// last leg of a ball's flight ends on.
     fn muzzle(world: &World) -> Vec3 {
         crate::game::rules::home_target(world)
+    }
+
+    #[derive(Clone, Default)]
+    struct Probe(std::sync::Arc<std::sync::Mutex<Vec<(XrHand, Haptic)>>>);
+
+    impl Probe {
+        fn pulses(&self) -> Vec<(XrHand, Haptic)> {
+            self.0.lock().unwrap().clone()
+        }
+    }
+
+    struct Controllers(Probe);
+
+    impl XrInterface for Controllers {
+        fn view_count(&self) -> u32 {
+            2
+        }
+
+        fn render_target_size(&self) -> (u32, u32) {
+            (1, 1)
+        }
+
+        fn is_running(&self) -> bool {
+            true
+        }
+
+        fn process(&mut self) -> Result<(XrSessionState, Option<XrFrame>), XrError> {
+            Ok((XrSessionState::Focused, None))
+        }
+
+        fn apply_haptic(&mut self, hand: XrHand, haptic: Haptic) -> Result<(), XrError> {
+            self.0 .0.lock().unwrap().push((hand, haptic));
+            Ok(())
+        }
+
+        fn shutdown(&mut self) -> Result<(), XrError> {
+            Ok(())
+        }
+    }
+
+    fn install_headset(world: &mut World) -> Probe {
+        let probe = Probe::default();
+        world.insert_resource(XrRuntime::new(Box::new(Controllers(probe.clone()))));
+        probe
     }
 
     /// Where a flying pickup is, in the play space: the flight itself is drawn
@@ -241,6 +296,51 @@ mod tests {
             landed.distance(muzzle(&world)) < 0.05,
             "and lands on the muzzle: {:.3} m off",
             landed.distance(muzzle(&world))
+        );
+    }
+
+    /// A reward landing is a home moment: it gets the same blue burst, catch
+    /// sound and controller tick as a ball returning from the room.
+    #[test]
+    fn a_reward_landing_uses_the_ball_home_feedback() {
+        let mut world = aiming_world(11, Quat::IDENTITY);
+        world.insert_resource(crate::game::audio::Sfx::new());
+        let probe = install_headset(&mut world);
+
+        fly_to_the_end(&mut world, (4, 4, 4));
+
+        assert_eq!(
+            probe.pulses(),
+            vec![(XrHand::Right, crate::game::haptics::home_pulse())],
+            "the reward ticks the gun hand when it lands"
+        );
+        let mut sounds = QueryState::<(&AudioStreamPlayer2D, &Transform)>::new(&mut world);
+        let places: Vec<Vec3> = sounds
+            .iter(&world)
+            .map(|(_, transform)| transform.translation)
+            .collect();
+        let gun = world
+            .resource::<CubePose>()
+            .to_local(crate::game::rules::home_target(&world));
+        assert_eq!(places.len(), 1, "the reward plays one catch");
+        assert!(
+            places[0].distance(gun) < 1e-3,
+            "the catch is heard at the muzzle: {:?} vs {:?}",
+            places[0],
+            gun
+        );
+        let mut bursts = QueryState::<(&Particles3D, &Transform)>::new(&mut world);
+        let effects: Vec<(Color, Vec3)> = bursts
+            .iter(&world)
+            .map(|(particles, transform)| (particles.material.color, transform.translation))
+            .collect();
+        assert_eq!(effects.len(), 1, "the reward plays one home burst");
+        assert_eq!(effects[0].0, HOME_BURST_COLOR);
+        assert!(
+            effects[0].1.distance(gun) < 1e-3,
+            "the blue burst marks the muzzle: {:?} vs {:?}",
+            effects[0].1,
+            gun
         );
     }
 

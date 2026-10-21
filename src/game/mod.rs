@@ -14,6 +14,7 @@ pub mod cube;
 pub mod digits;
 pub mod effects;
 pub mod fade;
+pub mod feedback;
 pub mod field;
 pub mod flight;
 pub mod flow;

@@ -107,9 +107,12 @@ floating cube. The cubes form a three-column grid: up to three rows when
   there is no speed or direction jump at the handoff. The next shot is available
   only after the ball has landed, so the menu can never have two balls out at
   once.
-- The menu uses the run's own particle effects: the yellow firing burst leaves
-  the muzzle, the blue home burst marks the catch, and striking a cube plays the
-  same particle burst a broken block leaves.
+- The menu uses the run's own ball feedback: the shot sound and controller tick
+  belong to the ball leaving the muzzle, and the catch sound and controller tick
+  belong to it returning, just as they do in a run. Striking a cube uses the
+  run's block-impact sound and break burst. The same shared ball-feedback code
+  drives both screens: the yellow firing burst leaves the muzzle, the blue home
+  burst marks the catch, and the menu has no separate sound or feedback policy.
 - The cube grid is summoned in front of the player and then holds its place.
   Looking around, walking, or recentring does not make the selected cube slide
   with the head; a recentre puts the whole grid back in front of the player.

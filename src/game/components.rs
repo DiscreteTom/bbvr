@@ -251,8 +251,8 @@ pub struct PanelRoot;
 pub struct GunBarrel;
 
 /// How far the barrel is pushed back, where `0..=1` is its whole travel. The
-/// moments the gun hand feels — the trigger taking, a ball coming home and a
-/// collected pickup — set it, and it decays back to nothing (see
+/// moments the gun hand feels — each ball leaving the muzzle, a ball coming
+/// home and a collected pickup — set it, and it decays back to nothing (see
 /// [`super::haptics`], which owns those moments).
 #[derive(Resource, Default)]
 pub struct Recoil(pub f32);

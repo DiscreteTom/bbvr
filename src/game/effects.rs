@@ -351,9 +351,9 @@ mod tests {
     }
 
     /// A ball meeting a block — or the room's own wall — is seen and heard, but
-    /// never felt in the gun: the barrel kicks on the trigger taking and nothing
-    /// else, so a long volley rattling around the cube leaves the gun steady in
-    /// the player's hand.
+    /// never felt in the gun: the barrel kicks when a ball leaves or comes home,
+    /// so a long volley rattling around the cube leaves the gun steady in the
+    /// player's hand.
     #[test]
     fn an_impact_does_not_move_the_gun() {
         let mut world = test_support::world_with(5);

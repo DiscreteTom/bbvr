@@ -65,7 +65,6 @@ pub fn update_fire(world: &mut World, took_gun: bool) {
         if let Some((muzzle, dir)) = shot {
             if world.resource_mut::<Game>().0.fire(muzzle, dir) {
                 super::ghost::mark(world);
-                super::haptics::fire(world, super::aim::preferred_hand(world));
             }
         }
         return;
@@ -84,9 +83,6 @@ pub fn update_fire(world: &mut World, took_gun: bool) {
     }
     if world.resource_mut::<Game>().0.fire(local_muzzle, local_dir) {
         super::ghost::mark(world);
-        // The trigger taking kicks the barrel and is felt on the frame it was
-        // pulled, in the hand that pulled it.
-        super::haptics::fire(world, hand);
     }
 }
 

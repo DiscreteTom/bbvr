@@ -76,6 +76,7 @@ pub(super) fn fire(world: &mut World, _root: Entity, origin: Vec3, direction: Ve
         ))
         .id();
     muzzle_fx::start_burst(world, None, MuzzleMoment::Fired, origin, direction);
+    super::super::feedback::fired(world, origin);
     world.resource_mut::<MenuShot>().shot = Some(Shot {
         entity,
         phase: Phase::Flying,
@@ -108,6 +109,7 @@ pub(super) fn update(world: &mut World, dt: f32, root: Entity, items: &[MenuCube
                     ^ shot.position.x.to_bits().rotate_left(7)
                     ^ shot.position.y.to_bits().rotate_left(13)
                     ^ shot.position.z.to_bits().rotate_left(19);
+                super::super::feedback::impact(world, at, true);
                 super::super::break_fx::start_at(world, None, at, seed);
                 despawn_recursive(world, shot.entity);
                 super::select(world, item);
@@ -136,7 +138,7 @@ pub(super) fn update(world: &mut World, dt: f32, root: Entity, items: &[MenuCube
             );
             if t >= 1.0 {
                 shot.position = target;
-                muzzle_fx::start_burst(world, None, MuzzleMoment::Home, target, Vec3::ZERO);
+                super::super::feedback::home(world, target, None);
                 despawn_recursive(world, shot.entity);
                 return;
             }

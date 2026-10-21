@@ -26,6 +26,20 @@ pub fn blip(freq: f32, secs: f32, decay: f32, noise: f32) -> Vec<f32> {
     out
 }
 
+/// A ball landing back in the gun: a short bright tick that settles downward.
+pub fn home() -> Vec<f32> {
+    let tick = blip(980.0, 0.07, 42.0, 0.22);
+    let settle = sweep(900.0, 520.0, 0.11, 28.0);
+    let mut out = vec![0.0; tick.len().max(settle.len())];
+    for (slot, sample) in tick.iter().enumerate() {
+        out[slot] += sample * 0.55;
+    }
+    for (slot, sample) in settle.iter().enumerate() {
+        out[slot] += sample * 0.35;
+    }
+    out
+}
+
 /// The field growing: a low, heavy knock that is the same every round.
 pub fn thud() -> Vec<f32> {
     let n = (RATE as f32 * 0.38) as usize;
@@ -131,6 +145,7 @@ mod tests {
     fn generated_clips_are_valid_wavs() {
         for samples in [
             blip(440.0, 0.05, 20.0, 0.3),
+            home(),
             thud(),
             sweep(900.0, 200.0, 0.2, 4.0),
             chime(),

@@ -8,8 +8,9 @@ use crate::sim::options::Language;
 use crate::sim::{RunSave, Sim};
 use draclyn::ecs::prelude::{Children, QueryState};
 use draclyn::{
-    App, Camera, ChildOf, Color, InputModule, InputState, KeyCode, Mesh3D, MouseButton,
-    Particles3D, Quat, SceneModule, Time, Transform, UiModule, UiPresenter, UiText, Vec3,
+    App, AudioStreamPlayer2D, Camera, ChildOf, Color, Haptic, InputModule, InputState, KeyCode,
+    Mesh3D, MouseButton, Particles3D, Quat, SceneModule, Time, Transform, UiModule, UiPresenter,
+    UiText, Vec3, XrError, XrFrame, XrHand, XrInterface, XrRuntime, XrSessionState,
 };
 
 use crate::game::tuning::{BARREL_Z, DESKTOP_GUN_OFFSET};
@@ -71,6 +72,7 @@ fn menu_app() -> App {
     app.world.insert_resource(RoomMotion::default());
     app.world.insert_resource(Time::default());
     app.world.insert_resource(InputState::default());
+    app.world.insert_resource(crate::game::audio::Sfx::new());
     app.world.insert_resource(MainMenu::default());
     app.world.insert_resource(MenuShot::default());
     app.world.insert_resource(panel::Interface::default());
@@ -99,6 +101,52 @@ fn menu_app() -> App {
     app.world
         .insert_resource(crate::game::balls::Balls::default());
     app
+}
+
+/// A recorder standing in for the controllers while the menu fires.
+#[derive(Clone, Default)]
+struct Probe(std::sync::Arc<std::sync::Mutex<Vec<(XrHand, Haptic)>>>);
+
+impl Probe {
+    fn pulses(&self) -> Vec<(XrHand, Haptic)> {
+        self.0.lock().unwrap().clone()
+    }
+}
+
+struct Controllers(Probe);
+
+impl XrInterface for Controllers {
+    fn view_count(&self) -> u32 {
+        2
+    }
+
+    fn render_target_size(&self) -> (u32, u32) {
+        (1, 1)
+    }
+
+    fn is_running(&self) -> bool {
+        true
+    }
+
+    fn process(&mut self) -> Result<(XrSessionState, Option<XrFrame>), XrError> {
+        Ok((XrSessionState::Focused, None))
+    }
+
+    fn apply_haptic(&mut self, hand: XrHand, haptic: Haptic) -> Result<(), XrError> {
+        self.0 .0.lock().unwrap().push((hand, haptic));
+        Ok(())
+    }
+
+    fn shutdown(&mut self) -> Result<(), XrError> {
+        Ok(())
+    }
+}
+
+fn install_headset(app: &mut App) -> Probe {
+    let probe = Probe::default();
+    app.world
+        .insert_resource(XrRuntime::new(Box::new(Controllers(probe.clone()))));
+    probe
 }
 
 fn save(round: u32) -> RunSave {
@@ -376,6 +424,15 @@ fn the_trigger_fires_one_ball_and_a_hit_selects_the_option() {
     let mut app = menu_app();
     update(&mut app.world);
     aim_at(&mut app, Item::Start);
+    let center = {
+        let menu = app.world.resource::<MainMenu>();
+        scene::cube_center(
+            &app.world,
+            menu.root.expect("root"),
+            &cube(&app, Item::Start),
+        )
+        .expect("the target cube")
+    };
     press_trigger(&mut app);
     tick(&mut app, 0.01);
     release_trigger(&mut app);
@@ -415,6 +472,18 @@ fn the_trigger_fires_one_ball_and_a_hit_selects_the_option() {
             .any(|(color, _)| *color == crate::game::tuning::BREAK_BURST_COLOR),
         "hitting a cube plays the same particle burst as breaking a block"
     );
+    let mut sounds = QueryState::<(&AudioStreamPlayer2D, &Transform)>::new(&mut app.world);
+    let places: Vec<Vec3> = sounds
+        .iter(&app.world)
+        .map(|(_, transform)| transform.translation)
+        .collect();
+    assert_eq!(places.len(), 2, "the shot and the cube impact are heard");
+    assert!(
+        places.iter().any(|at| {
+            at.distance(center) <= scene::CUBE_RADIUS + crate::game::tuning::MENU_BALL_RADIUS + 1e-4
+        }),
+        "the collision sound is placed at the menu cube: {places:?}"
+    );
     assert!(
         !app.world.resource::<MenuShot>().in_flight(),
         "the spent ball is gone"
@@ -422,10 +491,41 @@ fn the_trigger_fires_one_ball_and_a_hit_selects_the_option() {
 }
 
 #[test]
+fn a_menu_ball_plays_the_run_s_shot_sound_and_haptic() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    let probe = install_headset(&mut app);
+    aim_at(&mut app, Item::Start);
+    let muzzle = aim_ray(&app.world).expect("the gun ray").0;
+
+    press_trigger(&mut app);
+    tick(&mut app, 0.01);
+
+    assert_eq!(
+        probe.pulses(),
+        vec![(XrHand::Right, crate::game::haptics::shot_pulse())],
+        "the menu ball gives the same shot pulse as a run ball"
+    );
+
+    let mut sounds = QueryState::<(&AudioStreamPlayer2D, &Transform)>::new(&mut app.world);
+    let places: Vec<Vec3> = sounds
+        .iter(&app.world)
+        .map(|(_, transform)| transform.translation)
+        .collect();
+    assert_eq!(
+        places,
+        vec![muzzle],
+        "and the shot sound comes from the menu ball's muzzle"
+    );
+}
+
+#[test]
 fn a_miss_waits_half_a_second_then_flies_back_to_the_muzzle() {
     let mut app = menu_app();
     update(&mut app.world);
+    let probe = install_headset(&mut app);
     app.world.resource_mut::<Aim>().dir = Vec3::Z;
+    let muzzle = aim_ray(&app.world).expect("the gun ray").0;
     press_trigger(&mut app);
     tick(&mut app, 0.01);
     release_trigger(&mut app);
@@ -463,12 +563,29 @@ fn a_miss_waits_half_a_second_then_flies_back_to_the_muzzle() {
         !app.world.resource::<MenuShot>().in_flight(),
         "the ball reached the muzzle and is ready again"
     );
-    let muzzle = aim_ray(&app.world).expect("the gun ray").0;
     assert!(
         particles(&mut app.world).iter().any(|(color, at)| *color
             == crate::game::tuning::HOME_BURST_COLOR
             && at.distance(muzzle) < 1e-4),
         "collecting it plays the run's blue home particles at the muzzle"
+    );
+    assert_eq!(
+        probe.pulses(),
+        vec![
+            (XrHand::Right, crate::game::haptics::shot_pulse()),
+            (XrHand::Right, crate::game::haptics::home_pulse()),
+        ],
+        "the menu ball gets the run's shot and home haptics"
+    );
+    let mut sounds = QueryState::<(&AudioStreamPlayer2D, &Transform)>::new(&mut app.world);
+    let places: Vec<Vec3> = sounds
+        .iter(&app.world)
+        .map(|(_, transform)| transform.translation)
+        .collect();
+    assert_eq!(places.len(), 2, "the menu plays the shot and the catch");
+    assert!(
+        places.iter().all(|at| at.distance(muzzle) < 1e-4),
+        "both sounds come from the gun muzzle"
     );
 }
 

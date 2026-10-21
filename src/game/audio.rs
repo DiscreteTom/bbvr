@@ -11,7 +11,7 @@ use draclyn::{
 };
 use glam::Vec3;
 
-use crate::game::clips::{blip, call, chime, encode_wav, sweep, thud, warble};
+use crate::game::clips::{blip, call, chime, encode_wav, home, sweep, thud, warble};
 use crate::game::components::Game;
 use crate::game::settings::Settings;
 use crate::sim::{Event, Rng};
@@ -30,10 +30,22 @@ const CHAIN_GAP: f32 = 0.35;
 /// Every block is the same material, so a stray is what keeps a run of hits
 /// from sounding like one sample played over and over.
 const IMPACT_PITCH_SPREAD: f32 = 0.10;
+/// A small pitch stray keeps a stream of shots from sounding mechanical.
+const SHOT_PITCH_SPREAD: f32 = 0.06;
+/// A shot is the block-impact voice played a little faster and higher.
+const SHOT_BASE_SPEED: f32 = 1.06;
+/// A shot is placed at the muzzle, where the player's hand already is.
+const SHOT_VOLUME: Volume = Volume::Decibels(-3.0);
+/// Every impact uses the same level, whether a block or the room was struck.
+const IMPACT_VOLUME: Volume = Volume::Decibels(-7.0);
+/// The catch sits just under the shot: clear, but never louder than firing.
+const HOME_VOLUME: Volume = Volume::Decibels(-4.0);
 
 /// The clips, plus the state that makes a shot sound like one phrase.
 #[derive(Resource)]
 pub struct Sfx {
+    /// A ball landing back in the gun.
+    home: AudioSource,
     /// Every block is the same material: one impact, one shatter, and the two
     /// numbers that vary them — the phrase's rise and a random stray.
     impact: AudioSource,
@@ -50,6 +62,8 @@ pub struct Sfx {
     call: AudioSource,
     /// The stray in every impact's pitch, so no two hits land on the same note.
     rng: Rng,
+    /// The stray in a shot's pitch, separate from the impact phrase.
+    shot_rng: Rng,
     /// Impacts in the current run of hits, for the rising pitch.
     chain: u32,
     last_impact: f32,
@@ -60,6 +74,7 @@ impl Sfx {
         // One voice for every block: a wooden knock, and a brighter, longer
         // ring for the hit that breaks it.
         Self {
+            home: source(&home()),
             impact: source(&blip(520.0, 0.14, 30.0, 0.28)),
             shatter: source(&blip(880.0, 0.20, 18.0, 0.50)),
             advance: source(&thud()),
@@ -70,6 +85,7 @@ impl Sfx {
             warble: source(&warble()),
             call: source(&call()),
             rng: Rng::new(0x5F3A_91C7),
+            shot_rng: Rng::new(0x9E37_79B9),
             chain: 0,
             last_impact: -10.0,
         }
@@ -100,6 +116,12 @@ impl Sfx {
         };
         (clip, speed)
     }
+
+    /// A shot voice and the small pitch stray it plays at.
+    fn shot_voice(&mut self) -> (AudioSource, f32) {
+        let stray = (self.shot_rng.unit() * 2.0 - 1.0) * SHOT_PITCH_SPREAD;
+        (self.impact.clone(), SHOT_BASE_SPEED * (1.0 + stray))
+    }
 }
 
 impl Default for Sfx {
@@ -115,10 +137,7 @@ impl Default for Sfx {
 /// the room's own faces, which the rules never see — a wall takes no damage —
 /// but which the player hears all the same.
 pub fn play(world: &mut World, events: &[Event], walls: &[Vec3]) {
-    let now = world
-        .get_resource::<Game>()
-        .map(|game| game.0.elapsed)
-        .unwrap_or(0.0);
+    let now = sound_clock(world);
     let lost = world
         .get_resource::<Game>()
         .map(|game| game.0.state == crate::sim::State::Lost)
@@ -130,6 +149,21 @@ pub fn play(world: &mut World, events: &[Event], walls: &[Vec3]) {
         let mut sfx = world.resource_mut::<Sfx>();
         for event in events {
             match event {
+                Event::BallFired { at, .. } => {
+                    let (clip, speed) = sfx.shot_voice();
+                    queued.push(Play::AtLocal {
+                        clip,
+                        at: *at,
+                        volume: SHOT_VOLUME,
+                        speed,
+                    });
+                }
+                Event::Collected { at } => queued.push(Play::AtLocal {
+                    clip: sfx.home.clone(),
+                    at: *at,
+                    volume: HOME_VOLUME,
+                    speed: 1.0,
+                }),
                 Event::Hit { cell, destroyed } => {
                     if impacts >= IMPACT_BUDGET {
                         continue;
@@ -139,7 +173,7 @@ pub fn play(world: &mut World, events: &[Event], walls: &[Vec3]) {
                     queued.push(Play::At {
                         clip,
                         cell: *cell,
-                        volume: Volume::Decibels(-7.0),
+                        volume: IMPACT_VOLUME,
                         speed,
                     });
                 }
@@ -212,7 +246,6 @@ pub fn play(world: &mut World, events: &[Event], walls: &[Vec3]) {
                         });
                     }
                 }
-                _ => {}
             }
         }
         // The room's own walls, in the same voice and the same phrase as the
@@ -227,7 +260,7 @@ pub fn play(world: &mut World, events: &[Event], walls: &[Vec3]) {
             queued.push(Play::AtLocal {
                 clip,
                 at: *at,
-                volume: Volume::Decibels(-7.0),
+                volume: IMPACT_VOLUME,
                 speed,
             });
         }
@@ -242,14 +275,7 @@ pub fn play(world: &mut World, events: &[Event], walls: &[Vec3]) {
                 speed,
             } => {
                 let at = super::effects::world_at(world, cell);
-                world.spawn((
-                    AudioStreamPlayer2D::new(clip),
-                    settings(volume, speed),
-                    Transform {
-                        translation: at,
-                        ..Default::default()
-                    },
-                ));
+                spawn_at(world, clip, at, volume, speed);
             }
             Play::AtLocal {
                 clip,
@@ -257,14 +283,7 @@ pub fn play(world: &mut World, events: &[Event], walls: &[Vec3]) {
                 volume,
                 speed,
             } => {
-                world.spawn((
-                    AudioStreamPlayer2D::new(clip),
-                    settings(volume, speed),
-                    Transform {
-                        translation: at,
-                        ..Default::default()
-                    },
-                ));
+                spawn_at(world, clip, at, volume, speed);
             }
             Play::Flat {
                 clip,
@@ -275,6 +294,59 @@ pub fn play(world: &mut World, events: &[Event], walls: &[Vec3]) {
             }
         }
     }
+}
+
+/// Play the same shot sound the run uses, at a menu ball's muzzle.
+///
+/// The title is not driven through the run's event queue, but its firing
+/// feedback still comes from the same generated clip and mix.
+pub(crate) fn play_shot(world: &mut World, at: Vec3) {
+    let Some((clip, speed)) = world
+        .get_resource_mut::<Sfx>()
+        .map(|mut sfx| sfx.shot_voice())
+    else {
+        return;
+    };
+    spawn_at(world, clip, at, SHOT_VOLUME, speed);
+}
+
+/// Play the run's ball-home sound when a menu ball lands in the muzzle.
+pub(crate) fn play_home(world: &mut World, at: Vec3) {
+    let Some(clip) = world.get_resource::<Sfx>().map(|sfx| sfx.home.clone()) else {
+        return;
+    };
+    spawn_at(world, clip, at, HOME_VOLUME, 1.0);
+}
+
+/// Play the run's collision voice for a menu cube, at the world-space point the
+/// ball struck. The menu and a run share the sound bank and its pitch chain.
+pub(crate) fn play_impact(world: &mut World, at: Vec3, destroyed: bool) {
+    let now = sound_clock(world);
+    let Some((clip, speed)) = world
+        .get_resource_mut::<Sfx>()
+        .map(|mut sfx| sfx.impact(now, destroyed))
+    else {
+        return;
+    };
+    spawn_at(world, clip, at, IMPACT_VOLUME, speed);
+}
+
+fn sound_clock(world: &World) -> f32 {
+    world
+        .get_resource::<Game>()
+        .map(|game| game.0.elapsed)
+        .unwrap_or(0.0)
+}
+
+fn spawn_at(world: &mut World, clip: AudioSource, at: Vec3, volume: Volume, speed: f32) {
+    world.spawn((
+        AudioStreamPlayer2D::new(clip),
+        settings(volume, speed),
+        Transform {
+            translation: at,
+            ..Default::default()
+        },
+    ));
 }
 
 enum Play {
@@ -399,6 +471,65 @@ mod tests {
         play(&mut world, &[], &[]);
 
         assert_eq!(impact_players(&mut world), 0);
+    }
+
+    /// Every ball gets its own shot at the muzzle. A stream therefore sounds
+    /// like separate balls leaving the gun, not one sound for the pull.
+    #[test]
+    fn every_fired_ball_plays_its_own_shot_at_the_muzzle() {
+        let mut world = audio_world();
+        let first = Vec3::new(0.0, 0.0, -0.8);
+        let second = Vec3::new(0.1, 0.0, -0.8);
+
+        play(
+            &mut world,
+            &[
+                Event::BallFired {
+                    at: first,
+                    dir: Vec3::Z,
+                },
+                Event::BallFired {
+                    at: second,
+                    dir: Vec3::Z,
+                },
+            ],
+            &[],
+        );
+
+        assert_eq!(
+            impacts_at(&mut world),
+            vec![first, second],
+            "each ball's shot is heard where it left the muzzle"
+        );
+        let mut settings = QueryState::<&PlaybackSettings>::new(&mut world);
+        let speeds: Vec<f32> = settings
+            .iter(&world)
+            .map(|settings| settings.speed)
+            .collect();
+        assert_eq!(speeds.len(), 2);
+        let lowest = SHOT_BASE_SPEED * (1.0 - SHOT_PITCH_SPREAD);
+        let highest = SHOT_BASE_SPEED * (1.0 + SHOT_PITCH_SPREAD);
+        assert!(
+            speeds
+                .iter()
+                .all(|speed| (lowest..=highest).contains(speed)),
+            "the shot stays close to the impact voice: {speeds:?}"
+        );
+        assert_ne!(speeds[0], speeds[1], "successive shots vary a little");
+    }
+
+    #[test]
+    fn a_ball_landing_back_in_the_gun_plays_a_catch_at_the_muzzle() {
+        let mut world = audio_world();
+        let home = Vec3::new(0.1, 0.2, -0.8);
+
+        play(&mut world, &[Event::Collected { at: home }], &[]);
+
+        assert_eq!(
+            impacts_at(&mut world),
+            vec![home],
+            "the catch is heard where the ball reached the gun"
+        );
     }
 
     /// The walls and the blocks share the frame's impact budget: a volley that
