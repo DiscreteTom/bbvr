@@ -230,6 +230,21 @@ pub const IMPACT_FLASH_SIZE: f32 = CELL * 1.08;
 /// How much the flash grows by the time it has faded out.
 pub const IMPACT_FLASH_GROWTH: f32 = 0.45;
 
+/// The short firework a block leaves behind when its last hit point breaks it.
+///
+/// The burst is deliberately compact: the sparks read at the cell that broke,
+/// without spraying across the neighbouring part of the room.
+pub const BREAK_BURST_PARTICLES: usize = 32;
+pub const BREAK_BURST_SECS: f32 = 0.5;
+pub const BREAK_BURST_SIZE: f32 = 0.022;
+pub const BREAK_BURST_VELOCITY_MIN: f32 = 0.65;
+pub const BREAK_BURST_VELOCITY_MAX: f32 = 1.15;
+pub const BREAK_BURST_DAMPING: f32 = 4.0;
+pub const BREAK_BURST_RADIAL_ACCEL: f32 = -0.75;
+pub const BREAK_BURST_GRAVITY: f32 = -0.7;
+pub const BREAK_BURST_RADIUS: f32 = CELL * 0.32;
+pub const BREAK_BURST_CLEANUP_PAD: f32 = 0.08;
+
 /// The room's key light, and what it drops to when the run ends.
 pub const KEY_LIGHT_ENERGY: f32 = 1.25;
 pub const KEY_LIGHT_COLOR: Color = Color::rgb(1.0, 0.97, 0.92);
@@ -324,6 +339,9 @@ pub const SCRAMBLER_COLOR: Color = Color::rgb(0.30, 1.0, 1.0);
 /// A struck block flashes toward this, so the impact is visible through the
 /// window from across the play space without reading anything.
 pub const IMPACT_FLASH_COLOR: Color = Color::rgb(1.0, 0.98, 0.90);
+/// A broken block's spark starts hot and fades through red to transparent.
+pub const BREAK_BURST_COLOR: Color = Color::rgb(1.0, 0.72, 0.22);
+pub const BREAK_BURST_END_COLOR: Color = Color::rgba(1.0, 0.16, 0.06, 0.0);
 
 /// The hit-point colour ramp, low to high: `(hit points left, colour)`.
 ///

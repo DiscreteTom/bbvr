@@ -233,6 +233,7 @@ Every block is the same material: what a block is, is its hit points.
 | --- | --- |
 | Impact flash | 0.14 s on the struck block and at the impact point |
 | Impact flashes at the impact point | 4, one per impact, drawn around the struck cell (108% of a cell) and grown by 45% as they fade. They are geometry, not lights: a light would make every lit fragment of the cube run one more BRDF for every impact still in flight |
+| Break burst | 32 additive 3D sparks, one-shot for 0.5 s, starting 65–115 cm/s with 4/s damping and a small outward acceleration, so they stay close to the broken cell. The emitter is removed 0.08 s after its particles finish |
 | Gun kick | The barrel kicks on the same three moments the hand feels — firing, ball home, pickup collected — and never on an impact |
 | Scrambled ball | Unchanged in size and colour: its turn and the warble are the whole read |
 | Laser beam | 12 mm thick, fades over 0.18 s after the sweep |

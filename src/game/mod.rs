@@ -6,6 +6,7 @@ pub mod ar;
 pub mod audio;
 pub mod balls;
 pub mod blocks;
+pub mod break_fx;
 pub mod clips;
 pub mod components;
 pub mod credits;
@@ -174,6 +175,7 @@ pub fn build_game(app: &mut App) {
         .insert_resource(XrUiClick(vec![(ar::VIEW_HAND, ar::VIEW_BUTTON)]));
     app.world.insert_resource(Recoil::default());
     app.world.insert_resource(Effects::default());
+    app.world.insert_resource(break_fx::BreakBursts::default());
     app.world.insert_resource(laser_fx::Lasers::default());
     app.world.insert_resource(flight::Flights::default());
     app.world.insert_resource(touches::Touches::default());

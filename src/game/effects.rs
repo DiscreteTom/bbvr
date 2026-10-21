@@ -35,10 +35,13 @@ pub struct Effects {
 pub fn on_events(world: &mut World, events: &[Event]) {
     for event in events {
         match event {
-            Event::Hit { cell, .. } => {
+            Event::Hit { cell, destroyed } => {
                 impact_cell(world, *cell);
+                if *destroyed {
+                    break_burst(world, *cell);
+                }
             }
-            Event::Laser { at, shot } => super::laser_fx::start(world, *at, shot.axes, &shot.cells),
+            Event::Laser { at, shot } => super::laser_fx::start(world, *at, shot),
             Event::BallPickup { at } => {
                 super::flight::start(world, *at, PICKUP_COLOR, PICKUP_MESH_RADIUS)
             }
@@ -69,7 +72,16 @@ pub fn update(world: &mut World, dt: f32) {
     // in step.
     super::laser_fx::update(world, dt);
     flashes_and_markers(world, dt);
+    super::break_fx::update(world, dt);
     super::flight::update(world, dt);
+}
+
+/// A broken block's own moment: the impact read, then the sparks it leaves.
+fn break_burst(world: &mut World, cell: (i32, i32, i32)) {
+    let Some(room) = world.get_resource::<RigRefs>().map(|refs| refs.cube.root) else {
+        return;
+    };
+    super::break_fx::start(world, room, cell);
 }
 
 /// A point of the cube, for the things that cannot be parented to it — flashes
@@ -231,7 +243,8 @@ pub(crate) mod test_support {
 mod tests {
     use super::*;
     use crate::game::components::Recoil;
-    use draclyn::ecs::prelude::World;
+    use draclyn::ecs::prelude::{QueryState, World};
+    use draclyn::Particles3D;
 
     #[test]
     fn an_impact_flashes_the_block_it_struck_and_then_goes_out() {
@@ -375,6 +388,48 @@ mod tests {
             1,
             "an empty cell has nothing to light up"
         );
+    }
+
+    #[test]
+    fn a_destroyed_block_leaves_a_burst_in_its_cell() {
+        let mut world = test_support::world_with(12);
+        let room = world.spawn(Transform::default()).id();
+        world.insert_resource(refs_with_marker(room));
+        let cell = (4, 5, 6);
+
+        on_events(
+            &mut world,
+            &[Event::Hit {
+                cell,
+                destroyed: true,
+            }],
+        );
+
+        let mut emitters = QueryState::<(&Particles3D, &Transform)>::new(&mut world);
+        let (particles, transform) = emitters
+            .iter(&world)
+            .next()
+            .expect("the broken block leaves sparks");
+        assert_eq!(transform.translation, cell_center(cell.0, cell.1, cell.2));
+        assert!(particles.one_shot);
+    }
+
+    #[test]
+    fn a_surviving_block_does_not_leave_a_burst() {
+        let mut world = test_support::world_with(13);
+        let room = world.spawn(Transform::default()).id();
+        world.insert_resource(refs_with_marker(room));
+
+        on_events(
+            &mut world,
+            &[Event::Hit {
+                cell: (4, 5, 6),
+                destroyed: false,
+            }],
+        );
+
+        let mut emitters = QueryState::<&Particles3D>::new(&mut world);
+        assert_eq!(emitters.iter(&world).count(), 0);
     }
 
     fn cell_count() -> usize {

@@ -18,6 +18,7 @@ hit is never missed.
 | --- | --- |
 | Surface | The struck block flashes |
 | Flash | A flash at the impact point |
+| Break burst | A short radial spray of sparks where a block loses its last hit point |
 | Sound | A material-specific impact, pitch rising with the chain |
 
 - Material determines the impact sound. Four clearly different families are
@@ -35,6 +36,10 @@ hit is never missed.
 - The flash is geometry, not a light. A light at the impact point would join
   every draw in the cube and make every lit fragment pay for each impact still
   in flight; a field that is being shot at has several.
+- A block that breaks leaves a small firework at its cell: bright sparks burst
+  outward in every direction, slow quickly, and fade before they can reach far
+  into the neighbouring cells. The burst belongs to the room, so it travels
+  with the cube if the player is still working it.
 
 ## The window
 

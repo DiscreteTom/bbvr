@@ -11,16 +11,19 @@ use draclyn::{Mesh3D, Transform, Vec3};
 use crate::game::components::RigRefs;
 use crate::game::effects::{impact_cell, scaled};
 use crate::game::tuning::*;
-use crate::sim::devices::{AXIS_X, AXIS_Y, AXIS_Z};
+use crate::sim::devices::{LaserShot, AXIS_X, AXIS_Y, AXIS_Z};
 use crate::sim::grid::cell_center;
 use crate::sim::tuning::CUBE_SIDE;
 
 /// One laser firing, played back over a quarter of a second.
 struct Sweep {
+    /// The room the burst emitters are parented to.
+    room: Entity,
     /// Where the laser stood, in the cube's own space.
     origin: Vec3,
-    /// The cells it damaged, with how far along the sweep each one sits.
-    reached: Vec<((i32, i32, i32), f32)>,
+    /// The cells it damaged, how far along the sweep each one sits, and whether
+    /// that hit broke its block.
+    reached: Vec<((i32, i32, i32), f32, bool)>,
     elapsed: f32,
     beams: Vec<(Entity, u8, i8)>,
     flashed: usize,
@@ -35,7 +38,7 @@ pub struct Lasers {
 }
 
 /// Start the playback for one firing.
-pub fn start(world: &mut World, at: (i32, i32, i32), axes: u8, cells: &[(i32, i32, i32)]) {
+pub fn start(world: &mut World, at: (i32, i32, i32), shot: &LaserShot) {
     let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
         return;
     };
@@ -43,12 +46,14 @@ pub fn start(world: &mut World, at: (i32, i32, i32), axes: u8, cells: &[(i32, i3
         return;
     }
     let origin = cell_center(at.0, at.1, at.2);
-    let mut reached: Vec<((i32, i32, i32), f32)> = cells
+    let mut reached: Vec<((i32, i32, i32), f32, bool)> = shot
+        .cells
         .iter()
         .map(|cell| {
             (
                 *cell,
-                arrival_progress(origin, cell_center(cell.0, cell.1, cell.2), axes),
+                arrival_progress(origin, cell_center(cell.0, cell.1, cell.2), shot.axes),
+                shot.destroyed_cells.contains(cell),
             )
         })
         .collect();
@@ -57,7 +62,7 @@ pub fn start(world: &mut World, at: (i32, i32, i32), axes: u8, cells: &[(i32, i3
     let mut lasers = world.resource_mut::<Lasers>();
     let mut beams = Vec::new();
     for axis in [AXIS_X, AXIS_Y, AXIS_Z] {
-        if axes & axis == 0 {
+        if shot.axes & axis == 0 {
             continue;
         }
         for direction in [-1i8, 1i8] {
@@ -67,6 +72,7 @@ pub fn start(world: &mut World, at: (i32, i32, i32), axes: u8, cells: &[(i32, i3
         }
     }
     lasers.sweeps.push(Sweep {
+        room: refs.cube.root,
         origin,
         reached,
         elapsed: 0.0,
@@ -118,11 +124,14 @@ pub fn update(world: &mut World, dt: f32) {
 /// Flash each cell the beam has reached by now, once.
 fn flash_along_the_beam(world: &mut World, sweep: &mut Sweep, progress: f32) {
     while sweep.flashed < sweep.reached.len() {
-        let (cell, at) = sweep.reached[sweep.flashed];
+        let (cell, at, destroyed) = sweep.reached[sweep.flashed];
         if at > progress {
             break;
         }
         impact_cell(world, cell);
+        if destroyed {
+            super::break_fx::start(world, sweep.room, cell);
+        }
         sweep.flashed += 1;
     }
 }
@@ -246,7 +255,16 @@ mod tests {
         }
         world.insert_resource(refs(marker, beam));
 
-        start(&mut world, at, AXIS_X, &[struck]);
+        start(
+            &mut world,
+            at,
+            &LaserShot {
+                axes: AXIS_X,
+                cells: vec![struck],
+                destroyed_cells: vec![struck],
+                destroyed: 1,
+            },
+        );
         let arrival = arrival_progress(cell_center(at.0, at.1, at.2), cell_center(4, 4, 4), AXIS_X);
         crate::game::effects::update(&mut world, LASER_SWEEP_SECS * arrival);
 
@@ -273,6 +291,13 @@ mod tests {
                 .r
                 > 0.0,
             "the struck block lights up like a ball impact"
+        );
+        let mut emitters =
+            draclyn::ecs::prelude::QueryState::<&draclyn::Particles3D>::new(&mut world);
+        assert_eq!(
+            emitters.iter(&world).count(),
+            1,
+            "the shattered block leaves a particle burst"
         );
     }
 

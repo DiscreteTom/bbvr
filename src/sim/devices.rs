@@ -102,6 +102,8 @@ impl Device {
 pub struct LaserShot {
     /// Every cell the lines passed through.
     pub cells: Vec<(i32, i32, i32)>,
+    /// The cells whose block lost its last hit point.
+    pub destroyed_cells: Vec<(i32, i32, i32)>,
     /// How many blocks shattered.
     pub destroyed: u32,
     /// The axes the laser fired along.
@@ -127,6 +129,7 @@ pub fn fire_laser(field: &mut Field, at: (i32, i32, i32), axes: u8) -> LaserShot
             shot.cells.push((i, j, k));
             if field.damage(i, j, k) {
                 shot.destroyed += 1;
+                shot.destroyed_cells.push((i, j, k));
             }
         }
     };

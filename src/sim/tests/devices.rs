@@ -76,6 +76,25 @@ fn a_laser_fires_for_every_ball_that_reaches_it() {
 }
 
 #[test]
+fn a_laser_names_only_the_cells_whose_blocks_it_shatters() {
+    let mut field = Field::new();
+    field.clear();
+    field.set(4, 4, 1, Entry::Block(crate::sim::Block { hp: 1 }));
+    field.set(4, 4, 10, Entry::Block(crate::sim::Block { hp: 2 }));
+
+    let shot = devices::fire_laser(&mut field, (4, 4, 4), devices::AXIS_Z);
+
+    assert!(shot.cells.contains(&(4, 4, 1)));
+    assert!(shot.cells.contains(&(4, 4, 10)));
+    assert_eq!(shot.destroyed, 1);
+    assert_eq!(
+        shot.destroyed_cells,
+        vec![(4, 4, 1)],
+        "the surviving two-hit-point block is not named as broken"
+    );
+}
+
+#[test]
 fn a_scrambler_sends_every_ball_that_reaches_it_somewhere_new() {
     let mut sim = at_rest_sim();
     sim.field.clear();
