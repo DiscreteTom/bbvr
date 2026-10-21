@@ -75,6 +75,10 @@ readable without being counted.
   close around the shot they just took.
 - While the player is aiming, the face the shot would enter by is the lit one.
   What the player is pointing at is what is open.
+- The first block under the aim line wears a slowly pulsing translucent shell
+  around its cell. The menu's targeted cube wears the same shell. This is a
+  direct alpha-and-scale pulse rather than bloom, keeping the cue on every
+  renderer the headset can use.
 
 ## The refused shot
 

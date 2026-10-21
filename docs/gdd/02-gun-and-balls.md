@@ -45,6 +45,10 @@ The gun projects a thin line along the shot direction.
 - Hardcore option: a short fixed-length ray with no reflections shown.
 - The line never predicts past the first impact, because everything beyond that
   point depends on blocks that are about to be destroyed.
+- The first block under the line carries a softly pulsing shell in the aim
+  colour. The pulse is alpha and size only, not bloom, so it remains visible on
+  the OpenGL headset renderer. The floating menu's targeted cube uses the same
+  cue.
 
 The aim line exists so the game is about choosing a line rather than about
 wrestling with the input. Deciding *which* line is still entirely the player's

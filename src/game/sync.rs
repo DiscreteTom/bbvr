@@ -56,6 +56,7 @@ pub fn drive_world(world: &mut World) {
     // for the frame when a screen of its own is opened.
     super::menu::toggle(world);
     super::menu::update(world);
+    super::highlight::update(world, dt);
     // The menu's ball and the run's balls both move before the frame is drawn.
     // Pause freezes their paths as well as their bodies; the menu's own shot
     // lives at the title, where it keeps its trail.

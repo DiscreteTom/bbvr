@@ -21,6 +21,7 @@ pub mod flow;
 pub mod ghost;
 pub mod haptics;
 pub mod help;
+pub mod highlight;
 pub mod hold;
 pub mod hp_text;
 pub mod i18n;
@@ -92,6 +93,7 @@ pub fn build_game(app: &mut App) {
     let laser_beams = spawn::spawn_laser_beams(app, cube.root);
     let gun = spawn::spawn_gun(app, origin);
     let gun_ghost = spawn::spawn_gun_ghost(app, cube.root);
+    let aim_highlight = highlight::spawn(&mut app.world);
     let magazine = magazine::spawn(&mut app.world, gun.root);
     let readout = readout::spawn(&mut app.world);
 
@@ -153,6 +155,7 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(summary::Summary::default());
     app.world.insert_resource(magazine);
     app.world.insert_resource(ghost::Ghost::new(gun_ghost));
+    app.world.insert_resource(aim_highlight);
     app.world.insert_resource(readout);
     app.world.insert_resource(Views::default());
     app.world.insert_resource(hp_text::HpText::new());

@@ -39,6 +39,19 @@ pub fn path(sim: &Sim, aim: &Aim) -> Vec<Vec3> {
     .points
 }
 
+/// The first block the current aim ray reaches, or `None` when it reaches none.
+pub fn target(sim: &Sim, aim: &Aim) -> Option<((i32, i32, i32), f32, crate::sim::Entry)> {
+    trace::trace(
+        &sim.field,
+        sim.window,
+        aim.local_muzzle,
+        aim.local_dir,
+        AIM_LINE_LEN,
+        AIM_LINE_REFLECTIONS,
+    )
+    .hit
+}
+
 /// The hand the player keeps the gun in, which is the right one until they say
 /// otherwise.
 ///

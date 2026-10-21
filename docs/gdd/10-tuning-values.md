@@ -50,6 +50,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Aim line thickness | 7 mm across, drawn as a beam of a 3.5 mm radius |
 | Aim line starts | 8 cm in front of the muzzle |
 | Aim line colour | The shot's own blue into the room; the room's red while the trigger would be refused |
+| Aim target highlight | A translucent cyan shell around the first block on the line or the menu cube under the ray, growing from 3.5% to 5.5% larger than its target while its alpha pulses at 2.4 Hz. It uses neither bloom nor an HDR colour |
 
 ## The window and the faces
 

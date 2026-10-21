@@ -148,10 +148,23 @@ pub fn update(world: &mut World) {
     };
     let hit = scene::hit_ray(world, root, &items, origin, direction, scene::LASER_REACH);
     let laser_end = hit
-        .map(|(_, at)| at)
+        .map(|(_, at, _)| at)
         .unwrap_or(origin + direction * scene::LASER_REACH);
     world.resource_mut::<MainMenu>().laser_end = Some(laser_end);
     shot::fire(world, root, origin, direction);
+}
+
+/// The cube under the menu's aim ray, as a world-space centre, orientation and
+/// side length for the shared highlight shell.
+pub(crate) fn target_highlight(world: &World) -> Option<(Vec3, draclyn::Quat, f32)> {
+    let (root, items) = {
+        let menu = world.get_resource::<MainMenu>()?;
+        (menu.root?, menu.items.clone())
+    };
+    let (origin, direction) = aim_ray(world)?;
+    let (_, _, placed) =
+        scene::hit_ray(world, root, &items, origin, direction, scene::LASER_REACH)?;
+    Some((placed.translation, placed.rotation, scene::CUBE_SIDE))
 }
 
 /// The world-space ray from the gun, in the same frame as the menu.

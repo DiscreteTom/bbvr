@@ -78,6 +78,11 @@ pub const TRAIL_LIFETIME: f32 = 0.18;
 pub const TRAIL_POINTS: usize = 16;
 pub const TRAIL_MIN_DISTANCE: f32 = 0.012;
 pub const TRAIL_RADIUS: f32 = 0.006;
+/// The cue around the block under the aim ray. It pulses in alpha and scale
+/// rather than relying on bloom, so it also works on the OpenGL XR path.
+pub const AIM_TARGET_COLOR: Color = Color::rgb(0.55, 0.96, 1.0);
+pub const AIM_TARGET_PULSE_HZ: f32 = 2.4;
+pub const AIM_TARGET_SIZE: f32 = 1.035;
 /// Where the barrel's centre sits along the gun's own axis, in meters behind the
 /// muzzle.
 ///

@@ -6,7 +6,7 @@ use crate::game::flow::get;
 use crate::game::panel::DISTANCE;
 use crate::sim::options::Language;
 use crate::sim::{RunSave, Sim};
-use draclyn::ecs::prelude::{Children, QueryState};
+use draclyn::ecs::prelude::{Children, QueryState, With};
 use draclyn::{
     App, AudioStreamPlayer2D, Camera, ChildOf, Color, Haptic, InputModule, InputState, KeyCode,
     Mesh3D, MouseButton, Particles3D, Quat, SceneModule, Time, Transform, UiModule, UiPresenter,
@@ -97,6 +97,8 @@ fn menu_app() -> App {
         grab: None,
     });
     app.world.insert_resource(Game(Sim::new(1)));
+    let highlight = crate::game::highlight::spawn(&mut app.world);
+    app.world.insert_resource(highlight);
     app.world.insert_resource(Views::default());
     app.world
         .insert_resource(crate::game::balls::Balls::default());
@@ -398,6 +400,41 @@ fn aiming_draws_a_laser_at_the_cube_under_the_gun() {
         "the laser lands on the aimed cube: {:?} vs {center:?}",
         path[1]
     );
+}
+
+#[test]
+fn the_menu_cube_under_the_laser_gets_the_same_aim_highlight() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    aim_at(&mut app, Item::Settings);
+    let center = {
+        let menu = app.world.resource::<MainMenu>();
+        scene::cube_center(
+            &app.world,
+            menu.root.expect("root"),
+            &cube(&app, Item::Settings),
+        )
+        .expect("cube")
+    };
+
+    crate::game::highlight::update(&mut app.world, 0.03);
+
+    let marker = {
+        let mut markers = QueryState::<
+            (Entity, &Transform),
+            With<crate::game::highlight::AimHighlightMarker>,
+        >::new(&mut app.world);
+        markers
+            .iter(&app.world)
+            .next()
+            .map(|(_, transform)| *transform)
+            .expect("a highlight marker")
+    };
+    assert!(
+        (marker.translation - center).length() < 1e-5,
+        "the shell surrounds the aimed menu cube"
+    );
+    assert!(marker.scale.x > scene::CUBE_SIDE);
 }
 
 #[test]

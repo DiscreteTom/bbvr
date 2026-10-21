@@ -246,9 +246,9 @@ pub(super) fn hit_ray(
     origin: Vec3,
     direction: Vec3,
     reach: f32,
-) -> Option<(Item, Vec3)> {
+) -> Option<(Item, Vec3, Transform)> {
     let root_pose = *world.get::<Transform>(root)?;
-    let mut nearest: Option<(Item, f32)> = None;
+    let mut nearest: Option<(Item, f32, Transform)> = None;
     for cube in items {
         let local = *world.get::<Transform>(cube.entity)?;
         let placed = world_of(root_pose, local);
@@ -256,12 +256,12 @@ pub(super) fn hit_ray(
         let ray = placed.rotation.inverse() * direction;
         if let Some(t) = ray_box(from, ray * reach, CUBE_SIDE * 0.5, 0.0) {
             let distance = t * reach;
-            if nearest.map(|(_, at)| distance < at).unwrap_or(true) {
-                nearest = Some((cube.item, distance));
+            if nearest.map(|(_, at, _)| distance < at).unwrap_or(true) {
+                nearest = Some((cube.item, distance, placed));
             }
         }
     }
-    nearest.map(|(item, distance)| (item, origin + direction * distance))
+    nearest.map(|(item, distance, placed)| (item, origin + direction * distance, placed))
 }
 
 /// The nearest cube a moving shot crosses this frame.
