@@ -20,6 +20,7 @@ pub mod field;
 pub mod flight;
 pub mod flow;
 pub mod ghost;
+pub mod growth;
 pub mod haptics;
 pub mod help;
 pub mod highlight;
@@ -156,6 +157,7 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(summary::Summary::default());
     app.world.insert_resource(magazine);
     app.world.insert_resource(ghost::Ghost::new(gun_ghost));
+    app.world.insert_resource(growth::Growth::default());
     app.world.insert_resource(aim_highlight);
     app.world.insert_resource(readout);
     app.world.insert_resource(Views::default());

@@ -91,10 +91,12 @@ pub fn sync(world: &mut World) {
     let Some(entity) = mesh(world) else {
         return;
     };
+    let growing = super::growth::needs_rebuild(world);
     if world
         .get::<Blocks>(entity)
         .and_then(|blocks| blocks.built_for)
         == Some(version)
+        && !growing
     {
         return;
     }
@@ -102,6 +104,7 @@ pub fn sync(world: &mut World) {
     if let Some(mut blocks) = world.get_mut::<Blocks>(entity) {
         blocks.built_for = Some(version);
     }
+    super::growth::rebuilt(world);
 }
 
 /// Build the field's mesh from the field, whole.
@@ -120,14 +123,15 @@ fn rebuild(world: &mut World, entity: Entity) {
                 continue;
             }
             let center = cell_center(i, j, k);
+            let scale = super::growth::scale_for(world, (i, j, k));
             let color = block_color(block.hp);
             let base = vertices.len() as u32;
             for vertex in &cube.vertices {
                 vertices.push(MeshVertex {
                     position: [
-                        vertex.position[0] + center.x,
-                        vertex.position[1] + center.y,
-                        vertex.position[2] + center.z,
+                        vertex.position[0] * scale + center.x,
+                        vertex.position[1] * scale + center.y,
+                        vertex.position[2] * scale + center.z,
                     ],
                     color: [color.r, color.g, color.b, 1.0],
                     ..*vertex

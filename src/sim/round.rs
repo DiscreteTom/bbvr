@@ -354,9 +354,20 @@ impl Sim {
         // guaranteed ball pickup and up to three devices.
         self.batches += 1;
         let ordinal = self.batches;
+        let before = self.field.entries().to_vec();
         let gen = self.field.scatter(ordinal, &mut self.rng);
+        let new_blocks = self
+            .field
+            .entries()
+            .iter()
+            .enumerate()
+            .filter_map(|(at, entry)| {
+                (before[at].block().is_none() && entry.block().is_some())
+                    .then(|| super::grid::cell_of(at))
+            })
+            .collect();
         self.field_dirty = true;
-        events.push(Event::Grown { gen });
+        events.push(Event::Grown { gen, new_blocks });
         events.push(Event::RoundEnded {
             round: played,
             dealt_damage,

@@ -60,6 +60,9 @@ pub fn update_fire(world: &mut World, took_gun: bool) {
             return;
         }
     }
+    if !super::growth::ready(world) {
+        return;
+    }
     if autoplay_enabled() {
         let shot = bot_shot(world);
         if let Some((muzzle, dir)) = shot {
@@ -263,6 +266,36 @@ mod tests {
             world.resource::<Game>().0.state,
             State::Resolving,
             "the next pull from the holding hand fires"
+        );
+    }
+
+    #[test]
+    fn a_trigger_during_round_growth_is_ignored() {
+        let mut world = World::new();
+        world.insert_resource(Run::Playing);
+        world.insert_resource(Game(Sim::new(1)));
+        world.insert_resource(Aim::default());
+        crate::game::growth::begin(&mut world, vec![(4, 4, 4)]);
+        let mut input = InputState::default();
+        input.mouse_buttons.press(MouseButton::Left);
+        world.insert_resource(input);
+
+        update_fire(&mut world, false);
+        assert_eq!(
+            world.resource::<Game>().0.state,
+            State::Ready,
+            "the trigger waits for the blocks to finish growing"
+        );
+
+        crate::game::growth::update(&mut world, crate::game::tuning::ROUND_GROWTH_SECS);
+        let mut input = InputState::default();
+        input.mouse_buttons.press(MouseButton::Left);
+        world.insert_resource(input);
+        update_fire(&mut world, false);
+        assert_eq!(
+            world.resource::<Game>().0.state,
+            State::Resolving,
+            "a fresh pull fires once growth is done"
         );
     }
 }

@@ -98,6 +98,9 @@ pub fn update(world: &mut World, dt: f32) {
 }
 
 fn game_target(world: &World) -> Option<(Vec3, draclyn::Quat, f32)> {
+    if super::growth::animating(world) {
+        return None;
+    }
     let game = world.get_resource::<Game>()?;
     if game.0.state != State::Ready {
         return None;

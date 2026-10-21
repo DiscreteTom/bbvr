@@ -52,6 +52,8 @@ pub fn drive_world(world: &mut World) {
     // is taken here and played with the rest of the frame.
     let walls = world.resource_mut::<super::touches::Touches>().take_walls();
     handle_events(world, &walls);
+    let growth_dt = if super::flow::playing(world) { dt } else { 0.0 };
+    super::growth::update(world, growth_dt);
     super::effects::update(world, dt);
     // The menu first: it owns the button that pauses, and it takes the pointer
     // for the frame when a screen of its own is opened.
@@ -231,13 +233,16 @@ fn handle_events(world: &mut World, walls: &[Vec3]) {
     for event in &events {
         match event {
             crate::sim::Event::RoundEnded { round, .. } => round_ended(world, *round),
-            crate::sim::Event::Grown { gen } => log::info!(
-                "the field grew: {} blocks, {} pickups, {} lasers, {} scramblers",
-                gen.blocks,
-                gen.pickups,
-                gen.lasers,
-                gen.scramblers
-            ),
+            crate::sim::Event::Grown { gen, new_blocks } => {
+                super::growth::begin(world, new_blocks.clone());
+                log::info!(
+                    "the field grew: {} blocks, {} pickups, {} lasers, {} scramblers",
+                    gen.blocks,
+                    gen.pickups,
+                    gen.lasers,
+                    gen.scramblers
+                );
+            }
             crate::sim::Event::Laser { at, shot } => log::info!(
                 "laser at {at:?} hit {} cells and destroyed {}",
                 shot.cells.len(),
@@ -399,7 +404,13 @@ fn sync_gun(world: &mut World, dt: f32) {
         // refusal itself: the view asks the same question the rules ask, so a
         // muzzle inside the room is red here for the same reason it is refused.
         let refused = !crate::sim::enters_the_room(aim.local_muzzle, aim.local_dir);
-        (path, game.0.state != State::Ready, refused, AIM_LINE_START)
+        let waiting = super::growth::animating(world);
+        (
+            path,
+            game.0.state != State::Ready || waiting,
+            refused,
+            AIM_LINE_START,
+        )
     };
     draw_aim_line(world, &refs, &root, &path, skip, shooting, refused);
 

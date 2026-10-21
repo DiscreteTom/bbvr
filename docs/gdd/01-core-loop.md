@@ -18,6 +18,8 @@
    in random empty cells of the room, one hit point tougher than the round
    before, with the round's ball pickup and up to three random devices. The
    batch opens at eight blocks and doubles every ten rounds, up to 128.
+   The new blocks scale up in place over 0.28 s; firing and the aim line wait
+   until that growth has finished.
 
 Steps 1–2 take as long as the player wants: there is no clock. Steps 3–4 take a
 second to about a dozen seconds, depending on the line and the size of the

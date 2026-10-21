@@ -33,6 +33,9 @@ run or starts a new one — all before a run starts.
   [07-comfort-and-accessibility.md](./07-comfort-and-accessibility.md)).
 - **Playing** is the game with no menu up. This is the only phase a run
   advances in.
+- When a round finishes, its new blocks scale into place before play resumes.
+  The round is already scattered and saved, but the player cannot fire or read
+  the aim line until the growth animation has completed.
 - **Paused** is a run with the **pause menu** over the top. The run is still
   there, held exactly where the pause caught it, and it goes on being drawn under
   the panel (see [The pause menu](#the-pause-menu)).

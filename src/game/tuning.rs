@@ -238,6 +238,10 @@ pub const COLLECT_FLIGHT_MIN: f32 = 0.22;
 /// the run at the gun over this long, so leaving the room is a bend rather than
 /// a corner.
 pub const HOME_TURN_SECS: f32 = 0.35;
+/// How long the blocks of a new round take to grow from their small initial
+/// scale to full size.
+pub const ROUND_GROWTH_SECS: f32 = 0.28;
+pub const ROUND_GROWTH_START_SCALE: f32 = 0.08;
 /// How far into the flight the reward starts shrinking, and by how much.
 pub const COLLECT_SHRINK_FROM: f32 = 0.35;
 pub const COLLECT_SHRINK: f32 = 0.85;

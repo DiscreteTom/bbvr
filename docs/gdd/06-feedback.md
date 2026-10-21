@@ -228,6 +228,9 @@ is over rather than paused.
 - The catch is audible.
 - The growth follows immediately, with the round's blocks arriving in whichever
   cells the room had empty.
+- Each arriving block grows from a small seed to its full cell size in 0.28 s,
+  with most of the size arriving early. The gun is held: no trigger shot, aim
+  line or target highlight appears until the last block finishes growing.
 - The growth's sound is identical every round: the beat the run is counted in.
 - A volley that only bounces off the walls leaves the round open. Its last catch
   uses the ordinary home feedback, with no growth sound or scatter, because the

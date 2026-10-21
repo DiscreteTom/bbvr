@@ -371,8 +371,12 @@ pub enum Event {
     /// which one it was.
     Refused { reason: Refusal },
     /// The round ended and the field grew: this round's blocks and devices
-    /// landed at random positions in the room.
-    Grown { gen: generate::RoundGen },
+    /// landed at random positions in the room. `new_blocks` names the cells
+    /// whose block arrived with this scatter, for the growth animation.
+    Grown {
+        gen: generate::RoundGen,
+        new_blocks: Vec<(i32, i32, i32)>,
+    },
     /// The round ended with the room full: the field has nowhere left to stand.
     RoundEnded { round: u32, dealt_damage: bool },
 }

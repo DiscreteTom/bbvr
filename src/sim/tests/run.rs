@@ -269,10 +269,10 @@ fn every_round_scatters_its_batch_a_pickup_and_up_to_three_devices() {
     for round in 0..12 {
         let seen = sim.events.len();
         play_at(&mut sim, Face::ALL[round % Face::ALL.len()]);
-        let gen = sim.events[seen..]
+        let (gen, new_blocks) = sim.events[seen..]
             .iter()
             .find_map(|event| match event {
-                crate::sim::Event::Grown { gen } => Some(*gen),
+                crate::sim::Event::Grown { gen, new_blocks } => Some((*gen, new_blocks.clone())),
                 _ => None,
             })
             .unwrap_or_else(|| panic!("round {} scattered no batch", round + 1));
@@ -289,6 +289,15 @@ fn every_round_scatters_its_batch_a_pickup_and_up_to_three_devices() {
             "round {} devices",
             round + 1
         );
+        assert_eq!(
+            new_blocks.len(),
+            gen.blocks as usize,
+            "round {} names every block it grew",
+            round + 1
+        );
+        assert!(new_blocks
+            .iter()
+            .all(|(i, j, k)| { sim.field.get(*i, *j, *k).block().is_some() }));
     }
 }
 

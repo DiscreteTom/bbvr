@@ -194,6 +194,7 @@ fn nothing_but_the_gun_hand_s_moments_is_felt() {
         },
         Event::Grown {
             gen: crate::sim::RoundGen::default(),
+            new_blocks: Vec::new(),
         },
         Event::Refused {
             reason: crate::sim::Refusal::Inside,

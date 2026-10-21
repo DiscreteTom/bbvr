@@ -200,3 +200,41 @@ fn nothing_changed_is_nothing_rebuilt() {
         "and the block that arrived is drawn once the field says so"
     );
 }
+
+#[test]
+fn newly_scattered_blocks_grow_from_small_to_full() {
+    let mut world = world();
+    empty_room(&mut world);
+    let cell = (4, 4, 4);
+    set(&mut world, cell, 8);
+    crate::game::growth::begin(&mut world, vec![cell]);
+    sync(&mut world);
+    let width = |mesh: &Mesh3D| {
+        let low = mesh
+            .vertices
+            .iter()
+            .fold(f32::MAX, |at, vertex| at.min(vertex.position[0]));
+        let high = mesh
+            .vertices
+            .iter()
+            .fold(f32::MIN, |at, vertex| at.max(vertex.position[0]));
+        high - low
+    };
+    let small = width(&drawn(&mut world));
+    assert!(
+        (small - block_size() * crate::game::tuning::ROUND_GROWTH_START_SCALE).abs() < 1e-5,
+        "the new block starts tiny: {small}"
+    );
+
+    crate::game::growth::update(&mut world, crate::game::tuning::ROUND_GROWTH_SECS * 0.5);
+    sync(&mut world);
+    let middle = width(&drawn(&mut world));
+    assert!(middle > small, "it grows in place");
+
+    crate::game::growth::update(&mut world, crate::game::tuning::ROUND_GROWTH_SECS);
+    sync(&mut world);
+    assert!(
+        (width(&drawn(&mut world)) - block_size()).abs() < 1e-5,
+        "and finishes at its collision size"
+    );
+}
