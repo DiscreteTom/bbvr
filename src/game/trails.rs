@@ -53,6 +53,17 @@ pub fn recolor(world: &mut World, ball: Entity, color: Color) {
     trail.color = color;
 }
 
+/// Move a ball's recorded path with a camera-rig jump, so an interface ball
+/// keeps the same visual position when the room is recentred underneath it.
+pub fn transform_points(world: &mut World, ball: Entity, delta: Transform) {
+    let Some(mut trail) = world.get_mut::<Trail3D>(ball) else {
+        return;
+    };
+    for sample in &mut trail.points {
+        sample.point = delta.translation + delta.rotation * (delta.scale * sample.point);
+    }
+}
+
 /// Sample every ball's current pose and rebuild its trail.
 ///
 /// `dt` may be zero while a view is held still; the trail then keeps its shape

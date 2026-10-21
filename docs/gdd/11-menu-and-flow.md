@@ -271,6 +271,10 @@ floating cube. The cubes form a three-column grid: up to three rows when
   *continue* that picks a saved run back up has no such place to leave it — the
   room the save names has never been in this player's hands — so that run opens
   with the room in front of the player, like a fresh one.
+- That automatic reset carries any interface ball with the play-space rig. Its
+  position, return path, velocity and recorded trail are transformed by the rig
+  delta in the same frame, so the ball keeps its visual place instead of
+  teleporting when *start* or *continue* takes over.
 
 ## The interface fades, and one layer moves at a time
 

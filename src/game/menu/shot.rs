@@ -163,6 +163,27 @@ pub(super) fn return_home(world: &mut World, dt: f32) {
     world.resource_mut::<MenuShot>().shot = Some(shot);
 }
 
+/// Keep an interface ball at the same camera-local position when the room rig
+/// jumps during a start, continue or recentre.
+pub(crate) fn follow_rig(world: &mut World, delta: Transform) {
+    let Some(mut shot) = world
+        .get_resource_mut::<MenuShot>()
+        .and_then(|mut menu| menu.shot.take())
+    else {
+        return;
+    };
+    let move_point = |point: Vec3| delta.translation + delta.rotation * (delta.scale * point);
+    shot.position = move_point(shot.position);
+    shot.return_from = move_point(shot.return_from);
+    shot.return_velocity = delta.rotation * (delta.scale * shot.return_velocity);
+    shot.velocity = delta.rotation * (delta.scale * shot.velocity);
+    if let Some(mut transform) = world.get_mut::<Transform>(shot.entity) {
+        transform.translation = shot.position;
+    }
+    super::super::trails::transform_points(world, shot.entity, delta);
+    world.resource_mut::<MenuShot>().shot = Some(shot);
+}
+
 /// Cubic Hermite interpolation: `from`/`to` with tangents scaled to the curve's
 /// unit parameter. Matching the outbound tangent at `t = 0` is what removes the
 /// speed kink when the ball turns for home; a zero incoming tangent eases it into

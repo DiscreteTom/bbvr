@@ -78,6 +78,11 @@ pub(crate) fn shot_in_flight(world: &World) -> bool {
         .is_some_and(MenuShot::in_flight)
 }
 
+/// Shift a menu ball with a play-space rig jump so it does not visibly teleport.
+pub(crate) fn follow_rig(world: &mut World, delta: draclyn::Transform) {
+    shot::follow_rig(world, delta);
+}
+
 pub(crate) fn quit_pending(world: &World) -> bool {
     world
         .get_resource::<QuitRequest>()

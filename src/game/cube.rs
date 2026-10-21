@@ -143,6 +143,9 @@ pub(crate) fn reset_room(world: &mut World) {
 /// new pose.
 fn place_back(world: &mut World) {
     let head = head_pose(world);
+    let old_rig = world
+        .get_resource::<RigRefs>()
+        .and_then(|refs| world.get::<Transform>(refs.origin).copied());
     recentre(&mut world.resource_mut::<CubePose>(), head);
     // The room jumped, so the rig it wears has to jump with it in the *same*
     // frame. Anything that goes back in front of the player right after this —
@@ -151,10 +154,34 @@ fn place_back(world: &mut World) {
     // not where it stood when the frame began: a rig left a frame stale puts the
     // panel a whole play space's worth of offset out.
     place_rig(world);
+    let new_rig = world
+        .get_resource::<RigRefs>()
+        .and_then(|refs| world.get::<Transform>(refs.origin).copied());
+    if let (Some(old), Some(new)) = (old_rig, new_rig) {
+        let delta = rig_delta(old, new);
+        super::menu::follow_rig(world, delta);
+        super::block_ui::follow_rig(world, delta);
+    }
     // The room jumped rather than moved: the jump is the play space moving, not
     // the room flying, so a ball on its way home is left with nothing to take
     // out of its flight.
     settle_motion(world);
+}
+
+/// The world-space transform that takes a point from the old rig frame to the
+/// new one.
+fn rig_delta(old: Transform, new: Transform) -> Transform {
+    let rotation = new.rotation * old.rotation.inverse();
+    let scale = Vec3::new(
+        new.scale.x / old.scale.x.max(1e-6),
+        new.scale.y / old.scale.y.max(1e-6),
+        new.scale.z / old.scale.z.max(1e-6),
+    );
+    Transform {
+        translation: new.translation - rotation * (scale * old.translation),
+        rotation,
+        scale,
+    }
 }
 
 /// Put the play-space rig where the room's own pose leaves it.
