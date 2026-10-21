@@ -4,16 +4,17 @@
 
 - The gun is in the player's hand for the whole run. There is no zone to stand
   in and nothing that takes it away.
-- The gun stays in the hand the player keeps it in. Taking hold of the cube is a
-  squeeze and nothing else: it never passes the gun to the other hand.
+- The gun stays in the hand the player keeps it in until the other hand's
+  trigger calls for it. Taking hold of the cube is a squeeze and nothing else:
+  it never passes the gun to the other hand.
 - At the start of a run the gun is in the right hand.
 - A round starts on the trigger: the gun hand's own trigger, and nothing else.
   The face buttons are the game's other verbs — `A` swaps the view between VR
   and AR passthrough and confirms a menu, `B` calls the volley home, `Y` puts the
   room back in front of the player — so none of them fires.
-- A button swaps which hand the gun is kept in: `X` on the left controller, or
-  `X` in the desktop preview. That button is the only thing that moves the gun
-  between hands.
+- The other hand's trigger takes the gun. That pull is spent on the handover and
+  does not fire; the next pull from the hand now holding the gun does. There is
+  no separate hand-swap button.
 - The gun can be pointed anywhere the arm can point, but it only fires into the
   room from outside it: a trigger pull whose line would leave the cube, or one
   made with the muzzle already inside the cube, is refused, and nothing is spent
@@ -94,8 +95,9 @@ cube's surface, and how much of the cube it covers on the way is the shot.
   ball of the volley starts from the same point along the same line.
 - The balls leave in a stream: one every 0.12 seconds, so a full magazine reads
   as a burst rather than as a wall arriving at once.
-- The trigger does nothing until the volley is over. There is no partial
-  magazine and no second trigger pull in a round.
+- The held hand's trigger does nothing until the volley is over. There is no
+  partial magazine and no second trigger pull in a round. The other hand's
+  trigger can still take the gun while the volley is out.
 - Firing is uninterruptible. Once committed, the round plays out.
 
 ## Ball flight

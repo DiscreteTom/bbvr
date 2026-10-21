@@ -20,7 +20,8 @@ space: the cube is held in front of the player, not walked to.
 
 - The cube floats at chest height in front of the player, within reach.
 - The gun stays in the hand the player keeps it in, and never moves to the other
-  one on its own.
+  one on its own. Pulling the other hand's trigger takes it there; that pull is a
+  handover, and the next pull on the new holding hand fires.
 - The run's numbers ride the player's own hands, a panel on each, and each panel
   moves and turns with the hand under it: each is worn in the web between the
   thumb and the index finger, so the numbers are read off the hand already holding
@@ -109,7 +110,7 @@ is the lowest demand a VR action game can have while still being about the body.
 
 | Variant | Notes |
 | --- | --- |
-| Left or right handed | The gun stays in the hand the player keeps it in, and `X` swaps which that is; the cube can be held by either |
+| Left or right handed | The gun starts in the right hand, and the other hand's trigger takes it; the cube can be held by either |
 | One-handed | One hand can move the cube with its squeeze and turn it with its stick in turn, while the other fires the gun, with no loss |
 | Seated | Fully supported: the cube is held, not reached for on a floor |
 | Vibration | A level from silent to full, picked in the settings panel and saved with the profile. A level of zero drops every pulse before it reaches a controller |

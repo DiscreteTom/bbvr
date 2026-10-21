@@ -30,10 +30,12 @@ pub fn drive_world(world: &mut World) {
     // see the player, the room and the interface come to them, so the app does
     // not open on a menu that is behind the player who launched it.
     super::recenter::settle_in(world);
-    super::aim::update_handedness(world);
+    // The empty hand's trigger takes the gun before the gun is placed: the pull
+    // that takes it is spent on the handover, so it cannot also fire this frame.
+    let took_gun = super::aim::take_gun(world);
     super::ar::update_mode(world);
     super::aim::update_aim(world);
-    super::input::update_fire(world);
+    super::input::update_fire(world, took_gun);
     // And the button that calls the volley home, before the rules are stepped:
     // the balls it sends home are on their way on this frame rather than the
     // next one, and a round it ends has its last ball already flying.

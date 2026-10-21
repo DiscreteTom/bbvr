@@ -83,8 +83,8 @@ impl Default for Aim {
 /// Which hand the player keeps the gun in.
 ///
 /// The gun stays in this hand for the whole run, whether or not the hand is
-/// holding the cube. The A / X button swaps it, so a player who wants the gun
-/// on the other side is one press away from it.
+/// holding the cube. The other hand's trigger takes it, so a player who wants
+/// the gun on the other side pulls that trigger once and shoots on the next pull.
 #[derive(Resource)]
 pub struct PreferredHand(pub XrHand);
 

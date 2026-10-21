@@ -12,8 +12,7 @@
 
 use draclyn::ecs::prelude::World;
 use draclyn::{
-    InputState, KeyCode, MouseButton, Quat, Transform, Vec3, XrControllerButton, XrHand, XrRuntime,
-    XrTracker,
+    InputState, KeyCode, MouseButton, Quat, Transform, Vec3, XrHand, XrRuntime, XrTracker,
 };
 
 use crate::game::components::{Aim, CubePose, DesktopRig, Game, PreferredHand, RigRefs};
@@ -43,9 +42,9 @@ pub fn path(sim: &Sim, aim: &Aim) -> Vec<Vec3> {
 /// The hand the player keeps the gun in, which is the right one until they say
 /// otherwise.
 ///
-/// Only the swap button changes it. Taking hold of the cube with this hand, or
-/// with the other one, leaves the gun where it is: a squeeze moves the cube and
-/// nothing else.
+/// Only the other hand's trigger changes it. Taking hold of the cube with this
+/// hand, or with the other one, leaves the gun where it is: a squeeze moves the
+/// cube and nothing else.
 pub fn preferred_hand(world: &World) -> XrHand {
     world
         .get_resource::<PreferredHand>()
@@ -61,33 +60,40 @@ pub fn other_hand(hand: XrHand) -> XrHand {
     }
 }
 
-/// Swap the hand the gun is in when the player presses X.
+/// Take the gun in the other hand when that hand's trigger goes down.
 ///
-/// The left controller's face button is the whole of the game's handedness
-/// setting: nothing else about the run changes with the hand. `A` is the fire
-/// button — it does everything the trigger does (see [`super::input`]) — so the
-/// swap lives on `X` alone: the left controller's button, and the preview's own
-/// `X` key.
-pub fn update_handedness(world: &mut World) {
-    if !swap_pressed(world) {
-        return;
+/// Returns whether this frame's pull took the gun. The pull that takes it is
+/// only a handover: it does not also fire, so the next pull from the newly
+/// holding hand is the shot. A held hand's trigger is left for
+/// [`super::input::update_fire`], and a trigger outside a live run belongs to
+/// the interface instead.
+pub fn take_gun(world: &mut World) -> bool {
+    if !super::flow::playing(world) {
+        return false;
     }
-    let mut preferred = world.resource_mut::<PreferredHand>();
-    preferred.0 = other_hand(preferred.0);
-    log::info!("the gun is held in the {:?} hand now", preferred.0);
+    let held = preferred_hand(world);
+    // If both triggers arrive together, the gun already in hand keeps its shot
+    // rather than yielding to the empty hand.
+    if hand_trigger_just_pressed(world, held) {
+        return false;
+    }
+    let free = other_hand(held);
+    if !hand_trigger_just_pressed(world, free) {
+        return false;
+    }
+    world.insert_resource(PreferredHand(free));
+    log::info!("the gun is taken in the {free:?} hand");
+    true
 }
 
-/// Whether the player asked for the other hand this frame: `X` on the left
-/// controller, or `X` in the desktop preview.
-fn swap_pressed(world: &World) -> bool {
-    if let Some(runtime) = world.get_resource::<XrRuntime>() {
-        if runtime.is_running() {
-            return runtime.just_pressed(&XrTracker::Hand(XrHand::Left), XrControllerButton::X);
-        }
-    }
-    world
-        .get_resource::<InputState>()
-        .is_some_and(|input| input.keyboard.just_pressed(KeyCode::KeyX))
+/// Whether `hand` crossed the trigger press threshold this frame.
+///
+/// This is the one place the game reads a controller trigger edge, shared by
+/// taking the gun and firing it.
+pub(crate) fn hand_trigger_just_pressed(world: &World, hand: XrHand) -> bool {
+    world.get_resource::<XrRuntime>().is_some_and(|runtime| {
+        runtime.is_running() && runtime.trigger_just_pressed(&XrTracker::Hand(hand))
+    })
 }
 
 /// Recompute [`Aim`], place the gun, and tell the simulation where the muzzle
@@ -316,12 +322,13 @@ pub fn aimed_face(local_muzzle: Vec3, local_dir: Vec3) -> Option<Face> {
 mod tests {
     use super::*;
     use crate::game::components::Grab;
+    use crate::game::flow::Run;
     use draclyn::{XrControllerInput, XrFrame, XrSessionState};
 
-    /// A frame in which `button` went down on `hand`, and nothing else.
-    fn pressing(hand: XrHand, button: XrControllerButton) -> XrRuntime {
+    /// A frame in which `hand` pulled its trigger.
+    fn triggering(hand: XrHand) -> XrRuntime {
         let mut input = XrControllerInput::default();
-        input.buttons.insert(button, true);
+        input.trigger = 1.0;
         let mut frame = XrFrame::default();
         frame.controller_input.insert(XrTracker::Hand(hand), input);
         let mut runtime = XrRuntime::default();
@@ -330,15 +337,8 @@ mod tests {
         runtime
     }
 
-    /// The desktop preview's swap key, down this frame.
-    fn pressing_x() -> InputState {
-        let mut input = InputState::default();
-        input.keyboard.press(KeyCode::KeyX);
-        input
-    }
-
     /// Taking hold of the cube does not change which hand the gun is in: the
-    /// squeeze moves the cube, and only `A` / `X` moves the gun.
+    /// squeeze moves the cube, and only the empty hand's trigger moves the gun.
     #[test]
     fn taking_hold_of_the_cube_leaves_the_gun_in_its_hand() {
         let mut world = World::new();
@@ -366,50 +366,52 @@ mod tests {
         );
     }
 
-    /// `X` on the left controller swaps the gun over and back; `A` does not,
-    /// because it is the fire button.
+    /// The empty hand's trigger takes the gun. Once it has the gun, that same
+    /// trigger is a shot rather than another handover.
     #[test]
-    fn the_face_button_swaps_the_hand_the_gun_is_in() {
+    fn the_empty_hands_trigger_takes_the_gun() {
+        let mut world = World::new();
+        world.insert_resource(Run::Playing);
+        world.insert_resource(PreferredHand::default());
+        world.insert_resource(triggering(XrHand::Left));
+
+        assert!(take_gun(&mut world), "the empty hand's pull takes the gun");
+        assert_eq!(
+            preferred_hand(&world),
+            XrHand::Left,
+            "the left hand is now holding it"
+        );
+        assert!(
+            !take_gun(&mut world),
+            "the held hand's trigger is left for firing, not another handover"
+        );
+    }
+
+    /// A held hand's trigger does not move the gun to its other hand.
+    #[test]
+    fn the_held_hands_trigger_leaves_the_gun_there() {
+        let mut world = World::new();
+        world.insert_resource(Run::Playing);
+        world.insert_resource(PreferredHand::default());
+        world.insert_resource(triggering(XrHand::Right));
+
+        assert!(!take_gun(&mut world));
+        assert_eq!(preferred_hand(&world), XrHand::Right);
+    }
+
+    /// A trigger over a menu is the menu's click. It does not take the gun while
+    /// the run is not being played.
+    #[test]
+    fn a_menu_trigger_does_not_take_the_gun() {
         let mut world = World::new();
         world.insert_resource(PreferredHand::default());
-        world.insert_resource(pressing_x());
-        update_handedness(&mut world);
-        assert_eq!(preferred_hand(&world), XrHand::Left, "X in the preview");
-        world.insert_resource(pressing_x());
-        update_handedness(&mut world);
+        world.insert_resource(triggering(XrHand::Left));
+
+        assert!(!take_gun(&mut world));
         assert_eq!(
             preferred_hand(&world),
             XrHand::Right,
-            "and the same key swaps it back"
-        );
-
-        let mut world = World::new();
-        world.insert_resource(PreferredHand::default());
-        world.insert_resource(pressing(XrHand::Left, XrControllerButton::X));
-        update_handedness(&mut world);
-        assert_eq!(preferred_hand(&world), XrHand::Left, "X on the left hand");
-        world.insert_resource(pressing(XrHand::Left, XrControllerButton::X));
-        update_handedness(&mut world);
-        assert_eq!(preferred_hand(&world), XrHand::Right, "and it swaps back");
-
-        let mut world = World::new();
-        world.insert_resource(PreferredHand::default());
-        world.insert_resource(pressing(XrHand::Right, XrControllerButton::A));
-        update_handedness(&mut world);
-        assert_eq!(
-            preferred_hand(&world),
-            XrHand::Right,
-            "A fires instead, so it leaves the gun where it is"
-        );
-
-        let mut idle = World::new();
-        idle.insert_resource(PreferredHand::default());
-        idle.insert_resource(InputState::default());
-        update_handedness(&mut idle);
-        assert_eq!(
-            preferred_hand(&idle),
-            XrHand::Right,
-            "a frame with no press leaves the hands where they are"
+            "the menu keeps the trigger for itself"
         );
     }
 

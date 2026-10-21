@@ -296,7 +296,7 @@ Every block is the same material: what a block is, is its hit points.
 | Text height | 26 canvas pixels, which is 9.7 mm of panel: arm's-length reading |
 | Line | The round, the score and the run's timer, at 26 canvas pixels |
 | Run timer | The run's own clock, `m:ss`, counting up from the first frame: wall-clock seconds, aiming included, and it stops when the room is full. Minutes are not capped, so a long run reads `123:45` rather than wrapping |
-| Controls rows | Three rows under the numbers, at 22 canvas pixels, one per group of controls: the gun (trigger fires, `X` swaps hands, `A` swaps between the VR view and AR passthrough), the hand's other buttons (`B` calls all the balls home, `Y` puts the room back in front of the player) and the room (either stick turns it, squeeze moves it). Each row is centred on the panel rather than left-aligned to the one above it |
+| Controls rows | Three rows under the numbers, at 22 canvas pixels, one per group of controls: the gun (the trigger fires, the empty hand's trigger takes it, and `A` swaps between the VR view and AR passthrough), the hand's other buttons (`B` calls all the balls home, `Y` puts the room back in front of the player) and the room (either stick turns it, squeeze moves it). Each row is centred on the panel rather than left-aligned to the one above it |
 | Refused trigger | The run's numbers give way for 1.4 s to a warning naming why the shot did not happen — aim into the room, or take the gun out of it — worn in the refused red, then the numbers come back |
 | Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing |
@@ -327,8 +327,8 @@ than two copies of it, and neither reads right to left.
 | --- | --- |
 | Fire | The gun hand's trigger, and nothing else: the face buttons are the game's other verbs |
 | A menu's click | The trigger, in either hand's ray, and `A`. The trigger is the engine's own click; `A` is named as one too, so aiming at a menu button and pressing it opens it, in a headset and in the desktop preview alike |
-| The gun's hand | The right hand, until `X` swaps it |
-| Swap | `X` on the left controller; `X` in the desktop preview |
+| The gun's hand | The right hand at the start of a run |
+| Take the gun | The empty hand's trigger. The pull that takes it does not fire; the next pull from the new holding hand does. There is no dedicated swap button |
 | Swap the view | `A` on the right controller; `P` in the desktop preview. `A` is the view's own only while a run is being played: with a panel up it belongs to the panel it is aimed at, which is why `P` is read whatever the game is doing. VR is the app's own view, and AR passthrough shows the player's own room through it; a device that cannot composite the two refuses the swap and keeps the view it had |
 | Call the volley home | `B` on the right controller; `C` in the desktop preview. Every ball still out, and every ball the magazine has not fired, goes home at once, and the round is over when the last one is caught |
 | Reset the room | `Y` on the left controller; `R` in the desktop stand-in |

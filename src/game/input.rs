@@ -4,14 +4,15 @@
 //! only question a round asks is which face of the cube to shoot into, and when.
 //!
 //! The trigger is the gun hand's own, and it is the whole of firing: a round
-//! starts there and nowhere else. The face buttons are the game's other verbs —
-//! `A` swaps the view, `B` calls the volley home, `X` swaps the hands and `Y`
+//! starts there and nowhere else. The other hand's trigger takes the gun instead
+//! of firing; the pull that takes it does not shoot. The face buttons are the
+//! game's other verbs — `A` swaps the view, `B` calls the volley home and `Y`
 //! puts the room back in front of the player — so the one thing the trigger
 //! shares with them is the thing the trigger already is: the engine's own click
 //! on a menu (see [`crate::game::build_game`]), which every hand's ray answers.
 
 use draclyn::ecs::prelude::World;
-use draclyn::{InputState, MouseButton, XrHand, XrRuntime, XrTracker};
+use draclyn::{InputState, MouseButton, XrHand, XrRuntime};
 
 use crate::game::components::{Aim, Game};
 use crate::sim::grid::cell_center;
@@ -27,7 +28,7 @@ use crate::sim::{trace, Face, State};
 fn fire_pressed(world: &mut World, hand: XrHand) -> bool {
     if let Some(runtime) = world.get_resource::<XrRuntime>() {
         if runtime.is_running() {
-            return runtime.trigger_just_pressed(&XrTracker::Hand(hand));
+            return super::aim::hand_trigger_just_pressed(world, hand);
         }
     }
     world
@@ -40,7 +41,14 @@ fn fire_pressed(world: &mut World, hand: XrHand) -> bool {
 ///
 /// Starting the next run belongs to the end-of-run panel, which opens when a
 /// run ends — with a panel up, the trigger is a click, not a shot.
-pub fn update_fire(world: &mut World) {
+///
+/// `took_gun` is the frame's handover from [`super::aim::take_gun`]. The pull
+/// that takes the gun is spent on taking it, so it must not also fire in the
+/// same frame.
+pub fn update_fire(world: &mut World, took_gun: bool) {
+    if took_gun {
+        return;
+    }
     // A run the player is not playing does not fire: in a menu the trigger is
     // the click, and the title screen and the pause are both menus over it.
     if !super::flow::playing(world) {
@@ -160,7 +168,10 @@ pub fn fresh_seed() -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use draclyn::{XrControllerButton, XrControllerInput, XrFrame, XrSessionState};
+    use crate::game::components::PreferredHand;
+    use crate::game::flow::Run;
+    use crate::sim::Sim;
+    use draclyn::{XrControllerButton, XrControllerInput, XrFrame, XrSessionState, XrTracker};
 
     /// A running session whose `hand` is holding the trigger down.
     fn trigger_down(hand: XrHand) -> XrRuntime {
@@ -227,5 +238,35 @@ mod tests {
         world.insert_resource(XrRuntime::default());
         world.insert_resource(InputState::default());
         assert!(!fire_pressed(&mut world, XrHand::Right));
+    }
+
+    /// The first pull from the empty hand takes the gun and spends itself doing
+    /// so. The next pull from that hand is the shot.
+    #[test]
+    fn taking_the_gun_does_not_fire_and_the_next_pull_does() {
+        let mut world = World::new();
+        world.insert_resource(Run::Playing);
+        world.insert_resource(PreferredHand::default());
+        world.insert_resource(Game(Sim::new(1)));
+        world.insert_resource(Aim::default());
+        world.insert_resource(trigger_down(XrHand::Left));
+
+        let took_gun = crate::game::aim::take_gun(&mut world);
+        assert!(took_gun);
+        update_fire(&mut world, took_gun);
+        assert_eq!(
+            world.resource::<Game>().0.state,
+            State::Ready,
+            "the handover pull is not also a shot"
+        );
+
+        let took_gun = crate::game::aim::take_gun(&mut world);
+        assert!(!took_gun, "the gun is already in that hand");
+        update_fire(&mut world, took_gun);
+        assert_eq!(
+            world.resource::<Game>().0.state,
+            State::Resolving,
+            "the next pull from the holding hand fires"
+        );
     }
 }
