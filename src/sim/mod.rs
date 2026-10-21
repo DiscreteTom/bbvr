@@ -129,6 +129,12 @@ pub struct Sim {
     pub last_round_secs: f32,
     /// Hit points taken off blocks in the round being played.
     pub damage_this_round: u32,
+    /// Whether this volley has touched a block or reached a device yet.
+    ///
+    /// Wall bounces are not a round's payoff: a volley that only rings around
+    /// the room leaves it exactly as it found it, so it does not end the round
+    /// or scatter the next batch.
+    round_contact: bool,
     /// The most damage any single round of this run dealt.
     pub best_round_damage: u32,
     /// Which ball the player is firing.
@@ -172,6 +178,7 @@ impl Sim {
             run_secs: 0.0,
             last_round_secs: 0.0,
             damage_this_round: 0,
+            round_contact: false,
             best_round_damage: 0,
             ball_type: ball,
             batches: 1,
@@ -237,6 +244,7 @@ impl Sim {
         self.pending = self.magazine;
         self.emit_timer = 0.0;
         self.since_impact = 0.0;
+        self.round_contact = false;
         self.state = State::Resolving;
         true
     }

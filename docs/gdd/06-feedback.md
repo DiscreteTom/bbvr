@@ -207,13 +207,17 @@ the next one.
 
 ## The end of a round
 
-A round ends when the ball is back in the gun. That moment needs to be clearly
-marked so the player knows the round is over rather than paused.
+A round ends when the ball is back in the gun after touching a block or reaching
+a device. That moment needs to be clearly marked so the player knows the round
+is over rather than paused.
 
 - The catch is audible.
 - The growth follows immediately, with the round's blocks arriving in whichever
   cells the room had empty.
 - The growth's sound is identical every round: the beat the run is counted in.
+- A volley that only bounces off the walls leaves the round open. Its last catch
+  uses the ordinary home feedback, with no growth sound or scatter, because the
+  player still has the same round to retry.
 
 ## The end of a run
 

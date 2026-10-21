@@ -100,6 +100,9 @@ cube's surface, and how much of the cube it covers on the way is the shot.
   partial magazine and no second trigger pull in a round. The other hand's
   trigger can still take the gun while the volley is out.
 - Firing is uninterruptible. Once committed, the round plays out.
+- A volley that only bounces off the room's closed faces touches nothing in
+  the field. When its last ball comes home, the round stays open: nothing is
+  scored, the field does not grow, and the player may fire the next attempt.
 
 ## Ball flight
 
@@ -206,6 +209,8 @@ the outside.
   arc however the room is being worked.
 - The player never has to pick anything up and never has to catch.
 - The round ends when the last ball is in the gun again.
+- A round only ends after the volley has touched a block or reached a device.
+  Wall bounces alone are not a completed round.
 
 ### No clock, and one way out
 

@@ -30,6 +30,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Damage per impact | 1, never changes |
 | A shot the room will not take | Refused: the growth's knock plays, and no ball is spent. The room will not take a line that misses the cube, or a muzzle already inside it |
 | Calling the volley home | `B` on the right controller, `C` in the desktop preview. Every ball still out, and every ball the magazine has not fired, goes home at once; the round ends when the last one is caught, and the field grows as it does at the end of any round. A called ball is done with the room as it is called, so nothing in the way can turn it around |
+| A volley that touches nothing | Wall bounces do not complete a round. When the last ball comes home, the round stays open with no score change and no scatter, and the player can aim again |
 
 ## Balls
 
@@ -398,7 +399,7 @@ slot to pick between.
 
 | Constant | Value |
 | --- | --- |
-| When it is written | At the end of every round — the last ball back in the gun, the room's next batch just landed — and once more the moment a run starts |
+| When it is written | At the end of every completed round — the last ball back in the gun after a block hit or device, with the room's next batch just landed — and once more the moment a run starts. A wall-only volley writes nothing because its round is still in progress |
 | What it holds | Every occupied cell of the room: each block with the hit points it has left, and each device, with the laser's axes. Plus the balls in the magazine — the round's pickup already in it, since the save is written once the bonus has joined it — the round, the score, the best round damage, the run's clock, and where the run's own random sequence had got to: the rounds after a save are the ones the run would have played |
 | What a save is | A round about to start: nothing is in flight, and the window is chosen again when the next shot is fired |
 | When it is taken down | The moment the run ends: a full room leaves nothing to continue, and the menu offers none |

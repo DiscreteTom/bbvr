@@ -57,7 +57,16 @@ impl Sim {
         self.watch_for_stall(dt, &mut commands, &mut events);
         self.emit(dt, &mut commands, &mut events);
         if self.pending == 0 && self.balls.is_empty() {
-            self.end_round(&mut events);
+            if self.round_contact {
+                self.end_round(&mut events);
+            } else {
+                // A volley that only bounced off the room's own walls changed
+                // nothing. Let the player aim again in the same round instead
+                // of charging the field a round for a shot that never reached
+                // it.
+                self.state = State::Ready;
+                self.since_impact = 0.0;
+            }
         }
 
         self.events = events;
@@ -142,6 +151,7 @@ impl Sim {
         if self.field.get(cell.0, cell.1, cell.2).block().is_none() {
             return;
         }
+        self.round_contact = true;
         let destroyed = self.field.damage(cell.0, cell.1, cell.2);
         self.damage_this_round += 1;
         self.score += SCORE_PER_DAMAGE;
@@ -168,6 +178,7 @@ impl Sim {
         let Some(device) = self.field.get(at.0, at.1, at.2).device() else {
             return;
         };
+        self.round_contact = true;
         self.since_impact = 0.0;
         match device {
             Device::Laser { .. } => {
@@ -322,6 +333,7 @@ impl Sim {
         self.best_round_damage = self.best_round_damage.max(self.damage_this_round);
         let dealt_damage = self.damage_this_round > 0;
         self.damage_this_round = 0;
+        self.round_contact = false;
         self.score += SCORE_PER_ROUND;
         self.round = played + 1;
         self.since_impact = 0.0;

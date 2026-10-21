@@ -393,6 +393,7 @@ fn a_round_can_grow_a_block_into_the_cell_a_laser_fired_from() {
         );
         // The volley is home: the next frame is the one that ends the round.
         sim.state = State::Resolving;
+        sim.round_contact = true;
         sim.update(STEP, &[]);
         sim
     };
@@ -497,6 +498,9 @@ fn the_anti_loop_scrambler_leaves_with_its_round() {
         BallType::Standard,
     ));
     sim.state = State::Resolving;
+    // The anti-loop intervention stands in for a round that reached something;
+    // this test is about the triggered scrambler leaving with that round.
+    sim.round_contact = true;
 
     sim.update(STEP, &[]);
 

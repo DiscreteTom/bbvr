@@ -11,11 +11,13 @@
 3. **Flight** — the balls enter, bounce off the five closed faces, the blocks
    and the devices, and take a hit point off each block they meet.
 4. **Home** — each ball finds the window again, leaves the cube, and flies back
-   to the gun. The round is over when the last one is in the gun.
-5. **Scatter** — the field grows: a batch of new blocks lands in random empty
-   cells of the room, one hit point tougher than the round before, with the
-   round's ball pickup and up to three random devices. The batch opens at eight
-   blocks and doubles every ten rounds, up to 128.
+   to the gun. A round is complete when the last one is in the gun **and the
+   volley touched a block or reached a device**. A volley that only bounced off
+   the room's walls leaves the round open, so the player can aim again.
+5. **Scatter** — a completed round grows the field: a batch of new blocks lands
+   in random empty cells of the room, one hit point tougher than the round
+   before, with the round's ball pickup and up to three random devices. The
+   batch opens at eight blocks and doubles every ten rounds, up to 128.
 
 Steps 1–2 take as long as the player wants: there is no clock. Steps 3–4 take a
 second to about a dozen seconds, depending on the line and the size of the

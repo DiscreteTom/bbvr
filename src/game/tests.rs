@@ -352,8 +352,8 @@ fn a_ball_fired_at_the_window_goes_in_and_comes_home() {
     );
     assert_eq!(
         table.sim().rounds_survived(),
-        1,
-        "and the round it was fired in is over"
+        0,
+        "a ball that only crossed an empty room leaves the round open"
     );
 }
 

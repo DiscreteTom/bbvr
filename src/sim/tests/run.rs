@@ -14,6 +14,10 @@ pub(super) fn play_at(sim: &mut Sim, face: Face) {
     let (muzzle, dir) = shot_at(face);
     sim.track(muzzle, dir);
     assert!(sim.fire(muzzle, dir), "the round armed");
+    // These rounds stand in for a volley that reached the field. The test
+    // flight cannot collide, and the cases below are about what happens after
+    // a completed round, not about the contact that completed it.
+    sim.round_contact = true;
     play_round(sim);
 }
 
@@ -39,12 +43,42 @@ fn a_round_is_one_ball_which_comes_home() {
     assert!(sim.pending > 0, "the volley is still leaving the muzzle");
     assert!(!sim.fire(muzzle, dir), "and there is no second shot");
 
+    // The test flight does not collide; mark this as the completed volley the
+    // round's ending is about.
+    sim.round_contact = true;
     play_round(&mut sim);
 
     assert_eq!(sim.state, State::Ready);
     assert!(sim.balls.is_empty(), "every ball of the volley came home");
     assert_eq!(sim.round, 2);
     assert!(sim.score > 0, "the round scored something");
+}
+
+#[test]
+fn a_volley_that_only_hits_walls_does_not_advance_the_round() {
+    let mut sim = at_rest_sim();
+    let score = sim.score;
+    let field = sim.field.clone();
+    let (muzzle, dir) = shot_at(Face::NegZ);
+    sim.track(muzzle, dir);
+    assert!(sim.fire(muzzle, dir));
+
+    play_round(&mut sim);
+
+    assert_eq!(sim.state, State::Ready, "the player can fire again");
+    assert_eq!(sim.round, 1, "the same round is still being played");
+    assert_eq!(sim.score, score, "nothing was scored for the wall bounces");
+    assert_eq!(
+        sim.field.entries(),
+        field.entries(),
+        "the room did not scatter a new batch"
+    );
+    assert!(
+        !sim.events
+            .iter()
+            .any(|event| matches!(event, Event::RoundEnded { .. } | Event::Grown { .. })),
+        "no round-ending feedback was emitted"
+    );
 }
 
 #[test]
