@@ -80,7 +80,7 @@ fn firing_kicks_the_hand_the_gun_is_in() {
 fn the_ball_coming_home_buzzes_the_gun_hand() {
     let (mut world, probe) = world_with_hands(1.0);
 
-    on_events(&mut world, &[Event::Collected]);
+    on_events(&mut world, &[Event::Collected { at: Vec3::ZERO }]);
 
     assert_eq!(
         probe.pulses(),
@@ -94,7 +94,7 @@ fn the_ball_coming_home_follows_the_gun_to_the_other_hand() {
     let (mut world, probe) = world_with_hands(1.0);
     world.resource_mut::<PreferredHand>().0 = XrHand::Left;
 
-    on_events(&mut world, &[Event::Collected]);
+    on_events(&mut world, &[Event::Collected { at: Vec3::ZERO }]);
 
     assert_eq!(
         probe.pulses(),
@@ -165,7 +165,10 @@ fn the_barrel_kicks_with_the_hand_that_feels_it() {
 
     on_events(
         &mut world,
-        &[Event::Collected, Event::BallPickup { at: (4, 4, 4) }],
+        &[
+            Event::Collected { at: Vec3::ZERO },
+            Event::BallPickup { at: (4, 4, 4) },
+        ],
     );
     assert!(
         world.resource::<Recoil>().0 > 0.0,
@@ -194,7 +197,7 @@ fn the_barrel_kicks_even_with_vibration_off() {
     let (mut world, probe) = world_with_hands(0.0);
     world.insert_resource(Recoil::default());
 
-    on_events(&mut world, &[Event::Collected]);
+    on_events(&mut world, &[Event::Collected { at: Vec3::ZERO }]);
 
     assert!(probe.pulses().is_empty(), "a silent hand stays silent");
     assert!(
@@ -211,7 +214,10 @@ fn turning_vibration_off_silences_every_pulse() {
     fire(&mut world, XrHand::Right);
     on_events(
         &mut world,
-        &[Event::Collected, Event::BallPickup { at: (4, 4, 4) }],
+        &[
+            Event::Collected { at: Vec3::ZERO },
+            Event::BallPickup { at: (4, 4, 4) },
+        ],
     );
 
     assert!(probe.pulses().is_empty(), "a silent hand stays silent");
@@ -243,5 +249,5 @@ fn a_world_with_no_headset_drops_its_pulses() {
     world.remove_resource::<XrRuntime>();
 
     fire(&mut world, XrHand::Right);
-    on_events(&mut world, &[Event::Collected]);
+    on_events(&mut world, &[Event::Collected { at: Vec3::ZERO }]);
 }

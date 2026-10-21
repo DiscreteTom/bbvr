@@ -42,6 +42,8 @@ Every tunable number in these documents, in one place. Change the value here and
 | Ball look in flight | Fixed: no change of size, colour or brightness at any point |
 | Ball size in a run | One size for every ball: 42 mm |
 | Ball collected when | It reaches the gun outside the window |
+| Fire burst | 10 yellow 3D sparks, one-shot for 0.16 s, in a 24° cone along the locked shot and starting at 0.75–1.25 m/s with 7/s damping. One burst per ball leaving the muzzle |
+| Home burst | 14 blue 3D sparks, one-shot for 0.16 s, sprayed in every direction at 0.45–0.85 m/s with 5/s damping. One burst per ball reaching the muzzle |
 | Aim line reflections shown | 6 |
 | Aim line thickness | 7 mm across, drawn as a beam of a 3.5 mm radius |
 | Aim line starts | 8 cm in front of the muzzle |
@@ -233,7 +235,7 @@ Every block is the same material: what a block is, is its hit points.
 | --- | --- |
 | Impact flash | 0.14 s on the struck block and at the impact point |
 | Impact flashes at the impact point | 4, one per impact, drawn around the struck cell (108% of a cell) and grown by 45% as they fade. They are geometry, not lights: a light would make every lit fragment of the cube run one more BRDF for every impact still in flight |
-| Break burst | 32 additive 3D sparks, one-shot for 0.5 s, starting 65–115 cm/s with 4/s damping and a small outward acceleration, so they stay close to the broken cell. The emitter is removed 0.08 s after its particles finish |
+| Break burst | 32 white additive 3D sparks, one-shot for 0.5 s, starting 65–115 cm/s with 4/s damping and a small outward acceleration, so they stay close to the broken cell. The emitter is removed 0.08 s after its particles finish |
 | Gun kick | The barrel kicks on the same three moments the hand feels — firing, ball home, pickup collected — and never on an impact |
 | Scrambled ball | Unchanged in size and colour: its turn and the warble are the whole read |
 | Laser beam | 12 mm thick, fades over 0.18 s after the sweep |

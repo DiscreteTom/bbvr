@@ -64,7 +64,7 @@ fn a_ball_that_leaves_the_room_comes_home() {
     assert!(
         sim.events
             .iter()
-            .any(|event| matches!(event, Event::Collected)),
+            .any(|event| matches!(event, Event::Collected { .. })),
         "the ball left the room and came home"
     );
     assert_eq!(sim.state, State::Ready, "and the round ended");
@@ -90,10 +90,15 @@ fn a_ball_takes_a_hit_point_off_the_block_it_meets() {
         2,
         "the block is one hit point worn"
     );
-    match sim.events.first() {
-        Some(Event::Hit { destroyed, .. }) => assert!(!destroyed),
-        other => panic!("expected a hit, got {other:?}"),
-    }
+    let hit = sim
+        .events
+        .iter()
+        .find_map(|event| match event {
+            Event::Hit { destroyed, .. } => Some(*destroyed),
+            _ => None,
+        })
+        .expect("the contact is reported as a hit");
+    assert!(!hit);
 }
 
 #[test]
@@ -153,7 +158,7 @@ fn a_ball_inside_is_never_called_home_by_a_clock() {
     assert!(
         !sim.events
             .iter()
-            .any(|event| matches!(event, Event::Collected)),
+            .any(|event| matches!(event, Event::Collected { .. })),
         "and nothing came home"
     );
 }
@@ -198,7 +203,7 @@ fn the_player_can_call_the_whole_volley_home() {
     assert_eq!(
         sim.events
             .iter()
-            .filter(|event| matches!(event, Event::Collected))
+            .filter(|event| matches!(event, Event::Collected { .. }))
             .count(),
         1,
         "the one ball of the volley came home to the gun"
@@ -426,7 +431,7 @@ fn every_ball_that_comes_home_on_one_frame_leaves() {
     assert_eq!(
         sim.events
             .iter()
-            .filter(|event| matches!(event, Event::Collected))
+            .filter(|event| matches!(event, Event::Collected { .. }))
             .count(),
         3,
         "every ball that came home was counted home"

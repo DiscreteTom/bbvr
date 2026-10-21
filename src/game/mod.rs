@@ -32,6 +32,7 @@ pub mod marker;
 pub mod menu;
 pub mod meta;
 pub mod music;
+pub mod muzzle_fx;
 pub mod panel;
 pub mod pause;
 pub mod perf;
@@ -176,6 +177,8 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(Recoil::default());
     app.world.insert_resource(Effects::default());
     app.world.insert_resource(break_fx::BreakBursts::default());
+    app.world
+        .insert_resource(muzzle_fx::MuzzleBursts::default());
     app.world.insert_resource(laser_fx::Lasers::default());
     app.world.insert_resource(flight::Flights::default());
     app.world.insert_resource(touches::Touches::default());

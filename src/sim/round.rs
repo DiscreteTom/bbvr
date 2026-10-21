@@ -55,7 +55,7 @@ impl Sim {
         }
         // Then the rules that watch the clock, and the muzzle.
         self.watch_for_stall(dt, &mut commands, &mut events);
-        self.emit(dt, &mut commands);
+        self.emit(dt, &mut commands, &mut events);
         if self.pending == 0 && self.balls.is_empty() {
             self.end_round(&mut events);
         }
@@ -131,7 +131,7 @@ impl Sim {
             // has arrived; the distance is the same in either space.
             if phase == Phase::Home && (self.muzzle - pos).length() <= RETURN_ARRIVAL {
                 collected.push(slot);
-                events.push(Event::Collected);
+                events.push(Event::Collected { at: self.muzzle });
             }
         }
         collected
@@ -222,7 +222,7 @@ impl Sim {
     /// There is no cap on how many balls can be in the air: the magazine has no
     /// maximum, so a run that has grown to a stream has that whole stream out
     /// at once, one ball every [`STREAM_INTERVAL`].
-    fn emit(&mut self, dt: f32, commands: &mut Vec<BallCommand>) {
+    fn emit(&mut self, dt: f32, commands: &mut Vec<BallCommand>, events: &mut Vec<Event>) {
         if self.pending == 0 {
             return;
         }
@@ -241,6 +241,10 @@ impl Sim {
                 muzzle: self.volley,
                 aim: self.aim,
                 ball_type: self.ball_type,
+            });
+            events.push(Event::BallFired {
+                at: self.volley,
+                dir: self.aim,
             });
             self.pending -= 1;
             self.emit_timer += STREAM_INTERVAL;

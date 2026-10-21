@@ -245,6 +245,24 @@ pub const BREAK_BURST_GRAVITY: f32 = -0.7;
 pub const BREAK_BURST_RADIUS: f32 = CELL * 0.32;
 pub const BREAK_BURST_CLEANUP_PAD: f32 = 0.08;
 
+/// The short sparks at the gun's muzzle: yellow when a ball leaves, blue when
+/// one comes home. Both are per ball, so a stream of shots reads as a stream of
+/// small flashes rather than one flash for the whole volley.
+pub const MUZZLE_BURST_SECS: f32 = 0.16;
+pub const MUZZLE_BURST_SIZE: f32 = 0.014;
+pub const MUZZLE_BURST_CLEANUP_PAD: f32 = 0.04;
+pub const FIRE_BURST_PARTICLES: usize = 10;
+pub const FIRE_BURST_SPREAD: f32 = 24.0;
+pub const FIRE_BURST_VELOCITY_MIN: f32 = 0.75;
+pub const FIRE_BURST_VELOCITY_MAX: f32 = 1.25;
+pub const FIRE_BURST_DAMPING: f32 = 7.0;
+pub const FIRE_BURST_RADIUS: f32 = 0.008;
+pub const HOME_BURST_PARTICLES: usize = 14;
+pub const HOME_BURST_VELOCITY_MIN: f32 = 0.45;
+pub const HOME_BURST_VELOCITY_MAX: f32 = 0.85;
+pub const HOME_BURST_DAMPING: f32 = 5.0;
+pub const HOME_BURST_RADIUS: f32 = 0.018;
+
 /// The room's key light, and what it drops to when the run ends.
 pub const KEY_LIGHT_ENERGY: f32 = 1.25;
 pub const KEY_LIGHT_COLOR: Color = Color::rgb(1.0, 0.97, 0.92);
@@ -339,9 +357,16 @@ pub const SCRAMBLER_COLOR: Color = Color::rgb(0.30, 1.0, 1.0);
 /// A struck block flashes toward this, so the impact is visible through the
 /// window from across the play space without reading anything.
 pub const IMPACT_FLASH_COLOR: Color = Color::rgb(1.0, 0.98, 0.90);
-/// A broken block's spark starts hot and fades through red to transparent.
-pub const BREAK_BURST_COLOR: Color = Color::rgb(1.0, 0.72, 0.22);
-pub const BREAK_BURST_END_COLOR: Color = Color::rgba(1.0, 0.16, 0.06, 0.0);
+/// A broken block's spark starts white and fades out without taking on a
+/// colour of its own, leaving the game's green, yellow and blue meanings free.
+pub const BREAK_BURST_COLOR: Color = Color::rgb(1.0, 0.98, 0.94);
+pub const BREAK_BURST_END_COLOR: Color = Color::rgba(1.0, 1.0, 1.0, 0.0);
+/// The muzzle's two moments: a yellow cone leaving with each ball, and a blue
+/// catch when one arrives.
+pub const FIRE_BURST_COLOR: Color = Color::rgba(1.0, 0.82, 0.16, 1.0);
+pub const FIRE_BURST_END_COLOR: Color = Color::rgba(1.0, 0.38, 0.03, 0.0);
+pub const HOME_BURST_COLOR: Color = Color::rgba(0.22, 0.62, 1.0, 1.0);
+pub const HOME_BURST_END_COLOR: Color = Color::rgba(0.06, 0.22, 0.90, 0.0);
 
 /// The hit-point colour ramp, low to high: `(hit points left, colour)`.
 ///

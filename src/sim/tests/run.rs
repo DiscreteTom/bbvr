@@ -69,6 +69,33 @@ fn one_trigger_pull_fires_the_whole_magazine() {
     assert_eq!(most_out, 5, "all five balls of the volley were out at once");
     assert!(sim.balls.is_empty(), "and every one of them came home");
     assert_eq!(sim.pending, 0);
+
+    let fired: Vec<_> = sim
+        .events
+        .iter()
+        .filter_map(|event| match event {
+            Event::BallFired { at, dir } => Some((*at, *dir)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        fired,
+        vec![(muzzle, dir); 5],
+        "every ball reports its own launch at the locked volley point"
+    );
+    let home: Vec<_> = sim
+        .events
+        .iter()
+        .filter_map(|event| match event {
+            Event::Collected { at } => Some(*at),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        home,
+        vec![muzzle; 5],
+        "and every ball reports its own return to the muzzle"
+    );
 }
 
 /// The magazine has no maximum, so neither has the air the volley is flying

@@ -16,6 +16,7 @@ use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{Color, Mesh3D, Transform, Vec3};
 
 use crate::game::components::{RigRefs, Views};
+use crate::game::muzzle_fx::Moment as MuzzleMoment;
 use crate::game::tuning::*;
 use crate::sim::grid::{cell_center, idx};
 use crate::sim::Event;
@@ -35,6 +36,8 @@ pub struct Effects {
 pub fn on_events(world: &mut World, events: &[Event]) {
     for event in events {
         match event {
+            Event::BallFired { at, dir } => muzzle_burst(world, MuzzleMoment::Fired, *at, *dir),
+            Event::Collected { at } => muzzle_burst(world, MuzzleMoment::Home, *at, Vec3::ZERO),
             Event::Hit { cell, destroyed } => {
                 impact_cell(world, *cell);
                 if *destroyed {
@@ -73,7 +76,16 @@ pub fn update(world: &mut World, dt: f32) {
     super::laser_fx::update(world, dt);
     flashes_and_markers(world, dt);
     super::break_fx::update(world, dt);
+    super::muzzle_fx::update(world, dt);
     super::flight::update(world, dt);
+}
+
+/// A short spark at the muzzle, in the room's own space.
+fn muzzle_burst(world: &mut World, moment: MuzzleMoment, at: Vec3, dir: Vec3) {
+    let Some(room) = world.get_resource::<RigRefs>().map(|refs| refs.cube.root) else {
+        return;
+    };
+    super::muzzle_fx::start(world, room, moment, at, dir);
 }
 
 /// A broken block's own moment: the impact read, then the sparks it leaves.
@@ -412,6 +424,41 @@ mod tests {
             .expect("the broken block leaves sparks");
         assert_eq!(transform.translation, cell_center(cell.0, cell.1, cell.2));
         assert!(particles.one_shot);
+    }
+
+    #[test]
+    fn every_fired_ball_and_every_ball_home_gets_its_own_muzzle_burst() {
+        let mut world = test_support::world_with(14);
+        let room = world.spawn(Transform::default()).id();
+        world.insert_resource(refs_with_marker(room));
+        let first = Vec3::new(0.0, 0.0, -0.8);
+        let second = Vec3::new(0.1, 0.0, -0.8);
+        let home = Vec3::new(0.1, 0.2, -0.8);
+
+        on_events(
+            &mut world,
+            &[
+                Event::BallFired {
+                    at: first,
+                    dir: Vec3::Z,
+                },
+                Event::BallFired {
+                    at: second,
+                    dir: Vec3::Z,
+                },
+                Event::Collected { at: home },
+            ],
+        );
+
+        let mut emitters = QueryState::<(&Particles3D, &Transform)>::new(&mut world);
+        let bursts: Vec<_> = emitters
+            .iter(&world)
+            .map(|(particles, transform)| (particles.material.color, transform.translation))
+            .collect();
+        assert_eq!(bursts.len(), 3, "each ball's two ends get their own burst");
+        assert_eq!(bursts[0], (FIRE_BURST_COLOR, first));
+        assert_eq!(bursts[1], (FIRE_BURST_COLOR, second));
+        assert_eq!(bursts[2], (HOME_BURST_COLOR, home));
     }
 
     #[test]

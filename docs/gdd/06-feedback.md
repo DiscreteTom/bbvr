@@ -36,10 +36,25 @@ hit is never missed.
 - The flash is geometry, not a light. A light at the impact point would join
   every draw in the cube and make every lit fragment pay for each impact still
   in flight; a field that is being shot at has several.
-- A block that breaks leaves a small firework at its cell: bright sparks burst
-  outward in every direction, slow quickly, and fade before they can reach far
-  into the neighbouring cells. The burst belongs to the room, so it travels
-  with the cube if the player is still working it.
+- A block that breaks leaves a small white firework at its cell: bright sparks
+  burst outward in every direction, slow quickly, and fade before they can
+  reach far into the neighbouring cells. The burst belongs to the room, so it
+  travels with the cube if the player is still working it.
+
+## Shot and return bursts
+
+- Every ball gets a short yellow spark burst as it leaves the muzzle. The
+  sparks follow the locked shot direction, so a long volley reads as a stream
+  of separate muzzle flashes rather than one flash for the trigger pull.
+- Every ball gets a short blue spark burst at the muzzle when it comes home.
+  The blue spray is radial, marking the catch without suggesting that another
+  shot went out.
+- A ball that was never fired gets no fire burst and no home burst. Calling a
+  volley home therefore marks the balls actually in flight, not the unfired
+  remainder of the magazine.
+- Both bursts are brief and belong to the room's space. A normal stream can
+  overlap two of them, but each stays compact enough to read as its own event,
+  and the emitters are removed shortly after their particles finish.
 
 ## The window
 

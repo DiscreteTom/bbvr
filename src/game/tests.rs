@@ -347,7 +347,7 @@ fn a_ball_fired_at_the_window_goes_in_and_comes_home() {
         table
             .events()
             .iter()
-            .any(|event| matches!(event, Event::Collected)),
+            .any(|event| matches!(event, Event::Collected { .. })),
         "the ball came home"
     );
     assert_eq!(
@@ -449,7 +449,7 @@ fn a_full_field_leaves_a_ball_the_room_s_outer_layer_to_fly_in() {
         table
             .events()
             .iter()
-            .any(|event| matches!(event, Event::Collected)),
+            .any(|event| matches!(event, Event::Collected { .. })),
         "the shot found its way back out of a room walled in by the field"
     );
 }
@@ -546,7 +546,7 @@ fn a_volley_called_home_comes_out_of_a_full_field_to_the_gun() {
         let collected = table
             .events()
             .iter()
-            .filter(|event| matches!(event, Event::Collected))
+            .filter(|event| matches!(event, Event::Collected { .. }))
             .count();
         (frames, collected)
     };
@@ -757,7 +757,7 @@ fn a_room_worked_under_a_ball_on_its_way_home_does_not_keep_it_from_coming_back(
         table
             .events()
             .iter()
-            .any(|event| matches!(event, Event::Collected)),
+            .any(|event| matches!(event, Event::Collected { .. })),
         "the ball came home with the room still being worked"
     );
 }
@@ -890,7 +890,7 @@ fn the_flight_out_of_the_room_is_not_bent_by_the_room_being_worked() {
         table
             .events()
             .iter()
-            .any(|event| matches!(event, Event::Collected)),
+            .any(|event| matches!(event, Event::Collected { .. })),
         "and the ball still came home"
     );
 }

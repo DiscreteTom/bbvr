@@ -67,7 +67,7 @@ pub fn fire(world: &mut World, hand: XrHand) {
 pub fn on_events(world: &mut World, events: &[Event]) {
     for event in events {
         let moment = match event {
-            Event::Collected => HOME,
+            Event::Collected { .. } => HOME,
             Event::BallPickup { .. } => REWARD,
             _ => continue,
         };

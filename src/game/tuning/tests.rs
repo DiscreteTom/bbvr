@@ -74,3 +74,33 @@ fn the_ramp_holds_its_ends() {
     assert_eq!(ramp(0), ramp(1), "nothing falls off the bottom either");
     assert_eq!(block_color(-3), block_color(1));
 }
+
+#[test]
+fn the_particle_moments_use_three_distinct_colours() {
+    let fire = FIRE_BURST_COLOR;
+    let home = HOME_BURST_COLOR;
+    let broken = BREAK_BURST_COLOR;
+
+    assert!(
+        fire.r > 0.95 && fire.g > 0.75 && fire.b < 0.3,
+        "the muzzle flash is yellow: {fire:?}"
+    );
+    assert!(
+        broken.r > 0.95 && broken.g > 0.95 && broken.b > 0.90,
+        "a broken block leaves white sparks: {broken:?}"
+    );
+    assert!(
+        home.b > home.r * 1.5 && home.b > home.g,
+        "a ball coming home leaves blue sparks: {home:?}"
+    );
+    for (left, right, what) in [
+        (fire, broken, "fire and break"),
+        (fire, home, "fire and home"),
+        (broken, home, "break and home"),
+    ] {
+        assert!(
+            apart(left, right) > 0.45,
+            "{what} particles are too close in colour: {left:?} vs {right:?}"
+        );
+    }
+}

@@ -330,6 +330,9 @@ pub fn refusal(from: Vec3, dir: Vec3) -> Option<Refusal> {
 /// Something the simulation did, for the view to show.
 #[derive(Clone, Debug)]
 pub enum Event {
+    /// A ball left the muzzle. The position and direction are in the cube's
+    /// own space, where the volley was locked when the trigger was pulled.
+    BallFired { at: Vec3, dir: Vec3 },
     /// A ball took a hit point off a block.
     Hit {
         cell: (i32, i32, i32),
@@ -347,8 +350,9 @@ pub enum Event {
         pos: Vec3,
         spawned_at: Option<(i32, i32, i32)>,
     },
-    /// A ball came home to the gun.
-    Collected,
+    /// A ball came home to the gun, at the muzzle's current position in the
+    /// cube's own space.
+    Collected { at: Vec3 },
     /// The player called the volley home: every ball still out — and every ball
     /// the magazine had not fired yet — is on its way to the gun, and the round
     /// is over as soon as the last of them is caught.
