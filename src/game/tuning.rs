@@ -77,7 +77,7 @@ pub const MENU_RETURN_SECS: f32 = 0.35;
 pub const TRAIL_LIFETIME: f32 = 0.18;
 pub const TRAIL_POINTS: usize = 16;
 pub const TRAIL_MIN_DISTANCE: f32 = 0.012;
-pub const TRAIL_RADIUS: f32 = 0.006;
+pub const TRAIL_RADIUS: f32 = 0.0105;
 /// The tail is this share of the head's width, giving the trail a tapered
 /// spear rather than a uniform tube.
 pub const TRAIL_TAIL_SCALE: f32 = 0.12;

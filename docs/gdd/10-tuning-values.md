@@ -23,7 +23,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | --- | --- |
 | Starting magazine | 1 ball |
 | Ball pickup bonus | +1 ball, live from the next round |
-| Ball trail | A blended crossed ribbon through up to 16 recent positions, sampled every 12 mm and expiring after 0.18 s. It is 12 mm wide at the ball, tapers to 12% of that at the tail, and fades toward transparent. Run balls use their own glow colour; the menu ball uses its pale blue |
+| Ball trail | A blended crossed ribbon through up to 16 recent positions, sampled every 12 mm and expiring after 0.18 s. It is 21 mm wide at the ball — half the standard ball's radius on each side — tapers to 12% of that at the tail, and fades toward transparent. Run balls use their own glow colour; the menu ball uses its pale blue |
 | Recalled ball colour | The ball's normal body, glow and trail are multiplied by 0.58 while it is returning to the gun. The menu ball uses the same dimmed value once its miss timer begins the return |
 | Ball pickups per round | 1, guaranteed |
 | Maximum magazine | None |

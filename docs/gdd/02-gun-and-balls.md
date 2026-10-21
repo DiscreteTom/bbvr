@@ -136,9 +136,10 @@ cube's surface, and how much of the cube it covers on the way is the shot.
   pocket of the field stays there until it grinds its way out or finds the
   window.
 - Every ball leaves a short, fading 3D trail through the positions it has just
-  flown. It is a crossed ribbon that starts at the ball's full width, tapers to
-  a fine tail and fades out; it follows the ball's own colour, and is present in
-  the menu's one shot as well as a run's volley.
+  flown. It is a crossed ribbon whose head is half the standard ball's radius on
+  either side of its line, tapers to a fine tail and fades out; it follows the
+  ball's own colour, and is present in the menu's one shot as well as a run's
+  volley.
 
 ### Why the closed box matters
 
