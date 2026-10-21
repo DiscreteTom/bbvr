@@ -12,12 +12,7 @@ fn main() -> draclyn::AppExit {
     // The preview window mirrors the headset, but it also draws the whole scene
     // a third time (window plus one pass per eye). Set `BBVR_NO_PREVIEW=1` to
     // stop drawing the window while a session is running.
-    let config = draclyn::game_config!()
-        .with_title("BBVR")
-        .with_xr(draclyn::XrConfig {
-            desktop_preview: std::env::var_os("BBVR_NO_PREVIEW").is_none(),
-            ..Default::default()
-        });
+    let config = bbvr::game_config(std::env::var_os("BBVR_NO_PREVIEW").is_none());
     let mut app = draclyn::AppBuilder::new()
         .game_config(config)
         .build_xr_with(bbvr::build_game);

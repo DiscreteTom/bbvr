@@ -329,7 +329,7 @@ than two copies of it, and neither reads right to left.
 | Constant | Value |
 | --- | --- |
 | Fire | The gun hand's trigger, and nothing else: the face buttons are the game's other verbs |
-| A menu's click | The trigger, in either hand's ray, and `A`. The trigger is the engine's own click; `A` is named as one too, so aiming at a menu button and pressing it opens it, in a headset and in the desktop preview alike |
+| A helper panel's click | The trigger, in either hand's ray, and `A` while help, the leaderboard, the settings or the credits is open. The main menu itself is selected by shooting its cubes, not by a UI click |
 | The gun's hand | The right hand at the start of a run |
 | Take the gun | The empty hand's trigger. The pull that takes it does not fire; the next pull from the new holding hand does. There is no dedicated swap button |
 | Swap the view | `A` on the right controller; `P` in the desktop preview. `A` is the view's own only while a run is being played: with a panel up it belongs to the panel it is aimed at, which is why `P` is read whatever the game is doing. VR is the app's own view, and AR passthrough shows the player's own room through it; a device that cannot composite the two refuses the swap and keeps the view it had |
@@ -340,31 +340,32 @@ than two copies of it, and neither reads right to left.
 
 ## The menu
 
-One panel, laid out on the same 1600 × 900 pixel canvas over 1.6 × 0.9 m as the
-settings, placed 1.10 m in front of the eye and 0.10 m below it when it is
-summoned, and level with the ground: the player's pitch and roll are dropped when
-it is put up, so a look up or down, or a head cocked over, never leaves the panel
-hanging crooked. The room's own turn stays in, since that is the ground the
-player is standing on. It then holds that place: it is fixed in the world with
-all six degrees of freedom, and goes back in front only when something moves the
-player out from under it — a recentred play space, the desktop stand-in's reset
-key, or the game's own opening, which puts the interface in front of the player
-on the first frame the session can see them.
+The main menu is a world-space three-column grid of floating cubes, summoned in
+front of the player and then fixed in place. It uses the same safe placement as
+the panels: 1.10 m in front of the eye and 0.10 m below it at the grid's root,
+with the cubes themselves 45 cm farther forward. The player's pitch and roll are
+dropped when it is summoned, while the room's own turn stays in. A recentre, the
+desktop reset key, or the game's own opening puts the whole grid back in front of
+the player.
 
-Its own screens stand where it does: help, the leaderboard, the settings and the
-credits are put up where the menu is standing rather than in front of the player,
-so moving from one page to another, and back, never moves the panel being read.
-A run being played has no panel over it, so the place is let go when a run
-starts or resumes, and the next summon — the pause, or the summary at the end of
-a run — is placed in front of the player again.
+Each option is a 24 cm cube that bobs 1.8 cm and rocks by about 7.5 degrees. Its
+entry text is an engine-rendered world readout in front of the cube and always
+faces the player. The cube behind it is the hit target. Help, the leaderboard,
+the settings and the credits still open as panels where the grid stands; closing
+one returns to the same grid position.
 
 | Constant | Value |
 | --- | --- |
-| Entries | Continue, start new game, help, leaderboard, settings, credits, quit — one column, up to seven rows |
-| Continue | The first entry, and only on the menu when there is a run to pick up: the one held under a pause, or the one saved at the end of the last round. With neither, the menu opens on *start new game* |
-| Title | The game's name, alone: no tagline under it |
-| Screens | Help, the leaderboard, the settings and the credits are drawn instead of the menu, and the menu comes back when they close |
-| The pause | The menu over a running game. The run's clock does not tick, the physical world does not step, and the room is not worked: balls keep their pose and velocity, and the room holds still, until the run resumes |
+| Entries | Continue, start new game, help, leaderboard, settings, credits, quit — three columns; two rows without *continue*, three with it |
+| Cubes | 24 cm solid cubes, 58 cm apart horizontally and 34 cm vertically, floating with a 1.8 cm bob. Each gets its own random angular velocity between 0.03 and 0.22 rad/s, held for that menu |
+| Labels | Engine text on a world readout in front of each cube; 4.5 cm tall, 46 cm wide, always turned square-on to the player. The title reads `BBVR` above the grid |
+| Continue | The first cube, and only present when there is a run to pick up: the one held under a pause, or the one saved at the end of the last round. With neither, the menu opens on *start new game* |
+| Gun | The same gun used in a run, with the magazine counter hidden. Its always-blue laser begins at the visible barrel tip with no start gap and stops on the first cube it reaches. No pointer cursor dot is drawn on cubes or helper panels |
+| Selection | The gun hand's trigger always fires one 2.4 cm ball at 5 m/s when none is already out. Hitting a cube selects it; the laser does not select. The laser is hidden while the ball is away and returns when it is caught. A shot that misses returns after the miss delay |
+| Effects | The same particles as a run: yellow firing burst at the muzzle, blue home burst on the catch, and the block-break burst on a cube hit |
+| Miss | The ball keeps flying for 1 s, then returns to the muzzle over 0.35 s. No second ball can be fired until it has landed |
+| Screens | Help, the leaderboard, the settings and the credits are drawn instead of the cubes, and the cubes come back when they close |
+| The pause | The separate pause panel over a running game. The run's clock does not tick, the physical world does not step, and the room is not worked: balls keep their pose and velocity, and the room holds still, until the run resumes |
 | The end of a run | The summary's two columns — the run's numbers and the leaderboard — and its buttons: *play again* and *main menu* |
 | Fade | 0.16 s for one layer to fade out, or in. A switch moves one layer at a time: the pause menu arriving over a run is one leg (0.16 s, with the run drawn at full behind it), and a panel taking the run's place or giving it back — starting a run, continuing one from the title, leaving one for the title — is two legs, the outgoing layer first: 0.32 s end to end. So the two layers are never drawn together, and the middle of a switch holds one going and not yet the next. It is the two views' own opacity, never a veil over them, because a black veil is visible in passthrough AR. Screens of the interface replacing one another do not fade at all |
 
@@ -411,7 +412,7 @@ an app restart. Both places that show it read the same list.
 | Entries kept | The best 10 finished-run scores, high to low. A run that does not reach the top 10 is not kept |
 | What a line is | One run's total score, out of the design's scoring (see [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)). It is not the round count or the single-round damage |
 | Held | In the profile, saved with the settings: the scores are the game's own record, not a leaderboard the player edits |
-| The panel | Opened from the main menu's *leaderboard* entry, on the same 1600 × 900 canvas as the menu and the settings, holding its place in the world. Rank 1 wears the readout's accent colour; the rest are plain |
+| The panel | Opened from the main menu's *leaderboard* cube, on the same 1600 × 900 canvas as the settings, holding the menu's place in the world. Rank 1 wears the readout's accent colour; the rest are plain |
 | The summary | The end-of-run panel's right column: the same list beside the run's numbers, banked before the panel is drawn so the run reads against the ones before it |
 | Empty | A board with no finished runs says so rather than showing a blank column |
 

@@ -111,10 +111,15 @@ fn step_aside(world: &mut World) {
         return;
     };
     let alpha = super::fade::run_alpha(world);
+    // The floating-cube title uses the run's own gun as its pointer, so the gun
+    // stays in hand while the rest of the run (the room, balls and readouts)
+    // steps aside.
+    let gun_alpha = if super::menu::is_open(world) {
+        1.0
+    } else {
+        alpha
+    };
     let mut pieces = vec![refs.cube.root];
-    // The gun hangs off the player's own rig rather than the room, so it is not
-    // covered by hiding the room: it steps aside on its own.
-    pieces.push(refs.gun);
     pieces.extend(
         world
             .resource::<super::balls::Balls>()
@@ -130,6 +135,8 @@ fn step_aside(world: &mut World) {
         super::fade::apply(world, entity, alpha);
         set_visible(world, entity, alpha > 0.0);
     }
+    super::fade::apply(world, refs.gun, gun_alpha);
+    set_visible(world, refs.gun, gun_alpha > 0.0);
 }
 
 /// Draw an entity, or stop drawing it, without touching what it is.
@@ -341,14 +348,24 @@ fn sync_gun(world: &mut World, dt: f32) {
         return;
     };
 
-    let (path, root, shooting, refused) = {
+    let root = world
+        .get::<Transform>(refs.gun)
+        .copied()
+        .unwrap_or_default();
+    let (path, shooting, refused, skip) = if super::menu::is_open(world) {
+        // The title's laser is a straight ray into the floating targets. It is
+        // the same beam the run draws, but the room's reflected flight path has
+        // nothing to do with a menu standing in front of the player.
+        (
+            super::menu::laser_path(world).unwrap_or_default(),
+            super::menu::shot_in_flight(world),
+            false,
+            0.0,
+        )
+    } else {
         let game = world.resource::<Game>();
         let aim = world.resource::<Aim>();
         let pose = *world.resource::<CubePose>();
-        let root = world
-            .get::<Transform>(refs.gun)
-            .copied()
-            .unwrap_or_default();
         // The line is worked out inside the cube and drawn in the play space,
         // so it follows the room around when the player turns it.
         let path: Vec<Vec3> = super::aim::path(&game.0, aim)
@@ -359,9 +376,9 @@ fn sync_gun(world: &mut World, dt: f32) {
         // refusal itself: the view asks the same question the rules ask, so a
         // muzzle inside the room is red here for the same reason it is refused.
         let refused = !crate::sim::enters_the_room(aim.local_muzzle, aim.local_dir);
-        (path, root, game.0.state != State::Ready, refused)
+        (path, game.0.state != State::Ready, refused, AIM_LINE_START)
     };
-    draw_aim_line(world, &refs, &root, &path, shooting, refused);
+    draw_aim_line(world, &refs, &root, &path, skip, shooting, refused);
 
     let mut recoil = world.resource_mut::<Recoil>();
     recoil.0 = (recoil.0 - dt * 1.6).max(0.0);
@@ -388,10 +405,11 @@ fn draw_aim_line(
     refs: &RigRefs,
     root: &Transform,
     path: &[Vec3],
+    skip: f32,
     shooting: bool,
     refused: bool,
 ) {
-    let shapes = aim_segments(path, root, AIM_LINE_START, shooting);
+    let shapes = aim_segments(path, root, skip, shooting);
     // The meshes are already as thick as the line is drawn (see
     // [`super::spawn::spawn_gun`]); the refusal is the one thing about the
     // line's look that changes at runtime.

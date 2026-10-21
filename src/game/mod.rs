@@ -137,6 +137,7 @@ pub fn build_game(app: &mut App) {
     // [`recenter::settle_in`]).
     app.world.insert_resource(recenter::Opening::default());
     app.world.insert_resource(menu::MainMenu::default());
+    app.world.insert_resource(menu::MenuShot::default());
     app.world.insert_resource(pause::Pause::default());
     app.world.insert_resource(help::Help::default());
     app.world.insert_resource(credits::Credits::default());

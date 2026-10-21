@@ -86,8 +86,12 @@ pub fn update(world: &mut World) {
     // The counter rides the gun, so where it sits is the gun's business: on the
     // stand-in, that means moving it off the middle of the view.
     let at = counter_offset(world);
+    let menu_open = super::menu::is_open(world);
     if let Some(mut transform) = world.get_mut::<Transform>(quad) {
         transform.translation = at;
+        // The menu gun fires exactly one ball and has no ammunition resource:
+        // showing the run's counter there would suggest otherwise.
+        transform.scale = if menu_open { Vec3::ZERO } else { Vec3::ONE };
     }
 }
 

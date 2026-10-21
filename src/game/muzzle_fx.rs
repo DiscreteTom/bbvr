@@ -33,6 +33,20 @@ pub struct MuzzleBursts {
 /// `dir` is the locked volley direction for a fired ball and is ignored for a
 /// returning one, whose burst sprays in every direction.
 pub(crate) fn start(world: &mut World, room: Entity, moment: Moment, at: Vec3, dir: Vec3) {
+    start_burst(world, Some(room), moment, at, dir);
+}
+
+/// Start one burst at a world position. `parent` keeps the burst attached to a
+/// moving scene node; `None` leaves it fixed at the point where the effect
+/// happened, which is what the title menu needs for a particle that outlives the
+/// cube grid's selection.
+pub(crate) fn start_burst(
+    world: &mut World,
+    parent: Option<Entity>,
+    moment: Moment,
+    at: Vec3,
+    dir: Vec3,
+) {
     if world.get_resource::<MuzzleBursts>().is_none() {
         world.insert_resource(MuzzleBursts::default());
     }
@@ -75,9 +89,11 @@ pub(crate) fn start(world: &mut World, room: Entity, moment: Moment, at: Vec3, d
                 rotation,
                 ..Default::default()
             },
-            ChildOf(room),
         ))
         .id();
+    if let Some(parent) = parent {
+        world.entity_mut(entity).insert(ChildOf(parent));
+    }
     world
         .resource_mut::<MuzzleBursts>()
         .active

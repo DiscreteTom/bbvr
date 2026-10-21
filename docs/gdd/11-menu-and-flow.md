@@ -5,13 +5,13 @@
 The game used to start aiming the moment it launched. It now opens on a main
 menu, because the menu is where the player learns the controls, picks a
 language, reads who made the game, and decides whether this session continues a
-run or starts a new one — all before a single ball is fired.
+run or starts a new one — all before a run starts.
 
 ## The phases
 
 | Phase | The panel | The run |
 | --- | --- | --- |
-| Title | the main menu, with no run to play and a saved run to pick up, if there is one | none yet |
+| Title | the floating-cube main menu, with no run to play and a saved run to pick up, if there is one | none yet |
 | Playing | none | live, its clock counting |
 | Paused | the pause menu, **over** the run | live but held: the clock and the room both stop |
 | Over | the summary, in the run's place | finished, the score banked |
@@ -41,7 +41,9 @@ run or starts a new one — all before a single ball is fired.
 
 ## The entries
 
-The menu offers the seven things a menu like this always does, in one column:
+The menu offers the seven things a menu like this always does, each on its own
+floating cube. The cubes form a three-column grid: up to three rows when
+*continue* is present, and two when it is not.
 
 | Entry | What it does |
 | --- | --- |
@@ -53,11 +55,11 @@ The menu offers the seven things a menu like this always does, in one column:
 | Credits | Opens who made the game |
 | Quit | Stops the app |
 
-- **Continue** is the menu's first entry and its only conditional one. It is
+- **Continue** is the menu's first cube and its only conditional one. It is
   there whenever there is a run written down to pick up — the run the last round
   ended with, or one left half-played — and it is not there at all when there is
-  none: the menu opens on *start new game* instead, one row shorter.
-- The menu is the title screen's own panel, so what *continue* picks up is the
+  none: the menu opens on *start new game* instead, one cube fewer.
+- The menu is the title screen's own interface, so what *continue* picks up is the
   **saved** run: the run as the last round left it, which is what lets a run
   outlive the session that played it. A run the player is in the middle of is the
   pause menu's business, and *continue* there gives it back exactly where it
@@ -75,8 +77,35 @@ The menu offers the seven things a menu like this always does, in one column:
   [12-music.md](./12-music.md)), the engine it is built on, and the version of
   the running build along the foot of the panel.
 - Help, the leaderboard, the settings and the credits are drawn **instead of**
-  the menu, not beside it, and the menu comes back when they close. There is
-  never more than one panel in front of the player.
+  the cubes, not beside them, and the menu comes back when they close.
+
+## The floating cubes
+
+- Every entry is a solid cube hovering in the world. Each cube bobs and gets its
+  own random, constant low angular velocity, so the group drifts without ever
+  moving in lockstep.
+- The entry's word is a readout in front of its cube. The engine renders the text
+  with the game's normal font and language fallback, and the readout always
+  turns to face the player while the cube behind it keeps its small rotation.
+- The player holds the same gun as in a run, but no ammunition count is shown.
+  The laser starts at the barrel tip and projects straight to the cube it is
+  aimed at. No second cursor dot is drawn on the hit point.
+- The laser is always blue, and the trigger can always fire. Aiming away from a
+  cube simply produces a miss that returns after the normal delay.
+- The laser is the gun's ready state: pulling the trigger hides it for the
+  whole flight, including the return, and raising it again when the ball lands
+  in the muzzle.
+- The trigger fires the menu's one small ball. Striking a cube selects that
+  entry; the laser is only the aim read, not the selection itself.
+- A miss keeps flying for **1 s**, then turns and returns to the current muzzle.
+  The next shot is available only after the ball has landed, so the menu can
+  never have two balls out at once.
+- The menu uses the run's own particle effects: the yellow firing burst leaves
+  the muzzle, the blue home burst marks the catch, and striking a cube plays the
+  same particle burst a broken block leaves.
+- The cube grid is summoned in front of the player and then holds its place.
+  Looking around, walking, or recentring does not make the selected cube slide
+  with the head; a recentre puts the whole grid back in front of the player.
 
 ## The pause menu
 
@@ -89,10 +118,10 @@ The menu offers the seven things a menu like this always does, in one column:
   all, because a pause is a pause — and **main menu** leaves it and goes back to
   the title.
 - The same button resumes: a pause is closed the way it was opened.
-- The panel is small on purpose. The main menu, help, the settings, the credits,
-  the leaderboard and the summary are read *instead of* the game and are sized
-  to be read; the pause menu has two words in it, so it stands over the room it
-  is about without covering it up.
+- The pause panel is small on purpose. Help, the settings, the credits, the
+  leaderboard and the summary are read *instead of* the game and are sized to be
+  read; the pause menu has two words in it, so it stands over the room it is
+  about without covering it up.
 - Nothing about the run is worked under it: the room holds still, the room's own
   reset, the trigger and the call home are not read, and the run's clock does not
   tick (see
@@ -145,11 +174,15 @@ The menu offers the seven things a menu like this always does, in one column:
 
 ## What the menu does with the room
 
-- While a panel is the interface — the title, help, the leaderboard, the
-  settings, the credits or the summary — the room and the gun step aside rather
-  than sitting between the player and the text. Stepping aside is a fade on the
-  run's side, not a cut (see
+- While a panel is the interface — help, the leaderboard, the settings, the
+  credits or the summary — the room and the gun step aside rather than sitting
+  between the player and the text. Stepping aside is a fade on the run's side,
+  not a cut (see
   [The interface fades, and one layer moves at a time](#the-interface-fades-and-one-layer-moves-at-a-time)).
+- The title is the exception that makes the menu playable: the room and readout
+  step aside, but the gun stays in the player's hand and the ammunition counter
+  is hidden. The floating cubes and the gun's straight laser are the title
+  interface.
 - **The pause menu is the one panel that does not put the room aside**, because
   the run it stands over is the thing the player is deciding about: the room, the
   gun and the readout on their hands go on being drawn behind it, and a paused
@@ -160,25 +193,23 @@ The menu offers the seven things a menu like this always does, in one column:
   the game leaves it exactly where it was. Working the room under a menu would
   also swing the menu — a thing standing in the world — out of the player's
   view.
-- The menu, like help, the leaderboard, the settings and the summary, is a panel
-  standing in the world, so a controller can point at it in a headset and the
-  desktop stand-in's own aim ray can too. One menu works the same way on both. A
-  panel is a card with a front and a back: the back is blank, and both rays only
-  reach the front, so a player who steps behind a menu sees a plain panel and has
-  nothing to press.
-- A panel is summoned in front of the player and then holds its place: it has all
-  six degrees of freedom, and looking around never carries it along. It is
-  something the player can look away from and look back to, not a label glued to
-  the eye.
+- The menu and its helper panels stand in the world. The menu's cubes are hit
+  directly by the gun's ball; the helper panels are pointed at with a
+  controller's ray as before. One menu works the same way in a headset and in
+  the desktop preview.
+- The cube menu is summoned in front of the player and then holds its place: it
+  has all six degrees of freedom, and looking around never carries it along. It
+  is something the player can look away from and look back to, not a label glued
+  to the eye.
 - A panel stands **level with the ground**. The player's pitch and roll are
   dropped when it is put up, so looking up or down, or cocking the head over,
   never leaves the menu hanging crooked; what it keeps is the player's share of
   the turn about the vertical, and the room's own turn, which is the ground they
   are standing on rather than a tilt of their head.
-- The menu and the screens opened from it are **one interface standing in one
+- The cube grid and the screens opened from it are **one interface standing in one
   place**. Help, the leaderboard, the settings and the credits are put up where
   the menu is standing rather than in front of the player, so switching from one
-  screen to another — and back again — never moves the panel being read. A run
+  screen to another — and back again — never moves the place being read. A run
   being played has no panel over it, so its place is let go: the first pause of a
   run, and the summary at the end of one, are summoned in front of the player
   again.
@@ -205,7 +236,8 @@ stand is the phase's own word:
 | --- | --- | --- |
 | Playing | drawn | — |
 | Paused | drawn | the pause menu, over it |
-| Title, Over | — | the menu, or the summary, in its place |
+| Title | — | the floating cubes and the player's gun, in the run's place |
+| Over | — | the summary, in the run's place |
 
 - A layer takes **0.16 s** to fade out, or to fade in.
 - **Only one layer moves at a time.** A switch that moved both at once would put
@@ -231,22 +263,23 @@ stand is the phase's own word:
   black veil is a black veil stretched across it.
 - What fades on the run's side is everything the run *is*: the room and its
   field, the numbers on the blocks, the gun, the balls in the air, and the readout
-  on the player's hands. They arrive and leave as one thing.
+  on the player's hands. They arrive and leave as one thing. The title keeps the
+  gun visible as the menu's input, while hiding the magazine count that belongs
+  to a run.
 - **The interface's own screens do not fade with each other.** Opening help, the
   leaderboard, the settings or the credits from the menu puts the new screen up
-  where the menu stood, with no fade at all: the interface never has two panels
-  standing at once, and there is no run between the two of them to fade through.
-  The title's menu and the pause menu are the same arrangement: *main menu* puts
-  the menu where the pause menu stood, and the room the pause menu was standing
-  over fades out from under it.
+  where the menu stood, with no fade at all: there is no run between the two of
+  them to fade through. The title's cubes and the pause menu use the same place:
+  *main menu* puts the cubes where the pause menu stood, and the room the pause
+  menu was standing over fades out from under it.
 - A panel on its way out is still drawn while it fades, but it is not the
   interface any more: it answers no button, and the menu it is fading into is not
   put up until it has gone. Pausing again in the middle of a fade takes the panel
   on its way out down on the spot and brings the menu back up — the two are never
   seen together.
 - The app's own opening is not a fade: the first frame of a session is already
-  where the interface belongs, on the title's menu, so nothing is faded in from
-  nothing.
+  where the interface belongs, with the title's cubes up, so nothing is faded in
+  from nothing.
 
 ## Reaching the menu
 

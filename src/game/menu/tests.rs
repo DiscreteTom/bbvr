@@ -1,35 +1,78 @@
-//! The main menu: the entries it offers, what each one does, and that *continue*
-//! is only there to be used once there is a run to resume.
+//! The floating-cube menu's options, shot selection and saved-run affordance.
 
 use super::*;
-use crate::game::components::{Aim, CubePose, Game, Views};
+use crate::game::components::{CubePose, Game, RigRefs, RoomMotion, Views};
 use crate::game::flow::get;
-use crate::game::i18n::Key;
-use crate::game::panel::{DISTANCE, HEIGHT};
+use crate::game::panel::DISTANCE;
 use crate::sim::options::Language;
 use crate::sim::{RunSave, Sim};
-use draclyn::ecs::prelude::{QueryState, World};
+use draclyn::ecs::prelude::{Children, QueryState};
 use draclyn::{
-    App, Camera, ChildOf, I18nModule, InputModule, InputState, KeyCode, Modulate, Quat,
-    SceneModule, UiEvents, UiModule, UiPointers, Vec3, XrOrigin, XrPose,
+    App, Camera, ChildOf, Color, InputModule, InputState, KeyCode, Mesh3D, MouseButton,
+    Particles3D, Quat, SceneModule, Time, Transform, UiModule, UiPresenter, UiText, Vec3,
 };
 
-/// A world with a camera and everything the menu reads, and nothing that draws a
-/// frame: enough to open the menu and press its buttons.
+use crate::game::tuning::{BARREL_Z, DESKTOP_GUN_OFFSET};
+
 fn menu_app() -> App {
     let mut app = App::new_frame_loop();
     app.add_module(SceneModule);
     app.add_module(UiModule);
     app.add_module(InputModule);
-    app.add_module(I18nModule::<Key, Language>::default());
-    app.world.spawn((
-        Camera::default_3d(),
-        Transform {
-            translation: Vec3::new(0.0, 1.6, 0.0),
+    app.add_module(draclyn::I18nModule::<Key, Language>::default());
+    let camera = app
+        .world
+        .spawn((
+            Camera::default_3d(),
+            Transform {
+                translation: Vec3::new(0.0, 1.6, 0.0),
+                ..Default::default()
+            },
+        ))
+        .id();
+    let anchor = app.world.spawn(Transform::default()).id();
+    let gun = app
+        .world
+        .spawn(Transform {
+            translation: Aim::default().muzzle,
             ..Default::default()
+        })
+        .id();
+    let barrel = app
+        .world
+        .spawn((
+            Transform {
+                translation: DESKTOP_GUN_OFFSET + Vec3::Z * BARREL_Z,
+                ..Default::default()
+            },
+            ChildOf(gun),
+        ))
+        .id();
+    let face = || crate::game::spawn::FaceParts {
+        glass: anchor,
+        frame: Vec::new(),
+        ribs: Vec::new(),
+    };
+    app.world.insert_resource(RigRefs {
+        origin: anchor,
+        camera,
+        gun,
+        aim_line: Vec::new(),
+        barrel,
+        cube: crate::game::spawn::CubeParts {
+            root: anchor,
+            faces: [face(), face(), face(), face(), face(), face()],
         },
-    ));
+        cage: crate::game::physics::RoomCage { faces: [anchor; 6] },
+        light: anchor,
+        impact_flashes: Vec::new(),
+        laser_beams: Vec::new(),
+    });
+    app.world.insert_resource(RoomMotion::default());
+    app.world.insert_resource(Time::default());
+    app.world.insert_resource(InputState::default());
     app.world.insert_resource(MainMenu::default());
+    app.world.insert_resource(MenuShot::default());
     app.world.insert_resource(panel::Interface::default());
     app.world.insert_resource(Run::default());
     app.world
@@ -45,143 +88,112 @@ fn menu_app() -> App {
     app.world
         .insert_resource(crate::game::meta::Meta::default());
     app.world.insert_resource(Aim::default());
-    app.world.insert_resource(CubePose::default());
+    app.world.insert_resource(CubePose {
+        translation: Vec3::ZERO,
+        rotation: draclyn::Quat::IDENTITY,
+        home: Vec3::ZERO,
+        grab: None,
+    });
     app.world.insert_resource(Game(Sim::new(1)));
     app.world.insert_resource(Views::default());
     app.world
         .insert_resource(crate::game::balls::Balls::default());
-    app.world.insert_resource(UiPointers::default());
     app
 }
 
-fn click(world: &mut World, entity: Entity) {
-    world
-        .resource_mut::<UiEvents>()
-        .0
-        .push(UiEvent::Pressed(entity));
-    update(world);
-}
-
-/// A run saved a few rounds in: the run a menu with something to continue is
-/// offering, and the one a test picks back up.
-fn saved_run(round: u32, score: u64, magazine: u32) -> RunSave {
+fn save(round: u32) -> RunSave {
     let mut sim = Sim::new(3);
     sim.round = round;
-    sim.score = score;
-    sim.magazine = magazine;
+    sim.score = 700;
+    sim.magazine = 3;
     sim.save()
 }
 
-fn a_saved_run() -> RunSave {
-    saved_run(4, 700, 3)
-}
-
-fn button_for(app: &App, wanted: Item) -> Entity {
+fn cube(app: &App, item: Item) -> scene::MenuCube {
     app.world
         .resource::<MainMenu>()
         .items
         .iter()
-        .find(|(_, item)| *item == wanted)
-        .map(|(button, _)| *button)
+        .find(|cube| cube.item == item)
+        .cloned()
         .expect("the menu offers this entry")
 }
 
-fn camera_of(world: &mut World) -> Entity {
-    let mut cameras = QueryState::<(Entity, &Camera)>::new(world);
-    cameras
-        .iter(world)
-        .map(|(entity, _)| entity)
-        .next()
-        .expect("the app has a camera")
+fn label_text(world: &World, presenter: Entity) -> String {
+    let children = world
+        .get::<Children>(presenter)
+        .expect("the presenter owns its label");
+    children
+        .iter()
+        .find_map(|child| world.get::<UiText>(*child))
+        .map(|text| text.content.clone())
+        .expect("the presenter owns engine-rendered text")
 }
 
-/// The panel standing in the world, whichever screen of the interface it is:
-/// there is never more than one, so this is whichever one took the last one's
-/// place.
-fn standing_panel(world: &mut World) -> Entity {
-    let mut panels = QueryState::<(Entity, &UiPresenter)>::new(world);
-    panels
-        .iter(world)
-        .map(|(entity, _)| entity)
-        .next()
-        .expect("a panel stands in the world")
-}
-
-/// A menu app whose camera hangs under the play-space rig, the way a headset has
-/// it: the rig is what carries the player, so moving the room after a recentre
-/// moves the player out from under a world-fixed panel through it. The camera's
-/// own transform is the head's pose in the play space, exactly where the engine
-/// leaves it.
-fn rigged_menu_app() -> App {
-    let mut app = menu_app();
-    let camera = camera_of(&mut app.world);
-    let origin = app
-        .world
-        .spawn((XrOrigin::default(), Transform::default()))
-        .id();
-    app.world.entity_mut(camera).insert(ChildOf(origin));
-    let anchor = app.world.spawn(Transform::default()).id();
-    let face = || crate::game::spawn::FaceParts {
-        glass: anchor,
-        frame: Vec::new(),
-        ribs: Vec::new(),
+fn aim_at(app: &mut App, item: Item) {
+    let menu = app.world.resource::<MainMenu>();
+    let root = menu.root.expect("an open menu");
+    let cube = cube(app, item);
+    let center = scene::cube_center(&app.world, root, &cube).expect("a placed cube");
+    let logical_muzzle = Vec3::new(0.0, 1.6, 0.0);
+    let refs = app.world.resource::<RigRefs>().clone();
+    let gun = *app.world.get::<Transform>(refs.gun).expect("the gun");
+    let barrel = *app.world.get::<Transform>(refs.barrel).expect("the barrel");
+    let tip =
+        barrel.translation + barrel.rotation * Vec3::NEG_Z * crate::game::tuning::BARREL_LEN * 0.5;
+    let mut rotation = gun.rotation;
+    let mut direction = Vec3::NEG_Z;
+    for _ in 0..3 {
+        let visual = logical_muzzle + rotation * tip;
+        direction = (center - visual).normalize();
+        rotation = Quat::from_rotation_arc(Vec3::NEG_Z, direction);
+    }
+    *app.world.get_mut::<Transform>(refs.gun).expect("the gun") = Transform {
+        translation: logical_muzzle,
+        rotation,
+        ..Default::default()
     };
-    app.world.insert_resource(crate::game::components::RigRefs {
-        origin,
-        camera,
-        gun: anchor,
-        aim_line: Vec::new(),
-        barrel: anchor,
-        cube: crate::game::spawn::CubeParts {
-            root: anchor,
-            faces: [face(), face(), face(), face(), face(), face()],
-        },
-        cage: crate::game::physics::RoomCage { faces: [anchor; 6] },
-        light: anchor,
-        impact_flashes: Vec::new(),
-        laser_beams: Vec::new(),
-    });
-    app.world
-        .insert_resource(crate::game::components::RoomMotion::default());
-    app
+    let mut aim = app.world.resource_mut::<Aim>();
+    aim.muzzle = logical_muzzle;
+    aim.head = logical_muzzle;
+    aim.dir = direction;
+    aim.armed = true;
 }
 
-/// Where the player's eye really is, in the world the panels stand in: the rig
-/// the room wears, applied to the camera's own play-space pose.
-fn eye_in_world(world: &World) -> (Vec3, Quat) {
-    let refs = world.resource::<crate::game::components::RigRefs>().clone();
-    let rig = *world.get::<Transform>(refs.origin).expect("the rig");
-    let head = *world.get::<Transform>(refs.camera).expect("the camera");
-    (
-        rig.translation + rig.rotation * head.translation,
-        rig.rotation * head.rotation,
-    )
+fn press_trigger(app: &mut App) {
+    let mut input = InputState::default();
+    input.mouse_buttons.press(MouseButton::Left);
+    app.world.insert_resource(input);
+}
+
+fn release_trigger(app: &mut App) {
+    app.world.insert_resource(InputState::default());
+}
+
+fn particles(world: &mut World) -> Vec<(Color, Vec3)> {
+    let mut emitters = QueryState::<(&Particles3D, &Transform)>::new(world);
+    emitters
+        .iter(world)
+        .map(|(particles, transform)| (particles.material.color, transform.translation))
+        .collect()
+}
+
+fn tick(app: &mut App, dt: f32) {
+    app.world.resource_mut::<Time>().delta_secs = dt;
+    update(&mut app.world);
 }
 
 #[test]
-fn the_app_opens_on_the_title_screen_with_the_menu_up() {
+fn the_title_opens_a_menu_of_floating_cubes_with_engine_labels() {
     let mut app = menu_app();
 
     update(&mut app.world);
 
-    assert!(
-        is_open(&app.world),
-        "the menu is the interface at the title"
-    );
-    assert_eq!(get(&app.world), Run::Title, "and no run has started");
-}
-
-#[test]
-fn the_menu_offers_start_game_and_the_six_that_follow_it_with_nothing_to_continue() {
-    let mut app = menu_app();
-
-    update(&mut app.world);
-
-    let panel = app.world.resource::<MainMenu>();
-    assert!(panel.is_open());
-    let items: Vec<Item> = panel.items.iter().map(|(_, item)| *item).collect();
+    assert!(is_open(&app.world));
+    assert_eq!(get(&app.world), Run::Title);
+    let menu = app.world.resource::<MainMenu>();
     assert_eq!(
-        items,
+        standing(&app.world),
         vec![
             Item::Start,
             Item::Help,
@@ -189,299 +201,271 @@ fn the_menu_offers_start_game_and_the_six_that_follow_it_with_nothing_to_continu
             Item::Settings,
             Item::Credits,
             Item::Quit,
-        ],
-        "a game with no run behind it opens on *start new game*"
+        ]
     );
+    for cube in &menu.items {
+        assert!(
+            app.world.get::<Mesh3D>(cube.entity).is_some(),
+            "every option is a world cube"
+        );
+        assert!(
+            app.world.get::<UiPresenter>(cube.label).is_some(),
+            "its words use the engine's text renderer"
+        );
+        assert_eq!(label_text(&app.world, cube.label), {
+            let key = entry_key(cube.item);
+            crate::game::i18n::tr(&app.world, key)
+        });
+    }
 }
 
 #[test]
-fn the_menu_says_continue_first_once_there_is_a_run_to_pick_back_up() {
-    let mut app = menu_app();
-    app.world.resource_mut::<Meta>().run = Some(a_saved_run());
-
-    update(&mut app.world);
-
-    let items: Vec<Item> = app
-        .world
-        .resource::<MainMenu>()
-        .items
-        .iter()
-        .map(|(_, item)| *item)
-        .collect();
-    assert_eq!(
-        items,
-        vec![
-            Item::Continue,
-            Item::Start,
-            Item::Help,
-            Item::Leaderboard,
-            Item::Settings,
-            Item::Credits,
-            Item::Quit,
-        ],
-        "the run comes before the run to be started"
-    );
-}
-
-/// A save that has arrived while the menu is standing — the entry it puts on
-/// the menu brings it up where it stands rather than leaving it a row short.
-#[test]
-fn a_save_that_arrives_while_the_menu_is_up_puts_continue_on_it() {
+fn continue_is_first_only_when_there_is_a_run_to_resume() {
     let mut app = menu_app();
     update(&mut app.world);
-    assert!(!app
-        .world
-        .resource::<MainMenu>()
-        .items
-        .iter()
-        .any(|(_, item)| *item == Item::Continue));
-    let standing = standing_panel(&mut app.world);
-    let placed = *app.world.get::<Transform>(standing).expect("the panel");
+    assert!(!standing(&app.world).contains(&Item::Continue));
 
-    app.world.resource_mut::<Meta>().run = Some(a_saved_run());
+    app.world.resource_mut::<Meta>().run = Some(save(4));
     update(&mut app.world);
-
-    let items: Vec<Item> = app
-        .world
-        .resource::<MainMenu>()
-        .items
-        .iter()
-        .map(|(_, item)| *item)
-        .collect();
-    assert_eq!(
-        items.first(),
-        Some(&Item::Continue),
-        "the run is offered: {items:?}"
-    );
-    let panel = standing_panel(&mut app.world);
-    assert_eq!(
-        *app.world.get::<Transform>(panel).expect("the panel"),
-        placed,
-        "and the menu is put up again where it stood, not in front of the player"
-    );
+    assert_eq!(standing(&app.world).first(), Some(&Item::Continue));
 }
 
 #[test]
-fn start_game_begins_a_run_and_takes_the_menu_down() {
+fn the_cubes_float_and_rock_while_their_labels_keep_facing_the_player() {
     let mut app = menu_app();
-    update(&mut app.world);
-    let start = button_for(&app, Item::Start);
-    app.world.resource_mut::<Game>().0.score = 500;
+    tick(&mut app, 0.02);
+    let help = cube(&app, Item::Help);
+    let first = *app.world.get::<Transform>(help.entity).expect("a cube");
 
-    click(&mut app.world, start);
-
-    assert_eq!(get(&app.world), Run::Playing, "a fresh run is playing");
-    assert!(!is_open(&app.world), "and the menu is out of the way");
-    assert_eq!(app.world.resource::<Game>().0.score, 0, "a fresh run");
-}
-
-/// Starting a run does not blink the menu out of the frame: the run starts
-/// first, and the menu is left standing to be faded out of it, wearing the part
-/// of the frame the run has not taken (see [`crate::game::fade`]).
-#[test]
-fn starting_a_run_leaves_the_menu_standing_to_fade_out_of_it() {
-    let mut app = menu_app();
-    let fade = crate::game::fade::Fade::settled(&app.world);
-    app.world.insert_resource(fade);
-    update(&mut app.world);
-    let menu = app
-        .world
-        .resource::<MainMenu>()
-        .root
-        .expect("the menu is up");
-    let start = button_for(&app, Item::Start);
-
-    click(&mut app.world, start);
-
-    assert_eq!(get(&app.world), Run::Playing, "the run starts");
-    assert!(!is_open(&app.world), "and the menu is out of the interface");
+    app.world.resource_mut::<Time>().elapsed_secs = 2.7;
+    tick(&mut app, 0.02);
+    let second = *app.world.get::<Transform>(help.entity).expect("a cube");
     assert!(
-        app.world.get_entity(menu).is_ok(),
-        "but it is still standing there, to be faded out of the run's frame"
+        (first.translation.y - second.translation.y).abs() > 0.001,
+        "the cube floats"
     );
-
-    // One frame of the fade, and the menu is on its way out with the run still
-    // nowhere: the two are never drawn together (see [`crate::game::fade`]).
-    crate::game::fade::update(&mut app.world, 1.0 / 90.0);
-    let menu_share = crate::game::fade::panel_alpha(&app.world);
     assert!(
-        menu_share > 0.0 && menu_share < 1.0,
-        "the menu is fading out of the frame: {menu_share}"
+        second.rotation != draclyn::Quat::IDENTITY,
+        "and carries a small rotation"
     );
-    assert_eq!(
-        app.world.get::<Modulate>(menu),
-        Some(&Modulate::alpha(menu_share)),
-        "and it is drawn at the share of the frame it has left"
-    );
-    assert_eq!(
-        crate::game::fade::run_alpha(&app.world),
-        0.0,
-        "with the run not drawn beside it while it goes"
+    let other = cube(&app, Item::Settings);
+    assert_ne!(help.spin, other.spin, "each cube gets its own spin speed");
+    for speed in [help.spin.x, help.spin.y, help.spin.z] {
+        assert!(
+            (0.03..=0.22).contains(&speed.abs()),
+            "the spin stays slight: {speed}"
+        );
+    }
+
+    let menu = app.world.resource::<MainMenu>();
+    let label = *app.world.get::<Transform>(help.label).expect("a label");
+    let face = label.rotation * Vec3::Z;
+    let eye = app.world.resource::<Aim>().head;
+    let center = scene::cube_center(&app.world, menu.root.expect("root"), &help).expect("cube");
+    assert!(
+        face.dot((eye - center).normalize()) > 0.999,
+        "the label turns to meet the player"
     );
 }
 
-/// The run the last session left is picked back up: its own numbers, its own
-/// room, and the round it stopped at.
 #[test]
-fn continue_at_the_title_picks_the_saved_run_back_up() {
+fn aiming_draws_a_laser_at_the_cube_under_the_gun() {
     let mut app = menu_app();
-    let saved = saved_run(4, 700, 3);
-    app.world.resource_mut::<Meta>().run = Some(saved.clone());
     update(&mut app.world);
-    let continue_button = button_for(&app, Item::Continue);
+    aim_at(&mut app, Item::Settings);
+    let center = {
+        let menu = app.world.resource::<MainMenu>();
+        scene::cube_center(
+            &app.world,
+            menu.root.expect("root"),
+            &cube(&app, Item::Settings),
+        )
+        .expect("cube")
+    };
 
-    click(&mut app.world, continue_button);
+    tick(&mut app, 0.02);
 
-    assert_eq!(
-        get(&app.world),
-        Run::Playing,
-        "the saved run is being played"
+    let path = laser_path(&app.world).expect("the menu laser is drawn");
+    assert_eq!(path.len(), 2, "the menu uses one straight beam");
+    let (translation, rotation) = app.world.resource::<CubePose>().rig();
+    let path = path
+        .into_iter()
+        .map(|point| translation + rotation * point)
+        .collect::<Vec<_>>();
+    let muzzle = aim_ray(&app.world).expect("the gun ray").0;
+    assert!(
+        path[0].distance(muzzle) < 1e-4,
+        "the laser starts at the drawn gun muzzle: {:?} vs {muzzle:?}",
+        path[0]
     );
-    assert!(!is_open(&app.world), "and the menu goes");
-    let game = app.world.resource::<Game>();
-    assert_eq!(game.0.round, 4, "the round it was saved on");
-    assert_eq!(game.0.score, 700);
-    assert_eq!(game.0.magazine, 3, "with the balls that were in the gun");
-    assert_eq!(
-        game.0.field.entries(),
-        Sim::restore(&saved, crate::sim::BallType::Standard)
-            .field
-            .entries(),
-        "and the room it was saved with"
+    assert!(
+        path[1].distance(center) < 0.15,
+        "the laser lands on the aimed cube: {:?} vs {center:?}",
+        path[1]
     );
 }
 
-/// With nothing to continue, the menu simply has no *continue* on it: there is
-/// no run to pick up and no run held under a pause.
 #[test]
-fn there_is_no_continue_on_a_menu_with_nothing_behind_it() {
+fn the_drawn_laser_and_the_menu_hit_ray_stay_in_one_space() {
     let mut app = menu_app();
     update(&mut app.world);
+    app.world.resource_mut::<CubePose>().translation = Vec3::new(0.6, 0.2, -0.4);
+    app.world.resource_mut::<CubePose>().rotation = Quat::from_rotation_y(0.8);
+    let end = Vec3::new(-0.3, 1.2, -2.0);
+    app.world.resource_mut::<MainMenu>().laser_end = Some(end);
 
+    let origin = aim_ray(&app.world).expect("the gun ray").0;
+    let path = laser_path(&app.world).expect("the drawing path");
+    let (translation, rotation) = app.world.resource::<CubePose>().rig();
+    let drawn_origin = translation + rotation * path[0];
+    let drawn_end = translation + rotation * path[1];
+
+    assert!((drawn_origin - origin).length() < 1e-5);
+    assert!((drawn_end - end).length() < 1e-5);
+}
+
+#[test]
+fn the_trigger_fires_one_ball_and_a_hit_selects_the_option() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    aim_at(&mut app, Item::Start);
+    press_trigger(&mut app);
+    tick(&mut app, 0.01);
+    release_trigger(&mut app);
+    let first = app
+        .world
+        .resource::<MenuShot>()
+        .entity()
+        .expect("the one ball is out");
+    let fired = particles(&mut app.world);
+    let muzzle = aim_ray(&app.world).expect("the gun ray").0;
     assert!(
-        !app.world
-            .resource::<MainMenu>()
-            .items
+        fired.iter().any(
+            |(color, at)| *color == crate::game::tuning::FIRE_BURST_COLOR
+                && at.distance(muzzle) < 1e-4
+        ),
+        "the shot leaves the game's yellow muzzle particles at the barrel tip"
+    );
+
+    tick(&mut app, 0.01);
+    assert_eq!(
+        app.world.resource::<MenuShot>().entity(),
+        Some(first),
+        "a second pull cannot create a second ball"
+    );
+
+    for _ in 0..80 {
+        tick(&mut app, 0.01);
+        if !is_open(&app.world) {
+            break;
+        }
+    }
+    assert_eq!(get(&app.world), Run::Playing, "the cube started the run");
+    assert!(!is_open(&app.world), "and the menu stood down");
+    assert!(
+        particles(&mut app.world)
             .iter()
-            .any(|(_, item)| *item == Item::Continue),
-        "nothing is offered"
-    );
-    assert_eq!(get(&app.world), Run::Title, "still at the title");
-    assert!(is_open(&app.world), "and still at the menu");
-}
-
-#[test]
-fn settings_opens_in_place_of_the_menu() {
-    let mut app = menu_app();
-    update(&mut app.world);
-    let settings = button_for(&app, Item::Settings);
-
-    click(&mut app.world, settings);
-
-    assert!(
-        crate::game::settings::is_open(&app.world),
-        "the settings panel is up"
+            .any(|(color, _)| *color == crate::game::tuning::BREAK_BURST_COLOR),
+        "hitting a cube plays the same particle burst as breaking a block"
     );
     assert!(
-        !is_open(&app.world),
-        "and it is drawn instead of the menu, not over it"
+        !app.world.resource::<MenuShot>().in_flight(),
+        "the spent ball is gone"
     );
 }
 
 #[test]
-fn closing_the_settings_puts_the_menu_back() {
+fn a_miss_waits_one_second_then_flies_back_to_the_muzzle() {
     let mut app = menu_app();
     update(&mut app.world);
-    let settings = button_for(&app, Item::Settings);
-    click(&mut app.world, settings);
+    app.world.resource_mut::<Aim>().dir = Vec3::Z;
+    press_trigger(&mut app);
+    tick(&mut app, 0.01);
+    release_trigger(&mut app);
+    assert!(app.world.resource::<MenuShot>().in_flight());
 
-    crate::game::settings::close(&mut app.world);
-    update(&mut app.world);
-
+    tick(&mut app, 0.98);
     assert!(
-        is_open(&app.world),
-        "the menu comes back where the settings were opened from"
+        !app.world.resource::<MenuShot>().returning(),
+        "the missed ball is still on its outbound flight"
+    );
+    tick(&mut app, 0.02);
+    assert!(
+        app.world.resource::<MenuShot>().returning(),
+        "one second after the miss it turns for home"
+    );
+    for _ in 0..40 {
+        tick(&mut app, 0.02);
+    }
+    assert!(
+        !app.world.resource::<MenuShot>().in_flight(),
+        "the ball reached the muzzle and is ready again"
+    );
+    let muzzle = aim_ray(&app.world).expect("the gun ray").0;
+    assert!(
+        particles(&mut app.world).iter().any(|(color, at)| *color
+            == crate::game::tuning::HOME_BURST_COLOR
+            && at.distance(muzzle) < 1e-4),
+        "collecting it plays the run's blue home particles at the muzzle"
     );
 }
 
 #[test]
-fn help_opens_in_place_of_the_menu() {
+fn continue_picks_up_the_saved_run() {
     let mut app = menu_app();
-    update(&mut app.world);
-    let help = button_for(&app, Item::Help);
-
-    click(&mut app.world, help);
-
-    assert!(
-        crate::game::help::is_open(&app.world),
-        "the help panel is up"
-    );
-    assert!(
-        !is_open(&app.world),
-        "and it is drawn instead of the menu, not over it"
-    );
-}
-
-#[test]
-fn closing_help_puts_the_menu_back() {
-    let mut app = menu_app();
-    update(&mut app.world);
-    let help = button_for(&app, Item::Help);
-    click(&mut app.world, help);
-
-    crate::game::help::close(&mut app.world);
+    app.world.resource_mut::<Meta>().run = Some(save(4));
     update(&mut app.world);
 
-    assert!(
-        is_open(&app.world),
-        "the menu comes back where help was opened from"
-    );
-}
+    select(&mut app.world, Item::Continue);
 
-#[test]
-fn credits_opens_in_place_of_the_menu() {
-    let mut app = menu_app();
-    update(&mut app.world);
-    let credits = button_for(&app, Item::Credits);
-
-    click(&mut app.world, credits);
-
-    assert!(crate::game::credits::is_open(&app.world));
+    assert_eq!(get(&app.world), Run::Playing);
+    assert_eq!(app.world.resource::<Game>().0.round, 4);
     assert!(!is_open(&app.world));
 }
 
 #[test]
-fn leaderboard_opens_in_place_of_the_menu() {
+fn help_opens_in_place_of_the_cubes_and_comes_back() {
     let mut app = menu_app();
     update(&mut app.world);
-    let leaderboard = button_for(&app, Item::Leaderboard);
+    let root = app.world.resource::<MainMenu>().root.expect("a root");
+    let at = *app.world.get::<Transform>(root).expect("a placement");
 
-    click(&mut app.world, leaderboard);
+    select(&mut app.world, Item::Help);
+    assert!(crate::game::help::is_open(&app.world));
+    assert!(!is_open(&app.world));
 
-    assert!(
-        crate::game::leaderboard::is_open(&app.world),
-        "the leaderboard panel is up"
-    );
-    assert!(
-        !is_open(&app.world),
-        "and it is drawn instead of the menu, not over it"
+    crate::game::help::close(&mut app.world);
+    update(&mut app.world);
+    let root = app.world.resource::<MainMenu>().root.expect("a root");
+    assert_eq!(
+        *app.world.get::<Transform>(root).expect("a placement"),
+        at,
+        "the cubes return where the player left them"
     );
 }
 
 #[test]
-fn closing_the_leaderboard_puts_the_menu_back() {
-    let mut app = menu_app();
-    update(&mut app.world);
-    let leaderboard = button_for(&app, Item::Leaderboard);
-    click(&mut app.world, leaderboard);
-
-    crate::game::leaderboard::close(&mut app.world);
-    update(&mut app.world);
-
-    assert!(
-        is_open(&app.world),
-        "the menu comes back where the leaderboard was opened from"
-    );
+fn settings_leaderboard_and_credits_take_the_menu_s_place() {
+    for (item, open) in [
+        (
+            Item::Settings,
+            crate::game::settings::is_open as fn(&World) -> bool,
+        ),
+        (
+            Item::Leaderboard,
+            crate::game::leaderboard::is_open as fn(&World) -> bool,
+        ),
+        (
+            Item::Credits,
+            crate::game::credits::is_open as fn(&World) -> bool,
+        ),
+    ] {
+        let mut app = menu_app();
+        update(&mut app.world);
+        select(&mut app.world, item);
+        assert!(open(&app.world), "{item:?} opened");
+        assert!(!is_open(&app.world), "{item:?} replaced the cubes");
+    }
 }
 
 #[test]
@@ -489,379 +473,73 @@ fn quit_asks_the_app_to_stop() {
     let mut app = menu_app();
     app.world.insert_resource(draclyn::AppExit::default());
     update(&mut app.world);
-    let quit = button_for(&app, Item::Quit);
 
-    click(&mut app.world, quit);
+    select(&mut app.world, Item::Quit);
 
     assert!(app.world.resource::<draclyn::AppExit>().has_requested_exit);
 }
 
 #[test]
-fn the_menu_button_pauses_a_run_and_resumes_it() {
+fn the_menu_button_still_pauses_a_run_and_resumes_it() {
     let mut app = menu_app();
     flow::set(&mut app.world, Run::Playing);
-
     let mut input = InputState::default();
     input.keyboard.press(KeyCode::KeyO);
     app.world.insert_resource(input);
+
     toggle(&mut app.world);
-    assert_eq!(get(&app.world), Run::Paused, "the menu button pauses");
+    assert_eq!(get(&app.world), Run::Paused);
     update(&mut app.world);
-    assert!(
-        !is_open(&app.world),
-        "and the menu stays down: a paused run has the pause menu over it \
-         instead (see [`crate::game::pause`])"
-    );
+    assert!(!is_open(&app.world));
 
     let mut input = InputState::default();
     input.keyboard.press(KeyCode::KeyO);
     app.world.insert_resource(input);
     toggle(&mut app.world);
-    assert_eq!(get(&app.world), Run::Playing, "and the same press resumes");
+    assert_eq!(get(&app.world), Run::Playing);
 }
 
 #[test]
-fn the_menu_button_closes_a_screen_opened_from_the_menu() {
+fn an_open_menu_keeps_its_world_place_as_the_player_looks_around() {
     let mut app = menu_app();
     update(&mut app.world);
-    let credits = button_for(&app, Item::Credits);
-    click(&mut app.world, credits);
-    assert!(crate::game::credits::is_open(&app.world));
+    let root = app.world.resource::<MainMenu>().root.expect("a root");
+    let placed = *app.world.get::<Transform>(root).expect("a placement");
+    app.world.resource_mut::<Aim>().head = Vec3::new(1.0, 1.5, 0.4);
 
-    let mut input = InputState::default();
-    input.keyboard.press(KeyCode::KeyO);
-    app.world.insert_resource(input);
-    toggle(&mut app.world);
-
-    assert!(
-        !crate::game::credits::is_open(&app.world),
-        "the button backs out of the credits"
-    );
-    update(&mut app.world);
-    assert!(is_open(&app.world), "and lands back on the menu");
-}
-
-#[test]
-fn the_menu_button_closes_help_back_to_the_menu() {
-    let mut app = menu_app();
-    update(&mut app.world);
-    let help = button_for(&app, Item::Help);
-    click(&mut app.world, help);
-    assert!(crate::game::help::is_open(&app.world));
-
-    let mut input = InputState::default();
-    input.keyboard.press(KeyCode::KeyO);
-    app.world.insert_resource(input);
-    toggle(&mut app.world);
-
-    assert!(
-        !crate::game::help::is_open(&app.world),
-        "the menu button backs out of help"
-    );
-    update(&mut app.world);
-    assert!(is_open(&app.world), "and lands back on the menu");
-}
-
-#[test]
-fn the_menu_button_closes_the_leaderboard_back_to_the_menu() {
-    let mut app = menu_app();
-    update(&mut app.world);
-    let leaderboard = button_for(&app, Item::Leaderboard);
-    click(&mut app.world, leaderboard);
-    assert!(crate::game::leaderboard::is_open(&app.world));
-
-    let mut input = InputState::default();
-    input.keyboard.press(KeyCode::KeyO);
-    app.world.insert_resource(input);
-    toggle(&mut app.world);
-
-    assert!(
-        !crate::game::leaderboard::is_open(&app.world),
-        "the button backs out of the leaderboard"
-    );
-    update(&mut app.world);
-    assert!(is_open(&app.world), "and lands back on the menu");
-}
-
-/// The menu is a thing standing in the world, not a label on the player's face:
-/// it holds the place it was summoned to while the player looks around.
-#[test]
-fn an_open_menu_holds_its_place_as_the_head_turns() {
-    let mut app = menu_app();
-    update(&mut app.world);
-    let root = app.world.resource::<MainMenu>().root.expect("a panel");
-    let placed = *app.world.get::<Transform>(root).expect("the panel");
-
-    // The player looks somewhere else and steps aside.
-    let camera = camera_of(&mut app.world);
-    *app.world.get_mut::<Transform>(camera).expect("the camera") = Transform {
-        translation: Vec3::new(1.1, 1.5, 0.4),
-        rotation: Quat::from_rotation_y(-1.0),
-        ..Default::default()
-    };
     update(&mut app.world);
 
-    let after = *app.world.get::<Transform>(root).expect("the panel");
     assert_eq!(
-        (after.translation, after.rotation),
-        (placed.translation, placed.rotation),
-        "the menu is fixed in the world, not carried along by the head"
+        *app.world.get::<Transform>(root).expect("a placement"),
+        placed,
+        "looking around does not move the interface"
     );
 }
 
-/// The menu and the screens opened from it are one interface standing in one
-/// place: opening the credits, and coming back, never moves the panel the
-/// player is reading, however far they have since turned or walked.
 #[test]
-fn switching_screens_leaves_the_interface_where_it_stands() {
+fn the_menu_is_summoned_in_front_of_the_eye() {
     let mut app = menu_app();
     update(&mut app.world);
-    let menu = app.world.resource::<MainMenu>().root.expect("a panel");
-    let standing = *app.world.get::<Transform>(menu).expect("the panel");
+    let root = app.world.resource::<MainMenu>().root.expect("a root");
+    let placed = app.world.get::<Transform>(root).expect("a placement");
 
-    // The player turns away and steps aside while the menu is up: the menu
-    // holds its place, and the credits are to stand in exactly that place.
-    let camera = camera_of(&mut app.world);
-    *app.world.get_mut::<Transform>(camera).expect("the camera") = Transform {
-        translation: Vec3::new(0.8, 1.5, 0.5),
-        rotation: Quat::from_rotation_y(-1.2),
-        ..Default::default()
-    };
+    assert!(placed.translation.z < -DISTANCE + 0.1);
+    assert!((placed.translation.y - 1.5).abs() < 0.02);
+}
 
-    let credits = button_for(&app, Item::Credits);
-    click(&mut app.world, credits);
+#[test]
+fn the_menu_has_no_ui_presenter_at_its_root() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    let root = app.world.resource::<MainMenu>().root.expect("a root");
     assert!(
-        crate::game::credits::is_open(&app.world),
-        "the credits took the menu's place"
+        app.world.get::<UiPresenter>(root).is_none(),
+        "the menu itself is cubes and world geometry"
     );
-    let panel = standing_panel(&mut app.world);
+    let mut panels = QueryState::<&UiPresenter>::new(&mut app.world);
     assert_eq!(
-        *app.world.get::<Transform>(panel).expect("the panel"),
-        standing,
-        "the credits stand where the menu stood instead of jumping in front of the player"
-    );
-
-    // And the way back leaves the interface there too.
-    crate::game::credits::close(&mut app.world);
-    update(&mut app.world);
-    let menu = app.world.resource::<MainMenu>().root.expect("the panel");
-    assert_eq!(
-        *app.world.get::<Transform>(menu).expect("the panel"),
-        standing,
-        "and the menu comes back to the very same place"
-    );
-}
-
-/// A run being played has no panel over it and lets the interface's place go, so
-/// coming back to the title summons the menu in front of the player again rather
-/// than leaving it where the last panel stood. This is where leaving a run from
-/// the pause menu lands.
-#[test]
-fn the_menu_comes_back_in_front_of_the_player_after_a_run() {
-    let mut app = menu_app();
-    update(&mut app.world);
-    let menu = app.world.resource::<MainMenu>().root.expect("a panel");
-    let at_the_title = *app.world.get::<Transform>(menu).expect("the panel");
-
-    // A run starts, and is left from somewhere else entirely: the player has
-    // walked aside and turned around since the title's own menu was put up.
-    flow::set(&mut app.world, Run::Playing);
-    update(&mut app.world);
-    assert!(!is_open(&app.world), "the run takes the interface down");
-    let camera = camera_of(&mut app.world);
-    let head = Transform {
-        translation: Vec3::new(-0.9, 1.45, 0.6),
-        rotation: Quat::from_rotation_y(1.1),
-        ..Default::default()
-    };
-    *app.world.get_mut::<Transform>(camera).expect("the camera") = head;
-    flow::set(&mut app.world, Run::Title);
-    update(&mut app.world);
-
-    let menu = app.world.resource::<MainMenu>().root.expect("the panel");
-    let placed = *app.world.get::<Transform>(menu).expect("the panel");
-    let ahead = head.translation + head.rotation * Vec3::new(0.0, HEIGHT, -DISTANCE);
-    assert!(
-        (placed.translation - ahead).length() < 1e-3,
-        "the title puts the menu in front of the player: {:?} vs {ahead:?}",
-        placed.translation
-    );
-    assert!(
-        (placed.translation - at_the_title.translation).length() > 0.5,
-        "and not back where the title's own menu was left"
-    );
-}
-
-/// The menu is a wall the player reads, not a label on their face, so it stands
-/// **level with the ground**: a look up or down, or a head cocked over, never
-/// leaves it hanging crooked. The room's own turn stays in, because that is the
-/// ground the player is standing on rather than a tilt of their head.
-#[test]
-fn the_menu_stands_level_with_the_ground_however_the_head_is_held() {
-    let mut app = rigged_menu_app();
-    // A room the player has tipped back and turned: it is the ground the panel
-    // has to be level with, so nothing about the room's own turn is dropped.
-    app.world.resource_mut::<CubePose>().rotation =
-        Quat::from_rotation_y(0.8) * Quat::from_rotation_x(0.5);
-    let camera = camera_of(&mut app.world);
-    // The player's head, tipped back, rolled over, and turned.
-    let head = Transform {
-        translation: Vec3::new(0.2, 1.55, -0.1),
-        rotation: Quat::from_rotation_y(0.9)
-            * Quat::from_rotation_x(-0.6)
-            * Quat::from_rotation_z(0.35),
-        ..Default::default()
-    };
-    *app.world.get_mut::<Transform>(camera).expect("the camera") = head;
-    crate::game::cube::update(&mut app.world);
-    update(&mut app.world);
-
-    let root = app.world.resource::<MainMenu>().root.expect("a panel");
-    let placed = *app.world.get::<Transform>(root).expect("the panel");
-    // The ground, in the world the panel stands in: the rig the room wears.
-    let (_, rig) = app.world.resource::<CubePose>().rig();
-    let up = placed.rotation * Vec3::Y;
-    assert!(
-        up.dot(rig * Vec3::Y) > 0.9999,
-        "the panel's up is the ground's up, not the head's: {up:?} against {:?}",
-        rig * Vec3::Y
-    );
-    // And it faces the way the player is turned about the vertical, with the
-    // head's own pitch and roll dropped with it.
-    let facing = rig * Quat::from_rotation_y(crate::game::cube::yaw_of(head.rotation));
-    let ahead = placed.rotation * Vec3::NEG_Z;
-    assert!(
-        ahead.dot(facing * Vec3::NEG_Z) > 0.9999,
-        "the panel faces the player's own level facing: {ahead:?} against {:?}",
-        facing * Vec3::NEG_Z
-    );
-    // The head has to be tilted for any of this to say anything.
-    assert!(
-        (head.rotation * Vec3::Y).dot(rig * Vec3::Y).abs() < 0.9,
-        "the test's head is not tilted enough to tell the two apart"
-    );
-}
-
-/// Only something that moves the player out from under the panel — a recentred
-/// play space, or the desktop stand-in's reset key — puts it back in front.
-#[test]
-fn a_reset_puts_the_open_menu_back_in_front() {
-    let mut app = menu_app();
-    update(&mut app.world);
-    let root = app.world.resource::<MainMenu>().root.expect("a panel");
-    *app.world.get_mut::<Transform>(root).expect("the panel") = Transform {
-        translation: Vec3::new(3.0, 1.0, 2.0),
-        rotation: Quat::from_rotation_y(1.0),
-        ..Default::default()
-    };
-
-    replace_in_front(&mut app.world);
-
-    let placed = *app.world.get::<Transform>(root).expect("the panel");
-    let ahead = Vec3::new(0.0, 1.6 + HEIGHT, -DISTANCE);
-    assert!(
-        (placed.translation - ahead).length() < 1e-3,
-        "the menu is back in front of the camera at {:?}",
-        placed.translation
-    );
-}
-
-/// A recentre puts the menu in front of where the player *ends up*, not in front
-/// of the stale rig an earlier system left behind.
-///
-/// The play space recentring moves the player, so the room — and the rig that
-/// carries the player around it — is re-placed in the very same frame. The menu
-/// is a thing standing in the world, so putting it back in front has to read the
-/// rig the room has just been given; a rig left a frame stale places the menu a
-/// play space's worth of offset away, which reads as the offset applied twice.
-#[test]
-fn a_recentre_puts_the_open_menu_in_front_of_where_the_player_ends_up() {
-    let mut app = rigged_menu_app();
-    let camera = camera_of(&mut app.world);
-    // A frame at the title, standing at the play space's origin: the room is
-    // placed, the rig wears it, and the menu opens in front of the eye.
-    *app.world.get_mut::<Transform>(camera).expect("the camera") = Transform {
-        translation: Vec3::new(0.0, 1.6, 0.0),
-        ..Default::default()
-    };
-    crate::game::cube::update(&mut app.world);
-    update(&mut app.world);
-    let root = app.world.resource::<MainMenu>().root.expect("a panel");
-
-    // The headset recentred: the runtime hands back the player's pose in the new
-    // play space, and the camera's own transform follows it.
-    let head = XrPose {
-        translation: Vec3::new(0.9, 1.45, -0.8),
-        rotation: Quat::from_rotation_y(0.8),
-    };
-    *app.world.get_mut::<Transform>(camera).expect("the camera") = Transform {
-        translation: head.translation,
-        rotation: head.rotation,
-        ..Default::default()
-    };
-    app.world
-        .insert_resource(crate::game::recenter::test_support::recentred_play_space(
-            Some(head),
-        ));
-
-    // The recentre frame, then the frame the room settles on.
-    crate::game::cube::update(&mut app.world);
-    crate::game::recenter::follow(&mut app.world);
-    crate::game::cube::update(&mut app.world);
-
-    let (eye, turned) = eye_in_world(&app.world);
-    let ahead = eye + turned * Vec3::new(0.0, HEIGHT, -DISTANCE);
-    let placed = *app.world.get::<Transform>(root).expect("the panel");
-    assert!(
-        (placed.translation - ahead).length() < 1e-3,
-        "the menu sits in front of the settled eye: {:?} vs {ahead:?}",
-        placed.translation
-    );
-}
-
-/// The app opens in front of the player it opened *for*: the menu is summoned
-/// on the frame the game starts, when a session has not reported a head yet, and
-/// the game's own opening brings it to the player once one arrives — the same
-/// place the system button's long press would leave it.
-#[test]
-fn the_game_opens_with_the_menu_in_front_of_the_player() {
-    let mut app = rigged_menu_app();
-    app.world
-        .insert_resource(crate::game::recenter::Opening::default());
-    // The first frame: the menu is the interface before the session has a head
-    // to be summoned in front of, so it is put up against the vantage the app
-    // starts with.
-    update(&mut app.world);
-    let root = app.world.resource::<MainMenu>().root.expect("a panel");
-
-    // The session comes up with the player off the play space's own base, turned
-    // away from it, and the engine leaves the camera at the pose it reports.
-    let head = XrPose {
-        translation: Vec3::new(1.1, 1.5, 0.7),
-        rotation: Quat::from_rotation_y(2.2),
-    };
-    let camera = camera_of(&mut app.world);
-    *app.world.get_mut::<Transform>(camera).expect("the camera") = Transform {
-        translation: head.translation,
-        rotation: head.rotation,
-        ..Default::default()
-    };
-    app.world
-        .insert_resource(crate::game::recenter::test_support::tracking(Some(head)));
-
-    crate::game::cube::update(&mut app.world);
-    crate::game::recenter::settle_in(&mut app.world);
-
-    let (eye, turned) = eye_in_world(&app.world);
-    let ahead = eye + turned * Vec3::new(0.0, HEIGHT, -DISTANCE);
-    let placed = *app.world.get::<Transform>(root).expect("the panel");
-    assert!(
-        (placed.translation - ahead).length() < 1e-3,
-        "the menu is in front of the player who launched the app: {:?} vs {ahead:?}",
-        placed.translation
-    );
-    assert!(
-        app.world.resource::<crate::game::recenter::Opening>().0,
-        "and the game has opened on them"
+        panels.iter(&app.world).count(),
+        app.world.resource::<MainMenu>().items.len() + 1,
+        "only the per-cube labels use the engine's text presentation"
     );
 }

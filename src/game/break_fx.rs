@@ -22,6 +22,18 @@ pub struct BreakBursts {
 
 /// Start one break burst at `cell`, parented to the room's root.
 pub(crate) fn start(world: &mut World, room: Entity, cell: (i32, i32, i32)) {
+    start_at(
+        world,
+        Some(room),
+        cell_center(cell.0, cell.1, cell.2),
+        seed_at(cell),
+    );
+}
+
+/// Start one break burst at a world point. A parent keeps the particles with a
+/// moving scene node; the menu uses `None` so its selection burst survives the
+/// cube grid standing down.
+pub(crate) fn start_at(world: &mut World, parent: Option<Entity>, at: Vec3, seed: u32) {
     if world.get_resource::<BreakBursts>().is_none() {
         world.insert_resource(BreakBursts::default());
     }
@@ -51,7 +63,7 @@ pub(crate) fn start(world: &mut World, room: Entity, cell: (i32, i32, i32)) {
         .with_lifetime(BREAK_BURST_SECS)
         .with_size(Vec2::splat(BREAK_BURST_SIZE))
         .with_material(material)
-        .with_seed(seed_at(cell))
+        .with_seed(seed)
         .one_shot()
         .local_coords();
     particles.explosiveness_ratio = 1.0;
@@ -61,12 +73,14 @@ pub(crate) fn start(world: &mut World, room: Entity, cell: (i32, i32, i32)) {
         .spawn((
             particles,
             Transform {
-                translation: cell_center(cell.0, cell.1, cell.2),
+                translation: at,
                 ..Default::default()
             },
-            ChildOf(room),
         ))
         .id();
+    if let Some(parent) = parent {
+        world.entity_mut(entity).insert(ChildOf(parent));
+    }
     world
         .resource_mut::<BreakBursts>()
         .active

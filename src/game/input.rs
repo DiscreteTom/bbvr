@@ -25,7 +25,7 @@ use crate::sim::{trace, Face, State};
 /// The trigger is read on the gun's own hand and nowhere else: the gun is in one
 /// hand, and the shot comes from the hand that holds it, so the other hand's
 /// trigger is not a second gun.
-fn fire_pressed(world: &mut World, hand: XrHand) -> bool {
+pub(crate) fn fire_pressed(world: &World, hand: XrHand) -> bool {
     if let Some(runtime) = world.get_resource::<XrRuntime>() {
         if runtime.is_running() {
             return super::aim::hand_trigger_just_pressed(world, hand);

@@ -35,6 +35,22 @@ fn a_line_that_hits_something_is_one_segment() {
     );
 }
 
+/// The menu laser has no start gap: its first beam begins exactly on the drawn
+/// barrel tip, rather than eight centimetres along the ray as a run's line does.
+#[test]
+fn a_line_with_no_start_gap_begins_at_the_muzzle() {
+    let root = gun_at(Vec3::ZERO);
+    let path = [Vec3::ZERO, Vec3::NEG_Z * 3.0];
+
+    let (midpoint, rotation, length) = aim_segments(&path, &root, 0.0, false)[0].expect("one beam");
+    let start = midpoint + rotation * Vec3::Z * length * 0.5;
+
+    assert!(
+        start.length() < 1e-5,
+        "the beam starts on the muzzle, not {start:?}"
+    );
+}
+
 fn empty_cube(entity: Entity) -> CubeParts {
     CubeParts {
         root: entity,
@@ -82,7 +98,15 @@ fn the_line_is_drawn_at_its_own_thickness_and_colour() {
     let root = gun_at(Vec3::ZERO);
     let path = [Vec3::new(0.0, 0.0, -0.4), Vec3::new(0.0, 0.0, -5.0)];
 
-    draw_aim_line(&mut world, &refs, &root, &path, false, false);
+    draw_aim_line(
+        &mut world,
+        &refs,
+        &root,
+        &path,
+        AIM_LINE_START,
+        false,
+        false,
+    );
 
     let transform = world.get::<Transform>(segment).expect("the segment");
     assert_eq!(
@@ -108,14 +132,22 @@ fn a_refused_shot_draws_the_line_red() {
     let path = [Vec3::new(0.0, 0.0, -0.4), Vec3::new(0.0, 0.0, -5.0)];
     let colour_of = |world: &World| world.get::<Mesh3D>(segment).expect("the mesh").color;
 
-    draw_aim_line(&mut world, &refs, &root, &path, false, false);
+    draw_aim_line(
+        &mut world,
+        &refs,
+        &root,
+        &path,
+        AIM_LINE_START,
+        false,
+        false,
+    );
     let colour = colour_of(&world);
     assert!(
         colour.b > colour.r,
         "a shot into the room keeps the line's own blue: {colour:?}"
     );
 
-    draw_aim_line(&mut world, &refs, &root, &path, false, true);
+    draw_aim_line(&mut world, &refs, &root, &path, AIM_LINE_START, false, true);
     let colour = colour_of(&world);
     assert!(colour.r > colour.b, "a refused shot reads red: {colour:?}");
     assert_eq!(
