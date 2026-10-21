@@ -441,6 +441,12 @@ fn the_trigger_fires_one_ball_and_a_hit_selects_the_option() {
         .resource::<MenuShot>()
         .entity()
         .expect("the one ball is out");
+    assert!(
+        app.world
+            .get::<crate::game::trails::Trail3D>(first)
+            .is_some(),
+        "the menu ball carries the same 3D trail as a run ball"
+    );
     let fired = particles(&mut app.world);
     let muzzle = aim_ray(&app.world).expect("the gun ray").0;
     assert!(

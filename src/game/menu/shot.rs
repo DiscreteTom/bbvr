@@ -75,6 +75,7 @@ pub(super) fn fire(world: &mut World, _root: Entity, origin: Vec3, direction: Ve
             Transform::from_translation(origin),
         ))
         .id();
+    super::super::trails::attach(world, entity, draclyn::Color::rgb(0.90, 0.98, 1.0));
     muzzle_fx::start_burst(world, None, MuzzleMoment::Fired, origin, direction);
     super::super::feedback::fired(world, origin);
     world.resource_mut::<MenuShot>().shot = Some(Shot {

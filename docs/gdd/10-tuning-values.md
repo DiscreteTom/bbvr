@@ -23,6 +23,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | --- | --- |
 | Starting magazine | 1 ball |
 | Ball pickup bonus | +1 ball, live from the next round |
+| Ball trail | A blended tube 6 mm in radius through up to 16 recent positions, sampled every 12 mm and expiring after 0.18 s. Run balls use their own glow colour; the menu ball uses its pale blue |
 | Ball pickups per round | 1, guaranteed |
 | Maximum magazine | None |
 | Balls in flight | None: the whole magazine streams out, one ball every 0.12 s, whether or not the earlier balls are still in the air |

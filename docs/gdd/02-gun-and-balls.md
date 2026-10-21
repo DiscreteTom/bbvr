@@ -131,6 +131,9 @@ cube's surface, and how much of the cube it covers on the way is the shot.
   fits through the openings its own size fits through — and a ball wedged in a
   pocket of the field stays there until it grinds its way out or finds the
   window.
+- Every ball leaves a short, fading 3D trail through the positions it has just
+  flown. It is drawn from the engine's swept-tube geometry, follows the ball's
+  own colour, and is present in the menu's one shot as well as a run's volley.
 
 ### Why the closed box matters
 

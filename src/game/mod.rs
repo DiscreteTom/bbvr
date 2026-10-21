@@ -49,6 +49,7 @@ pub mod spawn;
 pub mod summary;
 pub mod sync;
 pub mod touches;
+pub mod trails;
 pub mod tuning;
 
 #[cfg(test)]

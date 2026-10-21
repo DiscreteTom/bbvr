@@ -70,6 +70,14 @@ pub const MENU_BALL_RADIUS: f32 = 0.024;
 pub const MENU_SHOT_SPEED: f32 = 5.0;
 pub const MENU_MISS_SECS: f32 = 0.5;
 pub const MENU_RETURN_SECS: f32 = 0.35;
+/// The short luminous path each ball leaves behind it.
+///
+/// The engine supplies a swept 3D tube but no live 3D trail component, so the
+/// game keeps a small rolling position buffer and rebuilds this tube from it.
+pub const TRAIL_LIFETIME: f32 = 0.18;
+pub const TRAIL_POINTS: usize = 16;
+pub const TRAIL_MIN_DISTANCE: f32 = 0.012;
+pub const TRAIL_RADIUS: f32 = 0.006;
 /// Where the barrel's centre sits along the gun's own axis, in meters behind the
 /// muzzle.
 ///
@@ -456,6 +464,11 @@ pub fn ball_color(ball: crate::sim::BallType) -> Color {
 pub fn ball_glow_color(ball: crate::sim::BallType) -> Color {
     let body = ball_color(ball);
     Color::rgb(body.r * 0.55, body.g * 0.60, body.b * 0.85)
+}
+
+/// The colour of the short trail behind a ball.
+pub fn ball_trail_color(ball: crate::sim::BallType) -> Color {
+    ball_glow_color(ball)
 }
 
 /// Cube side length for one grid cell.

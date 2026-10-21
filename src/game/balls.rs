@@ -105,6 +105,7 @@ pub fn spawn(world: &mut World, id: u32, muzzle: Vec3, aim: Vec3, ball: BallType
         ))
         .id();
     world.resource_mut::<Balls>().live.push((id, entity));
+    super::trails::attach(world, entity, super::tuning::ball_trail_color(ball));
     entity
 }
 
@@ -317,6 +318,10 @@ mod tests {
         assert!(
             world.get::<FixedStepInterpolation>(entity).is_some(),
             "a ball renders from the interpolated pose, not the stepped one"
+        );
+        assert!(
+            world.get::<crate::game::trails::Trail3D>(entity).is_some(),
+            "and leaves a trail through the path it flies"
         );
 
         let transform = world.get::<Transform>(entity).expect("a place");
