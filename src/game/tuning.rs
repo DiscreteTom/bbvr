@@ -78,6 +78,9 @@ pub const TRAIL_LIFETIME: f32 = 0.18;
 pub const TRAIL_POINTS: usize = 16;
 pub const TRAIL_MIN_DISTANCE: f32 = 0.012;
 pub const TRAIL_RADIUS: f32 = 0.006;
+/// The tail is this share of the head's width, giving the trail a tapered
+/// spear rather than a uniform tube.
+pub const TRAIL_TAIL_SCALE: f32 = 0.12;
 /// The cue around the block under the aim ray. It pulses in alpha and scale
 /// rather than relying on bloom, so it also works on the OpenGL XR path.
 pub const AIM_TARGET_COLOR: Color = Color::rgb(0.55, 0.96, 1.0);
