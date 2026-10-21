@@ -68,7 +68,7 @@ pub const MENU_BALL_RADIUS: f32 = 0.024;
 /// Speed of the menu ball, and how long a miss keeps flying before it turns
 /// around and returns to the muzzle.
 pub const MENU_SHOT_SPEED: f32 = 5.0;
-pub const MENU_MISS_SECS: f32 = 1.0;
+pub const MENU_MISS_SECS: f32 = 0.5;
 pub const MENU_RETURN_SECS: f32 = 0.35;
 /// Where the barrel's centre sits along the gun's own axis, in meters behind the
 /// muzzle.

@@ -363,7 +363,7 @@ one returns to the same grid position.
 | Gun | The same gun used in a run, with the magazine counter hidden. Its always-blue laser begins at the visible barrel tip with no start gap and stops on the first cube it reaches. No pointer cursor dot is drawn on cubes or helper panels |
 | Selection | The gun hand's trigger always fires one 2.4 cm ball at 5 m/s when none is already out. Hitting a cube selects it; the laser does not select. The laser is hidden while the ball is away and returns when it is caught. A shot that misses returns after the miss delay |
 | Effects | The same particles as a run: yellow firing burst at the muzzle, blue home burst on the catch, and the block-break burst on a cube hit |
-| Miss | The ball keeps flying for 1 s, then returns to the muzzle over 0.35 s. No second ball can be fired until it has landed |
+| Miss | The ball keeps flying for 0.5 s, then takes a smooth Hermite bend to the current muzzle over 0.35 s. The curve starts with the outgoing velocity and ends with zero velocity, so there is no speed or direction jump. No second ball can be fired until it has landed |
 | Screens | Help, the leaderboard, the settings and the credits are drawn instead of the cubes, and the cubes come back when they close |
 | The pause | The separate pause panel over a running game. The run's clock does not tick, the physical world does not step, and the room is not worked: balls keep their pose and velocity, and the room holds still, until the run resumes |
 | The end of a run | The summary's two columns — the run's numbers and the leaderboard — and its buttons: *play again* and *main menu* |

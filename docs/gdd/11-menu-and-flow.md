@@ -100,9 +100,12 @@ floating cube. The cubes form a three-column grid: up to three rows when
   in the muzzle.
 - The trigger fires the menu's one small ball. Striking a cube selects that
   entry; the laser is only the aim read, not the selection itself.
-- A miss keeps flying for **1 s**, then turns and returns to the current muzzle.
-  The next shot is available only after the ball has landed, so the menu can
-  never have two balls out at once.
+- A miss keeps flying for **0.5 s**, then bends home to the current muzzle over
+  **0.35 s**. The bend starts from the ball's outgoing velocity and eases to a
+  stop at the muzzle, like the run's own ball turning home from the room, so
+  there is no speed or direction jump at the handoff. The next shot is available
+  only after the ball has landed, so the menu can never have two balls out at
+  once.
 - The menu uses the run's own particle effects: the yellow firing burst leaves
   the muzzle, the blue home burst marks the catch, and striking a cube plays the
   same particle burst a broken block leaves.

@@ -379,7 +379,7 @@ fn the_trigger_fires_one_ball_and_a_hit_selects_the_option() {
 }
 
 #[test]
-fn a_miss_waits_one_second_then_flies_back_to_the_muzzle() {
+fn a_miss_waits_half_a_second_then_flies_back_to_the_muzzle() {
     let mut app = menu_app();
     update(&mut app.world);
     app.world.resource_mut::<Aim>().dir = Vec3::Z;
@@ -388,7 +388,7 @@ fn a_miss_waits_one_second_then_flies_back_to_the_muzzle() {
     release_trigger(&mut app);
     assert!(app.world.resource::<MenuShot>().in_flight());
 
-    tick(&mut app, 0.98);
+    tick(&mut app, 0.48);
     assert!(
         !app.world.resource::<MenuShot>().returning(),
         "the missed ball is still on its outbound flight"
@@ -396,7 +396,22 @@ fn a_miss_waits_one_second_then_flies_back_to_the_muzzle() {
     tick(&mut app, 0.02);
     assert!(
         app.world.resource::<MenuShot>().returning(),
-        "one second after the miss it turns for home"
+        "half a second after the miss it turns for home"
+    );
+    let before_turn = app
+        .world
+        .resource::<MenuShot>()
+        .position()
+        .expect("the returning ball");
+    tick(&mut app, 0.02);
+    let after_turn = app
+        .world
+        .resource::<MenuShot>()
+        .position()
+        .expect("the returning ball");
+    assert!(
+        (after_turn - before_turn).dot(Vec3::Z) > 0.0,
+        "the ball keeps its outbound speed as the homeward bend begins"
     );
     for _ in 0..40 {
         tick(&mut app, 0.02);

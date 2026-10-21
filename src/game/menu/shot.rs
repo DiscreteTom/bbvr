@@ -20,7 +20,9 @@ struct Shot {
     elapsed: f32,
     position: Vec3,
     velocity: Vec3,
-    return_speed: f32,
+    return_from: Vec3,
+    return_velocity: Vec3,
+    return_elapsed: f32,
 }
 
 /// The menu's one ball. There is no second projectile until this one either
@@ -45,6 +47,11 @@ impl MenuShot {
         self.shot
             .as_ref()
             .is_some_and(|shot| shot.phase == Phase::Returning)
+    }
+
+    #[cfg(test)]
+    pub(super) fn position(&self) -> Option<Vec3> {
+        self.shot.as_ref().map(|shot| shot.position)
     }
 }
 
@@ -75,7 +82,9 @@ pub(super) fn fire(world: &mut World, _root: Entity, origin: Vec3, direction: Ve
         elapsed: 0.0,
         position: origin,
         velocity: direction.normalize_or_zero() * MENU_SHOT_SPEED,
-        return_speed: 0.0,
+        return_from: origin,
+        return_velocity: Vec3::ZERO,
+        return_elapsed: 0.0,
     });
 }
 
@@ -107,24 +116,30 @@ pub(super) fn update(world: &mut World, dt: f32, root: Entity, items: &[MenuCube
             shot.position = next;
             if shot.elapsed >= MENU_MISS_SECS {
                 shot.phase = Phase::Returning;
-                if let Some((target, _)) = super::aim_ray(world) {
-                    shot.return_speed = shot.position.distance(target) / MENU_RETURN_SECS;
-                }
+                shot.return_from = shot.position;
+                shot.return_velocity = shot.velocity;
+                shot.return_elapsed = 0.0;
             }
         }
         Phase::Returning => {
             let target = super::aim_ray(world)
                 .map(|(origin, _)| origin)
                 .unwrap_or(shot.position);
-            let to_gun = target - shot.position;
-            let distance = to_gun.length();
-            let step = shot.return_speed * dt;
-            if distance <= step + 0.015 {
+            shot.return_elapsed += dt;
+            let t = (shot.return_elapsed / MENU_RETURN_SECS).clamp(0.0, 1.0);
+            shot.position = hermite(
+                shot.return_from,
+                target,
+                shot.return_velocity * MENU_RETURN_SECS,
+                Vec3::ZERO,
+                t,
+            );
+            if t >= 1.0 {
+                shot.position = target;
                 muzzle_fx::start_burst(world, None, MuzzleMoment::Home, target, Vec3::ZERO);
                 despawn_recursive(world, shot.entity);
                 return;
             }
-            shot.position += to_gun / distance * step;
         }
     }
 
@@ -132,6 +147,20 @@ pub(super) fn update(world: &mut World, dt: f32, root: Entity, items: &[MenuCube
         transform.translation = shot.position;
     }
     world.resource_mut::<MenuShot>().shot = Some(shot);
+}
+
+/// Cubic Hermite interpolation: `from`/`to` with tangents scaled to the curve's
+/// unit parameter. Matching the outbound tangent at `t = 0` is what removes the
+/// speed kink when the ball turns for home; a zero incoming tangent eases it into
+/// the muzzle.
+fn hermite(from: Vec3, to: Vec3, start_tangent: Vec3, end_tangent: Vec3, t: f32) -> Vec3 {
+    let t2 = t * t;
+    let t3 = t2 * t;
+    let h00 = 2.0 * t3 - 3.0 * t2 + 1.0;
+    let h10 = t3 - 2.0 * t2 + t;
+    let h01 = -2.0 * t3 + 3.0 * t2;
+    let h11 = t3 - t2;
+    from * h00 + start_tangent * h10 + to * h01 + end_tangent * h11
 }
 
 /// Remove the ball with the menu, or when a new menu replaces it.
