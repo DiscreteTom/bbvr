@@ -1,5 +1,5 @@
-//! The adjustments panel: the language, the laser's sweep, and the levels the
-//! game plays at.
+//! The adjustments screen: language and the levels the game plays at, operated
+//! entirely by shooting one-hit-point control cubes.
 //!
 //! These are accessibility and comfort settings, not gameplay ones — nothing
 //! here changes a rule — so they are a panel the player can open whenever they
@@ -8,10 +8,7 @@
 //! choices are saved with the profile.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{
-    Color, HSliderBuilder, I18n, I18nKey, PanelBuilder, Range, Transform, UiEvent, UiEvents,
-    UiNode, UiPresenter, UiText, Vec2,
-};
+use draclyn::{Color, I18n, I18nKey, PanelBuilder, Transform, UiNode, UiPresenter, UiText, Vec2};
 
 use crate::game::components::PanelRoot;
 use crate::game::i18n::{self, Key};
@@ -27,16 +24,13 @@ pub struct Settings(pub Options);
 /// Where the rows start, how far apart they are, and the column the controls sit
 /// in. There are only four rows now, so they stand well apart.
 const ROW_TOP: f32 = 150.0;
-const ROW_STEP: f32 = 150.0;
+const ROW_STEP: f32 = 125.0;
 const CONTROL_X: f32 = 560.0;
 const CONTROL_WIDTH: f32 = 760.0;
-/// A level's track, the grabber on it, and the label beside it that reads the
-/// level back as a percentage.
-const LEVEL_TRACK: Vec2 = Vec2::new(560.0, 24.0);
-const LEVEL_GRABBER: f32 = 24.0;
+/// The readout beside a level's two block controls.
 const LEVEL_READOUT: Vec2 = Vec2::new(180.0, 40.0);
-/// How far one step of a level's arrow-key adjustment moves it: a twentieth of
-/// the whole range.
+/// How far one hit of a level's minus or plus cube moves it: a twentieth of the
+/// whole range.
 const LEVEL_STEP: f32 = 0.05;
 
 /// One of the panel's levels, and the option it sets.
@@ -59,7 +53,9 @@ impl Level {
 
     /// Set the level. Returns whether it changed anything.
     fn set(self, options: &mut Options, value: f32) -> bool {
-        let value = value.clamp(0.0, 1.0);
+        // The controls step in twentieths, so keep the stored value on that
+        // grid; repeated floating-point additions must not drift the save.
+        let value = ((value.clamp(0.0, 1.0) * 20.0).round() / 20.0).clamp(0.0, 1.0);
         let slot = match self {
             Level::Haptics => &mut options.haptics,
             Level::Music => &mut options.music,
@@ -84,7 +80,7 @@ impl Level {
 enum Row {
     /// Buttons, one per value.
     Choices(Key, Vec<Language>),
-    /// A slider.
+    /// A minus/plus pair.
     Level(Key, Level),
 }
 
@@ -102,12 +98,20 @@ impl Row {
 #[derive(Resource, Default)]
 pub struct SettingsPanel {
     root: Option<Entity>,
-    /// Every language button, with the language pressing it picks.
-    buttons: Vec<(Entity, Language)>,
-    /// Every level slider: the slider itself, the level it sets, and the label
-    /// beside it that reads the level back.
-    sliders: Vec<(Entity, Level, Entity)>,
+    /// Every language cube, its label, and the language hitting it picks.
+    buttons: Vec<(Entity, Entity, Language)>,
+    /// Every level's minus and plus cubes, the level they change, and the
+    /// label that reads it back.
+    levels: Vec<LevelControl>,
     close: Option<Entity>,
+}
+
+#[derive(Clone, Copy)]
+struct LevelControl {
+    minus: Entity,
+    plus: Entity,
+    level: Level,
+    readout: Entity,
 }
 
 impl SettingsPanel {
@@ -153,7 +157,8 @@ pub(crate) fn open(world: &mut World) {
 
     let settings = *world.resource::<Settings>();
     let mut buttons = Vec::new();
-    let mut sliders = Vec::new();
+    let mut levels = Vec::new();
+    let tile = super::block_ui::number_tile();
     // The rows, top to bottom. The language comes first: it is the one setting a
     // player who cannot read the rest of the panel is looking for.
     let rows = [
@@ -177,57 +182,92 @@ pub(crate) fn open(world: &mut World) {
                 let span = choices.len() as f32;
                 for (slot, language) in choices.iter().enumerate() {
                     let width = CONTROL_WIDTH / span;
-                    let node = UiNode::at(
-                        Vec2::new(CONTROL_X + slot as f32 * (width + 10.0), y - 14.0),
-                        Vec2::new(width - 10.0, 68.0),
+                    let button = super::block_ui::button(
+                        world,
+                        root,
+                        super::block_ui::local(
+                            CANVAS,
+                            METERS,
+                            Vec2::new(
+                                CONTROL_X + slot as f32 * (width + 10.0) + width * 0.5,
+                                y + 24.0,
+                            ),
+                            0.08,
+                        ),
+                        &tile,
+                        Key::Language(*language),
                     );
-                    let button = panel::button(world, root, node, 24.0);
-                    buttons.push((button, *language));
+                    world
+                        .entity_mut(button.label)
+                        .remove::<draclyn::Translated<Key>>();
+                    buttons.push((button.cube, button.label, *language));
                 }
             }
             Row::Level(_, level) => {
                 let value = level.of(&settings.0);
-                let slider = HSliderBuilder::new(0.0, 1.0, value)
-                    .step(LEVEL_STEP)
-                    .grabber_size(LEVEL_GRABBER)
-                    .spawn(
-                        world,
-                        UiNode::at(Vec2::new(CONTROL_X, y + 8.0), LEVEL_TRACK),
-                        Some(root),
-                    );
+                let minus = super::block_ui::button_with_text(
+                    world,
+                    root,
+                    super::block_ui::local(
+                        CANVAS,
+                        METERS,
+                        Vec2::new(CONTROL_X + 50.0, y + 24.0),
+                        0.08,
+                    ),
+                    &tile,
+                    "-",
+                )
+                .cube;
+                let plus = super::block_ui::button_with_text(
+                    world,
+                    root,
+                    super::block_ui::local(
+                        CANVAS,
+                        METERS,
+                        Vec2::new(CONTROL_X + 250.0, y + 24.0),
+                        0.08,
+                    ),
+                    &tile,
+                    "+",
+                )
+                .cube;
                 let readout = panel::label(
                     world,
                     root,
                     &percent(value),
-                    UiNode::at(
-                        Vec2::new(CONTROL_X + LEVEL_TRACK.x + 20.0, y),
-                        LEVEL_READOUT,
-                    ),
+                    UiNode::at(Vec2::new(CONTROL_X + 430.0, y + 2.0), LEVEL_READOUT),
                     24.0,
                     Color::rgb(0.86, 0.90, 0.98),
                 );
-                sliders.push((slider, *level, readout));
+                levels.push(LevelControl {
+                    minus,
+                    plus,
+                    level: *level,
+                    readout,
+                });
             }
         }
     }
-    let close_button = panel::translated_button(
+    let close_button = super::block_ui::button(
         world,
         root,
-        UiNode::bar(Vec2::new(520.0, 84.0), 800.0),
-        24.0,
+        super::block_ui::local(CANVAS, METERS, Vec2::new(800.0, 710.0), 0.08),
+        &tile,
         Key::Back,
-    );
+    )
+    .cube;
 
     // The panel the menu is standing in for: one interface, one place, so
     // opening the settings does not move what the player is reading.
     panel::stand(world, root);
+    super::block_ui::open(world, root);
     // The panel is written in its own scope, so the resource is let go before
     // the labels are filled in.
     {
         let mut panel = world.resource_mut::<SettingsPanel>();
         panel.root = Some(root);
         panel.buttons = buttons;
-        panel.sliders = sliders;
+        panel.levels = levels;
         panel.close = Some(close_button);
     }
     refresh(world, &settings.0);
@@ -238,11 +278,12 @@ pub(crate) fn open(world: &mut World) {
 pub(crate) fn close(world: &mut World) {
     let root = world.resource_mut::<SettingsPanel>().root.take();
     if let Some(root) = root {
+        super::block_ui::close(world, root);
         super::fade::dismiss(world, root);
     }
     let mut panel = world.resource_mut::<SettingsPanel>();
     panel.buttons.clear();
-    panel.sliders.clear();
+    panel.levels.clear();
     panel.close = None;
     log::info!("settings panel closed");
 }
@@ -257,53 +298,39 @@ pub fn update(world: &mut World) {
     if !is_open(world) {
         return;
     }
-    panel::report_desktop_pointer(world, world.resource::<SettingsPanel>().root.unwrap());
-
-    let events = world.resource::<UiEvents>().0.clone();
-    let (buttons, sliders, close_button) = {
+    let (buttons, levels, close_button) = {
         let panel = world.resource::<SettingsPanel>();
-        (panel.buttons.clone(), panel.sliders.clone(), panel.close)
+        (panel.buttons.clone(), panel.levels.clone(), panel.close)
     };
     let mut changed = false;
-    for event in events {
-        match event {
-            UiEvent::Pressed(entity) => {
-                if Some(entity) == close_button {
-                    close(world);
-                    return;
+    if let Some(pressed) = super::block_ui::take_pressed(world) {
+        if Some(pressed) == close_button {
+            close(world);
+            return;
+        }
+        if let Some((_, _, language)) = buttons.iter().find(|(button, _, _)| *button == pressed) {
+            if apply(&mut world.resource_mut::<Settings>().0, *language) {
+                changed = true;
+                if let Some(mut i18n) = world.get_resource_mut::<I18n<Language>>() {
+                    i18n.set_locale(*language);
                 }
-                let Some((_, language)) = buttons.iter().find(|(button, _)| *button == entity)
-                else {
-                    continue;
-                };
-                if apply(&mut world.resource_mut::<Settings>().0, *language) {
-                    changed = true;
-                    // The language is the one setting that changes the interface
-                    // the moment it is made: the resource every label resolves
-                    // against moves with it, and the panel re-writes itself in
-                    // the new language.
-                    if let Some(mut i18n) = world.get_resource_mut::<I18n<Language>>() {
-                        i18n.set_locale(*language);
-                    }
-                    log::info!("settings: {}", describe(*language));
-                }
+                log::info!("settings: {}", describe(*language));
             }
-            // A level is moved by the slider itself (see the engine's sliders):
-            // the panel only has to read the value off it and write it down.
-            UiEvent::ValueChanged(entity) => {
-                let Some((_, level, _)) = sliders.iter().find(|(slider, _, _)| *slider == entity)
-                else {
-                    continue;
-                };
-                let Some(value) = world.get::<Range>(entity).map(|range| range.value) else {
-                    continue;
-                };
-                if level.set(&mut world.resource_mut::<Settings>().0, value) {
-                    changed = true;
-                    log::info!("settings: {} -> {}", level.name(), percent(value));
-                }
+        } else if let Some(control) = levels
+            .iter()
+            .find(|control| control.minus == pressed || control.plus == pressed)
+        {
+            let direction = if control.minus == pressed { -1.0 } else { 1.0 };
+            let value = (control.level.of(&world.resource::<Settings>().0)
+                + direction * LEVEL_STEP)
+                .clamp(0.0, 1.0);
+            if control
+                .level
+                .set(&mut world.resource_mut::<Settings>().0, value)
+            {
+                changed = true;
+                log::info!("settings: {} -> {}", control.level.name(), percent(value));
             }
-            _ => {}
         }
     }
 
@@ -358,23 +385,23 @@ fn refresh(world: &mut World, options: &Options) {
         let mut writes: Vec<(Entity, String)> = panel
             .buttons
             .iter()
-            .map(|(button, language)| {
+            .map(|(_, label, language)| {
                 let key = Key::Language(*language);
                 let chosen = *language == options.language;
-                let label = key.tr(speaking);
+                let spoken = key.tr(speaking);
                 let text = if chosen {
-                    format!("- {label} -")
+                    format!("- {spoken} -")
                 } else {
-                    label.to_string()
+                    spoken.to_string()
                 };
-                (*button, text)
+                (*label, text)
             })
             .collect();
         writes.extend(
             panel
-                .sliders
+                .levels
                 .iter()
-                .map(|(_, level, readout)| (*readout, percent(level.of(options)))),
+                .map(|control| (control.readout, percent(control.level.of(options)))),
         );
         writes
     };

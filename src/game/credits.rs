@@ -5,9 +5,7 @@
 //! (see [`super::menu`]).
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{
-    Color, GameConfig, PanelBuilder, Transform, UiEvent, UiEvents, UiNode, UiPresenter, Vec2,
-};
+use draclyn::{Color, GameConfig, PanelBuilder, Transform, UiNode, UiPresenter, Vec2};
 
 use crate::game::components::PanelRoot;
 use crate::game::i18n::Key;
@@ -64,13 +62,15 @@ pub fn open(world: &mut World) {
         30.0,
         Color::rgb(0.86, 0.90, 0.98),
     );
-    let back = panel::translated_button(
+    let tile = super::block_ui::number_tile();
+    let back = super::block_ui::button(
         world,
         root,
-        UiNode::bar(Vec2::new(400.0, 84.0), 706.0),
-        30.0,
+        super::block_ui::local(CANVAS, METERS, Vec2::new(800.0, 700.0), 0.08),
+        &tile,
         Key::Back,
-    );
+    )
+    .cube;
 
     // The version tag rides at the foot of the panel. It is a number rather than
     // a word, so it reads the same in every language, and it is taken from the
@@ -88,6 +88,7 @@ pub fn open(world: &mut World) {
     // The panel the menu is standing in for: one interface, one place, so
     // opening the credits does not move what the player is reading.
     panel::stand(world, root);
+    super::block_ui::open(world, root);
     let mut credits = world.resource_mut::<Credits>();
     credits.root = Some(root);
     credits.back = Some(back);
@@ -112,6 +113,7 @@ fn version_tag(world: &World) -> String {
 pub fn close(world: &mut World) {
     let root = world.resource_mut::<Credits>().root.take();
     if let Some(root) = root {
+        super::block_ui::close(world, root);
         super::fade::dismiss(world, root);
     }
     world.resource_mut::<Credits>().back = None;
@@ -119,20 +121,13 @@ pub fn close(world: &mut World) {
 
 /// Put the panel back in front of the player, and act on the way out.
 pub fn update(world: &mut World) {
-    let Some(root) = world.resource::<Credits>().root else {
+    if world.resource::<Credits>().root.is_none() {
         return;
-    };
-    panel::report_desktop_pointer(world, root);
-
-    let events = world.resource::<UiEvents>().0.clone();
+    }
     let back = world.resource::<Credits>().back;
-    for event in events {
-        let UiEvent::Pressed(entity) = event else {
-            continue;
-        };
-        if Some(entity) == back {
+    if let Some(pressed) = super::block_ui::take_pressed(world) {
+        if Some(pressed) == back {
             close(world);
-            return;
         }
     }
 }

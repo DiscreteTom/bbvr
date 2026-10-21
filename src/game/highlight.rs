@@ -60,6 +60,9 @@ pub fn update(world: &mut World, dt: f32) {
 
     let target = if super::menu::is_open(world) {
         super::menu::target_highlight(world)
+    } else if super::block_ui::is_active(world) {
+        super::block_ui::target(world)
+            .map(|(placed, side)| (placed.translation, placed.rotation, side))
     } else if super::flow::playing(world) {
         game_target(world)
     } else {

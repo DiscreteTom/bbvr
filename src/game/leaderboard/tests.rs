@@ -8,8 +8,8 @@ use crate::sim::options::Language;
 use crate::sim::Profile;
 use draclyn::ecs::prelude::{QueryState, World};
 use draclyn::{
-    App, Camera, I18nKey, I18nModule, InputModule, SceneModule, Transform, UiEvents, UiModule,
-    UiPointers, Vec3,
+    App, Camera, I18nKey, I18nModule, InputModule, SceneModule, Transform, UiModule, UiPointers,
+    Vec3,
 };
 
 fn leaderboard_app(leaderboard: Vec<u64>) -> App {
@@ -82,6 +82,14 @@ fn the_panel_lists_the_best_runs_high_to_low() {
         app.world.resource::<Leaderboard>().back.is_some(),
         "and there is a way out"
     );
+    assert!(
+        app.world
+            .get::<crate::game::block_ui::BlockButton>(
+                app.world.resource::<Leaderboard>().back.expect("a way out"),
+            )
+            .is_some(),
+        "the way out is a one-hit-point cube"
+    );
 }
 
 #[test]
@@ -128,10 +136,7 @@ fn back_closes_the_leaderboard() {
     open(&mut app.world);
     let back = app.world.resource::<Leaderboard>().back.expect("a way out");
 
-    app.world
-        .resource_mut::<UiEvents>()
-        .0
-        .push(UiEvent::Pressed(back));
+    crate::game::block_ui::press_for_test(&mut app.world, back);
     update(&mut app.world);
 
     assert!(!is_open(&app.world), "the board is gone");

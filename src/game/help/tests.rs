@@ -48,6 +48,14 @@ fn the_help_panel_names_every_headset_operation_and_offers_a_way_back() {
         app.world.resource::<Help>().back.is_some(),
         "there is a way out of help"
     );
+    assert!(
+        app.world
+            .get::<crate::game::block_ui::BlockButton>(
+                app.world.resource::<Help>().back.expect("a way out"),
+            )
+            .is_some(),
+        "the way out is a one-hit-point cube"
+    );
     let worn = panel_text(&mut app.world);
     let body = Key::HelpBody.tr(Language::En);
     assert!(
@@ -81,10 +89,7 @@ fn back_closes_help() {
     open(&mut app.world);
     let back = app.world.resource::<Help>().back.expect("a way out");
 
-    app.world
-        .resource_mut::<UiEvents>()
-        .0
-        .push(UiEvent::Pressed(back));
+    crate::game::block_ui::press_for_test(&mut app.world, back);
     update(&mut app.world);
 
     assert!(!is_open(&app.world), "the help panel is gone");

@@ -52,6 +52,9 @@ hit is never missed.
 - A ball on its way home dims its body, glow and trail together. The menu's
   returning ball uses the same dimmed look, making the outbound and recalled
   states distinct without adding a new effect.
+- Helper screens use the same ball feedback as the title. Their controls are
+  one-hit-point cubes, so a shot, a hit and a return read identically whether
+  the player is choosing *settings*, *back*, *continue* or *play again*.
 - Every ball also gets its own short launch sound and controller tick as it
   leaves the muzzle. The title's single menu ball and a run's volley use the
   same feedback, so firing feels the same on both screens.

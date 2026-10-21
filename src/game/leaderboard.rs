@@ -8,7 +8,7 @@
 //! ones before it rather than on its own.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{Color, PanelBuilder, Transform, UiEvent, UiEvents, UiNode, UiPresenter, Vec2};
+use draclyn::{Color, PanelBuilder, Transform, UiNode, UiPresenter, Vec2};
 
 use crate::game::components::PanelRoot;
 use crate::game::i18n::Key;
@@ -96,17 +96,20 @@ pub(crate) fn open(world: &mut World) {
         }
     }
 
-    let back = panel::translated_button(
+    let tile = super::block_ui::number_tile();
+    let back = super::block_ui::button(
         world,
         root,
-        UiNode::bar(Vec2::new(400.0, 80.0), 780.0),
-        30.0,
+        super::block_ui::local(CANVAS, METERS, Vec2::new(800.0, 710.0), 0.08),
+        &tile,
         Key::Back,
-    );
+    )
+    .cube;
 
     // The panel the menu is standing in for: one interface, one place, so
     // opening the leaderboard does not move what the player is reading.
     panel::stand(world, root);
+    super::block_ui::open(world, root);
     let mut panel = world.resource_mut::<Leaderboard>();
     panel.root = Some(root);
     panel.back = Some(back);
@@ -117,6 +120,7 @@ pub(crate) fn open(world: &mut World) {
 pub(crate) fn close(world: &mut World) {
     let root = world.resource_mut::<Leaderboard>().root.take();
     if let Some(root) = root {
+        super::block_ui::close(world, root);
         super::fade::dismiss(world, root);
     }
     world.resource_mut::<Leaderboard>().back = None;
@@ -125,20 +129,13 @@ pub(crate) fn close(world: &mut World) {
 
 /// Act on the way out, and keep the desktop pointer aimed at the panel.
 pub fn update(world: &mut World) {
-    let Some(root) = world.resource::<Leaderboard>().root else {
+    if world.resource::<Leaderboard>().root.is_none() {
         return;
-    };
-    panel::report_desktop_pointer(world, root);
-
-    let events = world.resource::<UiEvents>().0.clone();
+    }
     let back = world.resource::<Leaderboard>().back;
-    for event in events {
-        let UiEvent::Pressed(entity) = event else {
-            continue;
-        };
-        if Some(entity) == back {
+    if let Some(pressed) = super::block_ui::take_pressed(world) {
+        if Some(pressed) == back {
             close(world);
-            return;
         }
     }
 }

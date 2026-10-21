@@ -6,8 +6,7 @@ use crate::game::i18n::Key;
 use crate::sim::options::Language;
 use draclyn::ecs::prelude::{QueryState, World};
 use draclyn::{
-    App, Camera, I18nKey, I18nModule, InputModule, SceneModule, UiEvents, UiModule, UiPointers,
-    Vec3,
+    App, Camera, I18nKey, I18nModule, InputModule, SceneModule, UiModule, UiPointers, Vec3,
 };
 
 fn credits_app() -> App {
@@ -50,6 +49,14 @@ fn the_credits_say_who_made_the_game_and_offer_a_way_back() {
         app.world.resource::<Credits>().back.is_some(),
         "there is a way out of the credits"
     );
+    assert!(
+        app.world
+            .get::<crate::game::block_ui::BlockButton>(
+                app.world.resource::<Credits>().back.expect("a way out"),
+            )
+            .is_some(),
+        "the way out is a one-hit-point cube"
+    );
     let worn = panel_text(&mut app.world);
     assert!(
         worn.iter()
@@ -68,10 +75,7 @@ fn back_closes_the_credits() {
     open(&mut app.world);
     let back = app.world.resource::<Credits>().back.expect("a way out");
 
-    app.world
-        .resource_mut::<UiEvents>()
-        .0
-        .push(UiEvent::Pressed(back));
+    crate::game::block_ui::press_for_test(&mut app.world, back);
     update(&mut app.world);
 
     assert!(!is_open(&app.world), "the credits are gone");

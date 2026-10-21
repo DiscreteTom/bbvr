@@ -79,6 +79,23 @@ floating cube. The cubes form a three-column grid: up to three rows when
 - Help, the leaderboard, the settings and the credits are drawn **instead of**
   the cubes, not beside them, and the menu comes back when they close.
 
+## Every screen uses the menu's cube controls
+
+- Text remains engine-rendered text, but every button on the helper screens is
+  now the same kind of object as a main-menu entry: a 6.72 cm cube in the
+  one-hit-point colour, wearing `1` on its three local axes. This includes each
+  *back* button and the pause and summary actions.
+- The gun keeps its straight menu laser over these screens. The trigger fires
+  the same single menu ball, and the first cube it crosses activates that one
+  control. A miss flies for 0.5 s and then bends home over 0.35 s; a second ball
+  cannot be fired until the first is home.
+- The settings levels use a minus cube and a plus cube per row instead of UI
+  sliders. Every hit moves the level by 5%; the percentage is still shown as
+  text beside the pair. Language choices are translated text under their own
+  cubes.
+- Pause and the end-of-run summary use the same shared ball and cube controls,
+  so there is no screen left that needs a UI pointer to activate a button.
+
 ## The floating cubes
 
 - Every entry is a solid cube the same size as a run block: 96% of a cell, or
@@ -203,10 +220,9 @@ floating cube. The cubes form a three-column grid: up to three rows when
   the game leaves it exactly where it was. Working the room under a menu would
   also swing the menu — a thing standing in the world — out of the player's
   view.
-- The menu and its helper panels stand in the world. The menu's cubes are hit
-  directly by the gun's ball; the helper panels are pointed at with a
-  controller's ray as before. One menu works the same way in a headset and in
-  the desktop preview.
+- The menu and its helper screens stand in the world. Every selectable control
+  on every screen is hit directly by the gun's one menu ball. One interface
+  works the same way in a headset and in the desktop preview.
 - The cube menu is summoned in front of the player and then holds its place: it
   has all six degrees of freedom, and looking around never carries it along. It
   is something the player can look away from and look back to, not a label glued

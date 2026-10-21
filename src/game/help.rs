@@ -6,7 +6,7 @@
 //! discoverable without leaving the game.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{Color, PanelBuilder, Transform, UiEvent, UiEvents, UiNode, UiPresenter, Vec2};
+use draclyn::{Color, PanelBuilder, Transform, UiNode, UiPresenter, Vec2};
 
 use crate::game::components::PanelRoot;
 use crate::game::i18n::Key;
@@ -61,17 +61,20 @@ pub fn open(world: &mut World) {
         24.0,
         Color::rgb(0.86, 0.90, 0.98),
     );
-    let back = panel::translated_button(
+    let tile = super::block_ui::number_tile();
+    let back = super::block_ui::button(
         world,
         root,
-        UiNode::bar(Vec2::new(400.0, 84.0), 800.0),
-        30.0,
+        super::block_ui::local(CANVAS, METERS, Vec2::new(800.0, 720.0), 0.08),
+        &tile,
         Key::Back,
-    );
+    )
+    .cube;
 
     // The panel the menu is standing in for: one interface, one place, so
     // opening help does not move what the player is reading.
     panel::stand(world, root);
+    super::block_ui::open(world, root);
     let mut help = world.resource_mut::<Help>();
     help.root = Some(root);
     help.back = Some(back);
@@ -82,6 +85,7 @@ pub fn open(world: &mut World) {
 pub fn close(world: &mut World) {
     let root = world.resource_mut::<Help>().root.take();
     if let Some(root) = root {
+        super::block_ui::close(world, root);
         super::fade::dismiss(world, root);
     }
     world.resource_mut::<Help>().back = None;
@@ -89,20 +93,13 @@ pub fn close(world: &mut World) {
 
 /// Act on the way out.
 pub fn update(world: &mut World) {
-    let Some(root) = world.resource::<Help>().root else {
+    if world.resource::<Help>().root.is_none() {
         return;
-    };
-    panel::report_desktop_pointer(world, root);
-
-    let events = world.resource::<UiEvents>().0.clone();
+    }
     let back = world.resource::<Help>().back;
-    for event in events {
-        let UiEvent::Pressed(entity) = event else {
-            continue;
-        };
-        if Some(entity) == back {
+    if let Some(pressed) = super::block_ui::take_pressed(world) {
+        if Some(pressed) == back {
             close(world);
-            return;
         }
     }
 }

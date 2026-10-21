@@ -5,6 +5,7 @@ pub mod aim;
 pub mod ar;
 pub mod audio;
 pub mod balls;
+pub mod block_ui;
 pub mod blocks;
 pub mod break_fx;
 pub mod clips;
@@ -189,6 +190,7 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(flight::Flights::default());
     app.world.insert_resource(touches::Touches::default());
     app.world.insert_resource(balls::Balls::default());
+    app.world.insert_resource(block_ui::BlockUi::default());
     app.world.insert_resource(Sfx::new());
     // The frame meter: one line a second, so a run read off a headset's logcat
     // says where the frame went (see [`perf`]).

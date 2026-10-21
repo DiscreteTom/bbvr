@@ -56,12 +56,16 @@ pub fn drive_world(world: &mut World) {
     // The menu first: it owns the button that pauses, and it takes the pointer
     // for the frame when a screen of its own is opened.
     super::menu::toggle(world);
+    super::block_ui::update(world, dt);
     super::menu::update(world);
     super::highlight::update(world, dt);
     // The menu's ball and the run's balls both move before the frame is drawn.
     // Pause freezes their paths as well as their bodies; the menu's own shot
     // lives at the title, where it keeps its trail.
-    let trail_dt = if super::flow::playing(world) || super::menu::is_open(world) {
+    let trail_dt = if super::flow::playing(world)
+        || super::menu::is_open(world)
+        || super::block_ui::is_active(world)
+    {
         dt
     } else {
         0.0
@@ -125,7 +129,7 @@ fn step_aside(world: &mut World) {
     // The floating-cube title uses the run's own gun as its pointer, so the gun
     // stays in hand while the rest of the run (the room, balls and readouts)
     // steps aside.
-    let gun_alpha = if super::menu::is_open(world) {
+    let gun_alpha = if super::menu::is_open(world) || super::block_ui::is_active(world) {
         1.0
     } else {
         alpha
@@ -370,6 +374,13 @@ fn sync_gun(world: &mut World, dt: f32) {
         (
             super::menu::laser_path(world).unwrap_or_default(),
             super::menu::shot_in_flight(world),
+            false,
+            0.0,
+        )
+    } else if super::block_ui::is_active(world) {
+        (
+            super::block_ui::laser_path(world).unwrap_or_default(),
+            super::block_ui::shot_in_flight(world),
             false,
             0.0,
         )

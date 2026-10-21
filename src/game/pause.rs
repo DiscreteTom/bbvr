@@ -23,7 +23,7 @@
 //! [`super::cube`], [`super::hold`], [`super::input`] and [`super::rules`]).
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{Color, PanelBuilder, Transform, UiEvent, UiEvents, UiNode, UiPresenter, Vec2};
+use draclyn::{Color, PanelBuilder, Transform, UiNode, UiPresenter, Vec2};
 
 use crate::game::components::PanelRoot;
 use crate::game::flow::{self, Run};
@@ -74,25 +74,19 @@ fn wanted(world: &World) -> bool {
 /// Keep the panel in step with the flow, and act on whatever was pressed.
 pub fn update(world: &mut World) {
     reconcile(world);
-    let Some(root) = world.resource::<Pause>().root else {
+    if world.resource::<Pause>().root.is_none() {
         return;
-    };
-    panel::report_desktop_pointer(world, root);
-
-    let events = world.resource::<UiEvents>().0.clone();
+    }
     let (resume, menu) = {
         let pause = world.resource::<Pause>();
         (pause.resume, pause.menu)
     };
-    for event in events {
-        let UiEvent::Pressed(entity) = event else {
-            continue;
-        };
-        if Some(entity) == resume {
+    if let Some(pressed) = super::block_ui::take_pressed(world) {
+        if Some(pressed) == resume {
             continue_run(world);
             return;
         }
-        if Some(entity) == menu {
+        if Some(pressed) == menu {
             back_to_menu(world);
             return;
         }
@@ -167,24 +161,27 @@ fn open(world: &mut World) {
         Color::rgb(0.62, 0.86, 1.0),
     );
 
-    // Two rows: carrying on first, then the way out, with the same button the
-    // rest of the game's panels use.
-    let resume = panel::translated_button(
+    // Two shootable one-hit-point cubes: carrying on first, then the way out.
+    let tile = super::block_ui::number_tile();
+    let resume = super::block_ui::button(
         world,
         root,
-        UiNode::bar(Vec2::new(640.0, 76.0), 124.0),
-        30.0,
+        super::block_ui::local(CANVAS, PAUSE_METERS, Vec2::new(400.0, 120.0), 0.08),
+        &tile,
         Key::Continue,
-    );
-    let menu = panel::translated_button(
+    )
+    .cube;
+    let menu = super::block_ui::button(
         world,
         root,
-        UiNode::bar(Vec2::new(640.0, 76.0), 220.0),
-        30.0,
+        super::block_ui::local(CANVAS, PAUSE_METERS, Vec2::new(400.0, 220.0), 0.08),
+        &tile,
         Key::BackToMenu,
-    );
+    )
+    .cube;
 
     panel::stand(world, root);
+    super::block_ui::open(world, root);
     {
         let mut pause = world.resource_mut::<Pause>();
         pause.root = Some(root);
@@ -197,6 +194,7 @@ fn open(world: &mut World) {
 fn close(world: &mut World) {
     let root = world.resource_mut::<Pause>().root.take();
     if let Some(root) = root {
+        super::block_ui::close(world, root);
         super::fade::dismiss(world, root);
     }
     let mut pause = world.resource_mut::<Pause>();

@@ -336,7 +336,7 @@ than two copies of it, and neither reads right to left.
 | Constant | Value |
 | --- | --- |
 | Fire | The gun hand's trigger, and nothing else: the face buttons are the game's other verbs |
-| A helper panel's click | The trigger, in either hand's ray, and `A` while help, the leaderboard, the settings or the credits is open. The main menu itself is selected by shooting its cubes, not by a UI click |
+| A helper screen's control | Every button on help, the leaderboard, the settings, the credits, the pause menu and the summary is a 1-HP cube. The gun fires the same single menu ball as the title; the first cube it crosses activates that control |
 | The gun's hand | The right hand at the start of a run |
 | Take the gun | The empty hand's trigger. The pull that takes it does not fire; the next pull from the new holding hand does. There is no dedicated swap button |
 | Swap the view | `A` on the right controller; `P` in the desktop preview. `A` is the view's own only while a run is being played: with a panel up it belongs to the panel it is aimed at, which is why `P` is read whatever the game is doing. VR is the app's own view, and AR passthrough shows the player's own room through it; a device that cannot composite the two refuses the swap and keeps the view it had |
@@ -373,9 +373,9 @@ stands; closing one returns to the same grid position.
 | Selection | The gun hand's trigger always fires one 2.4 cm ball at 5 m/s when none is already out. Hitting a cube selects it; the laser does not select. The laser is hidden while the ball is away and returns when it is caught. A shot that misses returns after the miss delay |
 | Effects | The same feedback as a run: the shot sound and controller tick when the menu ball leaves, the home sound and controller tick when it returns, the block-impact sound on a cube hit, yellow firing burst at the muzzle, blue home burst on the catch, and the block-break burst on a cube hit |
 | Miss | The ball keeps flying for 0.5 s, then takes a smooth Hermite bend to the current muzzle over 0.35 s. The curve starts with the outgoing velocity and ends with zero velocity, so there is no speed or direction jump. No second ball can be fired until it has landed |
-| Screens | Help, the leaderboard, the settings and the credits are drawn instead of the cubes, and the cubes come back when they close |
+| Screens | Help, the leaderboard, the settings and the credits replace the title's cubes. Their buttons, including back, are one-hit-point cubes hit by the same menu ball; text remains engine-rendered text |
 | The pause | The separate pause panel over a running game. The run's clock does not tick, the physical world does not step, and the room is not worked: balls keep their pose and velocity, and the room holds still, until the run resumes |
-| The end of a run | The summary's two columns — the run's numbers and the leaderboard — and its buttons: *play again* and *main menu* |
+| The end of a run | The summary's two columns — the run's numbers and the leaderboard — and two 1-HP cubes: *play again* and *main menu* |
 | Fade | 0.16 s for one layer to fade out, or in. A switch moves one layer at a time: the pause menu arriving over a run is one leg (0.16 s, with the run drawn at full behind it), and a panel taking the run's place or giving it back — starting a run, continuing one from the title, leaving one for the title — is two legs, the outgoing layer first: 0.32 s end to end. So the two layers are never drawn together, and the middle of a switch holds one going and not yet the next. It is the two views' own opacity, never a veil over them, because a black veil is visible in passthrough AR. Screens of the interface replacing one another do not fade at all |
 
 ## The pause menu
@@ -432,12 +432,12 @@ entry, and saved with the profile. None of them changes a rule.
 
 | Option | Values |
 | --- | --- |
-| Vibration | A slider from silent to full, scaling every haptic pulse |
-| Music | A slider from silent to the music's own −10 dB |
-| Effects | A slider from silent to the level the effects were mixed at |
+| Vibration | Minus and plus cubes step from silent to full in 5% increments, scaling every haptic pulse |
+| Music | Minus and plus cubes step from silent to the music's own −10 dB in 5% increments |
+| Effects | Minus and plus cubes step from silent to the level the effects were mixed at in 5% increments |
 | Language | English or Chinese (中文), each in its own name; saved as `en` / `zh`. The default is the system's own: a first launch with no profile opens in the system's language — Chinese on a system set to Chinese, English on any other |
 
-Each level is a square on the amplitude, so half way up a slider is half as
+Each level is a square on the amplitude, so half way up its range is half as
 loud rather than half the signal. What is *not* an option is part of the
 design: the aim line is always the reflected one at its own 7 mm, the light an
 event adds is always full, a laser's beam always sweeps at its own 0.24 s, and

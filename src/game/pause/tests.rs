@@ -11,7 +11,7 @@ use crate::sim::options::Language;
 use draclyn::ecs::prelude::QueryState;
 use draclyn::{
     App, Camera, I18nKey, I18nModule, InputModule, InputState, KeyCode, Quat, SceneModule,
-    UiEvents, UiModule, UiTarget, Vec3,
+    UiModule, UiTarget, Vec3,
 };
 
 /// A world with a camera and everything the pause menu reads, and nothing that
@@ -49,10 +49,7 @@ fn pause_app() -> App {
 }
 
 fn click(world: &mut World, entity: Entity) {
-    world
-        .resource_mut::<UiEvents>()
-        .0
-        .push(UiEvent::Pressed(entity));
+    crate::game::block_ui::press_for_test(world, entity);
     update(world);
 }
 
@@ -112,6 +109,18 @@ fn the_menu_button_stops_the_run_under_a_pause_menu() {
         "the main menu is not: a pause is not the title screen"
     );
     let root = app.world.resource::<Pause>().root.expect("the panel");
+    let resume = app.world.resource::<Pause>().resume.expect("continue");
+    let menu = app.world.resource::<Pause>().menu.expect("main menu");
+    assert!(
+        app.world
+            .get::<crate::game::block_ui::BlockButton>(resume)
+            .is_some()
+            && app
+                .world
+                .get::<crate::game::block_ui::BlockButton>(menu)
+                .is_some(),
+        "both pause actions are one-hit-point cubes"
+    );
     let worn = words(&app.world, root);
     assert!(
         worn.contains(&Key::Paused.tr(Language::En).into_owned())

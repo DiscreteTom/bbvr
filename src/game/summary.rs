@@ -7,8 +7,8 @@
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    Color, I18nKey, LabelBuilder, PanelBuilder, TextAlign, Transform, UiEvent, UiEvents, UiNode,
-    UiPresenter, UiText, Vec2,
+    Color, I18nKey, LabelBuilder, PanelBuilder, TextAlign, Transform, UiNode, UiPresenter, UiText,
+    Vec2,
 };
 
 use crate::game::components::{Game, PanelRoot};
@@ -172,26 +172,30 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
     // Two fixed words: their keys go on the labels and the engine keeps them in
     // the player's language. *Play again* starts the next run on the spot; *main
     // menu* goes back to the title instead, for a player who is done.
-    let play = panel::translated_button(
+    let tile = super::block_ui::number_tile();
+    let play = super::block_ui::button(
         world,
         root,
-        UiNode::at(Vec2::new(120.0, 560.0), Vec2::new(580.0, 88.0)),
-        32.0,
+        super::block_ui::local(CANVAS, METERS, Vec2::new(410.0, 570.0), 0.08),
+        &tile,
         Key::PlayAgain,
-    );
-    let menu = panel::translated_button(
+    )
+    .cube;
+    let menu = super::block_ui::button(
         world,
         root,
-        UiNode::at(Vec2::new(200.0, 688.0), Vec2::new(420.0, 72.0)),
-        26.0,
+        super::block_ui::local(CANVAS, METERS, Vec2::new(410.0, 720.0), 0.08),
+        &tile,
         Key::BackToMenu,
-    );
+    )
+    .cube;
 
     // The run that has just ended had no interface over it, so the summary is
     // summoned in front of the player and then left there: it is a thing
     // standing in the world, not a label on the player's face, so looking
     // around does not carry it along.
     panel::stand(world, root);
+    super::block_ui::open(world, root);
     let mut summary = world.resource_mut::<Summary>();
     summary.root = Some(root);
     summary.play = Some(play);
@@ -227,6 +231,7 @@ pub(crate) fn replace_in_front(world: &mut World) {
 fn close(world: &mut World) {
     let root = world.resource_mut::<Summary>().root.take();
     if let Some(root) = root {
+        super::block_ui::close(world, root);
         super::fade::dismiss(world, root);
     }
     let mut summary = world.resource_mut::<Summary>();
@@ -259,24 +264,16 @@ pub fn update(world: &mut World) {
         return;
     }
     refresh_text(world);
-    if let Some(root) = world.resource::<Summary>().root {
-        panel::report_desktop_pointer(world, root);
-    }
-
-    let events = world.resource::<UiEvents>().0.clone();
     let (play, menu) = {
         let summary = world.resource::<Summary>();
         (summary.play, summary.menu)
     };
-    for event in events {
-        let UiEvent::Pressed(entity) = event else {
-            continue;
-        };
-        if Some(entity) == play {
+    if let Some(pressed) = super::block_ui::take_pressed(world) {
+        if Some(pressed) == play {
             play_again(world);
             return;
         }
-        if Some(entity) == menu {
+        if Some(pressed) == menu {
             back_to_menu(world);
             return;
         }
@@ -460,6 +457,12 @@ mod tests {
         assert!(
             shown.iter().any(|text| text.contains("4137")),
             "the board on the panel names the run: {shown:?}"
+        );
+        let mut buttons = QueryState::<&crate::game::block_ui::BlockButton>::new(&mut world);
+        assert_eq!(
+            buttons.iter(&world).count(),
+            2,
+            "play again and main menu are one-hit-point cubes"
         );
     }
 }
