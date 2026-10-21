@@ -71,7 +71,10 @@ pub fn update(world: &mut World) {
     };
     let (remaining, total) = {
         let sim = &world.resource::<Game>().0;
-        (remaining_balls(sim), sim.magazine)
+        // Pickups won this round are already visible in the total, but remain
+        // separate from the physical balls still in the gun until the round
+        // ends and the bonus joins the magazine.
+        (remaining_balls(sim), sim.magazine + sim.bonus)
     };
     if drawn != Some((remaining, total)) {
         let content = format!("{remaining}/{total}");
@@ -183,7 +186,17 @@ mod tests {
         assert_eq!(world.resource::<Magazine>().shown(), Some((7, 7)));
         assert_eq!(written(&world), "7/7");
 
+        world.resource_mut::<Game>().0.bonus = 1;
+        update(&mut world);
+        assert_eq!(
+            world.resource::<Magazine>().shown(),
+            Some((7, 8)),
+            "a pickup won this round is added to the temporary total"
+        );
+        assert_eq!(written(&world), "7/8");
+
         let sim = &mut world.resource_mut::<Game>().0;
+        sim.bonus = 0;
         let muzzle = Vec3::new(0.0, 0.0, -crate::sim::tuning::CUBE_HALF - 0.4);
         assert!(sim.fire(muzzle, Vec3::Z));
         sim.update(1.0 / 60.0, &[]);

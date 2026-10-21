@@ -295,7 +295,8 @@ device design should make all of them available.
   body.
 - The left number counts the balls still in the gun: it drops to zero as the
   magazine leaves and rises as the balls come home. The right number is the
-  round's magazine, so a pickup won this round appears there from the next one.
+  round's magazine, temporarily including any `+1` balls won this round; those
+  join the permanent magazine after the round.
 - The gun leaves a **copy of itself** where a shot was fired. The gun rides the
   hand, so the round's balls keep leaving the point the trigger was pulled at
   while the gun itself moves on; the copy is what marks that point.
