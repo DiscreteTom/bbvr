@@ -12,7 +12,7 @@ use draclyn::{Color, Mesh3D, Transform, Vec3};
 use crate::sim::grid::cell_center;
 use crate::sim::State;
 
-use super::components::{Aim, CubePose, Game};
+use super::components::{Aim, Game};
 use super::tuning::{AIM_TARGET_COLOR, AIM_TARGET_PULSE_HZ, AIM_TARGET_SIZE};
 
 /// The one highlight shell shared by the run and the floating-cube menu.
@@ -123,6 +123,7 @@ fn game_target(world: &World) -> Option<(Vec3, draclyn::Quat, f32)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::game::components::CubePose;
     use crate::sim::Sim;
     use draclyn::ecs::prelude::{Entity, QueryState, With};
     use draclyn::Quat;
