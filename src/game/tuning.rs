@@ -355,6 +355,8 @@ pub const WINDOW_FRAME_COLOR: Color = Color::rgb(0.35, 0.95, 1.0);
 pub const WINDOW_GLASS_COLOR: Color = Color::rgba(0.45, 0.95, 1.0, WINDOW_GLASS_ALPHA);
 
 pub const BALL_COLOR: Color = Color::rgb(0.85, 0.97, 1.0);
+/// How far a ball's normal colour is dimmed while it is being recalled.
+pub const BALL_RECALL_DIM: f32 = 0.58;
 /// The dimmer shade of a ball's colour, which its own glow is drawn in. Every
 /// ball wears it: a ball never changes colour, whatever happens to it.
 pub const BALL_GLOW_COLOR: Color = Color::rgb(0.45, 0.62, 0.80);
@@ -474,6 +476,16 @@ pub fn ball_glow_color(ball: crate::sim::BallType) -> Color {
 /// The colour of the short trail behind a ball.
 pub fn ball_trail_color(ball: crate::sim::BallType) -> Color {
     ball_glow_color(ball)
+}
+
+/// The darker look of a ball on its way back to the gun.
+pub fn recalled_ball_color(ball: crate::sim::BallType) -> Color {
+    let color = ball_color(ball);
+    Color::rgb(
+        color.r * BALL_RECALL_DIM,
+        color.g * BALL_RECALL_DIM,
+        color.b * BALL_RECALL_DIM,
+    )
 }
 
 /// Cube side length for one grid cell.

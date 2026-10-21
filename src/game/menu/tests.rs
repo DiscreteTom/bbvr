@@ -573,6 +573,16 @@ fn a_miss_waits_half_a_second_then_flies_back_to_the_muzzle() {
     tick(&mut app, 0.01);
     release_trigger(&mut app);
     assert!(app.world.resource::<MenuShot>().in_flight());
+    let ball = app
+        .world
+        .resource::<MenuShot>()
+        .entity()
+        .expect("the missed menu ball");
+    let bright = app
+        .world
+        .get::<Mesh3D>(ball)
+        .expect("the menu ball mesh")
+        .color;
 
     tick(&mut app, 0.48);
     assert!(
@@ -583,6 +593,15 @@ fn a_miss_waits_half_a_second_then_flies_back_to_the_muzzle() {
     assert!(
         app.world.resource::<MenuShot>().returning(),
         "half a second after the miss it turns for home"
+    );
+    let dim = app
+        .world
+        .get::<Mesh3D>(ball)
+        .expect("the returning menu ball")
+        .color;
+    assert!(
+        dim.r < bright.r && dim.g < bright.g && dim.b < bright.b,
+        "the returning ball adopts the recalled colour"
     );
     let before_turn = app
         .world

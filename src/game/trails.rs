@@ -41,6 +41,16 @@ pub fn attach(world: &mut World, ball: Entity, color: Color) {
     });
 }
 
+/// Recolour a ball's trail, keeping the translucency the trail was authored
+/// with.
+pub fn recolor(world: &mut World, ball: Entity, color: Color) {
+    let color = Color::rgba(color.r, color.g, color.b, 0.42);
+    let Some(mut trail) = world.get_mut::<Trail3D>(ball) else {
+        return;
+    };
+    trail.color = color;
+}
+
 /// Sample every ball's current pose and rebuild its trail.
 ///
 /// `dt` may be zero while a view is held still; the trail then keeps its shape

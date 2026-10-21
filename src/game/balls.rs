@@ -21,6 +21,7 @@ use draclyn::{
 
 use crate::sim::BallType;
 
+use super::components::Game;
 use super::physics::{ball_mask, Layer};
 use super::tuning::*;
 
@@ -151,6 +152,49 @@ pub fn forget(world: &mut World) {
 /// design gives the ball never does.
 pub fn steer(world: &mut World, id: u32, dir: Vec3, speed: f32) {
     fly(world, id, dir.normalize_or_zero() * speed);
+}
+
+/// Keep each ball's look in step with its phase: balls on their way home are
+/// visibly dimmed, while balls still working through the room keep their
+/// normal colour and glow.
+pub fn update_recall_look(world: &mut World) {
+    let (ball_type, home) = {
+        let game = world.resource::<Game>();
+        let home: Vec<u32> = game
+            .0
+            .balls
+            .iter()
+            .filter(|ball| ball.phase == crate::sim::Phase::Home)
+            .map(|ball| ball.id)
+            .collect();
+        (game.0.ball_type, home)
+    };
+    for (id, entity) in world.resource::<Balls>().live() {
+        let returning = home.contains(&id);
+        let (body, glow, trail) = if returning {
+            let body = recalled_ball_color(ball_type);
+            (
+                body,
+                scaled(ball_glow_color(ball_type), BALL_RECALL_DIM),
+                body,
+            )
+        } else {
+            (
+                ball_color(ball_type),
+                ball_glow_color(ball_type),
+                ball_trail_color(ball_type),
+            )
+        };
+        if let Some(mut mesh) = world.get_mut::<Mesh3D>(entity) {
+            mesh.color = body;
+            mesh.emissive = glow;
+        }
+        super::trails::recolor(world, entity, trail);
+    }
+}
+
+fn scaled(color: draclyn::Color, k: f32) -> draclyn::Color {
+    draclyn::Color::rgb(color.r * k, color.g * k, color.b * k)
 }
 
 /// Set a ball's velocity outright, in the cube's own space.
@@ -285,6 +329,7 @@ impl Default for SpeedCheck {
 mod tests {
     use super::*;
     use crate::sim::tuning::CUBE_HALF;
+    use crate::sim::{Ball, Phase, Sim};
     use draclyn::ecs::prelude::World;
 
     fn world_with_pose() -> World {
@@ -339,6 +384,35 @@ mod tests {
         despawn(&mut world, 1);
         assert!(world.get_entity(entity).is_err());
         assert_eq!(world.resource::<Balls>().entity(1), None);
+    }
+
+    #[test]
+    fn a_ball_dims_only_once_it_is_on_its_way_home() {
+        let mut world = world_with_pose();
+        let mut sim = Sim::new(1);
+        sim.balls.push(Ball::with_ball_type(
+            7,
+            Vec3::ZERO,
+            Vec3::Z,
+            BallType::Standard,
+        ));
+        world.insert_resource(Game(sim));
+        let entity = spawn(&mut world, 7, Vec3::ZERO, Vec3::Z, BallType::Standard);
+
+        let bright = world.get::<Mesh3D>(entity).expect("the ball mesh").color;
+        world.resource_mut::<Game>().0.balls[0].phase = Phase::Home;
+        update_recall_look(&mut world);
+        let dim = world.get::<Mesh3D>(entity).expect("the ball mesh").color;
+        assert!(dim.r < bright.r && dim.g < bright.g && dim.b < bright.b);
+        assert_eq!(dim, recalled_ball_color(BallType::Standard));
+
+        world.resource_mut::<Game>().0.balls[0].phase = Phase::Inside;
+        update_recall_look(&mut world);
+        assert_eq!(
+            world.get::<Mesh3D>(entity).expect("the ball mesh").color,
+            bright,
+            "only the returned leg wears the dimmed colour"
+        );
     }
 
     #[test]

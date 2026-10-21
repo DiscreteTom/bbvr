@@ -45,6 +45,7 @@ pub fn drive_world(world: &mut World) {
     if super::flow::playing(world) {
         super::rules::advance(world, dt);
     }
+    super::balls::update_recall_look(world);
     // The room's own wall bounces are the physics world's, not the rules': a
     // face takes no damage and every one of them is a mirror, so the simulation
     // never learns of the contact. The sound of it is still the player's, so it

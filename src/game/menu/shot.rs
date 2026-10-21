@@ -122,6 +122,12 @@ pub(super) fn update(world: &mut World, dt: f32, root: Entity, items: &[MenuCube
                 shot.return_from = shot.position;
                 shot.return_velocity = shot.velocity;
                 shot.return_elapsed = 0.0;
+                let dim = crate::game::tuning::BALL_RECALL_DIM;
+                let color = draclyn::Color::rgb(0.90 * dim, 0.98 * dim, 1.0 * dim);
+                if let Some(mut mesh) = world.get_mut::<Mesh3D>(shot.entity) {
+                    mesh.color = color;
+                }
+                super::super::trails::recolor(world, shot.entity, color);
             }
         }
         Phase::Returning => {

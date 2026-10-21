@@ -224,8 +224,10 @@ the outside.
 - A ball inside the cube comes home when it leaves through the window, and only
   then. It is never called home by time, by how far it has travelled, or by how
   many times it has bounced.
-- A ball looks the same from the moment it leaves the muzzle to the moment it is
-  caught: the same size, the same colour, no dimming as its flight goes on.
+- A ball keeps its full colour while it is working through the room. Once it is
+  on its way home, it and its trail dim to a muted version of that colour, so a
+  recalled ball reads as spent rather than as another live shot. The menu's
+  ball does the same when its miss timer starts the return journey.
 - A shot is only fired into the room, so there is no shot to call home from open
   space. A ball a bounce has turned off across the play space is called home
   instead, since out there it has nothing left to reach.

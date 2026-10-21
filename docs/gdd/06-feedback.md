@@ -49,6 +49,9 @@ hit is never missed.
 - Every ball also carries a short luminous trail through the path it has just
   flown. The menu ball uses the same trail, so the projectile stays readable
   against both the room and the floating menu cubes.
+- A ball on its way home dims its body, glow and trail together. The menu's
+  returning ball uses the same dimmed look, making the outbound and recalled
+  states distinct without adding a new effect.
 - Every ball also gets its own short launch sound and controller tick as it
   leaves the muzzle. The title's single menu ball and a run's volley use the
   same feedback, so firing feels the same on both screens.
