@@ -776,6 +776,46 @@ fn quit_asks_the_app_to_stop() {
 }
 
 #[test]
+fn quitting_waits_for_the_hit_ball_to_come_home() {
+    let mut app = menu_app();
+    app.world.insert_resource(draclyn::AppExit::default());
+    app.world
+        .insert_resource(crate::game::break_fx::BreakBursts::default());
+    update(&mut app.world);
+    aim_at(&mut app, Item::Quit);
+    press_trigger(&mut app);
+    tick(&mut app, 0.01);
+    release_trigger(&mut app);
+
+    for _ in 0..80 {
+        tick(&mut app, 0.01);
+        if quit_pending(&app.world) {
+            break;
+        }
+    }
+    assert!(quit_pending(&app.world));
+    assert!(shot_in_flight(&app.world), "the hit ball is coming home");
+
+    finish_quit(&mut app.world, QUIT_FADE_SECS);
+    let wait = crate::game::tuning::BREAK_BURST_SECS + crate::game::tuning::BREAK_BURST_CLEANUP_PAD;
+    crate::game::break_fx::update(&mut app.world, wait);
+    finish_quit(&mut app.world, 0.0);
+    assert!(
+        !app.world.resource::<draclyn::AppExit>().has_requested_exit,
+        "the returning ball still holds the exit"
+    );
+
+    for _ in 0..60 {
+        tick(&mut app, 0.01);
+        if !shot_in_flight(&app.world) {
+            break;
+        }
+    }
+    finish_quit(&mut app.world, 0.0);
+    assert!(app.world.resource::<draclyn::AppExit>().has_requested_exit);
+}
+
+#[test]
 fn the_menu_button_still_pauses_a_run_and_resumes_it() {
     let mut app = menu_app();
     flow::set(&mut app.world, Run::Playing);
