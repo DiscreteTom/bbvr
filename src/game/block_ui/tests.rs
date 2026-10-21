@@ -138,6 +138,45 @@ fn helper_cubes_float_and_rock_like_the_main_menu() {
 }
 
 #[test]
+fn all_three_visible_cube_faces_turn_their_numbers_to_the_player() {
+    let mut world = World::new();
+    let root = world.spawn(Transform::default()).id();
+    open(&mut world, root);
+    world.insert_resource(Time::default());
+    world.insert_resource(Aim {
+        head: Vec3::new(0.8, 1.45, 1.7),
+        ..Default::default()
+    });
+    world.insert_resource(CubePose {
+        translation: Vec3::ZERO,
+        rotation: Quat::IDENTITY,
+        home: Vec3::ZERO,
+        grab: None,
+    });
+    let tile = number_tile();
+    let made = button(
+        &mut world,
+        root,
+        Vec3::new(0.0, 1.5, -1.0),
+        &tile,
+        Key::Back,
+    );
+    world.resource_mut::<Time>().elapsed_secs = 2.3;
+    update(&mut world, 0.0);
+
+    let button = *world.get::<BlockButton>(made.cube).expect("a button");
+    let eye = Vec3::new(0.8, 1.45, 1.7);
+    for number in button.numbers {
+        let transform = *world.get::<Transform>(number).expect("a number");
+        let normal = transform.rotation * Vec3::Z;
+        assert!(
+            normal.dot(eye - transform.translation) > 0.0,
+            "a number is on one of the three faces turned toward the player"
+        );
+    }
+}
+
+#[test]
 fn the_laser_keeps_going_when_it_misses_every_cube() {
     let mut world = World::new();
     let root = world

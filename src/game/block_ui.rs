@@ -34,6 +34,7 @@ const BUTTON_REACH: f32 = 6.0;
 #[derive(Component, Clone, Copy)]
 pub struct BlockButton {
     pub side: f32,
+    root: Entity,
     base: Vec3,
     phase: f32,
     spin: Vec3,
@@ -170,7 +171,7 @@ pub fn button(
     world.entity_mut(label_entity).insert(Translated(label));
     world
         .entity_mut(cube)
-        .insert(button_motion(at, side, label_presenter, numbers));
+        .insert(button_motion(root, at, side, label_presenter, numbers));
     Button {
         cube,
         label: label_entity,
@@ -199,7 +200,7 @@ pub fn button_with_text(
     );
     world
         .entity_mut(cube)
-        .insert(button_motion(at, side, label_presenter, numbers));
+        .insert(button_motion(root, at, side, label_presenter, numbers));
     Button { cube, label }
 }
 
@@ -280,13 +281,20 @@ fn spawn_label(
     (presenter, label)
 }
 
-fn button_motion(at: Vec3, side: f32, label: Entity, numbers: [Entity; 3]) -> BlockButton {
+fn button_motion(
+    root: Entity,
+    at: Vec3,
+    side: f32,
+    label: Entity,
+    numbers: [Entity; 3],
+) -> BlockButton {
     let seed = at.x.to_bits() as u64
         ^ (at.y.to_bits() as u64).rotate_left(17)
         ^ (at.z.to_bits() as u64).rotate_left(33);
     let mut rng = Rng::new(seed);
     BlockButton {
         side,
+        root,
         base: at,
         phase: rng.unit() * core::f32::consts::TAU,
         spin: Vec3::new(
@@ -480,16 +488,34 @@ fn animate(world: &mut World) {
         if let Some(mut label) = world.get_mut::<Transform>(button.label) {
             label.translation = cube.translation - Vec3::Y * LABEL_DROP + Vec3::Z * BUTTON_DEPTH;
         }
+        let root = world_pose(world, button.root).unwrap_or_default();
+        let eye = eye_world(world)
+            .map(|eye| root.rotation.inverse() * (eye - root.translation))
+            .unwrap_or(cube.translation + Vec3::Z);
+        let to_eye = eye - cube.translation;
         for (index, number) in button.numbers.into_iter().enumerate() {
             let axis = [Vec3::X, Vec3::Y, Vec3::Z][index];
-            let normal = cube.rotation * axis;
+            let facing = cube.rotation * axis;
+            let sign = if to_eye.dot(facing) < 0.0 { -1.0 } else { 1.0 };
+            let local_axis = axis * sign;
+            let normal = cube.rotation * local_axis;
             if let Some(mut transform) = world.get_mut::<Transform>(number) {
                 transform.translation =
                     cube.translation + normal * (button.side * 0.5 + HP_NUMBER_LIFT);
-                transform.rotation = cube.rotation * face_rotation(Vec3::Y, axis);
+                transform.rotation = cube.rotation * face_rotation(Vec3::Y, local_axis);
             }
         }
     }
+}
+
+fn eye_world(world: &World) -> Option<Vec3> {
+    let head = world.get_resource::<super::components::Aim>()?.head;
+    let (translation, rotation) = world
+        .get_resource::<CubePose>()
+        .copied()
+        .map(|pose| pose.rig())
+        .unwrap_or((Vec3::ZERO, Quat::IDENTITY));
+    Some(translation + rotation * head)
 }
 
 fn hit_segment(world: &mut World, from: Vec3, to: Vec3) -> Option<(Entity, Vec3)> {

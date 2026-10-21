@@ -92,8 +92,9 @@ floating cube. The cubes form a three-column grid: up to three rows when
   one-hit-point colour, wearing `1` on its three local axes. This includes each
   *back* button and the pause and summary actions.
 - Helper cubes bob and turn with their own low angular velocities just like the
-  title cubes. Their `1` readouts turn with them, while the text label follows
-  the bob but stays square-on and readable.
+  title cubes. Their three `1` readouts move to the faces currently facing the
+  player, one per local axis, while the text label follows the bob but stays
+  square-on and readable.
 - The gun keeps its straight menu laser over these screens. The trigger fires
   the same single menu ball, and the first cube it crosses activates that one
   control. A miss flies for 0.5 s and then bends home over 0.35 s; a second ball
