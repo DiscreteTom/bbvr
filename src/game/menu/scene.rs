@@ -16,6 +16,8 @@ const CUBE_GAP_Y: f32 = 0.34;
 const GRID_DEPTH: f32 = -0.45;
 const LABEL_HEIGHT: f32 = 0.045;
 const LABEL_LIFT: f32 = 0.006;
+/// The radius of the sphere through every corner of a menu cube.
+pub(super) const LABEL_REACH: f32 = CUBE_SIDE * 0.866_025_4 + LABEL_LIFT;
 const TITLE_HEIGHT: f32 = 0.085;
 const LABEL_CANVAS: Vec2 = Vec2::new(640.0, 112.0);
 const LABEL_METERS: Vec2 = Vec2::new(0.46, 0.0805);
@@ -145,13 +147,13 @@ pub(super) fn animate(world: &mut World, root: Entity, items: &[MenuCube]) {
             *transform = local;
         }
         let cube_world = world_of(root_pose, local);
-        face_label(world, cube_world.translation, cube.label, eye);
+        face_label(world, cube_world.translation, cube.label, eye, LABEL_REACH);
     }
 
     let menu = world.resource::<super::MainMenu>();
     if let Some(entity) = menu.title {
         let at = root_pose.translation + root_pose.rotation * menu.title_at;
-        face_label(world, at, entity, eye);
+        face_label(world, at, entity, eye, LABEL_LIFT);
     }
 }
 
@@ -164,9 +166,9 @@ fn signed_speed(rng: &mut Rng, low: f32, high: f32) -> f32 {
     }
 }
 
-fn face_label(world: &mut World, center: Vec3, label: Entity, eye: Vec3) {
+fn face_label(world: &mut World, center: Vec3, label: Entity, eye: Vec3, reach: f32) {
     let out = (eye - center).normalize_or(Vec3::Z);
-    let world_at = center + out * (CUBE_SIDE * 0.5 + LABEL_LIFT);
+    let world_at = center + out * reach;
     let world_rotation = face_rotation(Vec3::Y, out);
     if let Some(mut transform) = world.get_mut::<Transform>(label) {
         transform.translation = world_at;

@@ -358,7 +358,7 @@ one returns to the same grid position.
 | --- | --- |
 | Entries | Continue, start new game, help, leaderboard, settings, credits, quit — three columns; two rows without *continue*, three with it |
 | Cubes | 24 cm solid cubes, 58 cm apart horizontally and 34 cm vertically, floating with a 1.8 cm bob. Each gets its own random angular velocity between 0.03 and 0.22 rad/s, held for that menu |
-| Labels | Engine text on a world readout in front of each cube; 4.5 cm tall, 46 cm wide, always turned square-on to the player. The title reads `BBVR` above the grid |
+| Labels | Engine text on a world readout tangent to each cube's circumscribed sphere; 4.5 cm tall, 46 cm wide, with the plane 21.4 cm from the cube centre and always turned square-on to the player. The title reads `BBVR` above the grid |
 | Continue | The first cube, and only present when there is a run to pick up: the one held under a pause, or the one saved at the end of the last round. With neither, the menu opens on *start new game* |
 | Gun | The same gun used in a run, with the magazine counter hidden. Its always-blue laser begins at the visible barrel tip with no start gap and stops on the first cube it reaches. No pointer cursor dot is drawn on cubes or helper panels |
 | Selection | The gun hand's trigger always fires one 2.4 cm ball at 5 m/s when none is already out. Hitting a cube selects it; the laser does not select. The laser is hidden while the ball is away and returns when it is caught. A shot that misses returns after the miss delay |

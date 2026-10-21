@@ -266,6 +266,10 @@ fn the_cubes_float_and_rock_while_their_labels_keep_facing_the_player() {
         face.dot((eye - center).normalize()) > 0.999,
         "the label turns to meet the player"
     );
+    assert!(
+        ((label.translation - center).length() - scene::LABEL_REACH).abs() < 1e-5,
+        "the label sits on the circumscribed sphere's tangent plane, clear of every corner"
+    );
 }
 
 #[test]
