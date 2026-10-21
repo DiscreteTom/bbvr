@@ -290,11 +290,12 @@ device design should make all of them available.
   turns the gun; only its aim direction matters to the shot.
 - The gun has no other controls. There is no safety, no secondary fire and no
   mode switch.
-- The gun carries exactly one number, worn above the barrel and tipped up toward
-  the eye, where it is read while aiming rather than looked away from: how many
-  balls the player has. Everything else about the gun is body.
-- That number is the magazine, not a countdown of the volley. The balls come
-  home, so what the player needs to know is how many they have grown to.
+- The gun carries one text readout, worn above the barrel and tipped up toward
+  the eye: `remaining/total`, such as `0/10`. Everything else about the gun is
+  body.
+- The left number counts the balls still in the gun: it drops to zero as the
+  magazine leaves and rises as the balls come home. The right number is the
+  round's magazine, so a pickup won this round appears there from the next one.
 - The gun leaves a **copy of itself** where a shot was fired. The gun rides the
   hand, so the round's balls keep leaving the point the trigger was pulled at
   while the gun itself moves on; the copy is what marks that point.

@@ -336,24 +336,21 @@ pub const SCRAMBLER_ICON_COLOR: Color = Color::rgb(1.0, 1.0, 1.0);
 /// surface, so this is where the marker is drawn too.
 pub const SCRAMBLER_FILL: f32 = 0.26;
 
-/// The balls the player has, worn on the gun.
+/// The gun's ammunition text: remaining / total.
 ///
-/// The counter sits above the barrel, near the hand, tipped up toward the eye
+/// The panel sits above the barrel, near the hand, tipped up toward the eye
 /// looking along the gun, so it is read while aiming rather than looked away
 /// from.
-pub const MAGAZINE_NUMBER_HEIGHT: f32 = 0.030;
-pub const MAGAZINE_NUMBER_OFFSET: Vec3 = Vec3::new(0.0, 0.055, 0.075);
-pub const MAGAZINE_NUMBER_TILT: f32 = -0.6;
-pub const MAGAZINE_NUMBER_COLOR: Color = Color::rgb(0.85, 0.97, 1.0);
+pub const MAGAZINE_TEXT_CANVAS: Vec2 = Vec2::new(300.0, 96.0);
+pub const MAGAZINE_TEXT_METERS: Vec2 = Vec2::new(0.12, 0.0384);
+pub const MAGAZINE_TEXT_FONT: f32 = 52.0;
+pub const MAGAZINE_TEXT_OFFSET: Vec3 = Vec3::new(0.0, 0.055, 0.075);
+pub const MAGAZINE_TEXT_TILT: f32 = -0.6;
+pub const MAGAZINE_TEXT_COLOR: Color = Color::rgb(0.85, 0.97, 1.0);
 /// Where the desktop stand-in moves the counter: that stand-in holds the gun at
 /// the eye, so its counter would sit in the middle of the view — it goes down
 /// and out to the side of the hand instead, where the gun is meant to read.
 pub const MAGAZINE_DESKTOP_OFFSET: Vec3 = Vec3::new(0.13, -0.11, 0.0);
-/// The highest count the counter's page holds a cell for. The magazine has no
-/// maximum, so a longer run than this reads as this number rather than as
-/// nothing.
-pub const MAGAZINE_PAGE_TOP: i32 = 99;
-
 /// The cube: the five closed faces are a dark cage, the window is bright.
 pub const CUBE_FRAME_COLOR: Color = Color::rgb(0.42, 0.48, 0.60);
 pub const CUBE_RIB_COLOR: Color = Color::rgb(0.30, 0.35, 0.45);

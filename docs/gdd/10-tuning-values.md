@@ -258,16 +258,16 @@ Every block is the same material: what a block is, is its hit points.
 | Key light | 1.25 energy, warm white, from above and over the player's shoulder |
 | End of a run | Drops to 0.25 energy, cold blue |
 
-## The counter on the gun
+## The ammunition text on the gun
 
 | Constant | Value |
 | --- | --- |
-| What it shows | The magazine: the balls the player has, not a countdown of the volley |
+| What it shows | `remaining/total`: balls still in the gun over the magazine for this round |
+| Live count | The left number falls when the trigger commits the magazine and rises as balls are caught; the right number is the magazine the round began with |
 | Where it is | Above the barrel, 5.5 cm off the gun's axis and 7.5 cm back toward the hand |
 | How it is turned | Tipped 0.6 rad up toward the eye looking along the gun |
-| Height | 30 mm of a number, seven-segment, unlit, in the ball's own pale blue |
-| Numbers it holds | 0 to 99; a longer run than that reads as `99+` rather than as nothing |
-| Desktop stand-in | Moved 13 cm out and 11 cm down, because that stand-in holds the gun at the eye and the counter would otherwise sit in the middle of the view |
+| Panel | 300 × 96 logical pixels over 0.12 × 0.0384 m, 52 px text in the ball's own pale blue |
+| Desktop stand-in | Moved 13 cm out and 11 cm down, because that stand-in holds the gun at the eye and the text would otherwise sit in the middle of the view |
 
 ## The mark a shot leaves
 
@@ -302,7 +302,7 @@ Every block is the same material: what a block is, is its hit points.
 | --- | --- |
 | Where it is | On each of the player's hands, one panel apiece, standing in the **web between the thumb and the index finger** — the crook a fist closed around the gun's grip leaves open. 9 cm out past the pose's own palm centre (measured from the middle of the hand, not the skin) toward the finger bases, and 3 cm up the hand, which is what keeps it clear of the barrel the gun is drawn along; it is centred across the hand |
 | How it is turned | The turn the counter on the gun wears, worn off the **aim pose of the hand carrying it**: the panel **stands across the view** rather than lying on the hand. Its long edge runs across, its top edge up, and its face leans back up toward the eye by the counter's own tilt. So the run is read off the hand already holding the gun, with no wrist turned for it |
-| Tilt | **The counter's own turn** on the gun (`MAGAZINE_NUMBER_TILT`, 0.6 rad up toward the eye looking along the gun), worn off each hand's own aim pose. The run's numbers lean the way the balls left in the gun lean — on the gun hand exactly like the counter beside it, which is worn in that same pose — and each panel follows the hand it is on, so working one hand never turns the other hand's readout. The lean cannot be written in the *grip* frame instead: the base transform a runtime puts between a hand's grip pose and its wand's aim pose, per controller profile, would lean the panel off from the counter by that much. The place is the hand's web; the tilt is the wand's of the hand wearing it |
+| Tilt | **The ammunition text's own turn** on the gun (`MAGAZINE_TEXT_TILT`, 0.6 rad up toward the eye looking along the gun), worn off each hand's own aim pose. The run's numbers lean the way the balls left in the gun lean — on the gun hand exactly like the text beside it, which is worn in that same pose — and each panel follows the hand it is on, so working one hand never turns the other hand's readout. The lean cannot be written in the *grip* frame instead: the base transform a runtime puts between a hand's grip pose and its wand's aim pose, per controller profile, would lean the panel off from the counter by that much. The place is the hand's web; the tilt is the wand's of the hand wearing it |
 | Which way round | The line of numbers reads left to right across the hand on both hands. `+Y` and `-Z` are the same physical directions on the two hands' grip poses, and `X` is the way round that reads the same on either: the pair are one fitting, not two copies |
 | Panel size | 0.36 × 0.075 m, laid out on a 960 × 200 pixel canvas: wide enough for the longest line it ever wears, the English controls |
 | Text height | 26 canvas pixels, which is 9.7 mm of panel: arm's-length reading |

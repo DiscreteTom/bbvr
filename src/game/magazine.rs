@@ -1,123 +1,118 @@
-//! The balls the player has, worn on the gun.
+//! The gun's ammunition readout: how many balls are in the gun, and the
+//! magazine's total for the round.
 //!
-//! The engine draws text through the UI stack, which is either the screen or a
-//! panel aimed at the player. This number belongs to the gun instead: it is read
-//! while the player is aiming, it rides the object they are holding, and it has
-//! to be drawn the same way by the desktop preview and by a headset — so it is a
-//! number painted into a texture and worn by a quad, exactly as a block wears its
-//! hit points. See [`super::digits`] for the painting.
-//!
-//! The quad is a child of the gun, so it turns and moves with it for free, sits
-//! out the shot when the gun does, and never has to be kept in step by hand.
+//! It is text on a small world panel rather than a number painted into the
+//! gun's material. The panel is a child of the gun, so it follows the hand and
+//! the recoil for free. The left number falls as the volley leaves and rises as
+//! balls come home; the right number is the round's magazine.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{ChildOf, Mesh3D, Quat, Transform, Vec2, Vec3, XrHand, XrRuntime};
+use draclyn::{
+    ChildOf, LabelBuilder, Quat, TextAlign, Transform, UiNode, UiPresenter, UiText, Vec3, XrHand,
+    XrRuntime,
+};
 
 use crate::game::aim::preferred_hand;
 use crate::game::components::Game;
-use crate::game::digits::NumberPage;
 use crate::game::tuning::*;
 
-/// The counter: the quad it is drawn on, the page it samples, and the count it
-/// is showing.
+/// The gun's ammunition panel and the text it is showing.
 #[derive(Resource)]
 pub struct Magazine {
-    quad: Entity,
-    page: NumberPage,
-    /// The count the quad is wearing, so a frame that changes nothing costs
-    /// nothing.
-    drawn: Option<u32>,
+    pub(crate) root: Entity,
+    label: Entity,
+    /// The pair already written, so a resting frame costs nothing.
+    drawn: Option<(u32, u32)>,
 }
 
-/// Spawn the counter on the gun.
+/// Spawn the readout on the gun.
 pub fn spawn(world: &mut World, gun: Entity) -> Magazine {
-    let page = NumberPage::up_to(MAGAZINE_PAGE_TOP);
-    let mut mesh = Mesh3D::quad(number_size(&page), MAGAZINE_NUMBER_COLOR)
-        .textured(page.tile(0))
-        .blended()
-        // The back of the counter faces the gun, and a number seen through it
-        // would be a mirrored one.
-        .single_sided();
-    // A number is a readout rather than a surface: how the room's one light
-    // falls on it never changes what it says.
-    mesh.unlit = true;
-    let quad = world
+    let root = world
         .spawn((
-            mesh,
+            UiPresenter::panel(MAGAZINE_TEXT_CANVAS, MAGAZINE_TEXT_METERS),
             Transform {
-                translation: MAGAZINE_NUMBER_OFFSET,
-                rotation: Quat::from_rotation_x(MAGAZINE_NUMBER_TILT),
+                translation: MAGAZINE_TEXT_OFFSET,
+                rotation: Quat::from_rotation_x(MAGAZINE_TEXT_TILT),
                 ..Default::default()
             },
             ChildOf(gun),
         ))
         .id();
+    let label = LabelBuilder::new("")
+        .font_size(MAGAZINE_TEXT_FONT)
+        .colored(MAGAZINE_TEXT_COLOR)
+        .aligned(TextAlign::Center)
+        .spawn(world, UiNode::full_rect(), Some(root));
     Magazine {
-        quad,
-        page,
+        root,
+        label,
         drawn: None,
     }
 }
 
 impl Magazine {
-    /// The count the counter is wearing, or `None` before it has drawn one: the
-    /// number the player reads off the gun.
-    pub fn shown(&self) -> Option<u32> {
+    /// The `(remaining, total)` pair the player reads, or `None` before the
+    /// first frame has written it.
+    pub fn shown(&self) -> Option<(u32, u32)> {
         self.drawn
     }
 }
 
-/// Draw this frame's count, if it has changed.
+/// What the gun is holding: magazine less the balls still queued or in flight.
+pub fn remaining_balls(sim: &crate::sim::Sim) -> u32 {
+    let away = sim.pending.saturating_add(sim.balls.len() as u32);
+    sim.magazine.saturating_sub(away)
+}
+
+/// Write the current pair, if it changed, and keep the panel with the gun.
 pub fn update(world: &mut World) {
-    let Some((quad, drawn)) = world
+    let Some((root, label, drawn)) = world
         .get_resource::<Magazine>()
-        .map(|magazine| (magazine.quad, magazine.drawn))
+        .map(|magazine| (magazine.root, magazine.label, magazine.drawn))
     else {
         return;
     };
-    let count = world.resource::<Game>().0.magazine;
-    if drawn != Some(count) {
-        let tile = world.resource::<Magazine>().page.tile(count as i32);
-        if let Some(mut mesh) = world.get_mut::<Mesh3D>(quad) {
-            mesh.texture = Some(tile);
+    let (remaining, total) = {
+        let sim = &world.resource::<Game>().0;
+        (remaining_balls(sim), sim.magazine)
+    };
+    if drawn != Some((remaining, total)) {
+        let content = format!("{remaining}/{total}");
+        if let Some(mut text) = world.get_mut::<UiText>(label) {
+            text.content = content;
         }
-        world.resource_mut::<Magazine>().drawn = Some(count);
+        world.resource_mut::<Magazine>().drawn = Some((remaining, total));
     }
-    // The counter rides the gun, so where it sits is the gun's business: on the
-    // stand-in, that means moving it off the middle of the view.
+
+    // The readout rides the gun, so the desktop stand-in moves it out of the
+    // middle of the view while the headset keeps it on the real barrel.
     let at = counter_offset(world);
     let menu_open = super::menu::is_open(world);
-    if let Some(mut transform) = world.get_mut::<Transform>(quad) {
+    let block_screen_open = super::block_ui::is_active(world);
+    if let Some(mut transform) = world.get_mut::<Transform>(root) {
         transform.translation = at;
-        // The menu gun fires exactly one ball and has no ammunition resource:
-        // showing the run's counter there would suggest otherwise.
-        transform.scale = if menu_open { Vec3::ZERO } else { Vec3::ONE };
+        transform.scale = if menu_open || block_screen_open {
+            Vec3::ZERO
+        } else {
+            Vec3::ONE
+        };
     }
 }
 
-/// Where the counter sits on the gun, in the gun's own frame.
+/// Where the readout sits on the gun, in the gun's own frame.
 fn counter_offset(world: &World) -> Vec3 {
     let tracked = world
         .get_resource::<XrRuntime>()
         .map(|runtime| runtime.is_running())
         .unwrap_or(false);
     if tracked {
-        return MAGAZINE_NUMBER_OFFSET;
+        return MAGAZINE_TEXT_OFFSET;
     }
     let side = match preferred_hand(world) {
         XrHand::Right => 1.0,
         XrHand::Left => -1.0,
     };
-    MAGAZINE_NUMBER_OFFSET + MAGAZINE_DESKTOP_OFFSET * Vec3::new(side, 1.0, 1.0)
-}
-
-/// How big the quad is drawn: as tall as the view asks, and as wide as the
-/// page's own cells are, so the digits are never stretched.
-fn number_size(page: &NumberPage) -> Vec2 {
-    Vec2::new(
-        MAGAZINE_NUMBER_HEIGHT * page.aspect(),
-        MAGAZINE_NUMBER_HEIGHT,
-    )
+    MAGAZINE_TEXT_OFFSET + MAGAZINE_DESKTOP_OFFSET * Vec3::new(side, 1.0, 1.0)
 }
 
 #[cfg(test)]
@@ -126,139 +121,91 @@ mod tests {
     use crate::sim::Sim;
     use draclyn::Vec3;
 
-    /// A world with the counter on a gun, and a run to count.
     fn world_with_counter() -> (World, Entity) {
         let mut world = World::new();
         let gun = world.spawn(Transform::default()).id();
         let magazine = spawn(&mut world, gun);
-        let quad = magazine.quad;
+        let root = magazine.root;
         world.insert_resource(magazine);
         world.insert_resource(Game(Sim::new(1)));
-        (world, quad)
+        (world, root)
     }
 
-    /// The cell of the page the quad is sampling: one value is one cell, so the
-    /// cell is which number is being worn.
-    fn worn_cell(world: &World, quad: Entity) -> (u32, u32, u32, u32) {
-        let mesh = world.get::<Mesh3D>(quad).expect("the counter's quad");
-        match mesh.texture.clone().expect("a number is worn on it") {
-            draclyn::SpriteTexture::Runtime(tile) => tile.rect,
-            draclyn::SpriteTexture::Embedded(_) => panic!("the counter wears a page cell"),
-        }
-    }
-
-    fn page_cell(world: &World, value: i32) -> (u32, u32, u32, u32) {
+    fn written(world: &World) -> String {
         let magazine = world.resource::<Magazine>();
-        match magazine.page.tile(value) {
-            draclyn::SpriteTexture::Runtime(tile) => tile.rect,
-            draclyn::SpriteTexture::Embedded(_) => panic!("a number comes from the page"),
-        }
+        world
+            .get::<UiText>(magazine.label)
+            .expect("the readout's text")
+            .content
+            .clone()
     }
 
-    /// The counter is part of the gun: it rides it, goes when it goes, and sits
-    /// where the player can see it while aiming.
     #[test]
     fn the_counter_rides_the_gun() {
         let mut world = World::new();
         let gun = world.spawn(Transform::default()).id();
-        let quad = spawn(&mut world, gun).quad;
-
+        let magazine = spawn(&mut world, gun);
         assert_eq!(
-            world.get::<ChildOf>(quad).expect("a child of the gun").0,
+            world.get::<ChildOf>(magazine.root).expect("a child").0,
             gun,
-            "the counter hangs off the gun"
+            "the text panel hangs off the gun"
         );
-        let transform = *world.get::<Transform>(quad).expect("a placed counter");
-        assert_eq!(
-            transform.translation, MAGAZINE_NUMBER_OFFSET,
-            "it sits above the barrel, back by the hand"
-        );
-        // The gun points down its own -Z, so the number looking up and back at
-        // the player is what makes it readable while aiming.
+        let transform = *world
+            .get::<Transform>(magazine.root)
+            .expect("a placed panel");
+        assert_eq!(transform.translation, MAGAZINE_TEXT_OFFSET);
         let face = transform.rotation * Vec3::Z;
-        assert!(
-            face.y > 0.0 && face.z > 0.0,
-            "it looks up the gun: {face:?}"
-        );
-        assert!(
-            world
-                .get::<Mesh3D>(quad)
-                .is_some_and(|mesh| mesh.unlit && mesh.texture.is_some()),
-            "a readout, not a surface: unlit, and wearing a number"
-        );
+        assert!(face.y > 0.0 && face.z > 0.0, "it looks up the gun");
     }
 
-    /// The number the player reads is the magazine, and it follows the run: a
-    /// collected ball changes it.
     #[test]
-    fn the_counter_shows_how_many_balls_the_player_has() {
-        let (mut world, quad) = world_with_counter();
-        let page_top = world.resource::<Magazine>().page.highest();
-
-        update(&mut world);
-        let first = world.resource::<Game>().0.magazine;
-        assert_eq!(first, 1, "a run starts with one ball");
-
+    fn the_counter_reads_remaining_over_total_and_follows_the_volley() {
+        let (mut world, root) = world_with_counter();
         world.resource_mut::<Game>().0.magazine = 7;
         update(&mut world);
+        assert_eq!(world.resource::<Magazine>().shown(), Some((7, 7)));
+        assert_eq!(written(&world), "7/7");
 
-        assert_ne!(
-            worn_cell(&world, quad),
-            page_cell(&world, first as i32),
-            "the number followed the magazine"
-        );
-        assert_eq!(
-            worn_cell(&world, quad),
-            page_cell(&world, 7),
-            "and it is the number the magazine is at"
-        );
-        assert!(page_top >= 7, "the page holds every count a run reaches");
-    }
-
-    /// A magazine past the page's own range says so: it wears the top value
-    /// with a `+`, rather than reading as a count of exactly the top value.
-    #[test]
-    fn a_count_past_the_page_wears_the_top_value_with_a_plus() {
-        let (mut world, quad) = world_with_counter();
-        world.resource_mut::<Game>().0.magazine = MAGAZINE_PAGE_TOP as u32 + 500;
-
+        let sim = &mut world.resource_mut::<Game>().0;
+        let muzzle = Vec3::new(0.0, 0.0, -crate::sim::tuning::CUBE_HALF - 0.4);
+        assert!(sim.fire(muzzle, Vec3::Z));
+        sim.update(1.0 / 60.0, &[]);
         update(&mut world);
-
-        assert_ne!(
-            worn_cell(&world, quad),
-            page_cell(&world, MAGAZINE_PAGE_TOP),
-            "it is not the top number itself"
-        );
         assert_eq!(
-            worn_cell(&world, quad),
-            page_cell(&world, MAGAZINE_PAGE_TOP + 1),
-            "a value past the page wears the page's `+` mark"
+            world.resource::<Magazine>().shown(),
+            Some((0, 7)),
+            "the pull puts every ball of the magazine away from the gun"
         );
+        assert_eq!(written(&world), "0/7");
+        assert!(world.get::<Transform>(root).is_some());
+
+        {
+            let sim = &mut world.resource_mut::<Game>().0;
+            sim.pending = 0;
+            sim.balls.clear();
+        }
+        update(&mut world);
+        assert_eq!(
+            world.resource::<Magazine>().shown(),
+            Some((7, 7)),
+            "and every returned ball is counted back into the gun"
+        );
+        assert_eq!(written(&world), "7/7");
     }
 
-    /// A headset puts the counter on the gun. The desktop stand-in holds the gun
-    /// at the eye, so it moves the counter out of the middle of the view — and
-    /// to the side of whichever hand the gun is in.
     #[test]
-    fn the_stand_in_keeps_the_counter_out_of_the_view_s_middle() {
+    fn the_stand_in_keeps_the_readout_out_of_the_view_middle() {
         use draclyn::{XrFrame, XrSessionState};
 
-        let (mut world, quad) = world_with_counter();
+        let (mut world, root) = world_with_counter();
         world.insert_resource(crate::game::components::PreferredHand(XrHand::Right));
-
         update(&mut world);
         let placed = world
-            .get::<Transform>(quad)
-            .expect("a placed counter")
+            .get::<Transform>(root)
+            .expect("a placed panel")
             .translation;
-        assert!(
-            placed.y < MAGAZINE_NUMBER_OFFSET.y,
-            "the stand-in drops it below the eye line: {placed:?}"
-        );
-        assert!(
-            placed.x > MAGAZINE_NUMBER_OFFSET.x,
-            "and out to the side of the hand holding the gun: {placed:?}"
-        );
+        assert!(placed.y < MAGAZINE_TEXT_OFFSET.y);
+        assert!(placed.x > MAGAZINE_TEXT_OFFSET.x);
 
         let mut runtime = XrRuntime::default();
         runtime.state = XrSessionState::Focused;
@@ -267,11 +214,10 @@ mod tests {
         update(&mut world);
         assert_eq!(
             world
-                .get::<Transform>(quad)
-                .expect("a placed counter")
+                .get::<Transform>(root)
+                .expect("a placed panel")
                 .translation,
-            MAGAZINE_NUMBER_OFFSET,
-            "a headset puts it back on the gun, where the gun really is"
+            MAGAZINE_TEXT_OFFSET
         );
     }
 }

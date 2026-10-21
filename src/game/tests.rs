@@ -127,7 +127,7 @@ fn a_run_picked_back_up_is_drawn_as_the_run_it_was_saved_as() {
     magazine::update(&mut app.world);
     assert_eq!(
         app.world.resource::<magazine::Magazine>().shown(),
-        Some(1),
+        Some((1, 1)),
         "a session that has just opened has the fresh run's ball on the counter"
     );
 
@@ -162,7 +162,7 @@ fn a_run_picked_back_up_is_drawn_as_the_run_it_was_saved_as() {
     );
     assert_eq!(
         app.world.resource::<magazine::Magazine>().shown(),
-        Some(2),
+        Some((2, 2)),
         "and the counter wears the ball the run was saved with"
     );
 }

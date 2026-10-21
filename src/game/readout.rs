@@ -28,14 +28,14 @@
 //! so the line reads the way a line in front of the eye does.
 //!
 //! It then leans **the way the counter on the gun leans** (see
-//! [`MAGAZINE_NUMBER_TILT`]): the same tilt, read off the same hand, so the run's
+//! [`MAGAZINE_TEXT_TILT`]): the same tilt, read off the same hand, so the run's
 //! numbers and the balls left in the gun read together rather than at two
 //! different angles. It stands clear of the barrel the gun is drawn with (see
 //! [`READOUT_WEB_UP`]).
 //!
 //! Each panel follows the hand it is worn on, for its place *and* its tilt: it
 //! stands in that hand's web, and it leans the way a counter on *that* hand's wand
-//! would — the tilt the counter on the gun wears ([`MAGAZINE_NUMBER_TILT`]), worn
+//! would — the tilt the counter on the gun wears ([`MAGAZINE_TEXT_TILT`]), worn
 //! off the hand's own aim pose. So the panel on the hand holding the gun leans
 //! exactly like the counter beside it, and the other hand's panel leans the same
 //! way about its own wand rather than turning with its neighbour.
@@ -359,7 +359,7 @@ fn panel_pose(hand: HandPose) -> Vec3 {
 }
 
 /// The turn the panel wears, from the wand of the hand carrying it: **the turn the
-/// counter on the gun wears** ([`MAGAZINE_NUMBER_TILT`]).
+/// counter on the gun wears** ([`MAGAZINE_TEXT_TILT`]).
 ///
 /// The counter is a child of the gun, so it is turned by the gun's pose and then
 /// by that tilt. A panel is worn on a *hand*, so it is turned by that hand's own
@@ -375,7 +375,7 @@ fn panel_pose(hand: HandPose) -> Vec3 {
 /// centimetres away looked right. Wearing the aim pose outright settles it: that
 /// base transform is the runtime's own and is never written down here.
 fn panel_turn(facing: Quat) -> Quat {
-    facing * Quat::from_rotation_x(MAGAZINE_NUMBER_TILT)
+    facing * Quat::from_rotation_x(MAGAZINE_TEXT_TILT)
 }
 
 /// Each hand's aim pose as a turn, in the play space: index 0 is the right hand, 1
@@ -677,10 +677,10 @@ mod tests {
         let turn = panel_turn(held.rotation);
 
         // The face leans the way the counter on the gun leans
-        // ([`MAGAZINE_NUMBER_TILT`]): up and back along the hand, read off the same
+        // ([`MAGAZINE_TEXT_TILT`]): up and back along the hand, read off the same
         // hand while the gun is being held.
         let face = turn * Vec3::Z;
-        let leaning = Quat::from_rotation_x(MAGAZINE_NUMBER_TILT) * Vec3::Z;
+        let leaning = Quat::from_rotation_x(MAGAZINE_TEXT_TILT) * Vec3::Z;
         assert!(
             (face - leaning).length() < 1e-4,
             "the panel leans with the counter on the gun: {face:?} vs {leaning:?}"
@@ -761,7 +761,7 @@ mod tests {
         // The turn takes the hand's own wand, so a wand turned by any amount leans
         // the panel by that much on top of the counter's own tilt.
         let wand = Quat::from_rotation_x(0.3);
-        let leaning = Quat::from_axis_angle(Vec3::X, 0.3 + MAGAZINE_NUMBER_TILT) * Vec3::Z;
+        let leaning = Quat::from_axis_angle(Vec3::X, 0.3 + MAGAZINE_TEXT_TILT) * Vec3::Z;
         assert!(
             (panel_turn(wand) * Vec3::Z - leaning).length() < 1e-4,
             "the panel's tilt is the counter's, worn off that hand's wand: {:?} vs {leaning:?}",
