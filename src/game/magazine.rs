@@ -2,14 +2,14 @@
 //! magazine's total for the round.
 //!
 //! It is text on a small world panel rather than a number painted into the
-//! gun's material. The panel is a child of the gun, so it follows the hand and
-//! the recoil for free. The left number falls as the volley leaves and rises as
-//! balls come home; the right number is the round's magazine.
+//! gun's material. The panel is kept on the gun every frame without becoming a
+//! UI child of a non-UI scene node, which would leave its layout unresolvable.
+//! The left number falls as the volley leaves and rises as balls come home; the
+//! right number is the round's magazine.
 
-use draclyn::ecs::prelude::{Entity, Resource, World};
+use draclyn::ecs::prelude::{ChildOf, Entity, Resource, World};
 use draclyn::{
-    ChildOf, LabelBuilder, Quat, TextAlign, Transform, UiNode, UiPresenter, UiText, Vec3, XrHand,
-    XrRuntime,
+    LabelBuilder, Quat, TextAlign, Transform, UiNode, UiPresenter, UiText, Vec3, XrHand, XrRuntime,
 };
 
 use crate::game::aim::preferred_hand;
@@ -20,6 +20,7 @@ use crate::game::tuning::*;
 #[derive(Resource)]
 pub struct Magazine {
     pub(crate) root: Entity,
+    gun: Entity,
     label: Entity,
     /// The pair already written, so a resting frame costs nothing.
     drawn: Option<(u32, u32)>,
@@ -30,12 +31,7 @@ pub fn spawn(world: &mut World, gun: Entity) -> Magazine {
     let root = world
         .spawn((
             UiPresenter::panel(MAGAZINE_TEXT_CANVAS, MAGAZINE_TEXT_METERS),
-            Transform {
-                translation: MAGAZINE_TEXT_OFFSET,
-                rotation: Quat::from_rotation_x(MAGAZINE_TEXT_TILT),
-                ..Default::default()
-            },
-            ChildOf(gun),
+            Transform::default(),
         ))
         .id();
     let label = LabelBuilder::new("")
@@ -45,6 +41,7 @@ pub fn spawn(world: &mut World, gun: Entity) -> Magazine {
         .spawn(world, UiNode::full_rect(), Some(root));
     Magazine {
         root,
+        gun,
         label,
         drawn: None,
     }
@@ -66,9 +63,9 @@ pub fn remaining_balls(sim: &crate::sim::Sim) -> u32 {
 
 /// Write the current pair, if it changed, and keep the panel with the gun.
 pub fn update(world: &mut World) {
-    let Some((root, label, drawn)) = world
+    let Some((root, gun, label, drawn)) = world
         .get_resource::<Magazine>()
-        .map(|magazine| (magazine.root, magazine.label, magazine.drawn))
+        .map(|magazine| (magazine.root, magazine.gun, magazine.label, magazine.drawn))
     else {
         return;
     };
@@ -89,14 +86,32 @@ pub fn update(world: &mut World) {
     let at = counter_offset(world);
     let menu_open = super::menu::is_open(world);
     let block_screen_open = super::block_ui::is_active(world);
+    let gun_pose = world_pose(world, gun).unwrap_or_default();
+    let local_rotation = Quat::from_rotation_x(MAGAZINE_TEXT_TILT);
     if let Some(mut transform) = world.get_mut::<Transform>(root) {
-        transform.translation = at;
+        transform.translation = gun_pose.translation + gun_pose.rotation * (gun_pose.scale * at);
+        transform.rotation = gun_pose.rotation * local_rotation;
         transform.scale = if menu_open || block_screen_open {
             Vec3::ZERO
         } else {
-            Vec3::ONE
+            gun_pose.scale
         };
     }
+}
+
+fn world_pose(world: &World, entity: Entity) -> Option<Transform> {
+    let mut placed = *world.get::<Transform>(entity)?;
+    let mut current = entity;
+    while let Some(parent) = world.get::<ChildOf>(current) {
+        let above = *world.get::<Transform>(parent.0)?;
+        placed = Transform {
+            translation: above.translation + above.rotation * (above.scale * placed.translation),
+            rotation: above.rotation * placed.rotation,
+            scale: above.scale * placed.scale,
+        };
+        current = parent.0;
+    }
+    Some(placed)
 }
 
 /// Where the readout sits on the gun, in the gun's own frame.
@@ -121,14 +136,14 @@ mod tests {
     use crate::sim::Sim;
     use draclyn::Vec3;
 
-    fn world_with_counter() -> (World, Entity) {
+    fn world_with_counter() -> (World, Entity, Entity) {
         let mut world = World::new();
         let gun = world.spawn(Transform::default()).id();
         let magazine = spawn(&mut world, gun);
         let root = magazine.root;
         world.insert_resource(magazine);
         world.insert_resource(Game(Sim::new(1)));
-        (world, root)
+        (world, root, gun)
     }
 
     fn written(world: &World) -> String {
@@ -145,22 +160,24 @@ mod tests {
         let mut world = World::new();
         let gun = world.spawn(Transform::default()).id();
         let magazine = spawn(&mut world, gun);
-        assert_eq!(
-            world.get::<ChildOf>(magazine.root).expect("a child").0,
-            gun,
-            "the text panel hangs off the gun"
-        );
+        world.insert_resource(Game(Sim::new(1)));
+        assert_eq!(magazine.gun, gun);
+        assert!(world.get::<ChildOf>(magazine.root).is_none());
+        world.insert_resource(magazine);
+        update(&mut world);
+        let magazine = world.resource::<Magazine>();
         let transform = *world
             .get::<Transform>(magazine.root)
             .expect("a placed panel");
-        assert_eq!(transform.translation, MAGAZINE_TEXT_OFFSET);
+        assert!((transform.translation - counter_offset(&world)).length() < 1e-5);
         let face = transform.rotation * Vec3::Z;
-        assert!(face.y > 0.0 && face.z > 0.0, "it looks up the gun");
+        let want = Quat::from_rotation_x(MAGAZINE_TEXT_TILT) * Vec3::Z;
+        assert!((face - want).length() < 1e-5, "it looks up the gun");
     }
 
     #[test]
     fn the_counter_reads_remaining_over_total_and_follows_the_volley() {
-        let (mut world, root) = world_with_counter();
+        let (mut world, root, _) = world_with_counter();
         world.resource_mut::<Game>().0.magazine = 7;
         update(&mut world);
         assert_eq!(world.resource::<Magazine>().shown(), Some((7, 7)));
@@ -197,15 +214,22 @@ mod tests {
     fn the_stand_in_keeps_the_readout_out_of_the_view_middle() {
         use draclyn::{XrFrame, XrSessionState};
 
-        let (mut world, root) = world_with_counter();
+        let (mut world, root, gun) = world_with_counter();
         world.insert_resource(crate::game::components::PreferredHand(XrHand::Right));
+        *world.get_mut::<Transform>(gun).expect("the gun") = Transform {
+            translation: Vec3::new(0.2, 1.1, -0.4),
+            rotation: Quat::from_rotation_y(0.3),
+            ..Default::default()
+        };
         update(&mut world);
         let placed = world
             .get::<Transform>(root)
             .expect("a placed panel")
             .translation;
-        assert!(placed.y < MAGAZINE_TEXT_OFFSET.y);
-        assert!(placed.x > MAGAZINE_TEXT_OFFSET.x);
+        let gun_pose = *world.get::<Transform>(gun).expect("the gun");
+        let local = gun_pose.rotation.inverse() * (placed - gun_pose.translation);
+        assert!(local.y < MAGAZINE_TEXT_OFFSET.y);
+        assert!(local.x > MAGAZINE_TEXT_OFFSET.x);
 
         let mut runtime = XrRuntime::default();
         runtime.state = XrSessionState::Focused;
@@ -217,7 +241,7 @@ mod tests {
                 .get::<Transform>(root)
                 .expect("a placed panel")
                 .translation,
-            MAGAZINE_TEXT_OFFSET
+            gun_pose.translation + gun_pose.rotation * MAGAZINE_TEXT_OFFSET
         );
     }
 }
