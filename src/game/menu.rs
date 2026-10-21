@@ -136,18 +136,18 @@ fn pressed(world: &World) -> bool {
 /// Keep the menu in step with the flow and drive its shot and laser.
 pub fn update(world: &mut World) {
     reconcile(world);
-    let Some((root, items)) = world
-        .get_resource::<MainMenu>()
-        .and_then(|menu| menu.root.map(|root| (root, menu.items.clone())))
-    else {
-        shot::clear(world);
-        return;
-    };
-
     let dt = world
         .get_resource::<draclyn::Time>()
         .map(|time| time.delta_secs)
         .unwrap_or(0.0);
+    let Some((root, items)) = world
+        .get_resource::<MainMenu>()
+        .and_then(|menu| menu.root.map(|root| (root, menu.items.clone())))
+    else {
+        shot::return_home(world, dt);
+        return;
+    };
+
     scene::animate(world, root, &items);
     shot::update(world, dt, root, &items);
     if !is_open(world) {
@@ -383,12 +383,10 @@ fn open(world: &mut World) {
         language: Some(language),
         laser_end: None,
     };
-    shot::clear(world);
     log::info!("floating-cube main menu opened");
 }
 
 fn close(world: &mut World) {
-    shot::clear(world);
     let (root, title, labels, numbers) = {
         let mut menu = world.resource_mut::<MainMenu>();
         let labels = menu.items.iter().map(|cube| cube.label).collect::<Vec<_>>();

@@ -112,46 +112,51 @@ pub(super) fn update(world: &mut World, dt: f32, root: Entity, items: &[MenuCube
                     ^ shot.position.z.to_bits().rotate_left(19);
                 super::super::feedback::impact(world, at, true);
                 super::super::break_fx::start_at(world, None, at, seed);
-                despawn_recursive(world, shot.entity);
+                begin_return(&mut shot, at);
+                dim_ball(world, shot.entity);
+                if let Some(mut transform) = world.get_mut::<Transform>(shot.entity) {
+                    transform.translation = shot.position;
+                }
+                world.resource_mut::<MenuShot>().shot = Some(shot);
                 super::select(world, item);
                 return;
             }
             shot.position = next;
             if shot.elapsed >= MENU_MISS_SECS {
-                shot.phase = Phase::Returning;
-                shot.return_from = shot.position;
-                shot.return_velocity = shot.velocity;
-                shot.return_elapsed = 0.0;
-                let dim = crate::game::tuning::BALL_RECALL_DIM;
-                let color = draclyn::Color::rgb(0.90 * dim, 0.98 * dim, 1.0 * dim);
-                if let Some(mut mesh) = world.get_mut::<Mesh3D>(shot.entity) {
-                    mesh.color = color;
-                }
-                super::super::trails::recolor(world, shot.entity, color);
+                let from = shot.position;
+                begin_return(&mut shot, from);
+                dim_ball(world, shot.entity);
             }
         }
         Phase::Returning => {
-            let target = super::aim_ray(world)
-                .map(|(origin, _)| origin)
-                .unwrap_or(shot.position);
-            shot.return_elapsed += dt;
-            let t = (shot.return_elapsed / MENU_RETURN_SECS).clamp(0.0, 1.0);
-            shot.position = hermite(
-                shot.return_from,
-                target,
-                shot.return_velocity * MENU_RETURN_SECS,
-                Vec3::ZERO,
-                t,
-            );
-            if t >= 1.0 {
-                shot.position = target;
-                super::super::feedback::home(world, target, None);
-                despawn_recursive(world, shot.entity);
+            if step_return(world, &mut shot, dt) {
                 return;
             }
         }
     }
 
+    if let Some(mut transform) = world.get_mut::<Transform>(shot.entity) {
+        transform.translation = shot.position;
+    }
+    world.resource_mut::<MenuShot>().shot = Some(shot);
+}
+
+/// Keep a hit ball coming home after its screen has already changed.
+pub(super) fn return_home(world: &mut World, dt: f32) {
+    let Some(mut shot) = world
+        .get_resource_mut::<MenuShot>()
+        .and_then(|mut menu| menu.shot.take())
+    else {
+        return;
+    };
+    if shot.phase != Phase::Returning {
+        let from = shot.position;
+        begin_return(&mut shot, from);
+        dim_ball(world, shot.entity);
+    }
+    if step_return(world, &mut shot, dt) {
+        return;
+    }
     if let Some(mut transform) = world.get_mut::<Transform>(shot.entity) {
         transform.translation = shot.position;
     }
@@ -172,12 +177,41 @@ fn hermite(from: Vec3, to: Vec3, start_tangent: Vec3, end_tangent: Vec3, t: f32)
     from * h00 + start_tangent * h10 + to * h01 + end_tangent * h11
 }
 
-/// Remove the ball with the menu, or when a new menu replaces it.
-pub(super) fn clear(world: &mut World) {
-    let shot = world
-        .get_resource_mut::<MenuShot>()
-        .and_then(|mut menu| menu.shot.take());
-    if let Some(shot) = shot {
-        despawn_recursive(world, shot.entity);
+fn begin_return(shot: &mut Shot, from: Vec3) {
+    shot.phase = Phase::Returning;
+    shot.position = from;
+    shot.return_from = from;
+    shot.return_velocity = shot.velocity;
+    shot.return_elapsed = 0.0;
+}
+
+fn dim_ball(world: &mut World, entity: Entity) {
+    let dim = crate::game::tuning::BALL_RECALL_DIM;
+    let color = draclyn::Color::rgb(0.90 * dim, 0.98 * dim, dim);
+    if let Some(mut mesh) = world.get_mut::<Mesh3D>(entity) {
+        mesh.color = color;
     }
+    super::super::trails::recolor(world, entity, color);
+}
+
+fn step_return(world: &mut World, shot: &mut Shot, dt: f32) -> bool {
+    let target = super::aim_ray(world)
+        .map(|(origin, _)| origin)
+        .unwrap_or(shot.position);
+    shot.return_elapsed += dt;
+    let t = (shot.return_elapsed / MENU_RETURN_SECS).clamp(0.0, 1.0);
+    shot.position = hermite(
+        shot.return_from,
+        target,
+        shot.return_velocity * MENU_RETURN_SECS,
+        Vec3::ZERO,
+        t,
+    );
+    if t >= 1.0 {
+        shot.position = target;
+        super::super::feedback::home(world, target, None);
+        despawn_recursive(world, shot.entity);
+        return true;
+    }
+    false
 }

@@ -131,7 +131,9 @@ floating cube. The cubes form a three-column grid: up to three rows when
   whole flight, including the return, and raising it again when the ball lands
   in the muzzle.
 - The trigger fires the menu's one small ball. Striking a cube selects that
-  entry; the laser is only the aim read, not the selection itself.
+  entry; the laser is only the aim read, not the selection itself. A hit ball
+  stays visible, dims immediately and flies back from the cube just as a missed
+  ball does, including when selecting another screen closes the old one.
 - A miss keeps flying for **0.5 s**, then bends home to the current muzzle over
   **0.35 s**. The bend starts from the ball's outgoing velocity and eases to a
   stop at the muzzle, like the run's own ball turning home from the room, so

@@ -78,15 +78,9 @@ pub fn open(world: &mut World, root: Entity) {
     if world.get_resource::<BlockUi>().is_none() {
         world.insert_resource(BlockUi::default());
     }
-    let shot = {
-        let mut ui = world.resource_mut::<BlockUi>();
-        ui.root = Some(root);
-        ui.pressed = None;
-        ui.shot.take()
-    };
-    if let Some(shot) = shot {
-        despawn_recursive(world, shot.entity);
-    }
+    let mut ui = world.resource_mut::<BlockUi>();
+    ui.root = Some(root);
+    ui.pressed = None;
 }
 
 /// Unregister `root` when its screen closes.
@@ -94,17 +88,10 @@ pub fn close(world: &mut World, root: Entity) {
     if world.get_resource::<BlockUi>().is_none() {
         return;
     }
-    let shot = {
-        let mut ui = world.resource_mut::<BlockUi>();
-        if ui.root != Some(root) {
-            return;
-        }
+    let mut ui = world.resource_mut::<BlockUi>();
+    if ui.root == Some(root) {
         ui.root = None;
         ui.pressed = None;
-        ui.shot.take()
-    };
-    if let Some(shot) = shot {
-        despawn_recursive(world, shot.entity);
     }
 }
 
@@ -321,13 +308,9 @@ pub fn update(world: &mut World, dt: f32) {
     if world.get_resource::<BlockUi>().is_none() {
         world.insert_resource(BlockUi::default());
     }
-    if !is_active(world) {
-        return;
+    if is_active(world) {
+        animate(world);
     }
-    animate(world);
-    let Some((origin, direction)) = super::menu::aim_ray(world) else {
-        return;
-    };
     let mut shot = world
         .get_resource_mut::<BlockUi>()
         .and_then(|mut ui| ui.shot.take());
@@ -335,6 +318,10 @@ pub fn update(world: &mut World, dt: f32) {
         shot.elapsed += dt;
         match shot.phase {
             Phase::Flying => {
+                let Some((_, _direction)) = super::menu::aim_ray(world) else {
+                    world.resource_mut::<BlockUi>().shot = Some(shot);
+                    return;
+                };
                 let next = shot.position + shot.velocity * dt;
                 if let Some((cube, at)) = hit_segment(world, shot.position, next) {
                     let seed = shot.elapsed.to_bits()
@@ -343,36 +330,37 @@ pub fn update(world: &mut World, dt: f32) {
                         ^ shot.position.z.to_bits().rotate_left(19);
                     super::feedback::impact(world, at, true);
                     super::break_fx::start_at(world, None, at, seed);
-                    despawn_recursive(world, shot.entity);
+                    begin_return(&mut shot, at);
+                    dim_ball(world, shot.entity);
                     world.resource_mut::<BlockUi>().pressed = Some(cube);
+                    if let Some(mut transform) = world.get_mut::<Transform>(shot.entity) {
+                        transform.translation = shot.position;
+                    }
+                    world.resource_mut::<BlockUi>().shot = Some(shot);
                     return;
                 }
                 shot.position = next;
                 if shot.elapsed >= MENU_MISS_SECS {
-                    shot.phase = Phase::Returning;
-                    shot.return_from = shot.position;
-                    shot.return_velocity = shot.velocity;
-                    shot.return_elapsed = 0.0;
-                    let dim = crate::game::tuning::BALL_RECALL_DIM;
-                    let color = Color::rgb(0.90 * dim, 0.98 * dim, dim);
-                    if let Some(mut mesh) = world.get_mut::<Mesh3D>(shot.entity) {
-                        mesh.color = color;
-                    }
-                    super::trails::recolor(world, shot.entity, color);
+                    let from = shot.position;
+                    begin_return(&mut shot, from);
+                    dim_ball(world, shot.entity);
                 }
             }
             Phase::Returning => {
+                let target = super::menu::aim_ray(world)
+                    .map(|(origin, _)| origin)
+                    .unwrap_or(shot.position);
                 shot.return_elapsed += dt;
                 let t = (shot.return_elapsed / MENU_RETURN_SECS).clamp(0.0, 1.0);
                 shot.position = hermite(
                     shot.return_from,
-                    origin,
+                    target,
                     shot.return_velocity * MENU_RETURN_SECS,
                     Vec3::ZERO,
                     t,
                 );
                 if t >= 1.0 {
-                    super::feedback::home(world, origin, None);
+                    super::feedback::home(world, target, None);
                     despawn_recursive(world, shot.entity);
                     return;
                 }
@@ -385,6 +373,12 @@ pub fn update(world: &mut World, dt: f32) {
         return;
     }
 
+    if !is_active(world) {
+        return;
+    }
+    let Some((origin, direction)) = super::menu::aim_ray(world) else {
+        return;
+    };
     let hand = super::aim::preferred_hand(world);
     if !super::input::fire_pressed(world, hand) {
         return;
@@ -590,6 +584,23 @@ fn hermite(from: Vec3, to: Vec3, start_tangent: Vec3, end_tangent: Vec3, t: f32)
     let h01 = -2.0 * t3 + 3.0 * t2;
     let h11 = t3 - t2;
     from * h00 + start_tangent * h10 + to * h01 + end_tangent * h11
+}
+
+fn begin_return(shot: &mut Shot, from: Vec3) {
+    shot.phase = Phase::Returning;
+    shot.position = from;
+    shot.return_from = from;
+    shot.return_velocity = shot.velocity;
+    shot.return_elapsed = 0.0;
+}
+
+fn dim_ball(world: &mut World, entity: Entity) {
+    let dim = crate::game::tuning::BALL_RECALL_DIM;
+    let color = Color::rgb(0.90 * dim, 0.98 * dim, dim);
+    if let Some(mut mesh) = world.get_mut::<Mesh3D>(entity) {
+        mesh.color = color;
+    }
+    super::trails::recolor(world, entity, color);
 }
 
 #[cfg(test)]

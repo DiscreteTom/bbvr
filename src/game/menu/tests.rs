@@ -528,8 +528,27 @@ fn the_trigger_fires_one_ball_and_a_hit_selects_the_option() {
         "the collision sound is placed at the menu cube: {places:?}"
     );
     assert!(
+        app.world.resource::<MenuShot>().in_flight(),
+        "the hit ball is still coming home"
+    );
+    assert!(
+        app.world
+            .get::<Mesh3D>(first)
+            .expect("the returning ball")
+            .color
+            .r
+            < 0.7,
+        "it wears the recalled colour"
+    );
+    for _ in 0..60 {
+        tick(&mut app, 0.01);
+        if !app.world.resource::<MenuShot>().in_flight() {
+            break;
+        }
+    }
+    assert!(
         !app.world.resource::<MenuShot>().in_flight(),
-        "the spent ball is gone"
+        "and reaches the muzzle before another ball can be fired"
     );
 }
 

@@ -101,7 +101,28 @@ fn the_trigger_fires_one_ball_and_a_hit_selects_the_control() {
     update(&mut world, 0.1);
 
     assert_eq!(take_pressed(&mut world), Some(made.cube));
-    assert!(!shot_in_flight(&world), "the hit spends the ball");
+    assert!(
+        shot_in_flight(&world),
+        "the hit starts the ball's return instead of deleting it"
+    );
+    let returning = world
+        .resource::<BlockUi>()
+        .shot
+        .as_ref()
+        .expect("a returning shot")
+        .entity;
+    assert!(
+        world
+            .get::<Mesh3D>(returning)
+            .expect("the returning ball")
+            .color
+            .r
+            < 0.7,
+        "the hit ball takes the recalled colour"
+    );
+
+    update(&mut world, MENU_RETURN_SECS + 0.01);
+    assert!(!shot_in_flight(&world), "the ball comes home after the hit");
 }
 
 #[test]
