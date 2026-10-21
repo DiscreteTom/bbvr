@@ -7,7 +7,7 @@
 //! place of it (see [`super::pause`]) — so a run reaches the menu by being left
 //! from there.
 //!
-//! Its own entries are the six a menu like this always has:
+//! Its own entries are the seven a menu like this always has:
 //!
 //! - **continue** picks a run back up, and is the first thing the menu says. It
 //!   is only there when there is one to pick up: the run saved at the end of its
@@ -15,12 +15,13 @@
 //!   what a player who left a run from the pause menu comes back to.
 //! - **start new game** begins a fresh run, throwing away whatever run there
 //!   was.
+//! - **help** opens the controls reference ([`super::help`]).
 //! - **leaderboard** opens the machine's best runs ([`super::leaderboard`]).
 //! - **settings** opens the adjustments panel ([`super::settings`]).
 //! - **credits** opens who made the game ([`super::credits`]).
 //! - **quit** stops the app.
 //!
-//! The leaderboard, the settings and the credits are drawn *instead of* the menu
+//! The help, leaderboard, settings and credits are drawn *instead of* the menu
 //! rather than beside it, and the menu reappears when they close: [`update`] puts
 //! the menu back up every frame the game is at the title and nothing of its own
 //! has taken over.
@@ -50,6 +51,7 @@ pub struct MainMenu {
 enum Item {
     Start,
     Continue,
+    Help,
     Leaderboard,
     Settings,
     Credits,
@@ -75,6 +77,7 @@ pub fn is_open(world: &World) -> bool {
 /// back to by leaving that run.
 fn wanted(world: &World) -> bool {
     matches!(flow::get(world), Run::Title)
+        && !super::help::is_open(world)
         && !super::leaderboard::is_open(world)
         && !super::settings::is_open(world)
         && !super::credits::is_open(world)
@@ -88,6 +91,10 @@ fn wanted(world: &World) -> bool {
 /// owns the interface, so the button does nothing in those two.
 pub fn toggle(world: &mut World) {
     if !pressed(world) {
+        return;
+    }
+    if super::help::is_open(world) {
+        super::help::close(world);
         return;
     }
     if super::leaderboard::is_open(world) {
@@ -162,6 +169,11 @@ pub fn update(world: &mut World) {
                 close(world);
                 return;
             }
+            Item::Help => {
+                close(world);
+                super::help::open(world);
+                return;
+            }
             Item::Leaderboard => {
                 close(world);
                 super::leaderboard::open(world);
@@ -232,12 +244,13 @@ fn reconcile(world: &mut World) {
 /// and goes: a run that can be picked back up puts it there, and a game with
 /// nothing to continue opens on *start new game* instead.
 fn offered(world: &World) -> Vec<Item> {
-    let mut entries = Vec::with_capacity(6);
+    let mut entries = Vec::with_capacity(7);
     if continuable(world) {
         entries.push(Item::Continue);
     }
     entries.extend([
         Item::Start,
+        Item::Help,
         Item::Leaderboard,
         Item::Settings,
         Item::Credits,
@@ -252,6 +265,7 @@ fn entry_key(item: Item) -> Key {
     match item {
         Item::Continue => Key::Continue,
         Item::Start => Key::StartGame,
+        Item::Help => Key::Help,
         Item::Leaderboard => Key::Leaderboard,
         Item::Settings => Key::Settings,
         Item::Credits => Key::Credits,
@@ -312,11 +326,11 @@ fn open(world: &mut World) {
         );
 
     // One column of buttons under the title. Its rows are centred on the middle
-    // of the space below the title, so the six-row menu — the tallest a menu
-    // with *continue* in it ever is — and the five-row one without it both
+    // of the space below the title, so the seven-row menu — the tallest a menu
+    // with *continue* in it ever is — and the six-row one without it both
     // stand straight rather than one of them hugging the top.
-    const ROW_GAP: f32 = 100.0;
-    const COLUMN_MIDDLE: f32 = 496.0;
+    const ROW_GAP: f32 = 88.0;
+    const COLUMN_MIDDLE: f32 = 510.0;
     let entries = offered(world);
     let rows = entries.len() as f32;
     let mut items = Vec::with_capacity(entries.len());

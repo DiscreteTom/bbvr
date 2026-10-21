@@ -3,9 +3,9 @@
 ## Why there is a front end
 
 The game used to start aiming the moment it launched. It now opens on a main
-menu, because the menu is where the player picks a language, reads who made the
-game, and decides whether this session continues a run or starts a new one —
-all before a single ball is fired.
+menu, because the menu is where the player learns the controls, picks a
+language, reads who made the game, and decides whether this session continues a
+run or starts a new one — all before a single ball is fired.
 
 ## The phases
 
@@ -41,12 +41,13 @@ all before a single ball is fired.
 
 ## The entries
 
-The menu offers the six things a menu like this always does, in one column:
+The menu offers the seven things a menu like this always does, in one column:
 
 | Entry | What it does |
 | --- | --- |
 | Continue | Picks the saved run back up. The menu's first entry, and only there when there is one |
 | Start new game | Begins a fresh run, throwing away whatever run there was |
+| Help | Opens the headset controls reference |
 | Leaderboard | Opens the machine's best runs |
 | Settings | Opens the adjustments and language panel |
 | Credits | Opens who made the game |
@@ -65,13 +66,17 @@ The menu offers the six things a menu like this always does, in one column:
   runs finished on this headset, kept with the profile so they survive a
   restart. It is where a good run is measured against the ones before it (see
   [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)).
+- The **help** panel lists every operation in one place: both trigger meanings,
+  the face buttons, the menu and system buttons, squeeze, thumbsticks, and the
+  way they work together. It is the controls reference the player can return to
+  without leaving the game.
 - The **credits** are the game's record of itself: who made it, the background
   music and the AI model that generated it (see
   [12-music.md](./12-music.md)), the engine it is built on, and the version of
   the running build along the foot of the panel.
-- The leaderboard, the settings and the credits are drawn **instead of** the
-  menu, not beside it, and the menu comes back when they close. There is never
-  more than one panel in front of the player.
+- Help, the leaderboard, the settings and the credits are drawn **instead of**
+  the menu, not beside it, and the menu comes back when they close. There is
+  never more than one panel in front of the player.
 
 ## The pause menu
 
@@ -84,10 +89,10 @@ The menu offers the six things a menu like this always does, in one column:
   all, because a pause is a pause — and **main menu** leaves it and goes back to
   the title.
 - The same button resumes: a pause is closed the way it was opened.
-- The panel is small on purpose. The main menu, the settings, the credits, the
-  leaderboard and the summary are read *instead of* the game and are sized to be
-  read; the pause menu has two words in it, so it stands over the room it is
-  about without covering it up.
+- The panel is small on purpose. The main menu, help, the settings, the credits,
+  the leaderboard and the summary are read *instead of* the game and are sized
+  to be read; the pause menu has two words in it, so it stands over the room it
+  is about without covering it up.
 - Nothing about the run is worked under it: the room holds still, the room's own
   reset, the trigger and the call home are not read, and the run's clock does not
   tick (see
@@ -140,10 +145,10 @@ The menu offers the six things a menu like this always does, in one column:
 
 ## What the menu does with the room
 
-- While a panel is the interface — the title, the leaderboard, the settings, the
-  credits or the summary — the room and the gun step aside rather than sitting
-  between the player and the text. Stepping aside is a fade on the run's side,
-  not a cut (see
+- While a panel is the interface — the title, help, the leaderboard, the
+  settings, the credits or the summary — the room and the gun step aside rather
+  than sitting between the player and the text. Stepping aside is a fade on the
+  run's side, not a cut (see
   [The interface fades, and one layer moves at a time](#the-interface-fades-and-one-layer-moves-at-a-time)).
 - **The pause menu is the one panel that does not put the room aside**, because
   the run it stands over is the thing the player is deciding about: the room, the
@@ -155,7 +160,7 @@ The menu offers the six things a menu like this always does, in one column:
   the game leaves it exactly where it was. Working the room under a menu would
   also swing the menu — a thing standing in the world — out of the player's
   view.
-- The menu, like the leaderboard, the settings and the summary, is a panel
+- The menu, like help, the leaderboard, the settings and the summary, is a panel
   standing in the world, so a controller can point at it in a headset and the
   desktop stand-in's own aim ray can too. One menu works the same way on both. A
   panel is a card with a front and a back: the back is blank, and both rays only
@@ -171,8 +176,8 @@ The menu offers the six things a menu like this always does, in one column:
   the turn about the vertical, and the room's own turn, which is the ground they
   are standing on rather than a tilt of their head.
 - The menu and the screens opened from it are **one interface standing in one
-  place**. The leaderboard, the settings and the credits are put up where the
-  menu is standing rather than in front of the player, so switching from one
+  place**. Help, the leaderboard, the settings and the credits are put up where
+  the menu is standing rather than in front of the player, so switching from one
   screen to another — and back again — never moves the panel being read. A run
   being played has no panel over it, so its place is let go: the first pause of a
   run, and the summary at the end of one, are summoned in front of the player
@@ -227,7 +232,7 @@ stand is the phase's own word:
 - What fades on the run's side is everything the run *is*: the room and its
   field, the numbers on the blocks, the gun, the balls in the air, and the readout
   on the player's hands. They arrive and leave as one thing.
-- **The interface's own screens do not fade with each other.** Opening the
+- **The interface's own screens do not fade with each other.** Opening help, the
   leaderboard, the settings or the credits from the menu puts the new screen up
   where the menu stood, with no fade at all: the interface never has two panels
   standing at once, and there is no run between the two of them to fade through.

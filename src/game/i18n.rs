@@ -63,10 +63,12 @@ pub enum Key {
     /// The main menu, and every word it says.
     StartGame,
     Continue,
+    Help,
+    HelpBody,
     Credits,
     CreditsBody,
     Quit,
-    /// The way out of the settings and the credits.
+    /// The way out of the settings, the help and the credits.
     Back,
     /// The way back to the main menu: out of the end-of-run summary, and out of
     /// the pause menu.
@@ -158,6 +160,34 @@ impl I18nKey<Language> for Key {
             Key::Continue => match locale {
                 En => Cow::Borrowed("CONTINUE"),
                 Zh => Cow::Borrowed("继续"),
+            },
+            Key::Help => match locale {
+                En => Cow::Borrowed("HELP"),
+                Zh => Cow::Borrowed("帮助"),
+            },
+            Key::HelpBody => match locale {
+                En => Cow::Borrowed(
+                    "HEADSET\n\
+                     GUN HAND TRIGGER      FIRE\n\
+                     EMPTY HAND TRIGGER    TAKE THE GUN; NEXT PULL FIRES\n\
+                     A (RIGHT)             SWAP VR / AR; CONFIRM A MENU\n\
+                     B (RIGHT)             RECALL THE VOLLEY\n\
+                     MENU (LEFT)           OPEN / CLOSE THE MENU\n\
+                     SYSTEM BUTTON (HOLD)  RECENTER THE PLAY SPACE\n\
+                     SQUEEZE               MOVE THE ROOM\n\
+                     THUMBSTICK            TURN THE ROOM",
+                ),
+                Zh => Cow::Borrowed(
+                    "头显\n\
+                     持枪手扳机        射击\n\
+                     空手扳机          接管枪；再次扣动射击\n\
+                     A（右手）         切换 VR / AR；确认菜单\n\
+                     B（右手）         召回小球\n\
+                     菜单键（左手）     打开 / 关闭主菜单\n\
+                     长按系统键        复位房间\n\
+                     抓握              移动房间\n\
+                     摇杆              旋转房间",
+                ),
             },
             Key::Credits => match locale {
                 En => Cow::Borrowed("CREDITS"),
@@ -262,7 +292,7 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 27] = [
+    const ALL: [Key; 29] = [
         Key::Controls,
         Key::Readout {
             round: 3,
@@ -273,6 +303,8 @@ mod tests {
         Key::RefusedInside,
         Key::StartGame,
         Key::Continue,
+        Key::Help,
+        Key::HelpBody,
         Key::Credits,
         Key::CreditsBody,
         Key::Quit,

@@ -18,6 +18,7 @@ pub mod flight;
 pub mod flow;
 pub mod ghost;
 pub mod haptics;
+pub mod help;
 pub mod hold;
 pub mod hp_text;
 pub mod i18n;
@@ -135,6 +136,7 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(recenter::Opening::default());
     app.world.insert_resource(menu::MainMenu::default());
     app.world.insert_resource(pause::Pause::default());
+    app.world.insert_resource(help::Help::default());
     app.world.insert_resource(credits::Credits::default());
     app.world
         .insert_resource(leaderboard::Leaderboard::default());

@@ -59,6 +59,7 @@ pub fn drive_world(world: &mut World) {
     super::pause::update(world);
     super::leaderboard::update(world);
     super::settings::update(world);
+    super::help::update(world);
     super::credits::update(world);
     super::summary::update(world);
     // Where the interface has got to: the run and the panel standing over it

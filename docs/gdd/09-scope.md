@@ -44,7 +44,7 @@ In:
 - Score, the end-of-run summary, and a restart in under three seconds.
 - A leaderboard of the machine's own best runs, kept with the profile: shown on
   the end-of-run summary and opened from the main menu.
-- A main menu the app opens on — continue, start new game, leaderboard,
+- A main menu the app opens on — continue, start new game, help, leaderboard,
   settings, credits and quit — and the small pause menu the menu button puts
   over a run: continue, or main menu to leave it, with the room still drawn in
   front of the player and the run held, clock and room both, while a panel is up.

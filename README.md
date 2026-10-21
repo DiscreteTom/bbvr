@@ -71,7 +71,7 @@ and the window mirrors it; without one, the window is a playable stand-in:
 | Right mouse drag | Look |
 | Left click | Fire |
 | Middle mouse drag | Turn the cube |
-| O or Esc | Open the main menu: continue, start new game, settings, credits, quit |
+| O or Esc | Open the main menu: continue, start new game, help, settings, credits, quit |
 | P | Swap between the VR view and AR passthrough (with a headset running) |
 | C | Call every ball of the volley home |
 | R | Put the cube back in front of you |
@@ -81,15 +81,15 @@ The first frames are spent starting OpenXR, so the window may sit idle for a few
 seconds before anything moves.
 
 The game opens on the main menu — `O`/`Esc`, or the left controller's menu
-button. It is where a run is started or continued, and where the settings panel
-(the language, the aim line, the controller vibration and the rest), the
-leaderboard of the machine's best runs, and the credits live. Opening it over a
-run pauses the run: its clock and the room both stop, so a pause mid-volley
-resumes exactly where it was. The settings and the leaderboard are saved with the
-profile. A launch with no profile to read has nothing to go on, so it opens in
-the language the system itself is set to — Chinese on a system set to Chinese,
-English on any other — and the settings panel is where it is changed from then
-on.
+button. It is where a run is started or continued, and where the help panel
+(every headset operation), the settings panel (the language, the controller
+vibration and the rest), the leaderboard of the machine's best runs, and the
+credits live. Opening it over a run pauses the run: its clock and the room both
+stop, so a pause mid-volley resumes exactly where it was. The settings and the
+leaderboard are saved with the profile. A launch with no profile to read has
+nothing to go on, so it opens in the language the system itself is set to —
+Chinese on a system set to Chinese, English on any other — and the settings
+panel is where it is changed from then on.
 
 The game opens **in front of the player**: the room and the panel come to them
 the first frame the session reports a head it can place things against, so an

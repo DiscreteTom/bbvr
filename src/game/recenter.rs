@@ -8,10 +8,10 @@
 //! This game anchors two things. The **room** is placed in the play space where
 //! the player left it, so a recentre leaves it behind them - unless they are
 //! holding it, in which case it walks with the hand and never moved at all. The
-//! **panels** - the main menu, the pause menu, the leaderboard, the settings,
-//! the credits and the end-of-run summary - are things standing in the world and
-//! holding their place, so a recentre can leave any open one behind the player
-//! too. Everything goes back in front of them.
+//! **panels** - the main menu, help, the pause menu, the leaderboard, the
+//! settings, the credits and the end-of-run summary - are things standing in the
+//! world and holding their place, so a recentre can leave any open one behind
+//! the player too. Everything goes back in front of them.
 //!
 //! The game opens on the same problem, and answers it the same way: a session's
 //! play space has a base and the player has a body, so an app opened by a player
@@ -32,7 +32,7 @@ use draclyn::ecs::prelude::{Resource, World};
 use draclyn::XrRuntime;
 
 use super::tuning::TRUSTED_EYE_HEIGHT;
-use super::{credits, cube, leaderboard, menu, pause, settings, summary};
+use super::{credits, cube, help, leaderboard, menu, pause, settings, summary};
 
 /// Whether the game has already come to the player since the app opened.
 ///
@@ -129,6 +129,7 @@ pub(crate) fn replace_panels(world: &mut World) {
     pause::replace_in_front(world);
     leaderboard::replace_in_front(world);
     settings::replace_in_front(world);
+    help::replace_in_front(world);
     credits::replace_in_front(world);
     summary::replace_in_front(world);
 }

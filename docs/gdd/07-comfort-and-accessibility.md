@@ -27,16 +27,16 @@ space: the cube is held in front of the player, not walked to.
   thumb and the index finger, so the numbers are read off the hand already holding
   the gun — a glance down, with no wrist turned for it — and put away by turning
   the hand over.
-- The menus — the title, the pause, the leaderboard, the settings, the credits
-  and the end-of-run summary — are panels standing in the world rather than
-  labels on the player's face: they are summoned in front of the player and hold
-  that place, so looking around never carries them along, and they are placed
-  level with the ground, so a look up or down or a cocked head never leaves one
-  hanging crooked. Only a play-space recentre, or the desktop stand-in's own
-  reset key, puts an open one back in front. The pause menu is the small one: it
-  stands over a room that is still drawn and still where the player left it, so
-  a pause never takes the game away from them, and it is read on the panel rather
-  than by a word on a wall.
+- The menus — the title, help, the pause, the leaderboard, the settings, the
+  credits and the end-of-run summary — are panels standing in the world rather
+  than labels on the player's face: they are summoned in front of the player and
+  hold that place, so looking around never carries them along, and they are
+  placed level with the ground, so a look up or down or a cocked head never
+  leaves one hanging crooked. Only a play-space recentre, or the desktop
+  stand-in's own reset key, puts an open one back in front. The pause menu is the
+  small one: it stands over a room that is still drawn and still where the
+  player left it, so a pause never takes the game away from them, and it is read
+  on the panel rather than by a word on a wall.
 - Taking hold of the cube is a squeeze: the cube follows the hand's position
   with no spring, no drift and no rubber banding, while its rotation stays
   locked. Turning the wrist does not turn the room.

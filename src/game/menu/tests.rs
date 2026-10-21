@@ -37,6 +37,8 @@ fn menu_app() -> App {
     app.world
         .insert_resource(crate::game::settings::SettingsPanel::default());
     app.world
+        .insert_resource(crate::game::help::Help::default());
+    app.world
         .insert_resource(crate::game::credits::Credits::default());
     app.world
         .insert_resource(crate::game::leaderboard::Leaderboard::default());
@@ -170,7 +172,7 @@ fn the_app_opens_on_the_title_screen_with_the_menu_up() {
 }
 
 #[test]
-fn the_menu_offers_start_game_and_the_five_that_follow_it_with_nothing_to_continue() {
+fn the_menu_offers_start_game_and_the_six_that_follow_it_with_nothing_to_continue() {
     let mut app = menu_app();
 
     update(&mut app.world);
@@ -182,6 +184,7 @@ fn the_menu_offers_start_game_and_the_five_that_follow_it_with_nothing_to_contin
         items,
         vec![
             Item::Start,
+            Item::Help,
             Item::Leaderboard,
             Item::Settings,
             Item::Credits,
@@ -210,6 +213,7 @@ fn the_menu_says_continue_first_once_there_is_a_run_to_pick_back_up() {
         vec![
             Item::Continue,
             Item::Start,
+            Item::Help,
             Item::Leaderboard,
             Item::Settings,
             Item::Credits,
@@ -401,6 +405,40 @@ fn closing_the_settings_puts_the_menu_back() {
 }
 
 #[test]
+fn help_opens_in_place_of_the_menu() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    let help = button_for(&app, Item::Help);
+
+    click(&mut app.world, help);
+
+    assert!(
+        crate::game::help::is_open(&app.world),
+        "the help panel is up"
+    );
+    assert!(
+        !is_open(&app.world),
+        "and it is drawn instead of the menu, not over it"
+    );
+}
+
+#[test]
+fn closing_help_puts_the_menu_back() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    let help = button_for(&app, Item::Help);
+    click(&mut app.world, help);
+
+    crate::game::help::close(&mut app.world);
+    update(&mut app.world);
+
+    assert!(
+        is_open(&app.world),
+        "the menu comes back where help was opened from"
+    );
+}
+
+#[test]
 fn credits_opens_in_place_of_the_menu() {
     let mut app = menu_app();
     update(&mut app.world);
@@ -498,6 +536,27 @@ fn the_menu_button_closes_a_screen_opened_from_the_menu() {
     assert!(
         !crate::game::credits::is_open(&app.world),
         "the button backs out of the credits"
+    );
+    update(&mut app.world);
+    assert!(is_open(&app.world), "and lands back on the menu");
+}
+
+#[test]
+fn the_menu_button_closes_help_back_to_the_menu() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    let help = button_for(&app, Item::Help);
+    click(&mut app.world, help);
+    assert!(crate::game::help::is_open(&app.world));
+
+    let mut input = InputState::default();
+    input.keyboard.press(KeyCode::KeyO);
+    app.world.insert_resource(input);
+    toggle(&mut app.world);
+
+    assert!(
+        !crate::game::help::is_open(&app.world),
+        "the menu button backs out of help"
     );
     update(&mut app.world);
     assert!(is_open(&app.world), "and lands back on the menu");

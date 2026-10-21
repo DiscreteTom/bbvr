@@ -301,7 +301,7 @@ Every block is the same material: what a block is, is its hit points.
 | Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing |
 | Back | A blank slate, never the numbers mirrored: the panel's own back is a flat fill of the front's slate at full opacity (`PanelBack::Fill`), so turning the hand over shows the panel's colour rather than the canvas drawn from behind |
-| While a panel is up | Not drawn: the title, the leaderboard, the settings, the credits and the end of a run are the interface while they are up. It is part of the run rather than of the panel, so it fades out with the run and back in with it. **The pause menu is the exception**: it stands over a run that is still being looked at, so the readout stays drawn, and readable, under it |
+| While a panel is up | Not drawn: the title, help, the leaderboard, the settings, the credits and the end of a run are the interface while they are up. It is part of the run rather than of the panel, so it fades out with the run and back in with it. **The pause menu is the exception**: it stands over a run that is still being looked at, so the readout stays drawn, and readable, under it |
 | Desktop stand-in | A hand held 20 cm out to the side its arm is on, 24 cm below the eye and 60 cm in front, **holding the wand the way the gun hand holds it** — the handle pointing the way the player is looking, the palm turned in, the fingers wrapped down the far side of the grip — so the panel it carries stands where a hand on the gun carries it: below the eye, flipped up out of the flat |
 
 The panel is placed in the hand's own frame, and that frame is the one OpenXR's
@@ -348,7 +348,7 @@ player out from under it — a recentred play space, the desktop stand-in's rese
 key, or the game's own opening, which puts the interface in front of the player
 on the first frame the session can see them.
 
-Its own screens stand where it does: the leaderboard, the settings and the
+Its own screens stand where it does: help, the leaderboard, the settings and the
 credits are put up where the menu is standing rather than in front of the player,
 so moving from one page to another, and back, never moves the panel being read.
 A run being played has no panel over it, so the place is let go when a run
@@ -357,10 +357,10 @@ a run — is placed in front of the player again.
 
 | Constant | Value |
 | --- | --- |
-| Entries | Continue, start new game, leaderboard, settings, credits, quit — one column, up to six rows |
+| Entries | Continue, start new game, help, leaderboard, settings, credits, quit — one column, up to seven rows |
 | Continue | The first entry, and only on the menu when there is a run to pick up: the one held under a pause, or the one saved at the end of the last round. With neither, the menu opens on *start new game* |
 | Title | The game's name, alone: no tagline under it |
-| Screens | The leaderboard, the settings and the credits are drawn instead of the menu, and the menu comes back when they close |
+| Screens | Help, the leaderboard, the settings and the credits are drawn instead of the menu, and the menu comes back when they close |
 | The pause | The menu over a running game. The run's clock does not tick, the physical world does not step, and the room is not worked: balls keep their pose and velocity, and the room holds still, until the run resumes |
 | The end of a run | The summary's two columns — the run's numbers and the leaderboard — and its buttons: *play again* and *main menu* |
 | Fade | 0.16 s for one layer to fade out, or in. A switch moves one layer at a time: the pause menu arriving over a run is one leg (0.16 s, with the run drawn at full behind it), and a panel taking the run's place or giving it back — starting a run, continuing one from the title, leaving one for the title — is two legs, the outgoing layer first: 0.32 s end to end. So the two layers are never drawn together, and the middle of a switch holds one going and not yet the next. It is the two views' own opacity, never a veil over them, because a black veil is visible in passthrough AR. Screens of the interface replacing one another do not fade at all |
