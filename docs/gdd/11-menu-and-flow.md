@@ -88,10 +88,17 @@ floating cube. The cubes form a three-column grid: up to three rows when
   now the same kind of object as a main-menu entry: a 6.72 cm cube in the
   one-hit-point colour, wearing `1` on its three local axes. This includes each
   *back* button and the pause and summary actions.
+- Helper cubes bob and turn with their own low angular velocities just like the
+  title cubes. Their `1` readouts turn with them, while the text label follows
+  the bob but stays square-on and readable.
 - The gun keeps its straight menu laser over these screens. The trigger fires
   the same single menu ball, and the first cube it crosses activates that one
   control. A miss flies for 0.5 s and then bends home over 0.35 s; a second ball
   cannot be fired until the first is home.
+- The helper-screen laser is always drawn while the trigger is ready. A cube
+  under it stops the beam at the cube's surface; with no cube under it, the beam
+  continues along the aim direction for the same six-metre reach instead of
+  disappearing.
 - The settings levels use a minus cube and a plus cube per row instead of UI
   sliders. Every hit moves the level by 5%; the percentage is still shown as
   text beside the pair. Language choices are translated text under their own

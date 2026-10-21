@@ -7,7 +7,7 @@
 
 use draclyn::ecs::prelude::{ChildOf, Component, Entity, QueryState, Resource, World};
 use draclyn::{
-    despawn_recursive, Color, I18nKey, LabelBuilder, Mesh3D, Quat, SpriteTexture, TextAlign,
+    despawn_recursive, Color, I18nKey, LabelBuilder, Mesh3D, Quat, SpriteTexture, TextAlign, Time,
     Transform, Translated, UiNode, UiPresenter, Vec2, Vec3,
 };
 
@@ -19,6 +19,7 @@ use crate::game::tuning::{
     block_color, block_size, HP_NUMBER_COLOR, HP_NUMBER_HEIGHT, HP_NUMBER_LIFT, MENU_BALL_RADIUS,
     MENU_MISS_SECS, MENU_RETURN_SECS, MENU_SHOT_SPEED,
 };
+use crate::sim::Rng;
 
 const LABEL_CANVAS: Vec2 = Vec2::new(640.0, 112.0);
 const LABEL_METERS: Vec2 = Vec2::new(0.42, 0.0735);
@@ -27,11 +28,17 @@ const SMALL_LABEL_CANVAS: Vec2 = Vec2::new(192.0, 112.0);
 const SMALL_LABEL_METERS: Vec2 = Vec2::new(0.126, 0.0735);
 const LABEL_DROP: f32 = 0.075;
 const BUTTON_DEPTH: f32 = 0.07;
+const BUTTON_REACH: f32 = 6.0;
 
 /// Marks one cube that acts as an interface control.
 #[derive(Component, Clone, Copy)]
 pub struct BlockButton {
     pub side: f32,
+    base: Vec3,
+    phase: f32,
+    spin: Vec3,
+    label: Entity,
+    numbers: [Entity; 3],
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -149,9 +156,9 @@ pub fn button(
 ) -> Button {
     let side = block_size();
     let cube = spawn_cube(world, root, at, side);
-    spawn_hp(world, root, at, side, tile);
+    let numbers = spawn_hp(world, root, at, side, tile);
     let text = label.tr(crate::game::i18n::language_of(world));
-    let label_entity = spawn_label(
+    let (label_presenter, label_entity) = spawn_label(
         world,
         root,
         at,
@@ -161,6 +168,9 @@ pub fn button(
         LABEL_FONT,
     );
     world.entity_mut(label_entity).insert(Translated(label));
+    world
+        .entity_mut(cube)
+        .insert(button_motion(at, side, label_presenter, numbers));
     Button {
         cube,
         label: label_entity,
@@ -177,19 +187,20 @@ pub fn button_with_text(
 ) -> Button {
     let side = block_size();
     let cube = spawn_cube(world, root, at, side);
-    spawn_hp(world, root, at, side, tile);
-    Button {
-        cube,
-        label: spawn_label(
-            world,
-            root,
-            at,
-            text,
-            SMALL_LABEL_CANVAS,
-            SMALL_LABEL_METERS,
-            LABEL_FONT,
-        ),
-    }
+    let numbers = spawn_hp(world, root, at, side, tile);
+    let (label_presenter, label) = spawn_label(
+        world,
+        root,
+        at,
+        text,
+        SMALL_LABEL_CANVAS,
+        SMALL_LABEL_METERS,
+        LABEL_FONT,
+    );
+    world
+        .entity_mut(cube)
+        .insert(button_motion(at, side, label_presenter, numbers));
+    Button { cube, label }
 }
 
 /// One shared number tile for a screen's controls.
@@ -200,7 +211,6 @@ pub fn number_tile() -> SpriteTexture {
 fn spawn_cube(world: &mut World, root: Entity, at: Vec3, side: f32) -> Entity {
     world
         .spawn((
-            BlockButton { side },
             Mesh3D::cube(side, block_color(1)).single_sided(),
             Transform {
                 translation: at,
@@ -211,26 +221,35 @@ fn spawn_cube(world: &mut World, root: Entity, at: Vec3, side: f32) -> Entity {
         .id()
 }
 
-fn spawn_hp(world: &mut World, root: Entity, at: Vec3, side: f32, tile: &SpriteTexture) {
+fn spawn_hp(
+    world: &mut World,
+    root: Entity,
+    at: Vec3,
+    side: f32,
+    tile: &SpriteTexture,
+) -> [Entity; 3] {
     let page = NumberPage::up_to(1);
     let size = Vec2::new(HP_NUMBER_HEIGHT * page.aspect(), HP_NUMBER_HEIGHT);
-    for axis in [Vec3::X, Vec3::Y, Vec3::Z] {
+    std::array::from_fn(|index| {
+        let axis = [Vec3::X, Vec3::Y, Vec3::Z][index];
         let mut mesh = Mesh3D::quad(size, HP_NUMBER_COLOR)
             .textured(tile.clone())
             .blended()
             .single_sided()
             .unlit();
         mesh.unlit = true;
-        world.spawn((
-            mesh,
-            Transform {
-                translation: at + axis * (side * 0.5 + HP_NUMBER_LIFT),
-                rotation: face_rotation(Vec3::Y, axis),
-                ..Default::default()
-            },
-            ChildOf(root),
-        ));
-    }
+        world
+            .spawn((
+                mesh,
+                Transform {
+                    translation: at + axis * (side * 0.5 + HP_NUMBER_LIFT),
+                    rotation: face_rotation(Vec3::Y, axis),
+                    ..Default::default()
+                },
+                ChildOf(root),
+            ))
+            .id()
+    })
 }
 
 fn spawn_label(
@@ -241,7 +260,7 @@ fn spawn_label(
     canvas: Vec2,
     meters: Vec2,
     font_size: f32,
-) -> Entity {
+) -> (Entity, Entity) {
     let presenter = world
         .spawn((
             UiPresenter::panel(canvas, meters),
@@ -253,11 +272,40 @@ fn spawn_label(
             ChildOf(root),
         ))
         .id();
-    LabelBuilder::new(text)
+    let label = LabelBuilder::new(text)
         .font_size(font_size)
         .colored(Color::WHITE)
         .aligned(TextAlign::Center)
-        .spawn(world, UiNode::full_rect(), Some(presenter))
+        .spawn(world, UiNode::full_rect(), Some(presenter));
+    (presenter, label)
+}
+
+fn button_motion(at: Vec3, side: f32, label: Entity, numbers: [Entity; 3]) -> BlockButton {
+    let seed = at.x.to_bits() as u64
+        ^ (at.y.to_bits() as u64).rotate_left(17)
+        ^ (at.z.to_bits() as u64).rotate_left(33);
+    let mut rng = Rng::new(seed);
+    BlockButton {
+        side,
+        base: at,
+        phase: rng.unit() * core::f32::consts::TAU,
+        spin: Vec3::new(
+            signed_speed(&mut rng, 0.04, 0.12),
+            signed_speed(&mut rng, 0.08, 0.22),
+            signed_speed(&mut rng, 0.03, 0.10),
+        ),
+        label,
+        numbers,
+    }
+}
+
+fn signed_speed(rng: &mut Rng, low: f32, high: f32) -> f32 {
+    let speed = low + rng.unit() * (high - low);
+    if rng.bool_with(0.5) {
+        speed
+    } else {
+        -speed
+    }
 }
 
 /// Move the interface ball, select a cube, and fire when the trigger goes down.
@@ -268,6 +316,7 @@ pub fn update(world: &mut World, dt: f32) {
     if !is_active(world) {
         return;
     }
+    animate(world);
     let Some((origin, direction)) = super::menu::aim_ray(world) else {
         return;
     };
@@ -362,33 +411,42 @@ pub fn update(world: &mut World, dt: f32) {
 
 /// The nearest control under the gun ray, as its world pose and cube side.
 pub fn target(world: &mut World) -> Option<(Transform, f32)> {
+    target_hit(world).map(|(placed, side, _)| (placed, side))
+}
+
+fn target_hit(world: &mut World) -> Option<(Transform, f32, Vec3)> {
     if !is_active(world) {
         return None;
     }
     let (origin, direction) = super::menu::aim_ray(world)?;
     let mut buttons = QueryState::<(Entity, &BlockButton)>::new(world);
-    let mut nearest: Option<(Transform, f32, f32)> = None;
+    let mut nearest: Option<(Transform, f32, f32, Vec3)> = None;
     for (entity, button) in buttons.iter(world) {
         let placed = world_pose(world, entity)?;
         let local_origin = placed.rotation.inverse() * (origin - placed.translation);
         let local_ray = placed.rotation.inverse() * direction;
-        let reach = 6.0;
-        let Some(t) = ray_box(local_origin, local_ray * reach, button.side * 0.5, 0.0) else {
+        let Some(t) = ray_box(
+            local_origin,
+            local_ray * BUTTON_REACH,
+            button.side * 0.5,
+            0.0,
+        ) else {
             continue;
         };
-        let distance = t * reach;
-        if nearest.map(|(_, at, _)| distance < at).unwrap_or(true) {
-            nearest = Some((placed, distance, button.side));
+        let distance = t * BUTTON_REACH;
+        if nearest.map(|(_, at, _, _)| distance < at).unwrap_or(true) {
+            nearest = Some((placed, distance, button.side, origin + direction * distance));
         }
     }
-    nearest.map(|(placed, _, side)| (placed, side))
+    nearest.map(|(placed, _, side, at)| (placed, side, at))
 }
 
 /// A straight beam from the drawn muzzle to the control under it.
 pub fn laser_path(world: &mut World) -> Option<Vec<Vec3>> {
-    let (origin, _) = super::menu::aim_ray(world)?;
-    let (target, _) = target(world)?;
-    let end = target.translation;
+    let (origin, direction) = super::menu::aim_ray(world)?;
+    let end = target_hit(world)
+        .map(|(_, _, at)| at)
+        .unwrap_or(origin + direction * BUTTON_REACH);
     let (translation, rotation) = world
         .get_resource::<CubePose>()
         .copied()
@@ -398,6 +456,40 @@ pub fn laser_path(world: &mut World) -> Option<Vec<Vec3>> {
         rotation.inverse() * (origin - translation),
         rotation.inverse() * (end - translation),
     ])
+}
+
+fn animate(world: &mut World) {
+    let time = world
+        .get_resource::<Time>()
+        .map(|time| time.elapsed_secs)
+        .unwrap_or(0.0);
+    let placed: Vec<(BlockButton, Transform)> = {
+        let mut buttons = QueryState::<(Entity, &BlockButton, &mut Transform)>::new(world);
+        let mut placed = Vec::new();
+        for (_, button, mut transform) in buttons.iter_mut(world) {
+            let bob = (time * 1.25 + button.phase).sin() * 0.018;
+            transform.translation = button.base + Vec3::Y * bob;
+            transform.rotation = Quat::from_rotation_y(button.spin.y * time + button.phase)
+                * Quat::from_rotation_x(button.spin.x * time)
+                * Quat::from_rotation_z(button.spin.z * time + button.phase * 0.5);
+            placed.push((*button, *transform));
+        }
+        placed
+    };
+    for (button, cube) in placed {
+        if let Some(mut label) = world.get_mut::<Transform>(button.label) {
+            label.translation = cube.translation - Vec3::Y * LABEL_DROP + Vec3::Z * BUTTON_DEPTH;
+        }
+        for (index, number) in button.numbers.into_iter().enumerate() {
+            let axis = [Vec3::X, Vec3::Y, Vec3::Z][index];
+            let normal = cube.rotation * axis;
+            if let Some(mut transform) = world.get_mut::<Transform>(number) {
+                transform.translation =
+                    cube.translation + normal * (button.side * 0.5 + HP_NUMBER_LIFT);
+                transform.rotation = cube.rotation * face_rotation(Vec3::Y, axis);
+            }
+        }
+    }
 }
 
 fn hit_segment(world: &mut World, from: Vec3, to: Vec3) -> Option<(Entity, Vec3)> {

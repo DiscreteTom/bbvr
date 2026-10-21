@@ -1,6 +1,6 @@
 use super::*;
 use crate::game::components::Aim;
-use draclyn::{InputState, MouseButton, UiText};
+use draclyn::{InputState, MouseButton, Time, UiText};
 
 #[test]
 fn a_button_is_a_one_hit_point_cube_with_text_and_three_numbers() {
@@ -102,4 +102,72 @@ fn the_trigger_fires_one_ball_and_a_hit_selects_the_control() {
 
     assert_eq!(take_pressed(&mut world), Some(made.cube));
     assert!(!shot_in_flight(&world), "the hit spends the ball");
+}
+
+#[test]
+fn helper_cubes_float_and_rock_like_the_main_menu() {
+    let mut world = World::new();
+    let root = world.spawn(Transform::default()).id();
+    open(&mut world, root);
+    world.insert_resource(Time::default());
+    let tile = number_tile();
+    let made = button(&mut world, root, Vec3::ZERO, &tile, Key::Back);
+
+    update(&mut world, 0.0);
+    let still = *world.get::<Transform>(made.cube).expect("the cube");
+    let label = world
+        .get::<ChildOf>(made.label)
+        .expect("the label has a presenter")
+        .0;
+    let label_still = *world.get::<Transform>(label).expect("the label");
+
+    world.resource_mut::<Time>().elapsed_secs = 2.7;
+    update(&mut world, 0.0);
+    let moving = *world.get::<Transform>(made.cube).expect("the cube");
+    let label_moving = *world.get::<Transform>(label).expect("the label");
+
+    assert!(
+        (moving.translation.y - still.translation.y).abs() > 0.001,
+        "the cube bobs"
+    );
+    assert_ne!(moving.rotation, still.rotation, "and slowly turns");
+    assert!(
+        (label_moving.translation.y - label_still.translation.y).abs() > 0.001,
+        "its word floats with it"
+    );
+}
+
+#[test]
+fn the_laser_keeps_going_when_it_misses_every_cube() {
+    let mut world = World::new();
+    let root = world
+        .spawn(Transform {
+            translation: Vec3::new(0.0, 0.4, -1.0),
+            ..Default::default()
+        })
+        .id();
+    open(&mut world, root);
+    let tile = number_tile();
+    button(&mut world, root, Vec3::ZERO, &tile, Key::Back);
+    world.insert_resource(Aim {
+        muzzle: Vec3::ZERO,
+        dir: Vec3::Z,
+        ..Default::default()
+    });
+    world.insert_resource(CubePose {
+        translation: Vec3::ZERO,
+        rotation: Quat::IDENTITY,
+        home: Vec3::ZERO,
+        grab: None,
+    });
+
+    let path = laser_path(&mut world).expect("the ready laser is always drawn");
+
+    assert_eq!(path.len(), 2);
+    assert!((path[0] - Vec3::ZERO).length() < 1e-5);
+    assert!(
+        (path[1] - Vec3::Z * BUTTON_REACH).length() < 1e-5,
+        "a miss runs its full reach instead of disappearing: {:?}",
+        path[1]
+    );
 }
