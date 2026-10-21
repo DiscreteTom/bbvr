@@ -107,10 +107,12 @@ fn game_target(world: &World) -> Option<(Vec3, draclyn::Quat, f32)> {
     if entry.block().is_none() {
         return None;
     }
-    let pose = *world.get_resource::<CubePose>()?;
     Some((
-        pose.to_world(cell_center(i, j, k)),
-        pose.rotation,
+        // Blocks live in the room's own scene space. The player's rig wears the
+        // inverse room pose, so applying `CubePose` here puts the shell in play
+        // space and then lets room rotation carry it off the block again.
+        cell_center(i, j, k),
+        draclyn::Quat::IDENTITY,
         super::tuning::block_size(),
     ))
 }
@@ -167,13 +169,48 @@ mod tests {
 
         let placed = marker_transform(&mut world);
         assert!(placed.scale.x > 0.0, "the target is shown while aiming");
-        let want = world
-            .resource::<CubePose>()
-            .to_world(cell_center(target.0, target.1, target.2));
+        let want = cell_center(target.0, target.1, target.2);
         assert!(
             (placed.translation - want).length() < 1e-5,
-            "the shell surrounds the aimed block"
+            "the shell surrounds the aimed block in room space"
         );
+    }
+
+    #[test]
+    fn turning_the_room_does_not_move_the_block_highlight() {
+        let mut world = World::new();
+        let mut sim = Sim::new(3);
+        sim.field.clear();
+        let mid = crate::sim::tuning::GRID_N / 2;
+        sim.field.set(
+            mid,
+            mid,
+            mid,
+            crate::sim::Entry::Block(crate::sim::Block { hp: 1 }),
+        );
+        let muzzle = Vec3::new(0.0, 0.0, -crate::sim::tuning::CUBE_HALF - 0.4);
+        sim.track(muzzle, Vec3::Z);
+        world.insert_resource(Game(sim));
+        world.insert_resource(Aim {
+            local_muzzle: muzzle,
+            local_dir: Vec3::Z,
+            ..Default::default()
+        });
+        world.insert_resource(CubePose::default());
+        world.insert_resource(super::super::flow::Run::Playing);
+        let highlight = spawn(&mut world);
+        world.insert_resource(highlight);
+        update(&mut world, 0.01);
+        let before = marker_transform(&mut world).translation;
+
+        *world.resource_mut::<CubePose>() = CubePose {
+            translation: Vec3::new(0.8, 1.2, -0.4),
+            rotation: Quat::from_rotation_y(1.4) * Quat::from_rotation_x(-0.5),
+            ..Default::default()
+        };
+        update(&mut world, 0.01);
+
+        assert_eq!(marker_transform(&mut world).translation, before);
     }
 
     #[test]
