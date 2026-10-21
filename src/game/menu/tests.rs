@@ -204,9 +204,26 @@ fn the_title_opens_a_menu_of_floating_cubes_with_engine_labels() {
         ]
     );
     for cube in &menu.items {
+        let mesh = app
+            .world
+            .get::<Mesh3D>(cube.entity)
+            .expect("every option is a world cube");
+        let mut low = Vec3::splat(f32::MAX);
+        let mut high = Vec3::splat(f32::MIN);
+        for vertex in &mesh.vertices {
+            low = low.min(Vec3::from(vertex.position));
+            high = high.max(Vec3::from(vertex.position));
+        }
         assert!(
-            app.world.get::<Mesh3D>(cube.entity).is_some(),
-            "every option is a world cube"
+            ((high - low).max_element() - crate::game::tuning::block_size()).abs() < 1e-5,
+            "the menu uses the run's block size"
+        );
+        assert!(
+            cube.hp.iter().all(|number| app
+                .world
+                .get::<Mesh3D>(*number)
+                .is_some_and(|mesh| mesh.texture.is_some())),
+            "the cube wears the run's `1` hit-point number on each axis"
         );
         assert!(
             app.world.get::<UiPresenter>(cube.label).is_some(),
@@ -263,13 +280,39 @@ fn the_cubes_float_and_rock_while_their_labels_keep_facing_the_player() {
     let eye = app.world.resource::<Aim>().head;
     let center = scene::cube_center(&app.world, menu.root.expect("root"), &help).expect("cube");
     assert!(
-        face.dot((eye - center).normalize()) > 0.999,
+        face.dot((eye - label.translation).normalize()) > 0.999,
         "the label turns to meet the player"
     );
+    let root = *app
+        .world
+        .get::<Transform>(menu.root.expect("root"))
+        .expect("root");
+    let up = root.rotation * Vec3::Y;
     assert!(
-        ((label.translation - center).length() - scene::LABEL_REACH).abs() < 1e-5,
-        "the label sits on the circumscribed sphere's tangent plane, clear of every corner"
+        ((center - label.translation).dot(up) - scene::LABEL_DROP).abs() < 1e-5,
+        "the label hangs below the cube, clear of every corner"
     );
+    let to_eye = (eye - center).normalize();
+    for (slot, number) in help.hp.into_iter().enumerate() {
+        let transform = *app.world.get::<Transform>(number).expect("a number");
+        let normal = transform.rotation * Vec3::Z;
+        assert!(normal.dot(to_eye) > 0.0, "number {slot} faces the player");
+        assert!(
+            ((transform.translation - center).length()
+                - (scene::CUBE_SIDE * 0.5 + crate::game::tuning::HP_NUMBER_LIFT))
+                .abs()
+                < 1e-5,
+            "number {slot} stands on the cube's face plane"
+        );
+        let local = second.rotation.inverse() * normal;
+        assert!(
+            [local.x, local.y, local.z]
+                .iter()
+                .enumerate()
+                .any(|(axis, value)| axis == slot && value.abs() > 0.999),
+            "number {slot} is on axis {slot}"
+        );
+    }
 }
 
 #[test]

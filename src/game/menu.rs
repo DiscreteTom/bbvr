@@ -346,10 +346,15 @@ fn open(world: &mut World) {
 
 fn close(world: &mut World) {
     shot::clear(world);
-    let (root, title, labels) = {
+    let (root, title, labels, numbers) = {
         let mut menu = world.resource_mut::<MainMenu>();
         let labels = menu.items.iter().map(|cube| cube.label).collect::<Vec<_>>();
-        (menu.root.take(), menu.title.take(), labels)
+        let numbers = menu
+            .items
+            .iter()
+            .flat_map(|cube| cube.hp)
+            .collect::<Vec<_>>();
+        (menu.root.take(), menu.title.take(), labels, numbers)
     };
     if let Some(root) = root {
         super::fade::dismiss(world, root);
@@ -359,6 +364,9 @@ fn close(world: &mut World) {
     }
     for label in labels {
         super::fade::dismiss(world, label);
+    }
+    for number in numbers {
+        super::fade::dismiss(world, number);
     }
     let mut menu = world.resource_mut::<MainMenu>();
     menu.items.clear();

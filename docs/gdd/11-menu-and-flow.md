@@ -81,15 +81,16 @@ floating cube. The cubes form a three-column grid: up to three rows when
 
 ## The floating cubes
 
-- Every entry is a solid cube hovering in the world. Each cube bobs and gets its
-  own random, constant low angular velocity, so the group drifts without ever
-  moving in lockstep.
-- The entry's word is a readout on the tangent plane of its cube's circumscribed
-  sphere, 21.4 cm from the cube's centre. The engine renders the text with the
-  game's normal font and language fallback, and the readout always turns to face
-  the player while the cube behind it keeps its random rotation. Because the
-  whole plane lies outside the circumscribed sphere, no corner of the rotating
-  cube can pass through the words.
+- Every entry is a solid cube the same size as a run block: 96% of a cell, or
+  6.72 cm. It wears the run's one-hit-point colour and the same `1` hit-point
+  readout on all three faces visible to the player, one per world axis. Each
+  cube bobs and gets its own random, constant low angular velocity, so the group
+  drifts without moving in lockstep and its visible faces turn with it.
+- The entry's word hangs below the cube, rather than in front of it. The engine
+  renders the text with the game's normal font and language fallback, and the
+  readout always turns to face the player while the cube keeps its random
+  rotation. Its top edge clears the cube's circumscribed sphere, so no rotating
+  corner can pass through the words.
 - The player holds the same gun as in a run, but no ammunition count is shown.
   The laser starts at the barrel tip and projects straight to the cube it is
   aimed at. No second cursor dot is drawn on the hit point.

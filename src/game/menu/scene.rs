@@ -4,29 +4,37 @@ use draclyn::ecs::prelude::{ChildOf, Entity, World};
 use draclyn::{Color, LabelBuilder, Mesh3D, TextAlign, Transform, UiNode, UiPresenter, Vec2, Vec3};
 
 use crate::game::components::{Aim, CubePose, PanelRoot};
+use crate::game::digits::NumberPage;
 use crate::game::hp_text::face_rotation;
+use crate::game::tuning::{
+    block_color, block_size, HP_NUMBER_COLOR, HP_NUMBER_HEIGHT, HP_NUMBER_LIFT,
+};
 use crate::sim::Rng;
 
 use super::Item;
 
 pub(super) const LASER_REACH: f32 = 6.0;
-const CUBE_SIDE: f32 = 0.24;
+pub(super) const CUBE_SIDE: f32 = crate::sim::tuning::CELL * crate::game::tuning::BLOCK_FILL;
 const CUBE_GAP_X: f32 = 0.58;
 const CUBE_GAP_Y: f32 = 0.34;
 const GRID_DEPTH: f32 = -0.45;
 const LABEL_HEIGHT: f32 = 0.045;
 const LABEL_LIFT: f32 = 0.006;
+const LABEL_PANEL_HEIGHT: f32 = 0.0805;
 /// The radius of the sphere through every corner of a menu cube.
-pub(super) const LABEL_REACH: f32 = CUBE_SIDE * 0.866_025_4 + LABEL_LIFT;
+pub(super) const CUBE_RADIUS: f32 = CUBE_SIDE * 0.866_025_4;
+pub(super) const LABEL_DROP: f32 = CUBE_RADIUS + LABEL_LIFT + LABEL_PANEL_HEIGHT * 0.5;
 const TITLE_HEIGHT: f32 = 0.085;
 const LABEL_CANVAS: Vec2 = Vec2::new(640.0, 112.0);
-const LABEL_METERS: Vec2 = Vec2::new(0.46, 0.0805);
+const LABEL_METERS: Vec2 = Vec2::new(0.46, LABEL_PANEL_HEIGHT);
 
 /// One selectable cube.
 #[derive(Clone)]
 pub(super) struct MenuCube {
     pub entity: Entity,
     pub label: Entity,
+    /// One `1` for each local axis, placed on the side facing the player.
+    pub hp: [Entity; 3],
     pub item: Item,
     pub base: Vec3,
     pub phase: f32,
@@ -45,6 +53,9 @@ pub(super) struct Built {
 pub(super) fn spawn(world: &mut World, labels: &[(Item, String)]) -> Built {
     let root = world.spawn((PanelRoot, Transform::default())).id();
     let mut rng = Rng::new(crate::game::input::fresh_seed());
+    let number_page = NumberPage::up_to(1);
+    let number_tile = number_page.tile(1);
+    let number_size = Vec2::new(HP_NUMBER_HEIGHT * number_page.aspect(), HP_NUMBER_HEIGHT);
     let columns = 3usize;
     let rows = labels.len().div_ceil(columns).max(1);
     let top = (rows.saturating_sub(1)) as f32 * CUBE_GAP_Y * 0.5;
@@ -70,7 +81,7 @@ pub(super) fn spawn(world: &mut World, labels: &[(Item, String)]) -> Built {
         let base = Vec3::new(x, y, GRID_DEPTH);
         let entity = world
             .spawn((
-                Mesh3D::cuboid(Vec3::splat(CUBE_SIDE), Color::rgb(0.08, 0.13, 0.18)).single_sided(),
+                Mesh3D::cube(block_size(), block_color(1)).single_sided(),
                 Transform {
                     translation: base,
                     ..Default::default()
@@ -79,6 +90,7 @@ pub(super) fn spawn(world: &mut World, labels: &[(Item, String)]) -> Built {
             ))
             .id();
         let label = spawn_label(world, text, LABEL_HEIGHT);
+        let hp = std::array::from_fn(|_| spawn_hp(world, number_tile.clone(), number_size));
         let spin = Vec3::new(
             signed_speed(&mut rng, 0.04, 0.12),
             signed_speed(&mut rng, 0.08, 0.22),
@@ -87,6 +99,7 @@ pub(super) fn spawn(world: &mut World, labels: &[(Item, String)]) -> Built {
         items.push(MenuCube {
             entity,
             label,
+            hp,
             item: *item,
             base,
             phase: slot as f32 * 0.73,
@@ -120,9 +133,19 @@ fn spawn_label(world: &mut World, text: &str, height: f32) -> Entity {
     presenter
 }
 
-/// Float and gently rock every cube, then stand its label between the cube and
-/// the player. A label keeps its own world-facing rotation, so the cube may turn
-/// while the words stay square on to the eye.
+fn spawn_hp(world: &mut World, tile: draclyn::SpriteTexture, size: Vec2) -> Entity {
+    let mut mesh = Mesh3D::quad(size, HP_NUMBER_COLOR)
+        .textured(tile)
+        .blended()
+        .single_sided()
+        .unlit();
+    mesh.unlit = true;
+    world.spawn((mesh, PanelRoot, Transform::default())).id()
+}
+
+/// Float and gently turn every cube, keep three `1`s on the sides visible to the
+/// player, and stand the entry name below the cube. The text and numbers keep
+/// their own rotations, so neither reads backward while the cube spins.
 pub(super) fn animate(world: &mut World, root: Entity, items: &[MenuCube]) {
     let Some(root_pose) = world.get::<Transform>(root).copied() else {
         return;
@@ -132,6 +155,7 @@ pub(super) fn animate(world: &mut World, root: Entity, items: &[MenuCube]) {
         .map(|time| time.elapsed_secs)
         .unwrap_or(0.0);
     let eye = eye_in_world(world).unwrap_or(root_pose.translation + root_pose.rotation * Vec3::Z);
+    let up = root_pose.rotation * Vec3::Y;
 
     for cube in items {
         let bob = (time * 1.25 + cube.phase).sin() * 0.018;
@@ -147,13 +171,23 @@ pub(super) fn animate(world: &mut World, root: Entity, items: &[MenuCube]) {
             *transform = local;
         }
         let cube_world = world_of(root_pose, local);
-        face_label(world, cube_world.translation, cube.label, eye, LABEL_REACH);
+        let to_eye = eye - cube_world.translation;
+        for (number, axis) in cube.hp.into_iter().zip([Vec3::X, Vec3::Y, Vec3::Z]) {
+            let facing = cube_world.rotation * axis;
+            let normal = if to_eye.dot(facing) < 0.0 {
+                -facing
+            } else {
+                facing
+            };
+            face_number(world, cube_world.translation, number, normal, up);
+        }
+        below_label(world, cube_world.translation, cube.label, eye, up);
     }
 
     let menu = world.resource::<super::MainMenu>();
     if let Some(entity) = menu.title {
         let at = root_pose.translation + root_pose.rotation * menu.title_at;
-        face_label(world, at, entity, eye, LABEL_LIFT);
+        face_at(world, at, entity, eye, up);
     }
 }
 
@@ -166,12 +200,30 @@ fn signed_speed(rng: &mut Rng, low: f32, high: f32) -> f32 {
     }
 }
 
-fn face_label(world: &mut World, center: Vec3, label: Entity, eye: Vec3, reach: f32) {
-    let out = (eye - center).normalize_or(Vec3::Z);
-    let world_at = center + out * reach;
-    let world_rotation = face_rotation(Vec3::Y, out);
+fn face_number(world: &mut World, center: Vec3, number: Entity, normal: Vec3, up: Vec3) {
+    let world_at = center + normal * (CUBE_SIDE * 0.5 + HP_NUMBER_LIFT);
+    let world_rotation = face_rotation(up, normal);
+    if let Some(mut transform) = world.get_mut::<Transform>(number) {
+        transform.translation = world_at;
+        transform.rotation = world_rotation;
+    }
+}
+
+fn below_label(world: &mut World, center: Vec3, label: Entity, eye: Vec3, up: Vec3) {
+    let world_at = center - up * LABEL_DROP;
+    let out = (eye - world_at).normalize_or(Vec3::Z);
+    let world_rotation = face_rotation(up, out);
     if let Some(mut transform) = world.get_mut::<Transform>(label) {
         transform.translation = world_at;
+        transform.rotation = world_rotation;
+    }
+}
+
+fn face_at(world: &mut World, at: Vec3, label: Entity, eye: Vec3, up: Vec3) {
+    let out = (eye - at).normalize_or(Vec3::Z);
+    let world_rotation = face_rotation(up, out);
+    if let Some(mut transform) = world.get_mut::<Transform>(label) {
+        transform.translation = at;
         transform.rotation = world_rotation;
     }
 }

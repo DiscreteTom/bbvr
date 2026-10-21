@@ -348,17 +348,19 @@ dropped when it is summoned, while the room's own turn stays in. A recentre, the
 desktop reset key, or the game's own opening puts the whole grid back in front of
 the player.
 
-Each option is a 24 cm cube that bobs 1.8 cm and rocks by about 7.5 degrees. Its
-entry text is an engine-rendered world readout in front of the cube and always
-faces the player. The cube behind it is the hit target. Help, the leaderboard,
-the settings and the credits still open as panels where the grid stands; closing
-one returns to the same grid position.
+Each option is the run's 6.72 cm block, wearing the one-hit-point colour and the
+same three player-facing `1` hit-point numbers as a block. It bobs and turns
+with a small random angular velocity; the three numbers switch faces with that
+rotation. Its entry text is an engine-rendered world readout below the cube and
+always faces the player. The cube itself is the hit target. Help, the
+leaderboard, the settings and the credits still open as panels where the grid
+stands; closing one returns to the same grid position.
 
 | Constant | Value |
 | --- | --- |
 | Entries | Continue, start new game, help, leaderboard, settings, credits, quit — three columns; two rows without *continue*, three with it |
-| Cubes | 24 cm solid cubes, 58 cm apart horizontally and 34 cm vertically, floating with a 1.8 cm bob. Each gets its own random angular velocity between 0.03 and 0.22 rad/s, held for that menu |
-| Labels | Engine text on a world readout tangent to each cube's circumscribed sphere; 4.5 cm tall, 46 cm wide, with the plane 21.4 cm from the cube centre and always turned square-on to the player. The title reads `BBVR` above the grid |
+| Cubes | 6.72 cm solid cubes, the run's block size, 58 cm apart horizontally and 34 cm vertically, floating with a 1.8 cm bob. Each wears the one-hit-point colour and three player-facing `1` numbers, one on the visible side of each local axis, and gets its own random angular velocity between 0.03 and 0.22 rad/s for that menu |
+| Labels | Engine text on a world readout below each cube; 4.5 cm tall, 46 cm wide, with its centre 10.4 cm below the cube centre and always turned square-on to the player. The title reads `BBVR` above the grid |
 | Continue | The first cube, and only present when there is a run to pick up: the one held under a pause, or the one saved at the end of the last round. With neither, the menu opens on *start new game* |
 | Gun | The same gun used in a run, with the magazine counter hidden. Its always-blue laser begins at the visible barrel tip with no start gap and stops on the first cube it reaches. No pointer cursor dot is drawn on cubes or helper panels |
 | Selection | The gun hand's trigger always fires one 2.4 cm ball at 5 m/s when none is already out. Hitting a cube selects it; the laser does not select. The laser is hidden while the ball is away and returns when it is caught. A shot that misses returns after the miss delay |
