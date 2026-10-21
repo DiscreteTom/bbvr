@@ -104,8 +104,8 @@ pub(crate) fn yaw_of(rotation: Quat) -> f32 {
 /// plain home.
 ///
 /// The desktop stand-in's `R` key lands here, and so does a headset recentre
-/// (see [`super::recenter`]) and the left hand's `Y` (see [`super::hold`]):
-/// all mean "I have lost the room, put it back where I can reach it".
+/// (see [`super::recenter`]): both mean "I have lost the room, put it back where
+/// I can reach it".
 fn recentre(pose: &mut CubePose, head: Option<HeadPose>) {
     let Some(head) = head else {
         pose.translation = pose.home;
@@ -267,7 +267,10 @@ mod tests {
     use crate::game::physics::RoomCage;
     use crate::game::spawn::{CubeParts, FaceParts};
     use crate::sim::tuning::CUBE_HALF;
-    use draclyn::{InputState, MouseButton, Vec2, Vec3};
+    use draclyn::{
+        InputState, MouseButton, Vec2, Vec3, XrControllerButton, XrControllerInput, XrFrame,
+        XrHand, XrSessionState, XrTracker,
+    };
 
     /// A world with just enough of the view for `update` to place the room: a
     /// pose, the rig the room is drawn around, and the phase to read it in.
@@ -343,6 +346,40 @@ mod tests {
             world.resource::<CubePose>().rotation,
             before,
             "a middle-drag turns the room while the run is being played"
+        );
+    }
+
+    /// The left hand's `Y` is no longer a room-reset button. Resetting belongs
+    /// to the headset's own long press, which arrives through the recenter path
+    /// rather than as controller input.
+    #[test]
+    fn the_left_hands_y_button_does_not_reset_the_room() {
+        let mut world = cube_world(Run::Playing);
+        let left = CubePose {
+            translation: Vec3::new(0.8, 0.6, 0.3),
+            rotation: Quat::from_rotation_y(2.0),
+            ..Default::default()
+        };
+        world.insert_resource(left);
+
+        let mut input = XrControllerInput::default();
+        input.buttons.insert(XrControllerButton::Y, true);
+        let mut frame = XrFrame::default();
+        frame
+            .controller_input
+            .insert(XrTracker::Hand(XrHand::Left), input);
+        let mut runtime = XrRuntime::default();
+        runtime.state = XrSessionState::Focused;
+        runtime.frame = Some(frame);
+        world.insert_resource(runtime);
+
+        update(&mut world);
+
+        let pose = *world.resource::<CubePose>();
+        assert_eq!(
+            (pose.translation, pose.rotation),
+            (left.translation, left.rotation),
+            "Y leaves the room where it is"
         );
     }
 

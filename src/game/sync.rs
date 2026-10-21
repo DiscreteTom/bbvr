@@ -20,9 +20,6 @@ pub fn drive_world(world: &mut World) {
 
     // The cube first: where it is decides which face the shot will enter by.
     super::cube::update(world);
-    // And the button that asks for the room back, before anything reads where
-    // the room is.
-    super::hold::update_reset(world);
     // A recentred headset moved the play space under the room, so anything
     // anchored in the world goes back in front of the player.
     super::recenter::follow(world);

@@ -49,11 +49,9 @@ space: the cube is held in front of the player, not walked to.
   the squeeze already is, and add no locomotion to lose balance over.
 - Letting go leaves the cube where it is. It never flies away, never falls and
   never has to be chased.
-- `Y` on the left controller in a headset, and `R` in the desktop stand-in, put
-  the cube back in front of the player from wherever it has got to; re-grabbing
-  it is always enough as well. The reset button is the left hand's own, next to
-  the readout, so the hand that is not holding the gun is the one that reaches
-  for the room.
+- In a headset, the system button's long press recentres the play space and puts
+  the cube back in front of the player from wherever it has got to; `R` does the
+  same in the desktop stand-in. Re-grabbing the cube is always enough as well.
 - Recentring the headset's play space (the system button's long press) also puts
   a cube that was left standing back in front of the player, since that moves
   the player rather than the room. The player ends up wherever they are standing
@@ -65,8 +63,8 @@ space: the cube is held in front of the player, not walked to.
   session reports a head it can place things against, the room and the menu come
   to the player, so a session opened from off the play space's own base never
   starts with the board behind them. It happens once: from then on the room is
-  the player's to move, and `Y` — or `R` in the desktop stand-in — is there for
-  whenever they want it back.
+  the player's to move, and the headset's system-button long press — or `R` in
+  the desktop stand-in — is there for whenever they want it back.
 
 ## Nothing has a physical presence except the cube
 

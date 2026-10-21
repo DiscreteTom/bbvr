@@ -150,10 +150,11 @@ The menu offers the six things a menu like this always does, in one column:
   gun and the readout on their hands go on being drawn behind it, and a paused
   run is read at a glance as a game that is still there (see
   [The pause menu](#the-pause-menu)).
-- The room is also held still: the squeeze, the thumbsticks, `Y` and the desktop
-  stand-in's own controls are all part of *playing* the room, so a panel over the
-  game leaves it exactly where it was. Working the room under a menu would also
-  swing the menu — a thing standing in the world — out of the player's view.
+- The room is also held still: the squeeze, the thumbsticks and the desktop
+  stand-in's own controls are all part of *playing* the room, so a panel over
+  the game leaves it exactly where it was. Working the room under a menu would
+  also swing the menu — a thing standing in the world — out of the player's
+  view.
 - The menu, like the leaderboard, the settings and the summary, is a panel
   standing in the world, so a controller can point at it in a headset and the
   desktop stand-in's own aim ray can too. One menu works the same way on both. A

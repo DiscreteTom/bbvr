@@ -6,10 +6,10 @@
 //! The trigger is the gun hand's own, and it is the whole of firing: a round
 //! starts there and nowhere else. The other hand's trigger takes the gun instead
 //! of firing; the pull that takes it does not shoot. The face buttons are the
-//! game's other verbs — `A` swaps the view, `B` calls the volley home and `Y`
-//! puts the room back in front of the player — so the one thing the trigger
-//! shares with them is the thing the trigger already is: the engine's own click
-//! on a menu (see [`crate::game::build_game`]), which every hand's ray answers.
+//! game's other verbs — `A` swaps the view and `B` calls the volley home — so
+//! the one thing the trigger shares with them is the thing the trigger already
+//! is: the engine's own click on a menu (see [`crate::game::build_game`]),
+//! which every hand's ray answers.
 
 use draclyn::ecs::prelude::World;
 use draclyn::{InputState, MouseButton, XrHand, XrRuntime};

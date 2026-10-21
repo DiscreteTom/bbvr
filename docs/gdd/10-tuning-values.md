@@ -276,7 +276,7 @@ Every block is the same material: what a block is, is its hit points.
 | Either stick | The only way to turn the room. It turns about its own middle, its near face going the way the stick is pushed: right swings it right, up tips it up. The push is read in the player's own frame, so the room tips the way they see it however they are turned and a push up is never a roll. 2.5 rad/s at a full push. Both sticks do the same, and working them together is capped at a full push |
 | Moving the room | The squeeze alone: a hand holding the room carries it by position while the room's rotation changes only when a stick turns it. Twisting the wrist does not move or turn it, and no stick translates it |
 | Stick dead zone | 0.05 of a full push: below it a stick reads as resting, and a resting stick never drifts the room. The sticks are read whether or not a hand is holding the room, so a held room can be moved and turned at the same time |
-| Reset | A headset recentre, the left controller's `Y`, or `R` in the desktop stand-in puts the room back in front of the player's own head, wherever the reset base has left them: 1.05 m ahead of the eye and 38 cm below it, turned to meet them. A room a hand is holding is left alone, and with no head pose to read the room falls back to the play space's own home. Starting a run resets it too, and lets go of any hand holding it |
+| Reset | The headset's system-button long press, or `R` in the desktop stand-in, puts the room back in front of the player's own head, wherever the recentred base has left them: 1.05 m ahead of the eye and 38 cm below it, turned to meet them. A room a hand is holding is left alone, and with no head pose to read the room falls back to the play space's own home. Starting a run resets it too, and lets go of any hand holding it |
 | Opening the app | The game's own recentre, and the one placement it makes for the player: the first frame the session reports a tracked head higher than **0.3 m** — the height a runtime can report a valid pose at while 6DoF tracking settles, and the height below which the engine's own camera refuses to follow the head — the room and the menu come to the player, exactly where a long press of the system button would leave them. Once: after that the room is the player's to move |
 | Face bars | 12 mm square |
 | Face ribs | 2 each way on a closed face; the window's stand aside |
@@ -296,7 +296,7 @@ Every block is the same material: what a block is, is its hit points.
 | Text height | 26 canvas pixels, which is 9.7 mm of panel: arm's-length reading |
 | Line | The round, the score and the run's timer, at 26 canvas pixels |
 | Run timer | The run's own clock, `m:ss`, counting up from the first frame: wall-clock seconds, aiming included, and it stops when the room is full. Minutes are not capped, so a long run reads `123:45` rather than wrapping |
-| Controls rows | Three rows under the numbers, at 22 canvas pixels, one per group of controls: the gun (the trigger fires, the empty hand's trigger takes it, and `A` swaps between the VR view and AR passthrough), the hand's other buttons (`B` calls all the balls home, `Y` puts the room back in front of the player) and the room (either stick turns it, squeeze moves it). Each row is centred on the panel rather than left-aligned to the one above it |
+| Controls rows | Three rows under the numbers, at 22 canvas pixels, one per group of controls: the gun (the trigger fires, the empty hand's trigger takes it, and `A` swaps between the VR view and AR passthrough), the hand's other controls (`B` calls all the balls home, and a system-button long press recentres the room) and the room (either stick turns it, squeeze moves it). Each row is centred on the panel rather than left-aligned to the one above it |
 | Refused trigger | The run's numbers give way for 1.4 s to a warning naming why the shot did not happen — aim into the room, or take the gun out of it — worn in the refused red, then the numbers come back |
 | Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing |
@@ -331,7 +331,7 @@ than two copies of it, and neither reads right to left.
 | Take the gun | The empty hand's trigger. The pull that takes it does not fire; the next pull from the new holding hand does. There is no dedicated swap button |
 | Swap the view | `A` on the right controller; `P` in the desktop preview. `A` is the view's own only while a run is being played: with a panel up it belongs to the panel it is aimed at, which is why `P` is read whatever the game is doing. VR is the app's own view, and AR passthrough shows the player's own room through it; a device that cannot composite the two refuses the swap and keeps the view it had |
 | Call the volley home | `B` on the right controller; `C` in the desktop preview. Every ball still out, and every ball the magazine has not fired, goes home at once, and the round is over when the last one is caught |
-| Reset the room | `Y` on the left controller; `R` in the desktop stand-in |
+| Reset the room | Long-press the headset's system button; `R` in the desktop stand-in |
 | The menu | The left controller's menu button; `O` or `Esc` in the desktop preview. A screen opened from the menu closes back to the menu first |
 | The readout's hands | Both: a panel on each, so either hand can be read off and swapping the gun's hand moves neither |
 
@@ -378,7 +378,7 @@ drawn behind it, so it is sized to leave the room readable around and below it.
 | Canvas and size | 800 × 340 pixels over 0.72 × 0.306 m: 0.9 mm of panel per canvas pixel, so a 30 px word is 27 mm, and a little over a third of the width and a third of the height of the full-size screens |
 | Entries | Continue, main menu — two rows, one above the other |
 | Title | `PAUSED` / `已暂停`, 34 px, at the head of the panel |
-| The run under it | Drawn at full: the room, the field's numbers, the gun, the balls in the air and the readout on the hands. Held still — no squeeze, no sticks, no `Y`, no trigger, no `B`, no clock |
+| The run under it | Drawn at full: the room, the field's numbers, the gun, the balls in the air and the readout on the hands. Held still — no squeeze, no sticks, no trigger, no `B`, no clock |
 | Main menu | Leaves the run and returns to the title. The run survives as the save written at its last round end, which is what the menu's *continue* offers |
 
 ## The save

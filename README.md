@@ -139,7 +139,7 @@ cargo run -- --headless --frames 600
 | Left or right thumbstick | Turn the room about its own middle, its near face going the way you push: right swings it right, up tips it up. Either stick turns it, including while squeezing; the squeeze is the only way to move it |
 | A (right hand) | Confirm the menu button you are aiming at; in a run, swap between the VR view and AR passthrough |
 | B (right hand) | Call every ball of the volley home: a round the room has closed on comes back to the gun |
-| Y (left hand) | Put the room back in front of you |
+| System button (long press) | Recenter the play space and put the room and any open panel back in front of you |
 | Menu (left hand) | Open the main menu. Over a screen opened from it, closes back to the menu |
 
 ## Tests

@@ -187,8 +187,7 @@ mod tests {
             "A turns the real room on"
         );
 
-        // The same button turns it back off: the view toggle is `A`'s own, and
-        // the left hand's `Y` is what resets the room.
+        // The same button turns it back off: the view toggle is `A`'s own.
         let mut world = World::new();
         world.insert_resource(flow::Run::Playing);
         world.insert_resource(pressing(

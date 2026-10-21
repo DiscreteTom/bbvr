@@ -24,9 +24,9 @@
 //! deliberately *not* used. It moves the player rather than the room, and this
 //! game reads the raw controller poses to place the cube and the gun, so a
 //! reference frame would have to be threaded through those reads too. The room's
-//! own recentre - `R` in the desktop stand-in, the left hand's `Y`, and the
-//! game's own opening - says the same thing without disturbing how the player's
-//! own body maps onto the room.
+//! own recentre - `R` in the desktop stand-in, the game's own opening, and the
+//! reaction to the system recentre in [`follow`] - says the same thing without
+//! disturbing how the player's own body maps onto the room.
 
 use draclyn::ecs::prelude::{Resource, World};
 use draclyn::XrRuntime;
@@ -52,8 +52,7 @@ pub struct Opening(pub bool);
 /// were. The room's own place is the play space's, and the menu is summoned in
 /// front of whatever the camera happens to hold on the frame the game opens, so
 /// a player off the origin - or turned away from it - opens on a room and a menu
-/// that are behind them, and their answers are the left hand's `Y` and the
-/// headset's own recentre.
+/// that are behind them, and their answer is the headset's own recentre.
 ///
 /// This is the game's own answer, and it is the same one: the first frame the
 /// session reports a head worth placing things against, the room comes to the
