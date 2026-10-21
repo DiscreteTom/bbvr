@@ -67,7 +67,11 @@ pub(crate) fn start_at(world: &mut World, parent: Option<Entity>, at: Vec3, seed
         .one_shot()
         .local_coords();
     particles.explosiveness_ratio = 1.0;
-    particles.lifetime_randomness = 0.2;
+    // Every spark must share the emitter's lifetime. A shorter randomised
+    // lifetime makes the engine recycle that slot while the one-shot emitter is
+    // still alive, which reads as the burst jumping back to the cell when the
+    // next round arrives.
+    particles.lifetime_randomness = 0.0;
 
     let entity = world
         .spawn((
@@ -135,6 +139,10 @@ mod tests {
         assert!(particles.one_shot, "the burst fires once");
         assert!(particles.local_coords, "it stays with the room");
         assert_eq!(particles.explosiveness_ratio, 1.0);
+        assert_eq!(
+            particles.lifetime_randomness, 0.0,
+            "no spark is recycled into a second burst at the origin"
+        );
         assert!(particles.material.initial_velocity_max < 1.5);
         assert!(particles.material.damping_min > 0.0);
         assert_eq!(particles.material.spread_deg, 180.0);

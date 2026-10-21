@@ -39,7 +39,8 @@ hit is never missed.
 - A block that breaks leaves a small white firework at its cell: bright sparks
   burst outward in every direction, slow quickly, and fade before they can
   reach far into the neighbouring cells. The burst belongs to the room, so it
-  travels with the cube if the player is still working it.
+  travels with the cube if the player is still working it. All sparks share one
+  lifetime, so none is recycled back to the cell while a new round arrives.
 
 ## Shot and return bursts
 
