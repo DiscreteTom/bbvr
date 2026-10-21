@@ -23,6 +23,12 @@ use crate::sim::options::Language;
 use scene::MenuCube;
 pub(crate) use shot::MenuShot;
 
+/// A quit waiting for the feedback it set off to finish.
+#[derive(Resource, Default)]
+pub struct QuitRequest {
+    pending: bool,
+}
+
 /// The main menu's world root and the options standing under it.
 #[derive(Resource, Default)]
 pub struct MainMenu {
@@ -64,6 +70,12 @@ pub(crate) fn shot_in_flight(world: &World) -> bool {
     world
         .get_resource::<MenuShot>()
         .is_some_and(MenuShot::in_flight)
+}
+
+pub(crate) fn quit_pending(world: &World) -> bool {
+    world
+        .get_resource::<QuitRequest>()
+        .is_some_and(|request| request.pending)
 }
 
 /// Whether the cube menu belongs on screen this frame.
@@ -151,7 +163,9 @@ pub fn update(world: &mut World) {
         .map(|(_, at, _)| at)
         .unwrap_or(origin + direction * scene::LASER_REACH);
     world.resource_mut::<MainMenu>().laser_end = Some(laser_end);
-    shot::fire(world, root, origin, direction);
+    if !quit_pending(world) {
+        shot::fire(world, root, origin, direction);
+    }
 }
 
 /// The cube under the menu's aim ray, as a world-space centre, orientation and
@@ -269,10 +283,26 @@ pub(super) fn select(world: &mut World, item: Item) {
 }
 
 fn quit(world: &mut World) {
-    log::info!("the player quits");
+    if world.get_resource::<QuitRequest>().is_none() {
+        world.insert_resource(QuitRequest::default());
+    }
+    world.resource_mut::<QuitRequest>().pending = true;
+    log::info!("quit requested; waiting for the break burst to finish");
+}
+
+/// Mark the app for exit once the feedback from the selected cube has finished.
+pub(crate) fn finish_quit(world: &mut World) {
+    if !quit_pending(world) || super::break_fx::busy(world) {
+        return;
+    }
+    close(world);
     if let Some(mut exit) = world.get_resource_mut::<AppExit>() {
         exit.mark_exit();
     }
+    if let Some(mut request) = world.get_resource_mut::<QuitRequest>() {
+        request.pending = false;
+    }
+    log::info!("the player quits");
 }
 
 /// Draw the menu whenever it belongs on screen, and rebuild it when the player

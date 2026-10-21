@@ -78,6 +78,9 @@ floating cube. The cubes form a three-column grid: up to three rows when
   the running build along the foot of the panel.
 - Help, the leaderboard, the settings and the credits are drawn **instead of**
   the cubes, not beside them, and the menu comes back when they close.
+- Selecting *quit* fires the usual cube break burst. The app waits for that
+  burst to finish before standing the menu down and requesting exit, so the
+  click never ends on a frozen first frame of its own effect.
 
 ## Every screen uses the menu's cube controls
 

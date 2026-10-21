@@ -713,11 +713,32 @@ fn settings_leaderboard_and_credits_take_the_menu_s_place() {
 fn quit_asks_the_app_to_stop() {
     let mut app = menu_app();
     app.world.insert_resource(draclyn::AppExit::default());
+    app.world
+        .insert_resource(crate::game::break_fx::BreakBursts::default());
     update(&mut app.world);
 
     select(&mut app.world, Item::Quit);
 
+    assert!(quit_pending(&app.world));
+    assert!(
+        !app.world.resource::<draclyn::AppExit>().has_requested_exit,
+        "the app waits for the cube's break burst"
+    );
+
+    let at = Vec3::new(0.0, 1.5, -1.0);
+    crate::game::break_fx::start_at(&mut app.world, None, at, 7);
+    finish_quit(&mut app.world);
+    assert!(
+        !app.world.resource::<draclyn::AppExit>().has_requested_exit,
+        "the live burst still holds the exit"
+    );
+
+    let wait = crate::game::tuning::BREAK_BURST_SECS + crate::game::tuning::BREAK_BURST_CLEANUP_PAD;
+    crate::game::break_fx::update(&mut app.world, wait);
+    finish_quit(&mut app.world);
+
     assert!(app.world.resource::<draclyn::AppExit>().has_requested_exit);
+    assert!(!is_open(&app.world), "the menu stands down before exit");
 }
 
 #[test]

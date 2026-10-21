@@ -20,6 +20,13 @@ pub struct BreakBursts {
     active: Vec<(Entity, f32)>,
 }
 
+/// Whether a break burst is still visible or waiting for cleanup.
+pub fn busy(world: &World) -> bool {
+    world
+        .get_resource::<BreakBursts>()
+        .is_some_and(|bursts| !bursts.active.is_empty())
+}
+
 /// Start one break burst at `cell`, parented to the room's root.
 pub(crate) fn start(world: &mut World, room: Entity, cell: (i32, i32, i32)) {
     start_at(
