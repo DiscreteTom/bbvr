@@ -83,10 +83,10 @@ pub struct RoomCage {
 ///
 /// A wall takes no damage: every face is a mirror, so nothing about a ball
 /// touching one ever reaches the rules. It is its own marker so the view can
-/// tell a bounce off the cube from anything else the ball meets — see
-/// [`super::touches`].
+/// tell a bounce off the cube from anything else the ball meets and light the
+/// face that was struck — see [`super::touches`] and [`super::wall_fx`].
 #[derive(Component, Clone, Copy, Debug)]
-pub struct RoomWall;
+pub struct RoomWall(pub Face);
 
 /// Wire the physics world in: the game's own integrator settings, and no
 /// gravity — the cube is a box of gravity-free space.
@@ -133,7 +133,7 @@ pub fn spawn_room(app: &mut App, window: Face) -> RoomCage {
                     rotation: Quat::from_rotation_arc(Vec3::Z, normal),
                     ..Default::default()
                 },
-                RoomWall,
+                RoomWall(face),
             ))
             .id();
         faces.push(entity);

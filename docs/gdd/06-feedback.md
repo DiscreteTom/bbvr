@@ -16,7 +16,7 @@ hit is never missed.
 
 | Channel | Signal |
 | --- | --- |
-| Surface | The struck block flashes |
+| Surface | The struck block flashes, or the struck closed wall face lights |
 | Flash | A flash at the impact point |
 | Break burst | A short radial spray of sparks where a block loses its last hit point |
 | Sound | A material-specific impact, pitch rising with the chain |
@@ -33,6 +33,13 @@ hit is never missed.
 - A block the player is not looking at still announces itself: the flash at the
   impact point is drawn around the struck cell rather than on the block's own
   faces, so the block that was hit cannot hide it.
+- A ball striking one of the five closed faces lights the face itself for
+  0.14 s. Its glass shifts toward a subdued cool blue close to its own tint, and
+  its frame and ribs glow softly. A wall has no separate impact-point marker:
+  the face-sized change is enough, and avoids a bright flash in the headset.
+  The wall takes no damage, so the read is entirely transient.
+- The window is the one face with no hit read. It collides with nothing, and the
+  stale-contact guard means an old physics contact cannot briefly light it.
 - The flash is geometry, not a light. A light at the impact point would join
   every draw in the cube and make every lit fragment pay for each impact still
   in flight; a field that is being shot at has several.

@@ -172,6 +172,9 @@ line follows into it.
   field inside is readable from any angle.
 - The window is drawn differently: its frame goes bright and its ribs stand
   aside, so which face is open is legible at a glance.
+- A closed face flashes where a ball strikes it: its glass shifts toward a
+  subdued cool blue and its frame and ribs glow softly. There is no separate
+  wall impact marker. The window never flashes because nothing can hit it.
 - The cubes inside are drawn at nearly a full cell, so the field reads as a
   lattice of cubes and the holes in it read as holes. How full the room is, and
   where its gaps are, is read off the field itself.

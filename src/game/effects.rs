@@ -75,6 +75,7 @@ pub fn update(world: &mut World, dt: f32) {
     // in step.
     super::laser_fx::update(world, dt);
     flashes_and_markers(world, dt);
+    super::wall_fx::update(world, dt);
     super::break_fx::update(world, dt);
     super::muzzle_fx::update(world, dt);
     super::flight::update(world, dt);
@@ -121,6 +122,13 @@ pub(super) fn flash_cell(world: &mut World, cell: (i32, i32, i32)) {
 /// hide it: a hit on the far side of the field is still seen from the player's
 /// side of the cube.
 pub(super) fn pulse_flash(world: &mut World, cell: (i32, i32, i32)) {
+    pulse_at(world, world_at(world, cell));
+}
+
+/// Pulse the same impact marker at a point rather than around a cell. The room's
+/// own wall has no cell of its own, so its flash is placed exactly where the
+/// ball met the surface.
+pub(super) fn pulse_at(world: &mut World, at: Vec3) {
     let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
         return;
     };
@@ -128,7 +136,6 @@ pub(super) fn pulse_flash(world: &mut World, cell: (i32, i32, i32)) {
     if pool == 0 {
         return;
     }
-    let at = world_at(world, cell);
     let entity = {
         let mut effects = world.resource_mut::<Effects>();
         let entity = refs.impact_flashes[effects.next_marker % pool];

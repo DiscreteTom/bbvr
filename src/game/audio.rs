@@ -14,6 +14,7 @@ use glam::Vec3;
 use crate::game::clips::{blip, call, chime, encode_wav, home, sweep, thud, warble};
 use crate::game::components::Game;
 use crate::game::settings::Settings;
+use crate::game::touches::WallHit;
 use crate::sim::{Event, Rng};
 
 /// The mixing bus every sound effect routes to, beside the music's own (see
@@ -136,7 +137,7 @@ impl Default for Sfx {
 /// is the other half of the frame's impacts: the places the volley bounced off
 /// the room's own faces, which the rules never see — a wall takes no damage —
 /// but which the player hears all the same.
-pub fn play(world: &mut World, events: &[Event], walls: &[Vec3]) {
+pub fn play(world: &mut World, events: &[Event], walls: &[WallHit]) {
     let now = sound_clock(world);
     let lost = world
         .get_resource::<Game>()
@@ -251,7 +252,7 @@ pub fn play(world: &mut World, events: &[Event], walls: &[Vec3]) {
         // The room's own walls, in the same voice and the same phrase as the
         // blocks: a bounce off the cube is an impact like any other, and the
         // player reads the volley by ear while they look elsewhere.
-        for at in walls {
+        for wall in walls {
             if impacts >= IMPACT_BUDGET {
                 break;
             }
@@ -259,7 +260,7 @@ pub fn play(world: &mut World, events: &[Event], walls: &[Vec3]) {
             let (clip, speed) = sfx.impact(now, false);
             queued.push(Play::AtLocal {
                 clip,
-                at: *at,
+                at: wall.at,
                 volume: IMPACT_VOLUME,
                 speed,
             });
@@ -452,8 +453,12 @@ mod tests {
     fn a_wall_bounce_plays_an_impact_where_the_ball_struck() {
         let mut world = audio_world();
         let at = Vec3::new(0.4, 0.0, 0.42);
+        let hit = WallHit {
+            face: crate::sim::Face::PosZ,
+            at,
+        };
 
-        play(&mut world, &[], std::slice::from_ref(&at));
+        play(&mut world, &[], std::slice::from_ref(&hit));
 
         assert_eq!(
             impacts_at(&mut world),
@@ -537,8 +542,11 @@ mod tests {
     #[test]
     fn wall_bounces_share_the_frame_s_impact_budget() {
         let mut world = audio_world();
-        let walls: Vec<Vec3> = (0..10)
-            .map(|i| Vec3::new(i as f32 * 0.01, 0.0, 0.4))
+        let walls: Vec<WallHit> = (0..10)
+            .map(|i| WallHit {
+                face: crate::sim::Face::PosZ,
+                at: Vec3::new(i as f32 * 0.01, 0.0, 0.4),
+            })
             .collect();
 
         play(&mut world, &[], &walls);

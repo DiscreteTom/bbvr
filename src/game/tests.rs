@@ -379,11 +379,11 @@ fn a_closed_face_bounces_a_ball_off_the_outside() {
     assert!(!entered, "a closed face let the ball in");
 }
 
-/// A ball bouncing off the room's own walls is collected for the ears: a wall
-/// takes no damage, so the rules never see the contact, and the sound of the
-/// bounce is the only thing it is good for.
+/// A ball bouncing off the room's own walls is collected for the ears and eyes:
+/// a wall takes no damage, so the rules never see the contact, but its sound and
+/// the face it struck are the view's to play.
 #[test]
-fn a_bounce_off_the_room_s_own_wall_is_collected_for_the_ears() {
+fn a_bounce_off_the_room_s_own_wall_names_the_face_it_struck() {
     let mut table = empty_table(4);
     // A shot at the window crosses the room and meets the far, closed face.
     table.fire_and_play(Face::NegZ);
@@ -398,10 +398,16 @@ fn a_bounce_off_the_room_s_own_wall_is_collected_for_the_ears() {
         !walls.is_empty(),
         "the shot bounced off the room's own wall"
     );
-    for at in walls {
+    for wall in walls {
         assert!(
-            at.abs().max_element() <= CUBE_HALF + 0.1,
-            "a wall bounce is heard inside the room: {at:?}"
+            wall.at.abs().max_element() <= CUBE_HALF + 0.1,
+            "a wall bounce is heard inside the room: {:?}",
+            wall.at
+        );
+        assert_ne!(
+            wall.face,
+            table.sim().window,
+            "the open window cannot be the face that bounced the ball"
         );
     }
 }

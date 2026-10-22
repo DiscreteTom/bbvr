@@ -217,13 +217,14 @@ fn forget_resolved_visibility(world: &mut World, entity: Entity) {
 ///
 /// The queue is drained every frame; nothing else consumes it, so leaving it
 /// alone would grow it without bound over a long run.
-fn handle_events(world: &mut World, walls: &[Vec3]) {
+fn handle_events(world: &mut World, walls: &[super::touches::WallHit]) {
     let events = {
         let mut game = world.resource_mut::<Game>();
         std::mem::take(&mut game.0.events)
     };
     super::audio::play(world, &events, walls);
     super::effects::on_events(world, &events);
+    super::wall_fx::on_hits(world, walls);
     // A refused trigger is answered on the readout as well as in the sound:
     // this is what turns the red aim line into a reason the player can read.
     super::readout::on_events(world, &events);
@@ -364,6 +365,7 @@ fn sync_faces(world: &mut World) {
             }
         }
     }
+    super::wall_fx::paint(world);
 }
 
 /// Point the aim line at whatever is under it, and let the barrel kick back.

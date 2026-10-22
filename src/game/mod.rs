@@ -54,6 +54,7 @@ pub mod sync;
 pub mod touches;
 pub mod trails;
 pub mod tuning;
+pub mod wall_fx;
 
 #[cfg(test)]
 mod tests;
@@ -185,6 +186,7 @@ pub fn build_game(app: &mut App) {
         .insert_resource(XrUiClick(vec![(ar::VIEW_HAND, ar::VIEW_BUTTON)]));
     app.world.insert_resource(Recoil::default());
     app.world.insert_resource(Effects::default());
+    app.world.insert_resource(wall_fx::WallFlashes::default());
     app.world.insert_resource(break_fx::BreakBursts::default());
     app.world
         .insert_resource(muzzle_fx::MuzzleBursts::default());

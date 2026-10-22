@@ -41,6 +41,18 @@ use draclyn::{StepCollisionEvents3D, Transform, Vec3};
 use crate::game::balls::BallBody;
 use crate::game::field::Cell;
 use crate::game::physics::RoomWall;
+use crate::sim::Face;
+
+/// One ball's first contact with the room's cage in a physics step.
+///
+/// `at` is the ball's centre where the contact was reported. The face is kept
+/// as well as the point because the view lights the wall that was struck, not
+/// only the place along it where the ball met it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WallHit {
+    pub face: Face,
+    pub at: Vec3,
+}
 
 /// The contacts the frame's steps have opened so far, and the step they are up
 /// to date with.
@@ -58,8 +70,8 @@ pub struct Touches {
     /// Where each ball began touching one of the room's own walls, in the cube's
     /// own space: one entry per ball per step, so a corner is one knock rather
     /// than two. The rules never read this — a wall is nobody's business — but
-    /// the sound of the bounce is the player's to hear.
-    walls: Vec<Vec3>,
+    /// the sound and light of the bounce are the player's to perceive.
+    walls: Vec<WallHit>,
 }
 
 impl Touches {
@@ -69,7 +81,7 @@ impl Touches {
     }
 
     /// Take this frame's wall bounces, leaving nothing behind for the next.
-    pub fn take_walls(&mut self) -> Vec<Vec3> {
+    pub fn take_walls(&mut self) -> Vec<WallHit> {
         std::mem::take(&mut self.walls)
     }
 }
@@ -94,7 +106,7 @@ pub fn sample(world: &mut World) {
     }
 
     let mut hits: HashMap<u32, Vec<(i32, i32, i32)>> = HashMap::new();
-    let mut walls: HashMap<u32, Vec3> = HashMap::new();
+    let mut walls: HashMap<u32, WallHit> = HashMap::new();
     // What the step began. A clean bounce that is over before the step ends —
     // and a contact that lasts a dozen steps — are each announced here exactly
     // once.
@@ -105,15 +117,15 @@ pub fn sample(world: &mut World) {
                 (None, Some(ball)) => (ball.0, b, a),
                 _ => continue,
             };
-            // The room's own wall: no damage, no rule, but a bounce the player
-            // hears. It is placed where the ball is, which is the wall it just
-            // met.
-            if world.get::<RoomWall>(other).is_some() {
+            // The room's own wall: no damage and no rule, but a bounce the
+            // player hears and sees. It is placed where the ball is, which is
+            // the wall it just met, and named so the view can light that face.
+            if let Some(wall) = world.get::<RoomWall>(other) {
                 let at = world
                     .get::<Transform>(at)
                     .map(|transform| transform.translation)
                     .unwrap_or(Vec3::ZERO);
-                walls.entry(ball).or_insert(at);
+                walls.entry(ball).or_insert(WallHit { face: wall.0, at });
                 continue;
             }
             let Some(cell) = world.get::<Cell>(other) else {
