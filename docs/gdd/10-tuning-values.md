@@ -14,8 +14,8 @@ Every tunable number in these documents, in one place. Change the value here and
 | Room | 12 × 12 × 12 = 1728 cells |
 | Inner room | 10 × 10 × 10 = 1000 cells, one cell in from every face of the room |
 | Seed core | 2 × 2 × 2 cells in the middle, solid: 8 blocks, all on 1 hit point |
-| Blocks scattered per round | 8, into random empty cells of the inner room |
-| Cells the inner room holds | 10 × 10 × 10 = 1000: the run ends when every one of them is taken |
+| Blocks scattered per round | Arcade: 8, doubling every 10 rounds to 128. Endless: a fixed 32 |
+| Cells the inner room holds | 10 × 10 × 10 = 1000. Arcade ends when every one is taken; endless stops adding content at 900 |
 
 ## The magazine and the volley
 
@@ -90,12 +90,13 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | --- | --- |
 | Scatters per round | 1 |
 | Field's room | The inner room: 10 × 10 × 10, one cell in from every face of the room |
-| Blocks per scatter | Opens at 8, dropped into random empty cells, and doubles every 10 rounds to a ceiling of 128: 8 for rounds 1–10, then 16, 32, 64, and 128 from round 41 on |
+| Blocks per scatter | Arcade opens at 8, dropped into random empty cells, and doubles every 10 rounds to a ceiling of 128: 8 for rounds 1–10, then 16, 32, 64, and 128 from round 41 on. Endless always scatters 32 |
 | Why the scatter doubles | Flat at 8 a round against the room's 1000 cells, a run is about 125 rounds even for a player who clears nothing; the doubling brings a passive run to about 36 rounds and a real one to a few dozen, so the field crowds while the player is still playing |
 | Where a scatter lands | Any empty cell of the inner room, picked at random. A cell that already holds a block or a device is never taken |
 | Cells the player cleared | Room again: a scatter fills empty cells first, wherever they are |
 | Clear layer in front of the field | Always at least 1 cell: the outer layer is never entered |
-| A scatter into a nearly full room | Takes the empty cells that are left; the round that takes the last one ends the run |
+| Endless spawn gate | No new blocks, pickup or devices are placed when the inner room already holds 900 or more blocks and devices. The round still advances and scores |
+| A scatter into a nearly full room | In arcade it takes the empty cells that are left; the round that takes the last one ends the run |
 | Hit points per block | The round's ordinal: the seed core is round 1 with 1 hit point, and every round after it scatters its blocks one tougher, capped at 99. Every block generated from batch 99 on has 99 |
 
 ### Hit point numbers
@@ -310,7 +311,7 @@ Every block is the same material: what a block is, is its hit points.
 | Panel size | 0.36 × 0.075 m, laid out on a 960 × 200 pixel canvas: wide enough for the longest line it ever wears, the English controls |
 | Text height | 26 canvas pixels, which is 9.7 mm of panel: arm's-length reading |
 | Line | The round, the score and the run's timer, at 26 canvas pixels |
-| Run timer | The run's own clock, `m:ss`, counting up from the first frame: wall-clock seconds, aiming included, and it stops when the room is full. Minutes are not capped, so a long run reads `123:45` rather than wrapping |
+| Run timer | The run's own clock, `m:ss`, counting up from the first frame: wall-clock seconds, aiming included, and it stops when an arcade room fills. Endless never stops for a loss. Minutes are not capped, so a long run reads `123:45` rather than wrapping |
 | Controls rows | Three rows under the numbers, at 22 canvas pixels, one per group of controls: the gun (the trigger fires, the empty hand's trigger takes it, and `A` swaps between the VR view and AR passthrough), the hand's other controls (`B` calls all the balls home, and a system-button long press recentres the room) and the room (either stick turns it, squeeze moves it). Each row is centred on the panel rather than left-aligned to the one above it |
 | Refused trigger | The run's numbers give way for 1.4 s to a warning naming why the shot did not happen — aim into the room, or take the gun out of it — worn in the refused red, then the numbers come back |
 | Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
@@ -370,19 +371,20 @@ stands; closing one returns to the same grid position.
 
 | Constant | Value |
 | --- | --- |
-| Entries | Continue, start new game, help, leaderboard, settings, credits, quit — three columns; two rows without *continue*, three with it |
+| Mode screen | Arcade, endless, help, settings, credits, quit — six cubes in two rows |
+| Mode actions | Arcade: continue when available, start new game, leaderboard, back. Endless: continue when available, start new game, back |
 | Cubes | 6.72 cm solid cubes, the run's block size, 58 cm apart horizontally and 34 cm vertically, floating with a 1.8 cm bob. Each wears the one-hit-point colour and three player-facing `1` numbers, one on the visible side of each local axis, and gets its own random angular velocity between 0.03 and 0.22 rad/s for that menu |
 | Labels | Engine text on a world readout below each cube; 4.5 cm tall, 46 cm wide, with its centre 10.4 cm below the cube centre and always turned square-on to the player. The title reads `BBVR` above the grid |
-| Continue | The first cube, and only present when there is a run to pick up: the one held under a pause, or the one saved at the end of the last round. With neither, the menu opens on *start new game* |
+| Continue | The first cube on either mode screen, and only present when that mode has a saved run. Arcade and endless save slots are independent |
 | Gun | The same gun used in a run, with the magazine counter hidden. Its always-blue laser begins at the visible barrel tip with no start gap and stops on the first cube it reaches. No pointer cursor dot is drawn on cubes or helper panels |
 | Selection | The gun hand's trigger always fires one 2.4 cm ball at 5 m/s when none is already out. Hitting a cube selects it; the laser does not select. The hit ball does not disappear: it dims to the recalled colour and bends back from the impact point, and a missed ball turns home after the miss delay. The laser is hidden until it is caught |
 | Effects | The same feedback as a run: the shot sound and controller tick when the menu ball leaves, the home sound and controller tick when it returns, the block-impact sound on a cube hit, yellow firing burst at the muzzle, blue home burst on the catch, and the block-break burst on a cube hit |
 | Miss | The ball keeps flying for 0.5 s, then takes a smooth Hermite bend to the current muzzle over 0.35 s. The curve starts with the outgoing velocity and ends with zero velocity, so there is no speed or direction jump. No second ball can be fired until it has landed |
-| Screens | Help, the leaderboard, the settings and the credits replace the title's cubes. Their buttons, including back, are one-hit-point cubes hit by the same menu ball; text remains engine-rendered text |
+| Screens | Help, settings and credits replace the mode-selection cubes. Leaderboard replaces the arcade action cubes. Their buttons, including back, are one-hit-point cubes hit by the same menu ball; text remains engine-rendered text |
 | Helper cube motion | Every helper-screen button bobs by 1.8 cm at 1.25 rad/s and turns at its own 0.03–0.22 rad/s on each axis. Its three `1` numbers choose the positive or negative face on each axis that faces the player; its word follows the bob and remains square-on |
 | Helper-screen laser | Always visible while the trigger is ready. It stops at the surface of the first button under it, or runs the straight aim ray out to 6 m when it misses every button |
 | The pause | The separate pause panel over a running game. The run's clock does not tick, the physical world does not step, and the room is not worked: balls keep their pose and velocity, and the room holds still, until the run resumes |
-| The end of a run | The summary's two columns — the run's numbers and the leaderboard — and two 1-HP cubes: *play again* and *main menu* |
+| The end of an arcade run | The summary's two columns — the run's numbers and the leaderboard — and two 1-HP cubes: *play again* and *main menu*. Endless has no summary/loss phase |
 | Fade | 0.16 s for one layer to fade out, or in. A switch moves one layer at a time: the pause menu arriving over a run is one leg (0.16 s, with the run drawn at full behind it), and a panel taking the run's place or giving it back — starting a run, continuing one from the title, leaving one for the title — is two legs, the outgoing layer first: 0.32 s end to end. So the two layers are never drawn together, and the middle of a switch holds one going and not yet the next. It is the two views' own opacity, never a veil over them, because a black veil is visible in passthrough AR. Screens of the interface replacing one another do not fade at all |
 
 ## The pause menu
@@ -403,18 +405,17 @@ drawn behind it, so it is sized to leave the room readable around and below it.
 
 ## The save
 
-One run, written down at the end of every round and taken down when the run
-ends. It is the machine's own, like the leaderboard: there is one save, and no
-slot to pick between.
+One run per mode, written down at the end of every round and taken down when an
+arcade run ends. The slots are machine-local and independent.
 
 | Constant | Value |
 | --- | --- |
 | When it is written | At the end of every completed round — the last ball back in the gun after a block hit or device, with the room's next batch just landed — and once more the moment a run starts. A wall-only volley writes nothing because its round is still in progress |
-| What it holds | Every occupied cell of the room: each block with the hit points it has left, and each device, with the laser's axes. Plus the balls in the magazine — the round's pickup already in it, since the save is written once the bonus has joined it — the round, the score, the best round damage, the run's clock, and where the run's own random sequence had got to: the rounds after a save are the ones the run would have played |
+| What it holds | The mode, every occupied cell of the room: each block with the hit points it has left, and each device, with the laser's axes. Plus the balls in the magazine — the round's pickup already in it, since the save is written once the bonus has joined it — the round, the score, the best round damage, the run's clock, and where the run's own random sequence had got to |
 | What a save is | A round about to start: nothing is in flight, and the window is chosen again when the next shot is fired |
-| When it is taken down | The moment the run ends: a full room leaves nothing to continue, and the menu offers none |
+| When it is taken down | The moment an arcade run ends: a full room leaves nothing to continue in that slot. The endless save remains |
 | What it is not | Not the player: where the room was held, how it was turned and where the gun was are not in it, so a run picked back up opens with the room in front of the player |
-| Where it lives | The user data directory, beside the profile (`run.txt`) |
+| Where it lives | The user data directory, beside the profile: `run-arcade.txt` and `run-endless.txt`. A pre-mode `run.txt` is read as an arcade save |
 | Text that is not a save | Turned away rather than half-read: *continue* offers nothing rather than a run that cannot be trusted |
 
 ## The leaderboard
@@ -428,7 +429,7 @@ an app restart. Both places that show it read the same list.
 | Entries kept | The best 10 finished-run scores, high to low. A run that does not reach the top 10 is not kept |
 | What a line is | One run's total score, out of the design's scoring (see [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)). It is not the round count or the single-round damage |
 | Held | In the profile, saved with the settings: the scores are the game's own record, not a leaderboard the player edits |
-| The panel | Opened from the main menu's *leaderboard* cube, on the same 1600 × 900 canvas as the settings, holding the menu's place in the world. Rank 1 wears the readout's accent colour; the rest are plain |
+| The panel | Opened from the arcade action screen's *leaderboard* cube, on the same 1600 × 900 canvas as the settings, holding the menu's place in the world. Rank 1 wears the readout's accent colour; the rest are plain |
 | The summary | The end-of-run panel's right column: the same list beside the run's numbers, banked before the panel is drawn so the run reads against the ones before it |
 | Empty | A board with no finished runs says so rather than showing a blank column |
 
@@ -465,7 +466,7 @@ none of them is a row in the panel.
 
 | Constant | Value |
 | --- | --- |
-| Run length | No round limit: the scatter arrives for as long as the room has an empty cell. It opens at 8 blocks a round and doubles every 10 rounds, so a player who clears nothing fills the room in about 36 rounds; a player whose volley clears more than the scatter adds holds it off longer. The run ends on the round whose scatter takes the last empty cell: the room full of blocks and devices |
+| Run length | Arcade has no fixed round limit: its scatter opens at 8 blocks and doubles every 10 rounds, so a player who clears nothing fills the 1000-cell room in about 36 rounds, while clearing more prolongs it. Endless has no ending: it scatters 32 blocks a round until the room holds 900 cells, then advances rounds without adding content |
 | Round length | A second to about a dozen seconds of flight, plus untimed aiming. A ball wedged in a pocket of the field chews its way out rather than slipping out; with every contact counting, that chewing is quick enough to stay inside the dozen in the measured runs |
 | Round length, measured | One seed and one bot, as its own physics world took the flight over: 31 s a run and a longest round of 2.8 s, with a best round of 49 damage and a score of 2626, became 54 s and 11.1 s, with 725 damage and 4137; counting one hit point per contact brought it to 24 rounds in 46.3 s, longest round 6.5 s, best round 193 damage, score 3230. Scattering blocks at random rather than growing planes, same seed and bot: a 24-round slice runs 38.5 s of flight with a longest round of 10.1 s, a best round of 184 damage and a score of 2889. With the scatter doubling, the same 24-round slice runs 26.5 s of flight, longest round 4.3 s, best round 94 damage, score 2608 and 365 blocks left standing — the turn a ball makes onto its way home adds about 0.1 s a round. A ball that keeps rebounding in the material still grinds it down; a ball that is merely held against a face pays once. A whole run is a few dozen rounds, and is not measured here |
 | Restart time after a loss | Under 3 s |

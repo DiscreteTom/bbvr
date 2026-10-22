@@ -357,8 +357,8 @@ fn a_round_that_ends_writes_the_run_down() {
 
     let saved = world
         .resource::<Meta>()
-        .run
-        .clone()
+        .run(crate::sim::GameMode::Arcade)
+        .cloned()
         .expect("the round wrote the run down");
     assert_eq!(
         saved,
@@ -394,7 +394,10 @@ fn the_round_that_fills_the_room_ends_the_run_instead_of_saving_it() {
     round_ended(&mut world, 8);
 
     assert!(
-        world.resource::<Meta>().run.is_none(),
+        world
+            .resource::<Meta>()
+            .run(crate::sim::GameMode::Arcade)
+            .is_none(),
         "there is nothing left to continue"
     );
     assert_eq!(flow::get(&world), flow::Run::Over, "and the run is over");

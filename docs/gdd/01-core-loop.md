@@ -16,8 +16,9 @@
    the room's walls leaves the round open, so the player can aim again.
 5. **Scatter** — a completed round grows the field: a batch of new blocks lands
    in random empty cells of the room, one hit point tougher than the round
-   before, with the round's ball pickup and up to three random devices. The
-   batch opens at eight blocks and doubles every ten rounds, up to 128.
+   before, with the round's ball pickup and up to three random devices. In
+   arcade the batch opens at eight blocks and doubles every ten rounds, up to
+   128; in endless it stays at 32.
    The new blocks scale up in place over 0.28 s; firing and the aim line wait
    until that growth has finished.
 
@@ -34,9 +35,10 @@ up from there (see [11-menu-and-flow.md](./11-menu-and-flow.md)).
 
 This is the core design commitment. A round contains exactly one action
 decision — which face to open, and with which line — and one consequence: a
-batch of blocks is scattered into the room, wherever there is empty space. The
-batch is eight at the start and doubles every ten rounds, so the consequence
-grows as the run goes on.
+batch of blocks is scattered into the room, wherever there is empty space. In
+arcade the batch is eight at the start and doubles every ten rounds, so the
+consequence grows as the run goes on. In endless the consequence is a steady 32
+blocks a round.
 
 Everything else is automatic. There is no reloading, no ammo management, no
 mid-round re-aiming, no abilities and no second volley.
@@ -53,17 +55,19 @@ before firing.
 
 Pressure is spatial and structural, not temporal. The room has a finite number
 of cells — 1000 of them — and every scatter takes some of the cells that are
-free and fills them with blocks, plus the round's pickup and devices. The batch
-is small at first and doubles every ten rounds, so the room fills faster the
-longer the run lasts. The run is a budget of volleys, and the player can see how
-much of it is left by looking at the field.
+free and fills them with blocks, plus the round's pickup and devices. In arcade
+the batch is small at first and doubles every ten rounds, so the room fills
+faster the longer the run lasts. That run is a budget of volleys, and the player
+can see how much of it is left by looking at the field. Endless uses the same
+space but stops adding content once 900 cells are occupied, so it has pressure
+without a loss.
 
 The magazine is the other half of that. It starts at one ball and grows by one
 every time a ball pickup is struck, so the run's later rounds are played with a
 stream rather than a single shot — and a bigger stream is what lets the player
 clear material faster than the scatter adds it.
 
-## The room fills; the player's damage holds it off
+## Arcade: the room fills; the player's damage holds it off
 
 There is no win condition and no retreat: the room fills whether the player
 keeps up or not, and what varies is how fast. That is the player's damage.
@@ -95,19 +99,25 @@ the room fill up with their own missed damage. The doubling is what keeps the
 run from dragging: flat at eight a round, the room's 1000 cells would be a run
 of about 125 rounds even for a player who clears nothing.
 
+Endless keeps the one-volley decision and the same equipment, but not the
+arcade ending. Its fixed 32-block batch lets the player trade clearing for
+space, and its 900-cell gate caps how much new material the room can gain.
+
 ## Run structure
 
 - A run starts with a 2 × 2 × 2 solid core of blocks in the middle of the room,
   one ball in the magazine, and a gun in the player's hand.
-- Every round scatters its batch of blocks and carries one ball pickup. The
-  batch doubles every ten rounds, from eight up to 128. Striking the pickup adds
-  one ball to the magazine, live from the next round.
+- Every arcade round scatters its batch of blocks and carries one ball pickup.
+  The batch doubles every ten rounds, from eight up to 128. Every endless round
+  scatters 32 blocks instead. Striking the pickup adds one ball to the magazine,
+  live from the next round.
 - There is no cap on the magazine.
 - The room holds 1000 cells. Every round takes some of them, and the volley is
   what takes some back.
-- The run ends the moment the room is full: every cell of the inner room holds a
-  block or a device, and the scatter that put the last one there is the round
-  the run ends on. That is the only ending there is.
+- An arcade run ends the moment the room is full: every cell of the inner room
+  holds a block or a device, and the scatter that put the last one there is the
+  round the run ends on. Endless never enters that loss state; once the room
+  reaches 900 occupied cells, later rounds add no blocks or devices.
 - The room's outer layer is never filled: it is the ball's own flight space, one
   clear cell deep, wherever the field has spread. See
   [04-room-and-grid.md](./04-room-and-grid.md).

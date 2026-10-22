@@ -5,6 +5,7 @@
 //! same gun used in a run and pulls the trigger; the single menu ball either
 //! strikes an entry or comes back to the muzzle after a miss.
 
+mod navigation;
 mod scene;
 mod shot;
 
@@ -16,11 +17,12 @@ use draclyn::{
 
 use crate::game::components::{Aim, CubePose, RigRefs};
 use crate::game::flow::{self, Run};
-use crate::game::i18n::Key;
-use crate::game::meta::Meta;
 use crate::game::panel;
 use crate::sim::options::Language;
+use crate::sim::GameMode;
 
+use navigation::Screen;
+pub(crate) use navigation::{select, Item};
 use scene::MenuCube;
 pub(crate) use shot::MenuShot;
 
@@ -42,20 +44,9 @@ pub struct MainMenu {
     title: Option<Entity>,
     title_at: Vec3,
     items: Vec<MenuCube>,
+    screen: Screen,
     language: Option<Language>,
     laser_end: Option<Vec3>,
-}
-
-/// One action the menu can take.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(super) enum Item {
-    Start,
-    Continue,
-    Help,
-    Leaderboard,
-    Settings,
-    Credits,
-    Quit,
 }
 
 impl MainMenu {
@@ -269,42 +260,6 @@ pub(crate) fn replace_in_front(world: &mut World) {
     }
 }
 
-/// Carry out one menu entry.
-pub(super) fn select(world: &mut World, item: Item) {
-    log::info!("menu selection: {item:?}");
-    match item {
-        Item::Start => {
-            flow::start_run(world);
-            close(world);
-        }
-        Item::Continue => {
-            if flow::resume(world) {
-                close(world);
-            }
-        }
-        Item::Help => {
-            close(world);
-            super::help::open(world);
-        }
-        Item::Leaderboard => {
-            close(world);
-            super::leaderboard::open(world);
-        }
-        Item::Settings => {
-            close(world);
-            super::settings::open(world);
-        }
-        Item::Credits => {
-            close(world);
-            super::credits::open(world);
-        }
-        Item::Quit => {
-            remove_item(world, Item::Quit);
-            quit(world);
-        }
-    }
-}
-
 fn quit(world: &mut World) {
     if world.get_resource::<QuitRequest>().is_none() {
         world.insert_resource(QuitRequest::default());
@@ -380,41 +335,13 @@ fn reconcile(world: &mut World) {
         (true, true) => {
             let language = crate::game::i18n::language_of(world);
             if world.resource::<MainMenu>().language != Some(language)
-                || standing(world) != offered(world)
+                || standing(world) != navigation::offered(world)
             {
                 close(world);
                 open(world);
             }
         }
         (false, false) => {}
-    }
-}
-
-fn offered(world: &World) -> Vec<Item> {
-    let mut entries = Vec::with_capacity(7);
-    if continuable(world) {
-        entries.push(Item::Continue);
-    }
-    entries.extend([
-        Item::Start,
-        Item::Help,
-        Item::Leaderboard,
-        Item::Settings,
-        Item::Credits,
-        Item::Quit,
-    ]);
-    entries
-}
-
-fn entry_key(item: Item) -> Key {
-    match item {
-        Item::Continue => Key::Continue,
-        Item::Start => Key::StartGame,
-        Item::Help => Key::Help,
-        Item::Leaderboard => Key::Leaderboard,
-        Item::Settings => Key::Settings,
-        Item::Credits => Key::Credits,
-        Item::Quit => Key::Quit,
     }
 }
 
@@ -427,16 +354,15 @@ fn standing(world: &World) -> Vec<Item> {
         .collect()
 }
 
-fn continuable(world: &World) -> bool {
-    world
-        .get_resource::<Meta>()
-        .is_some_and(|meta| meta.run.is_some())
-}
-
 fn open(world: &mut World) {
-    let labels: Vec<(Item, String)> = offered(world)
+    let labels: Vec<(Item, String)> = navigation::offered(world)
         .into_iter()
-        .map(|item| (item, crate::game::i18n::tr(world, entry_key(item))))
+        .map(|item| {
+            (
+                item,
+                crate::game::i18n::tr(world, navigation::entry_key(item)),
+            )
+        })
         .collect();
     let built = scene::spawn(world, &labels);
     panel::stand(world, built.root);
@@ -446,13 +372,14 @@ fn open(world: &mut World) {
         title: Some(built.title),
         title_at: built.title_at,
         items: built.items,
+        screen: navigation::screen(world),
         language: Some(language),
         laser_end: None,
     };
     log::info!("floating-cube main menu opened");
 }
 
-fn close(world: &mut World) {
+pub(super) fn close(world: &mut World) {
     let (root, title, labels, numbers) = {
         let mut menu = world.resource_mut::<MainMenu>();
         let labels = menu.items.iter().map(|cube| cube.label).collect::<Vec<_>>();
@@ -479,6 +406,26 @@ fn close(world: &mut World) {
     menu.items.clear();
     menu.language = None;
     menu.laser_end = None;
+}
+
+fn set_screen(world: &mut World, next: Screen) {
+    if navigation::screen(world) == next {
+        return;
+    }
+    world.resource_mut::<MainMenu>().screen = next;
+    close(world);
+    open(world);
+}
+
+pub(super) fn current_mode(world: &World) -> Option<GameMode> {
+    match world.resource::<MainMenu>().screen {
+        Screen::Modes => None,
+        Screen::Mode(mode) => Some(mode),
+    }
+}
+
+pub(super) fn reset_to_modes(world: &mut World) {
+    world.resource_mut::<MainMenu>().screen = Screen::Modes;
 }
 
 #[cfg(test)]

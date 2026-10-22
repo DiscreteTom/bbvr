@@ -54,6 +54,42 @@ mod round;
 #[cfg(test)]
 mod tests;
 
+/// How a run is paced and how it ends.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
+pub enum GameMode {
+    /// The original escalating run: the room eventually fills and the score
+    /// goes on the leaderboard.
+    #[default]
+    Arcade,
+    /// A run that never reaches a loss state. Its scatter stays at
+    /// [`ENDLESS_BLOCKS_PER_ROUND`] and stops when the room is nearly full.
+    Endless,
+}
+
+impl GameMode {
+    pub const ALL: [Self; 2] = [Self::Arcade, Self::Endless];
+
+    pub const fn index(self) -> usize {
+        match self {
+            Self::Arcade => 0,
+            Self::Endless => 1,
+        }
+    }
+
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Arcade => "arcade",
+            Self::Endless => "endless",
+        }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|mode| mode.name().eq_ignore_ascii_case(name.trim()))
+    }
+}
+
 /// Where a run is.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum State {
@@ -84,6 +120,8 @@ pub enum BallCommand {
 
 /// One run of the game.
 pub struct Sim {
+    /// How this run is paced and whether a full room ends it.
+    pub mode: GameMode,
     pub field: Field,
     /// Every ball of the round's volley that is still out.
     pub balls: Vec<Ball>,
@@ -159,7 +197,13 @@ impl Sim {
 
     /// A run played with a particular ball.
     pub fn with_ball(seed: u64, ball: BallType) -> Self {
+        Self::with_mode(seed, ball, GameMode::Arcade)
+    }
+
+    /// A run played with a particular ball and game mode.
+    pub fn with_mode(seed: u64, ball: BallType, mode: GameMode) -> Self {
         let mut sim = Self {
+            mode,
             field: Field::new(),
             balls: Vec::new(),
             state: State::Ready,
@@ -195,7 +239,8 @@ impl Sim {
     /// Abandon the run and start a fresh one.
     pub fn restart(&mut self, seed: u64) {
         let ball = self.ball_type;
-        *self = Sim::with_ball(seed, ball);
+        let mode = self.mode;
+        *self = Sim::with_mode(seed, ball, mode);
     }
 
     /// Follow the gun, in the cube's own space.

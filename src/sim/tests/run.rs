@@ -351,6 +351,67 @@ fn every_round_scatters_its_batch_a_pickup_and_up_to_three_devices() {
     }
 }
 
+/// Endless keeps the same devices and pickup generation, but its block batch
+/// never grows beyond the fixed thirty-two.
+#[test]
+fn endless_scatters_thirty_two_blocks_every_round() {
+    let mut sim = Sim::with_mode(17, BallType::Standard, GameMode::Endless);
+    for round in 0..3 {
+        let seen = sim.events.len();
+        play_at(&mut sim, Face::ALL[round % Face::ALL.len()]);
+        let gen = sim.events[seen..]
+            .iter()
+            .find_map(|event| match event {
+                crate::sim::Event::Grown { gen, .. } => Some(*gen),
+                _ => None,
+            })
+            .expect("the endless round scattered");
+        assert_eq!(gen.blocks, ENDLESS_BLOCKS_PER_ROUND);
+        assert!(
+            gen.lasers + gen.scramblers <= DEVICES_PER_ROUND_MAX as i32,
+            "devices still use the existing cap"
+        );
+        assert_eq!(sim.state, State::Ready);
+    }
+}
+
+/// At the endless threshold the round still advances, but it stops adding
+/// blocks and devices. A full room is not a loss in this mode.
+#[test]
+fn endless_stops_scattering_at_nine_hundred_cells_and_never_loses() {
+    let mut sim = Sim::with_mode(23, BallType::Standard, GameMode::Endless);
+    sim.field.clear();
+    let mut filled = 0;
+    'room: for k in INNER_MIN..=INNER_MAX {
+        for j in INNER_MIN..=INNER_MAX {
+            for i in INNER_MIN..=INNER_MAX {
+                if filled == ENDLESS_SPAWN_LIMIT {
+                    break 'room;
+                }
+                sim.field.set(i, j, k, Entry::Block(Block { hp: 1 }));
+                filled += 1;
+            }
+        }
+    }
+    assert_eq!(sim.field.count_filled(), ENDLESS_SPAWN_LIMIT);
+    let room = sim.field.entries().to_vec();
+    let seen = sim.events.len();
+
+    play_at(&mut sim, Face::NegZ);
+
+    assert_eq!(sim.round, 2, "the played round still advances");
+    assert_eq!(sim.field.entries(), room, "no content was added");
+    let gen = sim.events[seen..]
+        .iter()
+        .find_map(|event| match event {
+            crate::sim::Event::Grown { gen, .. } => Some(*gen),
+            _ => None,
+        })
+        .expect("the round reports its empty scatter");
+    assert_eq!(gen, crate::sim::generate::RoundGen::default());
+    assert_eq!(sim.state, State::Ready, "endless has no loss state");
+}
+
 /// The hit point curve is unchanged: the seed core is one hit point, and the
 /// blocks a round scatters arrive one hit point tougher than the round before.
 #[test]

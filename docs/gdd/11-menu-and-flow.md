@@ -5,16 +5,17 @@
 The game used to start aiming the moment it launched. It now opens on a main
 menu, because the menu is where the player learns the controls, picks a
 language, reads who made the game, and decides whether this session continues a
-run or starts a new one — all before a run starts.
+run or starts a new one — all before a run starts. It also asks which mode the
+player wants before it offers that mode's saved run.
 
 ## The phases
 
 | Phase | The panel | The run |
 | --- | --- | --- |
-| Title | the floating-cube main menu, with no run to play and a saved run to pick up, if there is one | none yet |
+| Title | mode selection, then the chosen mode's run actions | none yet |
 | Playing | none | live, its clock counting |
 | Paused | the pause menu, **over** the run | live but held: the clock and the room both stop |
-| Over | the summary, in the run's place | finished, the score banked |
+| Over | the arcade summary, in the run's place | finished, the score banked |
 
 - The game opens on the **title** screen. The menu is the whole interface, and
   nothing behind it is ticking: the run's clock has not started.
@@ -22,8 +23,9 @@ run or starts a new one — all before a run starts.
   happen to be standing: the game makes the recentre the player would otherwise
   have to ask for, once the session can see them (see
   [What the menu does with the room](#what-the-menu-does-with-the-room)).
-- The title is also where the run the last session left is waiting, if it left
-  one: *continue* picks it back up from here (see
+- The title first shows **Arcade** and **Endless**. Choosing either opens that
+  mode's own *continue*, *new game* and *back* actions. The mode's saved run is
+  the one *continue* offers (see
   [The run is written down every round](#the-run-is-written-down-every-round)).
 - The **first launch is asked nothing**, because there is nothing to ask yet: a
   launch with no profile to read opens in the language the system itself is set
@@ -39,29 +41,40 @@ run or starts a new one — all before a run starts.
 - **Paused** is a run with the **pause menu** over the top. The run is still
   there, held exactly where the pause caught it, and it goes on being drawn under
   the panel (see [The pause menu](#the-pause-menu)).
-- **Over** is a full room. The summary takes over from the menu (see
+- **Over** is an arcade run whose room has filled. The summary takes over from
+  the menu and banks the score; an endless run has no loss phase (see
   [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)).
 
 ## The entries
 
-The menu offers the seven things a menu like this always does, each on its own
-floating cube. The cubes form a three-column grid: up to three rows when
-*continue* is present, and two when it is not.
+The title uses two levels of floating cubes. The first chooses a mode and opens
+the common tools; the second belongs to the chosen mode.
+
+The mode-selection screen offers:
 
 | Entry | What it does |
 | --- | --- |
-| Continue | Picks the saved run back up. The menu's first entry, and only there when there is one |
-| Start new game | Begins a fresh run, throwing away whatever run there was |
+| Arcade | Opens the arcade run actions and leaderboard |
+| Endless | Opens the endless run actions |
 | Help | Opens the headset controls reference |
-| Leaderboard | Opens the machine's best runs |
 | Settings | Opens the adjustments and language panel |
 | Credits | Opens who made the game |
 | Quit | Stops the app |
 
+The arcade screen offers *continue*, *start new game*, *leaderboard* and
+*back*. The endless screen offers *continue*, *start new game* and *back*.
+
+| Entry | What it does |
+| --- | --- |
+| Continue | Picks this mode's saved run back up. The first entry, and only there when there is one |
+| Start new game | Begins a fresh run, throwing away whatever run there was |
+| Leaderboard | Opens the arcade machine's best finished runs; arcade only |
+| Back | Returns to mode selection |
+
 - **Continue** is the menu's first cube and its only conditional one. It is
-  there whenever there is a run written down to pick up — the run the last round
-  ended with, or one left half-played — and it is not there at all when there is
-  none: the menu opens on *start new game* instead, one cube fewer.
+  there whenever this mode has a run written down to pick up, and it is not
+  there at all when it has none: the mode's screen opens on *start new game*
+  instead, one cube fewer.
 - The menu is the title screen's own interface, so what *continue* picks up is the
   **saved** run: the run as the last round left it, which is what lets a run
   outlive the session that played it. A run the player is in the middle of is the
@@ -69,7 +82,8 @@ floating cube. The cubes form a three-column grid: up to three rows when
   stopped (see [The pause menu](#the-pause-menu)).
 - The **leaderboard** is the machine's own board, not a network one: the best
   runs finished on this headset, kept with the profile so they survive a
-  restart. It is where a good run is measured against the ones before it (see
+  restart. Only arcade runs finish and join it. It is opened from the arcade
+  screen, never the top-level mode screen (see
   [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)).
 - The **help** panel lists every operation in one place: both trigger meanings,
   the face buttons, the menu and system buttons, squeeze, thumbsticks, and the
@@ -79,8 +93,9 @@ floating cube. The cubes form a three-column grid: up to three rows when
   music and the AI model that generated it (see
   [12-music.md](./12-music.md)), the engine it is built on, and the version of
   the running build along the foot of the panel.
-- Help, the leaderboard, the settings and the credits are drawn **instead of**
-  the cubes, not beside them, and the menu comes back when they close.
+- Help, settings and credits are drawn **instead of** the mode-selection cubes.
+  The leaderboard is drawn instead of the arcade screen. The screen that opened
+  the panel comes back when it closes.
 - Selecting *quit* fires the usual cube break burst. The app waits for that
   burst to finish before standing the menu down and requesting exit, so the
   click never ends on a frozen first frame of its own effect. The quit cube,
@@ -201,10 +216,11 @@ floating cube. The cubes form a three-column grid: up to three rows when
   again from the trigger.
 - The room does not come back as the player had turned it. A saved run opens
   with the room in front of the player, like any other run about to be played.
-- A finished run leaves no save behind: the room is full, the run is over, and
-  there is nothing to continue.
-- There is **one** save, and it is the machine's own, like the profile's
-  records: the next round overwrites it, and there is no slot to pick between.
+- A finished arcade run leaves no arcade save behind: the room is full, the run
+  is over, and there is nothing to continue. The endless save remains separate.
+- There is **one save per mode**, both the machine's own, like the profile's
+  records. Playing or finishing one mode never overwrites the other mode's
+  save.
 
 ## Pausing holds the run, not just the input
 

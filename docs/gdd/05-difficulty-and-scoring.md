@@ -1,12 +1,30 @@
 # 05 Difficulty and Scoring
 
-## There is no win
+## Two modes
+
+The game has two ways to play the same core loop.
+
+**Arcade** is the original challenge. Its scatter grows with the round, the
+field becomes progressively crowded, and the only loss is the inner room filling
+completely. A typical run lasts about ten minutes. Arcade runs produce the
+leaderboard and end-of-run summary.
+
+**Endless** has no loss state. Every round scatters exactly 32 blocks plus the
+existing pickup and random-device generation. Once the inner room holds 900 or
+more blocks and devices, later rounds still end and score normally but add no
+new content until the player clears enough space. The 1000-cell capacity remains
+an engine limit, not an ending.
+
+Everything below describes the arcade pressure model unless a paragraph names
+endless explicitly.
+
+## Arcade has no win
 
 The room fills whether the player keeps up or not, and it only gives cells back
-when the volley clears them. The run ends one way only: the moment every cell of
-the inner room holds a block or a device. Everything below is about how long the
-player can put that off, and how much they got out of the cube before it
-happened.
+when the volley clears them. An arcade run ends one way only: the moment every
+cell of the inner room holds a block or a device. Everything below is about how
+long the player can put that off, and how much they got out of the cube before
+it happened.
 
 ## The pressure model
 
@@ -31,13 +49,19 @@ the only power the player ever gains.
 before, so the material the player has not cleared keeps getting more expensive
 while damage per impact stays at one.
 
-**The growing scatter.** The batch a round scatters is not fixed: it opens at
-eight blocks and doubles every ten rounds, up to 128. Flat at eight a round, the
-room's 1000 cells would be a run of about 125 rounds even for a player who
-clears nothing — far longer than the game holds attention. The doubling brings a
-passive run down to about 36 rounds and a real one to a few dozen. The early
-rounds stay sparse, so the shot is still readable; the crowded rounds arrive
-while the player is still playing, not after they have stopped caring.
+**The growing scatter.** In arcade, the batch a round scatters is not fixed: it
+opens at eight blocks and doubles every ten rounds, up to 128. Flat at eight a
+round, the room's 1000 cells would be a run of about 125 rounds even for a
+player who clears nothing — far longer than the game holds attention. The
+doubling brings a passive run down to about 36 rounds and a real one to a few
+dozen. The early rounds stay sparse, so the shot is still readable; the crowded
+rounds arrive while the player is still playing, not after they have stopped
+caring.
+
+**Endless holds the scatter.** Endless does not use the doubling curve. Its
+batch is 32 blocks every round, with the same hit-point curve and device rules
+as arcade. The field therefore reaches its 900-cell soft ceiling at a steadier
+pace, and then stops receiving new blocks or devices.
 
 Put together: the player's damage per round climbs through the run because the
 magazine climbs, while every round adds a batch of blocks — twice the size every
@@ -51,7 +75,8 @@ back; one that clears less watches the free cells run out.
 | | Grows by | Cap |
 | --- | --- | --- |
 | **Player power** | One ball per ball pickup struck, live from the next round | None |
-| **Field pressure** | A batch of blocks and a few devices a round — the batch doubling every ten rounds from eight toward 128 — one hit point tougher every round | The room's 1000 cells |
+| **Field pressure (arcade)** | A batch of blocks and a few devices a round — the batch doubling every ten rounds from eight toward 128 — one hit point tougher every round | The room's 1000 cells |
+| **Field pressure (endless)** | Exactly 32 blocks plus the existing pickup/device generation each round; no new content after the room reaches 900 occupied cells | A 900-cell soft ceiling inside the 1000-cell room |
 
 Damage per impact never increases. Ball count is the only power the player ever
 gains, and this is deliberate: it keeps the arithmetic of the game to one
@@ -79,7 +104,7 @@ size of the numbers.** The doubling changes the arc of a run — sparse early,
 crowded late — rather than just its length. Device frequency changes what a shot
 has to route around, not how long the run is.
 
-## Escalation schedule
+## Arcade escalation schedule
 
 | Rounds | Introduces | Design goal |
 | --- | --- | --- |
@@ -88,7 +113,7 @@ has to route around, not how long the run is.
 | 21–30 | Scramblers, thirty-two blocks a round, a room that is visibly filling | Teach that the field contains things that are not blocks, and that clearing is the only way to keep room |
 | 31+ | Sixty-four and then a hundred and twenty-eight blocks a round, on material that is now very hard | The player has to route the whole volley rather than pick one line, and keep the damage ahead of the scatter |
 
-## Losing
+## Losing an arcade run
 
 The scatter takes the last empty cell, the room is full, and the run ends on
 that round. One clear layer of the room is left outside the field: it is the
@@ -107,6 +132,10 @@ as long as their volley keeps clearing what the rounds scatter.
   player should leave with a measurement, not a verdict.
 - Time from loss to the start of a new run: under three seconds.
 
+Endless never enters this loss state. If the 900-cell gate has stopped new
+content and the room is still full, the next completed round simply scores and
+advances with an empty scatter.
+
 ## Scoring
 
 Score exists to compare runs. It buys nothing.
@@ -122,7 +151,7 @@ Two comparisons should be available: total score, and damage dealt in a single
 round. The second is the one experienced players will chase, because it is the
 one number that says whether the volley was any good.
 
-## The leaderboard
+## The arcade leaderboard
 
 The game keeps a leaderboard of the player's own runs: the best finished scores
 on this machine, high to low. It is not a network board — nothing leaves the
@@ -133,6 +162,8 @@ survives a restart.
   the board trims back to 10: a run that does not reach the top 10 falls off, and
   the best of the old ones stays.
 - It is shown twice: on the end-of-run summary, beside the run that just
-  finished, and from the main menu, where the player can read it between runs.
+  finished, and from the arcade mode screen, where the player can read it
+  between runs. It is not on the top-level mode-selection screen and endless
+  runs never join it.
 - The two comparisons above are the records line; the board is the list of runs
   the records line was set from.

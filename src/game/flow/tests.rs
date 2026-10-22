@@ -103,8 +103,8 @@ fn starting_a_run_writes_the_run_down() {
 
     let saved = world
         .resource::<Meta>()
-        .run
-        .clone()
+        .run(GameMode::Arcade)
+        .cloned()
         .expect("the fresh run is saved");
     assert_eq!(
         saved,
@@ -120,7 +120,7 @@ fn starting_a_run_writes_the_run_down() {
 #[test]
 fn continue_resumes_the_run_in_memory_rather_than_the_save() {
     let mut world = world();
-    world.resource_mut::<Meta>().run = Some(saved_run(6, 1500, 4));
+    world.resource_mut::<Meta>().runs[GameMode::Arcade.index()] = Some(saved_run(6, 1500, 4));
     set(&mut world, Run::Paused);
     world.resource_mut::<Game>().0.score = 41;
 
@@ -147,7 +147,7 @@ fn continue_rebuilds_the_saved_run_when_there_is_no_run_in_memory() {
         ..Default::default()
     };
     let (mut world, head) = world_with_a_room(room);
-    world.resource_mut::<Meta>().run = Some(saved.clone());
+    world.resource_mut::<Meta>().runs[GameMode::Arcade.index()] = Some(saved.clone());
 
     assert!(resume(&mut world), "there was a run to continue");
 
@@ -202,13 +202,13 @@ fn continue_lets_go_of_a_save_whose_room_is_already_full() {
         }
     }
     let full_room = world.resource::<Game>().0.save();
-    world.resource_mut::<Meta>().run = Some(full_room);
+    world.resource_mut::<Meta>().runs[GameMode::Arcade.index()] = Some(full_room);
 
     assert!(!resume(&mut world), "there was no run to play");
 
     assert_eq!(get(&world), Run::Title, "the game stays at the title");
     assert!(
-        world.resource::<Meta>().run.is_none(),
+        world.resource::<Meta>().run(GameMode::Arcade).is_none(),
         "and the save goes with the run that was over"
     );
 }

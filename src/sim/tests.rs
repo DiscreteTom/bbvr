@@ -14,7 +14,7 @@
 use super::face::Face;
 use super::grid::{Block, Entry, Field};
 use super::tuning::*;
-use super::{Ball, BallCommand, BallReport, BallType, Event, Phase, Rng, Sim, State};
+use super::{Ball, BallCommand, BallReport, BallType, Event, GameMode, Phase, Rng, Sim, State};
 use glam::Vec3;
 
 mod aim;

@@ -60,9 +60,10 @@ All dimensions are constants, listed in [10-tuning-values.md](./10-tuning-values
 | Seed core | More material at the start, so the first rounds already have something to hit |
 
 Two derived numbers matter more than the raw dimensions: how many cells the room
-holds, and how many blocks a round scatters into it. The second is not fixed: it
-opens at eight a round and doubles every ten rounds, up to 128, so a run is tens
-of rounds rather than the hundred-odd a flat eight would take.
+holds, and how many blocks a round scatters into it. In arcade the second is not
+fixed: it opens at eight a round and doubles every ten rounds, up to 128, so a
+run is tens of rounds rather than the hundred-odd a flat eight would take.
+Endless holds the batch at 32.
 
 ## The grid
 
@@ -71,23 +72,28 @@ of rounds rather than the hundred-odd a flat eight would take.
 - A cell is either empty, or holds one block, or holds one device.
 - The field starts as a small seed core in the middle of the inner room, and
   every round scatters its batch of blocks into empty cells wherever they are:
-  eight at the start, doubling every ten rounds.
-- The run's measure is simply how many cells are taken: it ends the moment no
-  cell of the inner room is empty any more.
+  eight at the start and doubling every ten rounds in arcade, or 32 in endless.
+- In arcade the run's measure is how many cells are taken: it ends the moment
+  no cell of the inner room is empty. Endless uses the same occupancy but stops
+  adding new content at 900 cells and never enters a loss state.
 
 ### Scatter
 
 - At the end of a round the field grows: a batch of blocks and the round's
   devices are dropped into empty cells picked at random from the whole inner
-  room. The batch opens at eight blocks and doubles every ten rounds, up to 128.
+  room. The arcade batch opens at eight blocks and doubles every ten rounds, up
+  to 128; the endless batch is always 32.
 - A cell that already holds a block or a device is never taken: a scatter fills
   what is empty, and nothing standing is overwritten.
 - Clearing cells is room again, so a scatter fills the cells the player has
   cleared before it has to look anywhere else. It is not a way to keep them
   clear: the next scatter may take them back.
 - The field never enters the outer layer, and nothing is ever placed there.
-- A scatter that finds fewer empty cells than it wants takes what is left. The
-  round that takes the last empty cell is the round the run ends on.
+- In arcade, a scatter that finds fewer empty cells than it wants takes what is
+  left. The round that takes the last empty cell is the round the run ends on.
+- In endless, the field adds no new blocks or devices once 900 cells are
+  occupied. The 1000-cell room is therefore a capacity guard, not a loss
+  condition.
 - The blocks a round scatters arrive one hit point tougher than the round
   before, so the material the player has not cleared keeps getting more
   expensive. See [03-blocks-and-devices.md](./03-blocks-and-devices.md).

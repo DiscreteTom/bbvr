@@ -21,21 +21,30 @@ use super::devices::Device;
 use super::grid::{cell_of, in_bounds, Block, Entry};
 use super::rng::Rng;
 use super::tuning::{BLOCK_HP_MAX, MAGAZINE_MAX, MAGAZINE_START};
-use super::{Sim, State};
+use super::{GameMode, Sim, State};
 
-/// The key the run in progress is stored under in the user data directory.
-pub const RUN_KEY: &str = "run.txt";
+/// The key an arcade run in progress was stored under by builds before modes.
+pub const LEGACY_RUN_KEY: &str = "run.txt";
+
+/// The save file for one mode. Each mode has its own slot.
+pub const fn run_key(mode: GameMode) -> &'static str {
+    match mode {
+        GameMode::Arcade => "run-arcade.txt",
+        GameMode::Endless => "run-endless.txt",
+    }
+}
 
 /// The version of the save format this build writes, on the first line of every
 /// save it writes.
 ///
 /// A file that does not name this version is turned away rather than guessed
 /// at: a run read back wrong is worse than no run at all.
-pub const RUN_VERSION: u32 = 1;
+pub const RUN_VERSION: u32 = 2;
 
 /// One run, as the end of its last round left it.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct RunSave {
+    pub mode: GameMode,
     /// The round the run is on, counting from 1: the round the player plays
     /// next.
     pub round: u32,
@@ -66,6 +75,7 @@ impl RunSave {
     /// opens on an empty room.
     fn opening() -> Self {
         Self {
+            mode: GameMode::Arcade,
             round: 1,
             score: 0,
             magazine: MAGAZINE_START,
@@ -80,8 +90,14 @@ impl RunSave {
     /// every cell that holds something.
     pub fn to_text(&self) -> String {
         let mut text = format!(
-            "run={RUN_VERSION}\nround={}\nscore={}\nmagazine={}\nbest_round_damage={}\nrun_secs={}\nrng={}\n",
-            self.round, self.score, self.magazine, self.best_round_damage, self.run_secs, self.rng
+            "run={RUN_VERSION}\nmode={}\nround={}\nscore={}\nmagazine={}\nbest_round_damage={}\nrun_secs={}\nrng={}\n",
+            self.mode.name(),
+            self.round,
+            self.score,
+            self.magazine,
+            self.best_round_damage,
+            self.run_secs,
+            self.rng
         );
         for ((i, j, k), entry) in &self.cells {
             match entry {
@@ -119,6 +135,7 @@ impl RunSave {
             let value = value.trim();
             match key.trim() {
                 "run" => version = value.parse().ok(),
+                "mode" => save.mode = GameMode::from_name(value).unwrap_or(save.mode),
                 "round" => save.round = value.parse().unwrap_or(save.round),
                 "score" => save.score = value.parse().unwrap_or(save.score),
                 "magazine" => save.magazine = value.parse().unwrap_or(save.magazine),
@@ -155,7 +172,8 @@ impl RunSave {
                 _ => {}
             }
         }
-        (version == Some(RUN_VERSION)).then_some(save)
+        // Version 1 predates modes and was always an arcade run.
+        matches!(version, Some(1 | RUN_VERSION)).then_some(save)
     }
 }
 
@@ -212,6 +230,7 @@ impl Sim {
             .map(|(at, entry)| (cell_of(at), *entry))
             .collect();
         RunSave {
+            mode: self.mode,
             round: self.round,
             score: self.score,
             magazine: self.magazine,
@@ -229,7 +248,7 @@ impl Sim {
     /// the generator where it left off, so the rounds from here are the rounds
     /// this run would have played.
     pub fn restore(save: &RunSave, ball: BallType) -> Self {
-        let mut sim = Self::with_ball(0, ball);
+        let mut sim = Self::with_mode(0, ball, save.mode);
         sim.field.clear();
         for (cell, entry) in &save.cells {
             let entry = match entry {
@@ -254,10 +273,9 @@ impl Sim {
         sim.batches = sim.round;
         sim.rng = Rng::from_state(save.rng);
         // A run whose room comes back full was over when it was written.
-        sim.state = if sim.field.is_full() {
-            State::Lost
-        } else {
-            State::Ready
+        sim.state = match save.mode {
+            GameMode::Arcade if sim.field.is_full() => State::Lost,
+            _ => State::Ready,
         };
         sim
     }
@@ -338,8 +356,32 @@ mod tests {
             "a file that names no version is not a save"
         );
         assert!(
-            RunSave::from_text("run=2\nround=3\n").is_none(),
+            RunSave::from_text("run=3\nround=3\n").is_none(),
             "and neither is one from a version this build does not write"
+        );
+    }
+
+    #[test]
+    fn a_save_carries_its_game_mode() {
+        let mut sim = Sim::with_mode(7, BallType::Standard, GameMode::Endless);
+        sim.round = 12;
+        let text = sim.save().to_text();
+        assert!(text.contains("mode=endless"), "{text}");
+
+        let restored = Sim::restore(
+            &RunSave::from_text(&text).expect("the save opens"),
+            BallType::Standard,
+        );
+        assert_eq!(restored.mode, GameMode::Endless);
+    }
+
+    #[test]
+    fn a_pre_mode_save_opens_as_an_arcade_run() {
+        let save = RunSave::from_text("run=1\nround=4\nscore=500\n").expect("the save opens");
+        assert_eq!(save.mode, GameMode::Arcade);
+        assert_eq!(
+            Sim::restore(&save, BallType::Standard).mode,
+            GameMode::Arcade
         );
     }
 

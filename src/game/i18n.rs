@@ -61,6 +61,8 @@ pub enum Key {
     RefusedInside,
 
     /// The main menu, and every word it says.
+    ArcadeMode,
+    EndlessMode,
     StartGame,
     Continue,
     Help,
@@ -156,6 +158,14 @@ impl I18nKey<Language> for Key {
             Key::StartGame => match locale {
                 En => Cow::Borrowed("START NEW GAME"),
                 Zh => Cow::Borrowed("开始新游戏"),
+            },
+            Key::ArcadeMode => match locale {
+                En => Cow::Borrowed("ARCADE MODE"),
+                Zh => Cow::Borrowed("街机模式"),
+            },
+            Key::EndlessMode => match locale {
+                En => Cow::Borrowed("ENDLESS MODE"),
+                Zh => Cow::Borrowed("无尽模式"),
             },
             Key::Continue => match locale {
                 En => Cow::Borrowed("CONTINUE"),
@@ -292,7 +302,7 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 29] = [
+    const ALL: [Key; 31] = [
         Key::Controls,
         Key::Readout {
             round: 3,
@@ -301,6 +311,8 @@ mod tests {
         },
         Key::RefusedOutside,
         Key::RefusedInside,
+        Key::ArcadeMode,
+        Key::EndlessMode,
         Key::StartGame,
         Key::Continue,
         Key::Help,

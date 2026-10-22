@@ -84,6 +84,18 @@ pub const BLOCKS_DOUBLINGS: u32 = 4;
 /// [`BLOCKS_DOUBLINGS`] times — 8 → 16 → 32 → 64 → 128.
 pub const BLOCKS_PER_ROUND_MAX: i32 = BLOCKS_PER_ROUND << BLOCKS_DOUBLINGS;
 
+/// Blocks an endless run scatters after every round.
+///
+/// Unlike arcade's doubling batch, this stays fixed however long the run goes.
+pub const ENDLESS_BLOCKS_PER_ROUND: i32 = 32;
+
+/// The filled-cell count at which an endless run stops scattering new content.
+///
+/// The room holds [`ROOM_CAPACITY`] cells. Leaving this margin keeps enough
+/// room for play and for the stall-breaking scrambler, even if one scatter
+/// crosses the threshold before later rounds stop adding material.
+pub const ENDLESS_SPAWN_LIMIT: usize = 900;
+
 /// How close a ball has to get to the muzzle to be collected.
 pub const RETURN_ARRIVAL: f32 = 0.08;
 

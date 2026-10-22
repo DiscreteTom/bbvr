@@ -92,8 +92,10 @@ Two consequences the design depends on:
   is maximally tough and the run cannot grow into damage values the number page
   cannot show.
 
-A run still has no round limit: after the cap, it goes on as long as the room
-has an empty cell, with every new block generated at 99 hit points.
+The hit-point curve is shared by both modes. An arcade run has no round limit
+after the cap and goes on as long as the room has an empty cell, with every new
+block at 99 hit points. Endless also keeps generating at 99 hit points, though
+its 900-cell gate eventually stops new material.
 
 ### Reading the field
 
@@ -281,21 +283,22 @@ stopped making progress.
 
 - One scatter is generated per round. The field takes empty cells wherever they
   are: a batch of blocks, plus the round's devices, each dropped into a cell
-  picked at random from the inner room's empty cells. The batch opens at eight
-  blocks and doubles every ten rounds, up to 128, so a later round crowds the
-  room faster than an early one. A cell that still holds a block or a device is
-  never taken, and a cell the player cleared is as free as one that was always
-  empty.
+  picked at random from the inner room's empty cells. In arcade the batch opens
+  at eight blocks and doubles every ten rounds, up to 128, so a later round
+  crowds the room faster than an early one. In endless it is always 32 blocks.
+  A cell that still holds a block or a device is never taken, and a cell the
+  player cleared is as free as one that was always empty.
 - The blocks are not placed as a structure. They land one at a time in random
   cells, so the room fills as a growing scatter of cubes rather than a wall
   advancing from one side.
 - Devices are placed before the blocks, in the same pass: the ball pickup is
   placed whenever another ball still fits below the 99-ball maximum, and lasers
   and scramblers are a find rather than the shape of every round, never more
-  than three of the two together.
-- A round of scatter always arrives with something in it, even if the room is
-  nearly full: a scatter that finds fewer empty cells takes the ones that are
-  left, and the round that takes the last one ends the run.
+  than three of the two together. Endless uses this same device generation.
+- Arcade scatter always arrives with something in it, even if the room is nearly
+  full: a scatter that finds fewer empty cells takes the ones that are left, and
+  the round that takes the last one ends the run. Endless scatters nothing once
+  the room holds 900 or more blocks and devices; its round still advances.
 
 ### What a good round of scatter does
 

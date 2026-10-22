@@ -183,7 +183,8 @@ fn main_menu_leaves_the_run_and_goes_back_to_the_title() {
         sim.score = 700;
         sim.save()
     };
-    app.world.resource_mut::<crate::game::meta::Meta>().run = Some(saved);
+    app.world.resource_mut::<crate::game::meta::Meta>().runs
+        [crate::sim::GameMode::Arcade.index()] = Some(saved);
     flow::set(&mut app.world, Run::Playing);
     press_the_menu_button(&mut app.world);
     update(&mut app.world);

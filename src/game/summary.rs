@@ -55,9 +55,10 @@ pub fn on_run_lost(world: &mut World) {
     if world.resource::<Summary>().is_open() {
         return;
     }
-    let (rounds, best_round, score) = {
+    let (mode, rounds, best_round, score) = {
         let game = world.resource::<Game>();
         (
+            game.0.mode,
             game.0.rounds_survived(),
             game.0.best_round_damage,
             game.0.score,
@@ -72,7 +73,7 @@ pub fn on_run_lost(world: &mut World) {
     // The run is over: there is nothing left to play until the next one, so the
     // menu's *continue* has nothing to offer from here on — and the save a
     // round end would have written is taken down with it.
-    super::meta::discard_run(world);
+    super::meta::discard_run(world, mode);
     flow::set(world, Run::Over);
     log::info!("run over: {rounds} rounds, best round {best_round} damage, {score} score");
     open(world, rounds, best_round, score);
@@ -247,7 +248,8 @@ fn play_again(world: &mut World) {
     // The run starts before the panel it replaces is stood down: that is what
     // tells the fade the summary is fading *into* a run (see
     // [`super::fade::dismiss`]).
-    flow::start_run(world);
+    let mode = world.resource::<Game>().0.mode;
+    flow::start_run_in(world, mode);
     close(world);
 }
 

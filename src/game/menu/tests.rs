@@ -3,8 +3,12 @@
 use super::*;
 use crate::game::components::{CubePose, Game, RigRefs, RoomMotion, Views};
 use crate::game::flow::get;
+use crate::game::i18n::Key;
+use crate::game::menu::navigation::entry_key;
+use crate::game::meta::Meta;
 use crate::game::panel::DISTANCE;
 use crate::sim::options::Language;
+use crate::sim::GameMode;
 use crate::sim::{RunSave, Sim};
 use draclyn::ecs::prelude::{Children, QueryState, With};
 use draclyn::{
@@ -233,6 +237,18 @@ fn tick(app: &mut App, dt: f32) {
     update(&mut app.world);
 }
 
+fn enter_mode(app: &mut App, mode: GameMode) {
+    update(&mut app.world);
+    select(
+        &mut app.world,
+        match mode {
+            GameMode::Arcade => Item::Arcade,
+            GameMode::Endless => Item::Endless,
+        },
+    );
+    assert!(is_open(&app.world), "the mode menu is up");
+}
+
 #[test]
 fn the_title_opens_a_menu_of_floating_cubes_with_engine_labels() {
     let mut app = menu_app();
@@ -245,9 +261,9 @@ fn the_title_opens_a_menu_of_floating_cubes_with_engine_labels() {
     assert_eq!(
         standing(&app.world),
         vec![
-            Item::Start,
+            Item::Arcade,
+            Item::Endless,
             Item::Help,
-            Item::Leaderboard,
             Item::Settings,
             Item::Credits,
             Item::Quit,
@@ -289,12 +305,70 @@ fn the_title_opens_a_menu_of_floating_cubes_with_engine_labels() {
 #[test]
 fn continue_is_first_only_when_there_is_a_run_to_resume() {
     let mut app = menu_app();
-    update(&mut app.world);
+    enter_mode(&mut app, GameMode::Arcade);
     assert!(!standing(&app.world).contains(&Item::Continue));
 
-    app.world.resource_mut::<Meta>().run = Some(save(4));
+    app.world.resource_mut::<Meta>().runs[GameMode::Arcade.index()] = Some(save(4));
     update(&mut app.world);
     assert_eq!(standing(&app.world).first(), Some(&Item::Continue));
+}
+
+#[test]
+fn each_mode_has_its_own_actions_and_only_arcade_offers_the_leaderboard() {
+    let mut app = menu_app();
+    enter_mode(&mut app, GameMode::Endless);
+    assert_eq!(
+        standing(&app.world),
+        vec![Item::Start, Item::Back],
+        "endless offers the run actions without an arcade leaderboard"
+    );
+
+    select(&mut app.world, Item::Back);
+    assert_eq!(
+        standing(&app.world),
+        vec![
+            Item::Arcade,
+            Item::Endless,
+            Item::Help,
+            Item::Settings,
+            Item::Credits,
+            Item::Quit,
+        ],
+        "back returns to mode selection"
+    );
+
+    select(&mut app.world, Item::Arcade);
+    assert_eq!(
+        standing(&app.world),
+        vec![Item::Start, Item::Leaderboard, Item::Back],
+        "the arcade submenu owns the leaderboard"
+    );
+}
+
+#[test]
+fn starting_from_a_mode_starts_that_mode_and_writes_its_save_slot() {
+    for mode in GameMode::ALL {
+        let mut app = menu_app();
+        enter_mode(&mut app, mode);
+
+        select(&mut app.world, Item::Start);
+
+        assert_eq!(get(&app.world), Run::Playing);
+        assert_eq!(app.world.resource::<Game>().0.mode, mode);
+        assert_eq!(
+            app.world.resource::<Meta>().run(mode).map(|save| save.mode),
+            Some(mode)
+        );
+        let other = if mode == GameMode::Arcade {
+            GameMode::Endless
+        } else {
+            GameMode::Arcade
+        };
+        assert!(
+            !app.world.resource::<Meta>().has_run(other),
+            "starting {mode:?} does not write the other mode's slot"
+        );
+    }
 }
 
 #[test]
@@ -459,7 +533,7 @@ fn the_drawn_laser_and_the_menu_hit_ray_stay_in_one_space() {
 #[test]
 fn the_trigger_fires_one_ball_and_a_hit_selects_the_option() {
     let mut app = menu_app();
-    update(&mut app.world);
+    enter_mode(&mut app, GameMode::Arcade);
     aim_at(&mut app, Item::Start);
     let center = {
         let menu = app.world.resource::<MainMenu>();
@@ -555,7 +629,7 @@ fn the_trigger_fires_one_ball_and_a_hit_selects_the_option() {
 #[test]
 fn a_menu_ball_plays_the_run_s_shot_sound_and_haptic() {
     let mut app = menu_app();
-    update(&mut app.world);
+    enter_mode(&mut app, GameMode::Arcade);
     let probe = install_headset(&mut app);
     aim_at(&mut app, Item::Start);
     let muzzle = aim_ray(&app.world).expect("the gun ray").0;
@@ -673,8 +747,8 @@ fn a_miss_waits_half_a_second_then_flies_back_to_the_muzzle() {
 #[test]
 fn continue_picks_up_the_saved_run() {
     let mut app = menu_app();
-    app.world.resource_mut::<Meta>().run = Some(save(4));
-    update(&mut app.world);
+    app.world.resource_mut::<Meta>().runs[GameMode::Arcade.index()] = Some(save(4));
+    enter_mode(&mut app, GameMode::Arcade);
 
     select(&mut app.world, Item::Continue);
 
@@ -721,7 +795,11 @@ fn settings_leaderboard_and_credits_take_the_menu_s_place() {
         ),
     ] {
         let mut app = menu_app();
-        update(&mut app.world);
+        if item == Item::Leaderboard {
+            enter_mode(&mut app, GameMode::Arcade);
+        } else {
+            update(&mut app.world);
+        }
         select(&mut app.world, item);
         assert!(open(&app.world), "{item:?} opened");
         assert!(!is_open(&app.world), "{item:?} replaced the cubes");
@@ -819,7 +897,7 @@ fn quitting_waits_for_the_hit_ball_to_come_home() {
 fn starting_a_run_keeps_the_menu_ball_in_the_same_visual_place() {
     let mut app = menu_app();
     update(&mut app.world);
-    aim_at(&mut app, Item::Start);
+    aim_at(&mut app, Item::Arcade);
     press_trigger(&mut app);
     tick(&mut app, 0.01);
     release_trigger(&mut app);

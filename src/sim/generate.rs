@@ -46,6 +46,28 @@ impl Field {
     /// scatter fills what it can: the round that fills the last cell is the
     /// round the run ends on, and the stats say what actually landed.
     pub fn scatter(&mut self, ordinal: u32, rng: &mut Rng, with_pickup: bool) -> RoundGen {
+        self.scatter_blocks(blocks_per_round(ordinal), ordinal, rng, with_pickup)
+    }
+
+    /// Scatter a fixed number of blocks, using the same device and pickup rules
+    /// as arcade.
+    pub fn scatter_fixed(
+        &mut self,
+        blocks: i32,
+        ordinal: u32,
+        rng: &mut Rng,
+        with_pickup: bool,
+    ) -> RoundGen {
+        self.scatter_blocks(blocks, ordinal, rng, with_pickup)
+    }
+
+    fn scatter_blocks(
+        &mut self,
+        blocks: i32,
+        ordinal: u32,
+        rng: &mut Rng,
+        with_pickup: bool,
+    ) -> RoundGen {
         let mut stats = RoundGen::default();
         let mut free = self.empty_cells();
 
@@ -78,7 +100,7 @@ impl Field {
 
         // Then the round's blocks, at the round's own hit points.
         let hp = batch_hit_points(ordinal);
-        for _ in 0..blocks_per_round(ordinal) {
+        for _ in 0..blocks {
             let Some(cell) = take_random(&mut free, rng) else {
                 break;
             };

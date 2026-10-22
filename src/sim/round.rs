@@ -363,7 +363,18 @@ impl Sim {
         // the run never scatters a pickup that could take the total past 99.
         let ball_slots = self.magazine as usize + self.field.count_pickups();
         let with_pickup = ball_slots < MAGAZINE_MAX as usize;
-        let gen = self.field.scatter(ordinal, &mut self.rng, with_pickup);
+        let gen = match self.mode {
+            super::GameMode::Arcade => self.field.scatter(ordinal, &mut self.rng, with_pickup),
+            super::GameMode::Endless if self.field.count_filled() < ENDLESS_SPAWN_LIMIT => {
+                self.field.scatter_fixed(
+                    ENDLESS_BLOCKS_PER_ROUND,
+                    ordinal,
+                    &mut self.rng,
+                    with_pickup,
+                )
+            }
+            super::GameMode::Endless => super::generate::RoundGen::default(),
+        };
         let new_blocks = self
             .field
             .entries()
@@ -383,10 +394,9 @@ impl Sim {
 
         // The room is full: every cell of the inner room holds something, so
         // there is nowhere left for the field to stand and the run is over.
-        self.state = if self.field.is_full() {
-            State::Lost
-        } else {
-            State::Ready
+        self.state = match self.mode {
+            super::GameMode::Arcade if self.field.is_full() => State::Lost,
+            _ => State::Ready,
         };
     }
 }

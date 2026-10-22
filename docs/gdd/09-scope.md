@@ -80,8 +80,9 @@ Out:
 
 ## Constraints that apply to every phase
 
-- No win condition is ever added. The run ends when the room is full, and that is
-  the only ending.
+- No win condition is ever added. Arcade ends when the room is full, and that is
+  its only ending. Endless has no loss phase and stops adding content at 900
+  occupied cells.
 - Nothing the player has not cleared ever retreats. The field only takes empty
   cells, and only the player's own damage ever clears one.
 - Damage per impact stays at 1 forever.

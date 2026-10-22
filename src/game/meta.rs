@@ -5,8 +5,8 @@ use draclyn::ecs::prelude::{Resource, World};
 use draclyn::Fs;
 
 use crate::sim::profile::PROFILE_KEY;
-use crate::sim::save::{RunSave, RUN_KEY};
-use crate::sim::Profile;
+use crate::sim::save::{run_key, RunSave, LEGACY_RUN_KEY};
+use crate::sim::{GameMode, Profile};
 
 use super::locale;
 
@@ -18,10 +18,18 @@ pub struct Meta {
     /// changed them since they were loaded.
     pub profile: Profile,
     pub dirty: bool,
-    /// The run on disk, or `None` when there is nothing to continue. It is what
-    /// the menu's *continue* offers on the title screen, and the run a session
-    /// that ended mid-run comes back to (see [`super::flow::resume`]).
-    pub run: Option<RunSave>,
+    /// One independent save slot per mode.
+    pub runs: [Option<RunSave>; 2],
+}
+
+impl Meta {
+    pub fn run(&self, mode: GameMode) -> Option<&RunSave> {
+        self.runs[mode.index()].as_ref()
+    }
+
+    pub fn has_run(&self, mode: GameMode) -> bool {
+        self.runs[mode.index()].is_some()
+    }
 }
 
 /// Read the profile, falling back to a fresh one when there is no save or the
@@ -91,15 +99,27 @@ pub fn flush(world: &mut World) {
     }
 }
 
-/// Read the run saved on disk: the run a session that ended mid-run left, or
-/// `None` when there is no save, it cannot be read, or it is not a save at all.
-///
-/// This is read once, when the game is built. From then on the run in
-/// [`Meta::run`] is the save, kept in step by [`store_run`] and
-/// [`discard_run`].
-pub fn load_run(world: &World) -> Option<RunSave> {
+/// Read both mode saves once, when the game is built.
+pub fn load_runs(world: &World) -> [Option<RunSave>; 2] {
+    std::array::from_fn(|index| {
+        let mode = GameMode::ALL[index];
+        load_run(world, mode).or_else(|| {
+            // Builds before mode selection kept exactly one arcade save.
+            (mode == GameMode::Arcade)
+                .then(|| load_key(world, LEGACY_RUN_KEY))
+                .flatten()
+        })
+    })
+}
+
+/// Read one mode's saved run.
+pub fn load_run(world: &World, mode: GameMode) -> Option<RunSave> {
+    load_key(world, run_key(mode)).filter(|save| save.mode == mode)
+}
+
+fn load_key(world: &World, key: &str) -> Option<RunSave> {
     let fs = world.get_resource::<Fs>()?;
-    let text = match fs.read_user(RUN_KEY) {
+    let text = match fs.read_user(key) {
         Ok(text) => text,
         Err(err) => {
             log::info!("no run saved ({err})");
@@ -138,20 +158,21 @@ pub fn store_run(world: &mut World, save: RunSave) {
         save.magazine,
         save.cells.len()
     );
-    write_run(world, Some(&save));
-    world.resource_mut::<Meta>().run = Some(save);
+    write_run(world, save.mode, Some(&save));
+    let mode = save.mode;
+    world.resource_mut::<Meta>().runs[mode.index()] = Some(save);
 }
 
 /// Drop the saved run: the run that was in flight is over, and there is nothing
 /// left to continue.
-pub fn discard_run(world: &mut World) {
-    write_run(world, None);
-    world.resource_mut::<Meta>().run = None;
-    log::info!("the run is over; the save goes with it");
+pub fn discard_run(world: &mut World, mode: GameMode) {
+    write_run(world, mode, None);
+    world.resource_mut::<Meta>().runs[mode.index()] = None;
+    log::info!("the {} run is over; its save goes with it", mode.name());
 }
 
 /// Write the run out, or take it off the disk when there is none.
-fn write_run(world: &World, run: Option<&RunSave>) {
+fn write_run(world: &World, mode: GameMode, run: Option<&RunSave>) {
     let Some(fs) = world.get_resource::<Fs>() else {
         return;
     };
@@ -161,17 +182,26 @@ fn write_run(world: &World, run: Option<&RunSave>) {
     }
     match run {
         Some(run) => {
-            if let Err(err) = fs.write_user(RUN_KEY, run.to_text()) {
+            if let Err(err) = fs.write_user(run_key(mode), run.to_text()) {
                 log::warn!("could not save the run: {err}");
             }
         }
         // A save that is not there is already "nothing to continue", so a file
         // that has to go and is not there is not an error.
-        None => match std::fs::remove_file(fs.user(RUN_KEY)) {
+        None => match std::fs::remove_file(fs.user(run_key(mode))) {
             Ok(()) => {}
             Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
             Err(err) => log::warn!("could not take the saved run down: {err}"),
         },
+    }
+    // Once arcade has its own slot, the pre-mode file must not come back as a
+    // second, stale save on the next launch.
+    if mode == GameMode::Arcade {
+        match std::fs::remove_file(fs.user(LEGACY_RUN_KEY)) {
+            Ok(()) => {}
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+            Err(err) => log::warn!("could not remove the legacy run save: {err}"),
+        }
     }
 }
 
@@ -243,8 +273,11 @@ mod tests {
 
         store_run(&mut world, sim.save());
 
-        assert!(user.join(RUN_KEY).exists(), "the run is on the disk");
-        let read_back = load_run(&world).expect("a run comes back");
+        assert!(
+            user.join(run_key(GameMode::Arcade)).exists(),
+            "the run is on the disk"
+        );
+        let read_back = load_run(&world, GameMode::Arcade).expect("the run comes back");
         assert_eq!(read_back.round, 6);
         assert_eq!(read_back.score, 840);
         assert_eq!(read_back.magazine, 3);
@@ -258,31 +291,99 @@ mod tests {
     }
 
     #[test]
+    fn each_mode_keeps_its_own_saved_run() {
+        let (mut world, user) = world_with_data_dir("two-modes");
+        world.insert_resource(Meta::default());
+        let mut arcade = Sim::new(9);
+        arcade.score = 840;
+        let mut endless = Sim::with_mode(9, crate::sim::BallType::Standard, GameMode::Endless);
+        endless.score = 2100;
+
+        store_run(&mut world, arcade.save());
+        store_run(&mut world, endless.save());
+
+        assert!(user.join(run_key(GameMode::Arcade)).exists());
+        assert!(user.join(run_key(GameMode::Endless)).exists());
+        assert_eq!(
+            load_run(&world, GameMode::Arcade).map(|save| save.score),
+            Some(840)
+        );
+        assert_eq!(
+            load_run(&world, GameMode::Endless).map(|save| save.score),
+            Some(2100)
+        );
+
+        discard_run(&mut world, GameMode::Arcade);
+        assert!(load_run(&world, GameMode::Arcade).is_none());
+        assert_eq!(
+            load_run(&world, GameMode::Endless).map(|save| save.score),
+            Some(2100),
+            "discarding one mode leaves the other save alone"
+        );
+        std::fs::remove_dir_all(user.parent().unwrap()).ok();
+    }
+
+    #[test]
+    fn a_pre_mode_save_is_read_as_arcade_and_migrates_on_the_next_write() {
+        let (mut world, user) = world_with_data_dir("legacy-run");
+        std::fs::create_dir_all(&user).unwrap();
+        std::fs::write(
+            user.join(LEGACY_RUN_KEY),
+            "run=1\nround=4\nscore=500\nmagazine=2\n",
+        )
+        .unwrap();
+        world.insert_resource(Meta::default());
+
+        let loaded = load_runs(&world);
+        assert_eq!(
+            loaded[GameMode::Arcade.index()]
+                .as_ref()
+                .map(|save| save.score),
+            Some(500)
+        );
+        assert!(loaded[GameMode::Endless.index()].is_none());
+
+        let mut sim = Sim::new(9);
+        sim.score = 700;
+        store_run(&mut world, sim.save());
+
+        assert!(user.join(run_key(GameMode::Arcade)).exists());
+        assert!(
+            !user.join(LEGACY_RUN_KEY).exists(),
+            "the legacy file cannot return as a stale save"
+        );
+        std::fs::remove_dir_all(user.parent().unwrap()).ok();
+    }
+
+    #[test]
     fn a_run_that_is_over_leaves_no_save_behind() {
         let (mut world, user) = world_with_data_dir("discard");
         world.insert_resource(Meta::default());
         let sim = Sim::new(4);
 
         store_run(&mut world, sim.save());
-        assert!(world.resource::<Meta>().run.is_some());
-        assert!(user.join(RUN_KEY).exists());
+        assert!(world.resource::<Meta>().run(GameMode::Arcade).is_some());
+        assert!(user.join(run_key(GameMode::Arcade)).exists());
 
-        discard_run(&mut world);
+        discard_run(&mut world, GameMode::Arcade);
 
         assert!(
-            world.resource::<Meta>().run.is_none(),
+            world.resource::<Meta>().run(GameMode::Arcade).is_none(),
             "the menu has nothing to continue"
         );
-        assert!(!user.join(RUN_KEY).exists(), "and the save is off the disk");
-        assert!(load_run(&world).is_none());
+        assert!(
+            !user.join(run_key(GameMode::Arcade)).exists(),
+            "and the save is off the disk"
+        );
+        assert!(load_run(&world, GameMode::Arcade).is_none());
         std::fs::remove_dir_all(user.parent().unwrap()).ok();
     }
 
     #[test]
     fn a_save_nobody_wrote_is_no_save() {
         let (world, user) = world_with_data_dir("missing");
-        assert!(load_run(&world).is_none());
-        assert!(!user.join(RUN_KEY).exists());
+        assert!(load_run(&world, GameMode::Arcade).is_none());
+        assert!(!user.join(run_key(GameMode::Arcade)).exists());
         std::fs::remove_dir_all(user.parent().unwrap()).ok();
     }
 
@@ -293,9 +394,13 @@ mod tests {
     fn a_file_that_is_not_a_save_leaves_nothing_to_continue() {
         let (world, user) = world_with_data_dir("broken");
         std::fs::create_dir_all(&user).unwrap();
-        std::fs::write(user.join(RUN_KEY), "hello, this is not a run\n").unwrap();
+        std::fs::write(
+            user.join(run_key(GameMode::Arcade)),
+            "hello, this is not a run\n",
+        )
+        .unwrap();
 
-        assert!(load_run(&world).is_none());
+        assert!(load_run(&world, GameMode::Arcade).is_none());
         std::fs::remove_dir_all(user.parent().unwrap()).ok();
     }
 }
