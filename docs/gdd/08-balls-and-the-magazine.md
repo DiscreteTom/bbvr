@@ -9,9 +9,9 @@
 - One trigger pull fires the whole magazine along one locked line.
 - The count is worn on the gun, not on the panel on the other hand, as
   `remaining/total`: balls still in the gun over the round's magazine. The pair
-  updates as balls leave and as they return. The total temporarily includes the
-  `+1` from a pickup collected during the round, then keeps it permanently when
-  the round ends.
+  updates one ball at a time as the stream leaves and as the balls return. The
+  total temporarily includes the `+1` from a pickup collected during the round,
+  then keeps it permanently when the round ends.
 
 The magazine is the run's power curve and its only one. Everything the player
 gains as a run goes on is more balls on the same line, which is why the pickup

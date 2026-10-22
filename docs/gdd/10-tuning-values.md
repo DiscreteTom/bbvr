@@ -263,7 +263,7 @@ Every block is the same material: what a block is, is its hit points.
 | Constant | Value |
 | --- | --- |
 | What it shows | `remaining/total`: balls still in the gun over the magazine for this round |
-| Live count | The left number falls when the trigger commits the magazine and rises as balls are caught; the right number is the magazine plus any `+1` pickups won during the round. The bonus remains separate in the simulation until the round ends |
+| Live count | The left number falls by one per ball actually emitted and rises by one as each ball is caught; balls still queued in the magazine remain counted in the gun. The right number is the magazine plus any `+1` pickups won during the round, with the bonus separate from the permanent magazine until the round ends |
 | Where it is | Above the barrel, 5.5 cm off the gun's axis and 7.5 cm back toward the hand |
 | How it is turned | Tipped 0.6 rad up toward the eye looking along the gun |
 | Panel | 300 × 96 logical pixels over 0.12 × 0.0384 m, 52 px text in the ball's own pale blue |

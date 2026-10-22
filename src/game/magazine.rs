@@ -55,10 +55,11 @@ impl Magazine {
     }
 }
 
-/// What the gun is holding: magazine less the balls still queued or in flight.
+/// What the gun is holding: the round's temporary total less the balls that
+/// have actually left it and have not yet come home.
 pub fn remaining_balls(sim: &crate::sim::Sim) -> u32 {
-    let away = sim.pending.saturating_add(sim.balls.len() as u32);
-    sim.magazine.saturating_sub(away)
+    let total = sim.magazine.saturating_add(sim.bonus);
+    total.saturating_sub(sim.balls.len() as u32)
 }
 
 /// Write the current pair, if it changed, and keep the panel with the gun.
@@ -190,24 +191,31 @@ mod tests {
         update(&mut world);
         assert_eq!(
             world.resource::<Magazine>().shown(),
-            Some((7, 8)),
-            "a pickup won this round is added to the temporary total"
+            Some((8, 8)),
+            "a pickup won this round is added to both temporary sides"
         );
-        assert_eq!(written(&world), "7/8");
+        assert_eq!(written(&world), "8/8");
 
         let sim = &mut world.resource_mut::<Game>().0;
-        sim.bonus = 0;
         let muzzle = Vec3::new(0.0, 0.0, -crate::sim::tuning::CUBE_HALF - 0.4);
         assert!(sim.fire(muzzle, Vec3::Z));
         sim.update(1.0 / 60.0, &[]);
         update(&mut world);
         assert_eq!(
             world.resource::<Magazine>().shown(),
-            Some((0, 7)),
-            "the pull puts every ball of the magazine away from the gun"
+            Some((7, 8)),
+            "only the ball that has actually left the gun is subtracted"
         );
-        assert_eq!(written(&world), "0/7");
+        assert_eq!(written(&world), "7/8");
         assert!(world.get::<Transform>(root).is_some());
+
+        world.resource_mut::<Game>().0.update(0.12, &[]);
+        update(&mut world);
+        assert_eq!(
+            world.resource::<Magazine>().shown(),
+            Some((6, 8)),
+            "the next emitted ball counts down again"
+        );
 
         {
             let sim = &mut world.resource_mut::<Game>().0;
@@ -217,10 +225,10 @@ mod tests {
         update(&mut world);
         assert_eq!(
             world.resource::<Magazine>().shown(),
-            Some((7, 7)),
+            Some((8, 8)),
             "and every returned ball is counted back into the gun"
         );
-        assert_eq!(written(&world), "7/7");
+        assert_eq!(written(&world), "8/8");
     }
 
     #[test]
