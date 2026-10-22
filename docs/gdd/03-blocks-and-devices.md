@@ -32,9 +32,8 @@ How the player reads hit points:
   left, along one ramp over the whole range: green when there is almost
   nothing, through yellow and orange, to red in the middle of the range, then
   crimson, and deep purple at the top.
-- **The ramp holds its ends.** One hit point is the bottom of it and a hundred
-  is the top: a block with more than a hundred hit points left wears the same
-  deep purple as one that has exactly a hundred.
+- **The ramp holds its ends.** One hit point is the bottom of it and 99 is the
+  top.
 - **Size does not change.** Every block is the same 96% of its cell whatever
   state it is in: nothing in the cube is drawn at two sizes, so a block is read
   by its colour and the sound it makes, and never by how big it looks.
@@ -42,10 +41,8 @@ How the player reads hit points:
   is the read the colour cannot give: the colour says how far along a block is
   at a glance and guides the choice of line, the number says how much of it is
   left.
-- **The number tops out like the colour does.** A block with more than 99 hit
-  points left wears `99+`: the top value the page holds, with a plus saying it
-  has outgrown the page. One round can add one hit point forever, but a face can
-  only state so much — and a `+` is the honest way to say "more".
+- **The number is always exact.** The field never creates a block above 99 hit
+  points, so the two-digit page can state every value a block can wear.
 - **The three faces the player can see wear the number.** A block is a solid
   cube, so exactly one face per axis is on the player's side, and all three of
   them carry the number. Which three they are changes as the player moves around
@@ -74,7 +71,8 @@ How the player reads hit points:
 
 A block's hit points come from the ordinal of the round it was scattered in: the
 round's own number, in hit points. The seed core is round 1, and every round
-after it scatters its blocks one hit point tougher than the round before.
+after it scatters its blocks one hit point tougher than the round before, until
+the curve reaches 99.
 
 | Round | Hit points |
 | --- | --- |
@@ -83,17 +81,19 @@ after it scatters its blocks one hit point tougher than the round before.
 | 3 | 3 |
 | 6 | 6 |
 | 24 | 24 |
-| n | n |
+| 98 | 98 |
+| 99 and later | 99 |
 
 Two consequences the design depends on:
 
 - The oldest material in the cube is the cheapest, so a shot that reaches deep
   is worth more than one that grazes the newest blocks.
-- The curve never levels off, so the blocks the field scatters late in a run are
-  hard enough that clearing them back is a decision rather than a chore.
+- The curve levels off at 99, so every block generated from the 99th batch on
+  is maximally tough and the run cannot grow into damage values the number page
+  cannot show.
 
-The table has no last row because a run has no last round: the curve is a
-formula, and it goes on for as long as the room has an empty cell.
+A run still has no round limit: after the cap, it goes on as long as the room
+has an empty cell, with every new block generated at 99 hit points.
 
 ### Reading the field
 
@@ -189,7 +189,8 @@ keeps flying keeps hitting.
 
 ### Ball pickup
 
-- Exactly one appears in every round, without exception.
+- Up to one appears per round. Once the run's magazine plus pickups still
+  waiting in the room reach 99 total balls, no more are generated.
 - It is green, and it is the only green thing in the cube.
 - It wears what it gives: a `+1` standing on its own surface, on the side the
   player is looking from and square on to their line of sight, so the ball it
@@ -204,9 +205,10 @@ keeps flying keeps hitting.
 - The pickup stays where the scatter put it: it is not consumed by time, and it
   does not move on its own as later rounds fill the room around it.
 
-Because it is guaranteed, the player's power grows at a predictable rate as long
-as they make the effort to reach it. It is the most reliable thing in the cube
-and it should be treated as a real target, not as a bonus.
+While the limit has not been reached, the pickup is guaranteed and the player's
+power grows at a predictable rate as long as they make the effort to reach it.
+It is the most reliable thing in the cube and it should be treated as a real
+target, not as a bonus.
 
 ### Scrambler
 
@@ -288,9 +290,9 @@ stopped making progress.
   cells, so the room fills as a growing scatter of cubes rather than a wall
   advancing from one side.
 - Devices are placed before the blocks, in the same pass: the ball pickup is
-  guaranteed — exactly one, in every round, without exception — and lasers and
-  scramblers are a find rather than the shape of every round, never more than
-  three of the two together.
+  placed whenever another ball still fits below the 99-ball maximum, and lasers
+  and scramblers are a find rather than the shape of every round, never more
+  than three of the two together.
 - A round of scatter always arrives with something in it, even if the room is
   nearly full: a scatter that finds fewer empty cells takes the ones that are
   left, and the round that takes the last one ends the run.

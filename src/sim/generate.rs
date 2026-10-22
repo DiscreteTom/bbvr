@@ -38,22 +38,24 @@ impl Field {
     }
 
     /// Scatter one round's content into the room's empty cells: blocks of the
-    /// round's own hit points, one guaranteed ball pickup, and up to
-    /// [`DEVICES_PER_ROUND_MAX`] lasers and scramblers, every one of them in a
-    /// random cell of the inner room.
+    /// round's own hit points, a ball pickup while the run still has room for
+    /// one, and up to [`DEVICES_PER_ROUND_MAX`] lasers and scramblers, every one
+    /// of them in a random cell of the inner room.
     ///
     /// If the room has fewer empty cells left than the round wants to use, the
     /// scatter fills what it can: the round that fills the last cell is the
     /// round the run ends on, and the stats say what actually landed.
-    pub fn scatter(&mut self, ordinal: u32, rng: &mut Rng) -> RoundGen {
+    pub fn scatter(&mut self, ordinal: u32, rng: &mut Rng, with_pickup: bool) -> RoundGen {
         let mut stats = RoundGen::default();
         let mut free = self.empty_cells();
 
         // Devices first: a device occupies a cell, so no block may take it. The
-        // ball pickup is guaranteed — it is the player's power curve, and every
-        // round carries one — so it goes down before the lasers and scramblers,
-        // which are only ever a find.
-        if let Some(cell) = take_random(&mut free, rng) {
+        // ball pickup goes down before the lasers and scramblers, which are only
+        // ever a find, while the magazine still has room below its maximum.
+        if with_pickup {
+            let Some(cell) = take_random(&mut free, rng) else {
+                return stats;
+            };
             self.set(cell.0, cell.1, cell.2, Entry::Device(Device::BallPickup));
             stats.pickups += 1;
         }

@@ -84,7 +84,7 @@ has to route around, not how long the run is.
 | Rounds | Introduces | Design goal |
 | --- | --- | --- |
 | 1–10 | A solid core, then eight blocks a round | Teach that a ball in a one-window box comes back out of the window |
-| 11–20 | The guaranteed pickup, the first laser, a scatter doubled to sixteen | Teach that the pickup is the thing worth routing for |
+| 11–20 | The pickup while it is available, the first laser, a scatter doubled to sixteen | Teach that the pickup is the thing worth routing for |
 | 21–30 | Scramblers, thirty-two blocks a round, a room that is visibly filling | Teach that the field contains things that are not blocks, and that clearing is the only way to keep room |
 | 31+ | Sixty-four and then a hundred and twenty-eight blocks a round, on material that is now very hard | The player has to route the whole volley rather than pick one line, and keep the damage ahead of the scatter |
 

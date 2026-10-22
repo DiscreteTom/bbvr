@@ -60,13 +60,13 @@ impl Entry {
 }
 
 /// Hit points a block gets when it is scattered in batch `ordinal`: one more
-/// than the batch before it, with no ceiling.
+/// than the batch before it, up to [`BLOCK_HP_MAX`].
 ///
 /// The ordinal counts every batch the run has scattered, so a block that lands
 /// in a cell the player had cleared arrives as tough as the round it lands in,
 /// not as tough as whatever stood there before.
 pub fn batch_hit_points(ordinal: u32) -> i32 {
-    ordinal.min(i32::MAX as u32) as i32
+    ordinal.min(BLOCK_HP_MAX as u32) as i32
 }
 
 /// Blocks one scatter drops, against the batch `ordinal`: [`BLOCKS_PER_ROUND`]
@@ -284,6 +284,15 @@ impl Field {
             .count()
     }
 
+    /// How many ball pickups are still standing in the room. A pickup already
+    /// collected has left its cell, and its ball has joined the magazine.
+    pub fn count_pickups(&self) -> usize {
+        self.cells
+            .iter()
+            .filter(|entry| matches!(entry, Entry::Device(Device::BallPickup)))
+            .count()
+    }
+
     /// How many cells of the inner room hold something — a block or a device.
     /// The room is full when this reaches [`ROOM_CAPACITY`](super::tuning::ROOM_CAPACITY).
     pub fn count_filled(&self) -> usize {
@@ -355,12 +364,15 @@ mod tests {
     }
 
     #[test]
-    fn hit_points_climb_one_a_batch_with_no_ceiling() {
+    fn hit_points_climb_one_a_batch_up_to_the_ceiling() {
         assert_eq!(batch_hit_points(1), 1, "the seed core is the first batch");
         assert_eq!(batch_hit_points(2), 2);
         assert_eq!(batch_hit_points(6), 6);
         assert_eq!(batch_hit_points(24), 24);
-        assert_eq!(batch_hit_points(240), 240, "the curve never levels off");
+        assert_eq!(batch_hit_points(98), 98);
+        assert_eq!(batch_hit_points(99), BLOCK_HP_MAX);
+        assert_eq!(batch_hit_points(100), BLOCK_HP_MAX, "the cap holds");
+        assert_eq!(batch_hit_points(240), BLOCK_HP_MAX);
     }
 
     /// The scatter doubles every ten rounds and then holds: a flat eight against

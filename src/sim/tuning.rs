@@ -97,8 +97,9 @@ pub const LOOP_SEARCH_CELLS: i32 = 6;
 pub const AIM_LINE_REFLECTIONS: u32 = 6;
 
 // Hit points are not a constant: a block arrives with as many as the round it
-// was scattered in, one more than the round before it. See
+// was scattered in, one more than the round before it, up to this ceiling. See
 // [`crate::sim::grid::batch_hit_points`].
+pub const BLOCK_HP_MAX: i32 = 99;
 
 /// The most lasers and scramblers one round may scatter between them.
 pub const DEVICES_PER_ROUND_MAX: u32 = 3;
@@ -146,9 +147,11 @@ pub const SCATTER_CONE: f32 = core::f32::consts::PI * 4.0 / 9.0;
 pub const SCATTER_LOCK_CELLS: f32 = 3.0;
 
 /// The magazine starts here, and every collected ball pickup adds this much to
-/// it for the next round.
+/// it for the next round, up to [`MAGAZINE_MAX`].
 pub const MAGAZINE_START: u32 = 1;
 pub const BALL_PICKUP_BONUS: u32 = 1;
+/// The most balls a run can own. The opening ball plus 98 pickups fills it.
+pub const MAGAZINE_MAX: u32 = 99;
 /// Seconds between two balls of the same volley.
 pub const STREAM_INTERVAL: f32 = 0.12;
 

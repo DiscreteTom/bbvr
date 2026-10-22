@@ -192,7 +192,10 @@ impl Sim {
             Device::BallPickup => {
                 self.field.set(at.0, at.1, at.2, Entry::Empty);
                 self.field_dirty = true;
-                self.bonus += BALL_PICKUP_BONUS;
+                let room = MAGAZINE_MAX
+                    .saturating_sub(self.magazine)
+                    .saturating_sub(self.bonus);
+                self.bonus += BALL_PICKUP_BONUS.min(room);
                 events.push(Event::BallPickup { at });
             }
             Device::Scrambler { .. } => {
@@ -230,9 +233,9 @@ impl Sim {
     /// A frame can be long enough for more than one ball to be due, so the
     /// timer is drained rather than sampled once.
     ///
-    /// There is no cap on how many balls can be in the air: the magazine has no
-    /// maximum, so a run that has grown to a stream has that whole stream out
-    /// at once, one ball every [`STREAM_INTERVAL`].
+    /// There is no separate cap on how many balls can be in the air: a run at
+    /// the magazine's maximum puts all 99 out at once, one ball every
+    /// [`STREAM_INTERVAL`].
     fn emit(&mut self, dt: f32, commands: &mut Vec<BallCommand>, events: &mut Vec<Event>) {
         if self.pending == 0 {
             return;
@@ -345,17 +348,22 @@ impl Sim {
         if devices::sweep_triggered(&mut self.field) > 0 {
             self.field_dirty = true;
         }
-        // What the round won is live from the next one.
-        self.magazine += self.bonus;
+        // What the round won is live from the next one, within the run's cap.
+        self.magazine = self.magazine.saturating_add(self.bonus).min(MAGAZINE_MAX);
         self.bonus = 0;
 
         // The field grows: this round's blocks land at random positions in the
-        // room, one hit point tougher than the round before, along with a
-        // guaranteed ball pickup and up to three devices.
+        // room, one hit point tougher than the round before, along with a ball
+        // pickup while the run is below its maximum and up to three devices.
         self.batches += 1;
         let ordinal = self.batches;
         let before = self.field.entries().to_vec();
-        let gen = self.field.scatter(ordinal, &mut self.rng);
+        // A pickup still waiting in the room is a ball the player can still win.
+        // Counting it with the magazine is what makes the 98th pickup the last:
+        // the run never scatters a pickup that could take the total past 99.
+        let ball_slots = self.magazine as usize + self.field.count_pickups();
+        let with_pickup = ball_slots < MAGAZINE_MAX as usize;
+        let gen = self.field.scatter(ordinal, &mut self.rng, with_pickup);
         let new_blocks = self
             .field
             .entries()

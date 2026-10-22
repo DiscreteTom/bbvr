@@ -151,7 +151,7 @@ impl NumberPage {
     /// A value past the page's own range wears the page's overflow mark — the
     /// top value with a `+` after it — rather than the top value itself, so a
     /// block that has outgrown the page says so instead of reading as one that
-    /// has exactly the top value. The curve has no ceiling; the page does.
+    /// has exactly the top value. The field and the page share the same ceiling.
     pub fn tile(&self, hp: i32) -> SpriteTexture {
         if hp > self.highest {
             return self.overflow();

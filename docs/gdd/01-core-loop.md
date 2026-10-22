@@ -118,7 +118,7 @@ of about 125 rounds even for a player who clears nothing.
 | --- | --- |
 | Learning | Finding out how a straight ball behaves inside a box with one open face |
 | Reading | Working out which line still has a gap in it, and where the newest material is |
-| Hunting | Routing shots at the guaranteed pickup and at lasers rather than at the nearest blocks |
+| Hunting | Routing shots at the pickup while it is available and at lasers rather than at the nearest blocks |
 | Holding | Keeping the volley's damage ahead of the blocks the next round scatters, a batch that keeps doubling |
 
 The transition from Reading to Hunting is the real skill curve of the game. A

@@ -132,8 +132,8 @@ fn one_trigger_pull_fires_the_whole_magazine() {
     );
 }
 
-/// The magazine has no maximum, so neither has the air the volley is flying
-/// through: a stream puts every ball of the volley out, not the first handful.
+/// There is no separate cap on balls in flight: a volley below the magazine's
+/// 99-ball maximum puts every ball out, not the first handful.
 #[test]
 fn there_is_no_cap_on_the_balls_a_volley_can_have_in_the_air() {
     let mut sim = Sim::new(4);
@@ -199,6 +199,56 @@ fn a_collected_pickup_adds_a_ball_for_the_next_round() {
         .filter(|entry| matches!(entry, Entry::Device(crate::sim::Device::BallPickup)))
         .count();
     assert_eq!(pickups, 1, "the collected pickup is gone");
+}
+
+/// The hundredth ball is the last one. The pickup collected at 98 fills the
+/// magazine to 99, and the scatter behind that round carries no replacement.
+#[test]
+fn the_pickup_that_fills_the_magazine_is_the_last_one_scattered() {
+    let mut sim = Sim::new(4);
+    sim.field.clear();
+    sim.magazine = MAGAZINE_MAX - 1;
+    sim.field
+        .set(MID, MID, MID, Entry::Device(crate::sim::Device::BallPickup));
+
+    play_at(&mut sim, Face::NegZ);
+
+    assert_eq!(sim.magazine, MAGAZINE_MAX);
+    assert_eq!(sim.field.count_pickups(), 0);
+    let gen = sim
+        .events
+        .iter()
+        .rev()
+        .find_map(|event| match event {
+            Event::Grown { gen, .. } => Some(*gen),
+            _ => None,
+        })
+        .expect("the round scattered");
+    assert_eq!(
+        gen.pickups, 0,
+        "once the magazine is full, no +1 is generated"
+    );
+}
+
+/// While one more ball still fits, the round scatters a pickup for it. The
+/// limit is checked against both the magazine and pickups already waiting in
+/// the room, so a missed pickup still counts as a ball the run owns.
+#[test]
+fn the_last_available_pickup_is_scattered_while_one_ball_still_fits() {
+    let mut sim = Sim::new(4);
+    sim.field.clear();
+    sim.magazine = MAGAZINE_MAX - 2;
+    sim.field
+        .set(MID, MID, MID, Entry::Device(crate::sim::Device::BallPickup));
+
+    play_at(&mut sim, Face::NegZ);
+
+    assert_eq!(sim.magazine, MAGAZINE_MAX - 1);
+    assert_eq!(
+        sim.field.count_pickups(),
+        1,
+        "the room still holds the final +1"
+    );
 }
 
 /// The run's own clock counts every live frame — aiming included — and stops

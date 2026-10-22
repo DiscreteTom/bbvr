@@ -25,8 +25,8 @@ Every tunable number in these documents, in one place. Change the value here and
 | Ball pickup bonus | +1 ball, live from the next round |
 | Ball trail | A blended crossed ribbon through up to 16 recent positions, sampled every 12 mm and expiring after 0.18 s. It is 21 mm wide at the ball — half the standard ball's radius on each side — tapers to 12% of that at the tail, and fades toward transparent. Run balls use their own glow colour; the menu ball uses its pale blue |
 | Recalled ball colour | The ball's normal body, glow and trail are multiplied by 0.58 while it is returning to the gun. The menu ball uses the same dimmed value once its miss timer begins the return |
-| Ball pickups per round | 1, guaranteed |
-| Maximum magazine | None |
+| Ball pickups per round | 1 while the magazine plus pickups still waiting in the room is below 99 |
+| Maximum magazine | 99 balls: the opening ball plus 98 generated pickups |
 | Balls in flight | None: the whole magazine streams out, one ball every 0.12 s, whether or not the earlier balls are still in the air |
 | Stream interval | 0.12 s between balls |
 | Damage per impact | 1, never changes |
@@ -96,7 +96,7 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Cells the player cleared | Room again: a scatter fills empty cells first, wherever they are |
 | Clear layer in front of the field | Always at least 1 cell: the outer layer is never entered |
 | A scatter into a nearly full room | Takes the empty cells that are left; the round that takes the last one ends the run |
-| Hit points per block | The round's ordinal: the seed core is round 1 with 1 hit point, and every round after it scatters its blocks one tougher. No ceiling |
+| Hit points per block | The round's ordinal: the seed core is round 1 with 1 hit point, and every round after it scatters its blocks one tougher, capped at 99. Every block generated from batch 99 on has 99 |
 
 ### Hit point numbers
 
@@ -104,7 +104,7 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | --- | --- |
 | Where a number is worn | On the three faces facing the player — one per axis — just off the block's own surface. Each moves to the other face of its axis when the player walks around the block |
 | Number height | 38 mm of a 67 mm face |
-| Number digits | Seven-segment, one cell wide enough for three marks: a two-digit value, and the `99+` a value past the page wears. Two digits are spaced so their ink never touches: the gap between them is a quarter of a digit's own width |
+| Number digits | Seven-segment, one cell wide enough for three marks though the field caps at two digits. Two digits are spaced so their ink never touches: the gap between them is a quarter of a digit's own width |
 | Number lift off the face | 1.2 mm |
 | Number look | White seven-segment digits with a dark edge, unlit, so they read on any material |
 | Number upright | Rolled about its own face's normal until its up is the player's up, whatever the room is turned to |
@@ -139,13 +139,14 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | 3 | 3 |
 | 6 | 6 |
 | 24 | 24 |
-| n | n |
+| 98 | 98 |
+| 99 and later | 99 |
 
 ## Devices
 
 | Constant | Value |
 | --- | --- |
-| Ball pickup | Exactly one per round, guaranteed |
+| Ball pickup | Exactly one per round while the total already owned or waiting in the room is below 99; after that, none |
 | Lasers and scramblers per round | At most 3 between them; a round scatters none about 70% of the time |
 | How many once a round has a device | 1 most of the time, one more on a 30% roll, up to 3 |
 | A device is a laser | About 65% of the time; a scrambler otherwise |
@@ -221,8 +222,8 @@ Every block is the same material: what a block is, is its hit points.
 | --- | --- |
 | Voices | One impact and one shatter, shared by every block |
 | Block colour | One ramp over the hit-point range, low to high: green, yellow, amber, red, crimson, deep purple |
-| Colour ceiling | 100 hit points: every block above it wears the same deep purple, because a colour cannot keep saying "more" |
-| Number ceiling | 99 hit points: the page a number is painted on holds two digits, so every block above it wears the top value with a plus — `99+` |
+| Colour ceiling | 99 hit points: the strongest possible block wears the ramp's deep purple |
+| Number ceiling | 99 hit points: the two-digit page states every block the field can generate exactly |
 | Colour steps | The ramp is drawn finely at the bottom and coarsely at the top, because the cheap material is what the player meets first: the first ten hit points already walk from green to yellow |
 | Ball appearance | Standard pale blue |
 
@@ -236,7 +237,7 @@ Every block is the same material: what a block is, is its hit points.
 | 25 | Amber |
 | 50 | Red |
 | 75 | Crimson |
-| 100 and up | Deep purple |
+| 99 | Deep purple |
 
 ## Feedback
 

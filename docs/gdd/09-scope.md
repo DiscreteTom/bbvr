@@ -22,15 +22,15 @@ In:
   pose instead.
 - Balls coming home to the gun by leaving the window, and the round ending when
   the last one is back in the gun.
-- The ball pickup: one guaranteed in every round, worth one more ball from the
-  next round, and flying to the player when struck.
+- The ball pickup: one per round while below the 99-ball maximum, worth one more
+  ball from the next round, and flying to the player when struck.
 - The field growing out of a solid seed core: a batch of blocks scattered into
   random empty cells of the room every round — eight at the start, doubling
   every ten rounds up to 128 — along with the round's pickup and up to three
   random devices.
 - The run ending when the room is full, and the score being final.
 - The hit point curve: every round's blocks arrive one hit point tougher than
-  the round before, with no ceiling.
+  the round before, up to 99 hit points.
 - Every block wearing its hit points as a number on the three faces facing the
   player, kept upright to the player's own up however the room is turned.
 - One block shape: a full cube, sized to its cell, that mirrors a shot.
@@ -85,7 +85,7 @@ Out:
 - Nothing the player has not cleared ever retreats. The field only takes empty
   cells, and only the player's own damage ever clears one.
 - Damage per impact stays at 1 forever.
-- The player always has at least one ball, and the magazine has no maximum.
+- The player always has at least one ball, and the magazine holds at most 99.
 - The cube is never bigger than something the player can hold and turn.
 - No artificial movement is ever added to the player.
 - Nothing may be added that makes the player want to dodge.

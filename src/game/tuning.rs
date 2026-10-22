@@ -5,7 +5,7 @@
 
 use draclyn::{Color, Vec2, Vec3};
 
-use crate::sim::tuning::CELL;
+use crate::sim::tuning::{BLOCK_HP_MAX, CELL};
 
 /// How much of its cell a block cube fills.
 pub const BLOCK_FILL: f32 = 0.96;
@@ -431,17 +431,14 @@ const HP_COLOR_RAMP: [(i32, Color); 7] = [
 
 /// The hit points the ramp tops out at.
 ///
-/// This is the ceiling of the *colour*, not of the field: a block with more
-/// than this many hit points left wears the same deep purple as one that has
-/// exactly this many, because a colour cannot go on saying "more" forever.
-pub const HP_COLOR_CEILING: i32 = 100;
+/// This is the field's cap, and the top of the colour ramp.
+pub const HP_COLOR_CEILING: i32 = BLOCK_HP_MAX;
 
 /// The highest hit points a block's number can state.
 ///
-/// The page a number is painted on holds two digits, so it stops at 99, and a
-/// block past that wears the same number as one with exactly 99: the same way
-/// it wears the ramp's top colour. The curve itself has no ceiling.
-pub const HP_NUMBER_CEILING: i32 = 99;
+/// The page a number is painted on holds two digits, and the field stops at the
+/// same value, so a block always wears its exact hit points.
+pub const HP_NUMBER_CEILING: i32 = BLOCK_HP_MAX;
 
 /// The colour a block with `hp` hit points left wears.
 pub fn block_color(hp: i32) -> Color {

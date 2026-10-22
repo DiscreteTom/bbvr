@@ -50,8 +50,8 @@ fn the_seed_core_is_eight_one_hit_point_blocks_in_the_middle_of_the_room() {
     }
 }
 
-/// An opening round's scatter puts [`BLOCKS_PER_ROUND`] blocks, exactly one
-/// pickup and up to three lasers and scramblers into the room.
+/// An opening round's scatter puts [`BLOCKS_PER_ROUND`] blocks, one pickup, and
+/// up to three lasers and scramblers into the room.
 #[test]
 fn an_opening_scatter_adds_its_blocks_a_pickup_and_up_to_three_devices() {
     let mut field = Field::new();
@@ -59,7 +59,7 @@ fn an_opening_scatter_adds_its_blocks_a_pickup_and_up_to_three_devices() {
     field.seed_core();
     let before = field.count_blocks();
 
-    let gen: RoundGen = field.scatter(2, &mut rng);
+    let gen: RoundGen = field.scatter(2, &mut rng, true);
 
     assert_eq!(gen.blocks, BLOCKS_PER_ROUND, "the opening scatter");
     assert_eq!(
@@ -91,7 +91,7 @@ fn blocks_arrive_at_their_own_round_s_hit_points() {
     field.seed_core();
 
     for ordinal in 2..=6u32 {
-        let gen = field.scatter(ordinal, &mut rng);
+        let gen = field.scatter(ordinal, &mut rng, true);
         assert_eq!(gen.blocks, blocks_per_round(ordinal));
     }
 
@@ -113,6 +113,40 @@ fn blocks_arrive_at_their_own_round_s_hit_points() {
     );
 }
 
+/// The hit-point curve reaches the field's maximum at batch 99 and stays there
+/// forever. Later scatters are still made, but their material is all 99.
+#[test]
+fn blocks_stop_getting_tougher_at_the_maximum() {
+    let mut field = Field::new();
+    let mut rng = Rng::new(41);
+
+    for ordinal in [99, 100, 240] {
+        field.clear();
+        let gen = field.scatter(ordinal, &mut rng, true);
+        assert!(gen.blocks > 0);
+        assert!(
+            field
+                .entries()
+                .iter()
+                .filter_map(|entry| entry.block())
+                .all(|block| block.hp == BLOCK_HP_MAX),
+            "batch {ordinal} must not grow past {BLOCK_HP_MAX} hit points"
+        );
+    }
+}
+
+#[test]
+fn a_scatter_can_leave_out_the_pickup_without_losing_the_rest_of_the_batch() {
+    let mut field = Field::new();
+    let mut rng = Rng::new(17);
+
+    let gen = field.scatter(2, &mut rng, false);
+
+    assert_eq!(gen.pickups, 0, "the capped round scatters no pickup");
+    assert_eq!(gen.blocks, BLOCKS_PER_ROUND, "its blocks still arrive");
+    assert_eq!(field.count_pickups(), 0);
+}
+
 /// A scatter never lands on a cell that is already taken: it takes empty cells,
 /// and the material already standing is left exactly where it is.
 #[test]
@@ -121,7 +155,7 @@ fn a_scatter_only_fills_cells_that_are_empty() {
     let mut rng = Rng::new(7);
     field.seed_core();
 
-    let gen = field.scatter(2, &mut rng);
+    let gen = field.scatter(2, &mut rng, true);
 
     // The seed core is still whole: eight one-hit-point blocks nobody touched.
     let seed_blocks = field
@@ -148,7 +182,7 @@ fn a_run_s_scatters_spread_across_the_whole_room() {
     let mut rng = Rng::new(5);
     field.seed_core();
     for ordinal in 2..=40u32 {
-        field.scatter(ordinal, &mut rng);
+        field.scatter(ordinal, &mut rng, true);
     }
 
     let mut lo = (i32::MAX, i32::MAX, i32::MAX);
@@ -185,7 +219,7 @@ fn a_run_that_clears_nothing_ends_in_a_few_dozen_rounds() {
     while !field.is_full() {
         rounds += 1;
         // The seed core is batch 1, so the round's own scatter is its number + 1.
-        field.scatter(rounds + 1, &mut rng);
+        field.scatter(rounds + 1, &mut rng, true);
         assert!(rounds < 80, "the room never filled");
     }
 
@@ -204,7 +238,7 @@ fn most_rounds_carry_no_laser_or_scrambler_at_all() {
     for ordinal in 2..=200u32 {
         field.clear();
         field.seed_core();
-        let gen = field.scatter(ordinal, &mut rng);
+        let gen = field.scatter(ordinal, &mut rng, true);
         rounds += 1;
         if gen.lasers + gen.scramblers == 0 {
             bare += 1;
@@ -233,7 +267,7 @@ fn a_scatter_into_a_nearly_full_room_fills_it() {
     field.set(INNER_MIN, INNER_MIN, INNER_MIN + 1, Entry::Empty);
     assert!(!field.is_full());
 
-    field.scatter(2, &mut rng);
+    field.scatter(2, &mut rng, true);
 
     assert!(
         field.is_full(),
@@ -252,7 +286,7 @@ fn the_outer_layer_of_the_room_stays_empty_for_the_whole_run() {
     let mut ordinal = 1;
     while !field.is_full() {
         ordinal += 1;
-        field.scatter(ordinal, &mut rng);
+        field.scatter(ordinal, &mut rng, true);
     }
 
     for k in 0..GRID_N {

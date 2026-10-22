@@ -3,9 +3,12 @@
 ## The magazine
 
 - The magazine starts at one ball.
-- Every round carries one ball pickup. Striking it adds one ball.
+- Rounds carry a ball pickup while the run is below its maximum. Striking it
+  adds one ball.
 - The extra ball is live from the next round.
-- There is no maximum, and there is no way to lose a ball.
+- The magazine holds at most 99 balls, and there is no way to lose a ball.
+  Starting from one, the run generates 98 pickups and then stops scattering
+  them; pickups still waiting in the room count toward the limit.
 - One trigger pull fires the whole magazine along one locked line.
 - The count is worn on the gun, not on the panel on the other hand, as
   `remaining/total`: balls still in the gun over the round's magazine. The pair

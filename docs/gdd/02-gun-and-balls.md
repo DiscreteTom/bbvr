@@ -183,15 +183,16 @@ its own punishment.
 ## The magazine
 
 - The magazine starts at one ball.
-- Every round carries exactly one **ball pickup**, dropped into an empty cell
+- Every round carries up to one **ball pickup**, dropped into an empty cell
   like the round's blocks. It is placed before the blocks, so there is always a
   cell for it and a way to reach it.
 - A ball that strikes a pickup collects it. The pickup is worth one more ball in
   the magazine.
 - It takes effect from the next round. A pickup struck by the third ball of a
   volley does not extend that volley; the follower fires next round.
-- There is no maximum. A run that finds a pickup in most rounds ends up firing a
-  stream.
+- The maximum is 99 balls. Starting from one, a run can generate 98 pickups
+  before no more are scattered. A run that finds a pickup in most rounds ends
+  up firing a stream.
 
 The pickup is the only thing in the game that makes the player stronger, and it
 is the reason a shot deep into the cube is worth more than a shot that grazes

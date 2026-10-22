@@ -20,7 +20,7 @@ use super::ball_types::BallType;
 use super::devices::Device;
 use super::grid::{cell_of, in_bounds, Block, Entry};
 use super::rng::Rng;
-use super::tuning::MAGAZINE_START;
+use super::tuning::{BLOCK_HP_MAX, MAGAZINE_MAX, MAGAZINE_START};
 use super::{Sim, State};
 
 /// The key the run in progress is stored under in the user data directory.
@@ -131,11 +131,16 @@ impl RunSave {
                     let Some((cell, rest)) = cell_line(value) else {
                         continue;
                     };
-                    let Some(hp) = rest.trim().parse().ok() else {
+                    let Some(hp) = rest.trim().parse::<i32>().ok() else {
                         continue;
                     };
                     if hp >= 1 {
-                        save.cells.push((cell, Entry::Block(Block { hp })));
+                        save.cells.push((
+                            cell,
+                            Entry::Block(Block {
+                                hp: hp.min(BLOCK_HP_MAX),
+                            }),
+                        ));
                     }
                 }
                 "device" => {
@@ -227,15 +232,20 @@ impl Sim {
         let mut sim = Self::with_ball(0, ball);
         sim.field.clear();
         for (cell, entry) in &save.cells {
-            sim.field.set(cell.0, cell.1, cell.2, *entry);
+            let entry = match entry {
+                Entry::Block(block) => Entry::Block(Block {
+                    hp: block.hp.min(BLOCK_HP_MAX),
+                }),
+                other => *other,
+            };
+            sim.field.set(cell.0, cell.1, cell.2, entry);
         }
         sim.round = save.round.max(1);
         sim.score = save.score;
-        // A run always has at least one ball, and the magazine has no maximum:
-        // a save that has lost it — or that a hand has set to nothing — is a
-        // run that can never be fired, so it comes back with the ball a run
-        // always has rather than unplayable.
-        sim.magazine = save.magazine.max(MAGAZINE_START);
+        // A run always has at least one ball and never more than the cap: a
+        // save that has lost the magazine — or that a hand has set beyond the
+        // rule — comes back playable and legal.
+        sim.magazine = save.magazine.clamp(MAGAZINE_START, MAGAZINE_MAX);
         sim.best_round_damage = save.best_round_damage;
         sim.run_secs = save.run_secs as f32;
         // The field's own ordinal is the round's: the seed core is batch 1 and
@@ -370,6 +380,19 @@ mod tests {
         let restored = Sim::restore(&save, BallType::Standard);
         assert_eq!(restored.magazine, MAGAZINE_START);
         assert_eq!(restored.state, State::Ready);
+    }
+
+    #[test]
+    fn a_save_cannot_lift_the_magazine_or_a_block_past_their_maxima() {
+        let save = RunSave::from_text("run=1\nround=2\nmagazine=200\nblock=4,4,4,200\n")
+            .expect("the save opens");
+        assert_eq!(
+            save.cells[0].1.block().map(|block| block.hp),
+            Some(BLOCK_HP_MAX),
+            "a saved block is clamped when it is read"
+        );
+        let restored = Sim::restore(&save, BallType::Standard);
+        assert_eq!(restored.magazine, MAGAZINE_MAX);
     }
 
     /// The room a save comes back to is the room it left: a run whose field
