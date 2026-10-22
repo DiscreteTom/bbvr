@@ -294,9 +294,10 @@ device design should make all of them available.
   the eye: `remaining/total`, such as `0/10`. Everything else about the gun is
   body.
 - The left number counts the balls still in the gun: it drops by one as each
-  ball actually leaves and rises by one as each ball comes home. The right number is the
-  round's magazine, temporarily including any `+1` balls won this round; those
-  join the permanent magazine after the round.
+  ball actually leaves and rises by one as each ball comes home. The right
+  number is the round's magazine, temporarily including each `+1` ball once its
+  pickup actually reaches the gun; those bonuses join the permanent magazine
+  after the round.
 - The gun leaves a **copy of itself** where a shot was fired. The gun rides the
   hand, so the round's balls keep leaving the point the trigger was pulled at
   while the gun itself moves on; the copy is what marks that point.

@@ -285,10 +285,10 @@ the list of the runs it is measured by.
   and no longer.
 - How many balls are in the gun and in the round's magazine is worn on the gun,
   above the barrel as `remaining/total`. It is the readout the run's whole power
-  curve is about. A pickup collected this round raises the total immediately,
-  showing the temporary `+1` before it joins the next round's magazine. The
-  remaining side counts down one ball at a time as the stream leaves and back
-  up as each ball is caught.
+  curve is about. A pickup raises the total only on the frame it reaches the
+  gun, together with its catch feedback, showing the temporary `+1` before it
+  joins the next round's magazine. The remaining side counts down one ball at a
+  time as the stream leaves and back up as each ball is caught.
 - The run's numbers — the round, the score and how long the run has been going —
   are on a panel riding each of the player's hands, one apiece, standing in the
   **web between the thumb and the index finger**: the crook a hand closed around

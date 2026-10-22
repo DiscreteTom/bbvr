@@ -118,6 +118,7 @@ pub fn update(world: &mut World, dt: f32) {
         // The reward has reached the gun. It lands with the same burst, catch
         // sound and controller tick as a ball returning from the room.
         super::feedback::home(world, target_in_scene, None);
+        super::magazine::landed_pickup(world);
         despawn_recursive(world, flight.entity);
         false
     });
@@ -341,6 +342,77 @@ mod tests {
             "the blue burst marks the muzzle: {:?} vs {:?}",
             effects[0].1,
             gun
+        );
+    }
+
+    #[test]
+    fn the_ammo_ui_adds_the_bonus_only_when_the_pickup_lands() {
+        let mut world = aiming_world(12, Quat::IDENTITY);
+        let gun = world.spawn(Transform::default()).id();
+        let magazine = crate::game::magazine::spawn(&mut world, gun);
+        world.insert_resource(magazine);
+        world.resource_mut::<Game>().0.bonus = 1;
+        crate::game::magazine::update(&mut world);
+        assert_eq!(
+            world.resource::<crate::game::magazine::Magazine>().shown(),
+            Some((1, 1)),
+            "the contact alone does not change the UI"
+        );
+
+        start(&mut world, (4, 4, 4), PICKUP_COLOR, PICKUP_MESH_RADIUS);
+        let mut guard = 0;
+        while in_flight(&world) > 0 {
+            guard += 1;
+            assert!(guard < 600, "the pickup never reached the gun");
+            update(&mut world, 1.0 / 60.0);
+            crate::game::magazine::update(&mut world);
+            if in_flight(&world) > 0 {
+                assert_eq!(
+                    world.resource::<crate::game::magazine::Magazine>().shown(),
+                    Some((1, 1)),
+                    "the reward is not counted while it is still flying"
+                );
+            }
+        }
+        assert_eq!(
+            world.resource::<crate::game::magazine::Magazine>().shown(),
+            Some((2, 2)),
+            "the landing feedback and the UI +1 happen on the same frame"
+        );
+    }
+
+    #[test]
+    fn a_pickup_still_flying_at_round_end_is_withheld_until_it_lands() {
+        let mut world = aiming_world(13, Quat::IDENTITY);
+        let gun = world.spawn(Transform::default()).id();
+        let magazine = crate::game::magazine::spawn(&mut world, gun);
+        world.insert_resource(magazine);
+        start(&mut world, (4, 4, 4), PICKUP_COLOR, PICKUP_MESH_RADIUS);
+
+        {
+            let sim = &mut world.resource_mut::<Game>().0;
+            sim.magazine = 2;
+            sim.bonus = 0;
+        }
+        crate::game::magazine::settle_round(&mut world);
+        crate::game::magazine::update(&mut world);
+        assert_eq!(
+            world.resource::<crate::game::magazine::Magazine>().shown(),
+            Some((1, 1)),
+            "the bonus already in the magazine is withheld while its pickup flies"
+        );
+
+        let mut guard = 0;
+        while in_flight(&world) > 0 {
+            guard += 1;
+            assert!(guard < 600, "the pickup never reached the gun");
+            update(&mut world, 1.0 / 60.0);
+            crate::game::magazine::update(&mut world);
+        }
+        assert_eq!(
+            world.resource::<crate::game::magazine::Magazine>().shown(),
+            Some((2, 2)),
+            "the landing releases the deferred bonus into the readout"
         );
     }
 

@@ -22,6 +22,11 @@ pub struct Magazine {
     pub(crate) root: Entity,
     gun: Entity,
     label: Entity,
+    /// `+1` balls whose pickup reached the gun during the live round.
+    landed_bonus: u32,
+    /// `+1` balls already folded into the magazine at round end whose pickup
+    /// is still flying to the gun; the UI withholds them until they land.
+    deferred_bonus: u32,
     /// The pair already written, so a resting frame costs nothing.
     drawn: Option<(u32, u32)>,
 }
@@ -43,6 +48,8 @@ pub fn spawn(world: &mut World, gun: Entity) -> Magazine {
         root,
         gun,
         label,
+        landed_bonus: 0,
+        deferred_bonus: 0,
         drawn: None,
     }
 }
@@ -55,13 +62,6 @@ impl Magazine {
     }
 }
 
-/// What the gun is holding: the round's temporary total less the balls that
-/// have actually left it and have not yet come home.
-pub fn remaining_balls(sim: &crate::sim::Sim) -> u32 {
-    let total = sim.magazine.saturating_add(sim.bonus);
-    total.saturating_sub(sim.balls.len() as u32)
-}
-
 /// Write the current pair, if it changed, and keep the panel with the gun.
 pub fn update(world: &mut World) {
     let Some((root, gun, label, drawn)) = world
@@ -72,10 +72,12 @@ pub fn update(world: &mut World) {
     };
     let (remaining, total) = {
         let sim = &world.resource::<Game>().0;
-        // Pickups won this round are already visible in the total, but remain
-        // separate from the physical balls still in the gun until the round
-        // ends and the bonus joins the magazine.
-        (remaining_balls(sim), sim.magazine + sim.bonus)
+        let magazine = world.resource::<Magazine>();
+        let total = sim
+            .magazine
+            .saturating_add(magazine.landed_bonus)
+            .saturating_sub(magazine.deferred_bonus);
+        (total.saturating_sub(sim.balls.len() as u32), total)
     };
     if drawn != Some((remaining, total)) {
         let content = format!("{remaining}/{total}");
@@ -100,6 +102,36 @@ pub fn update(world: &mut World) {
         } else {
             gun_pose.scale
         };
+    }
+}
+
+/// A pickup has reached the gun. Only now does its `+1` join the UI total.
+pub fn landed_pickup(world: &mut World) {
+    let Some(mut magazine) = world.get_resource_mut::<Magazine>() else {
+        return;
+    };
+    if magazine.deferred_bonus > 0 {
+        magazine.deferred_bonus -= 1;
+    } else {
+        magazine.landed_bonus = magazine.landed_bonus.saturating_add(1);
+    }
+}
+
+/// The simulation has folded this round's bonuses into the magazine. Any
+/// pickup still flying is withheld from the displayed total until it lands.
+pub fn settle_round(world: &mut World) {
+    let deferred = super::flight::in_flight(world) as u32;
+    if let Some(mut magazine) = world.get_resource_mut::<Magazine>() {
+        magazine.landed_bonus = 0;
+        magazine.deferred_bonus = deferred;
+    }
+}
+
+/// Forget bonuses that belonged to the previous run.
+pub fn reset_round_bonus(world: &mut World) {
+    if let Some(mut magazine) = world.get_resource_mut::<Magazine>() {
+        magazine.landed_bonus = 0;
+        magazine.deferred_bonus = 0;
     }
 }
 
@@ -191,8 +223,15 @@ mod tests {
         update(&mut world);
         assert_eq!(
             world.resource::<Magazine>().shown(),
+            Some((7, 7)),
+            "touching a pickup does not change the UI yet"
+        );
+        landed_pickup(&mut world);
+        update(&mut world);
+        assert_eq!(
+            world.resource::<Magazine>().shown(),
             Some((8, 8)),
-            "a pickup won this round is added to both temporary sides"
+            "the pickup's arrival adds its +1 to both temporary sides"
         );
         assert_eq!(written(&world), "8/8");
 

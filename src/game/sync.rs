@@ -232,7 +232,10 @@ fn handle_events(world: &mut World, walls: &[Vec3]) {
     super::haptics::on_events(world, &events);
     for event in &events {
         match event {
-            crate::sim::Event::RoundEnded { round, .. } => round_ended(world, *round),
+            crate::sim::Event::RoundEnded { round, .. } => {
+                super::magazine::settle_round(world);
+                round_ended(world, *round)
+            }
             crate::sim::Event::Grown { gen, new_blocks } => {
                 super::growth::begin(world, new_blocks.clone());
                 log::info!(

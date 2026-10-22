@@ -90,6 +90,7 @@ pub fn set(world: &mut World, phase: Run) {
 pub fn start_run(world: &mut World) {
     forget_views(world);
     super::growth::clear(world);
+    super::magazine::reset_round_bonus(world);
     super::sync::restore_the_room(world);
     world.resource_mut::<Game>().0 = Sim::new(super::input::fresh_seed());
     // The player has been reading the menu and looking about, and the room has
@@ -145,6 +146,7 @@ pub fn resume(world: &mut World) -> bool {
     }
     forget_views(world);
     super::growth::clear(world);
+    super::magazine::reset_round_bonus(world);
     super::sync::restore_the_room(world);
     world.resource_mut::<Game>().0 = restored;
     // The saved room has never been in this player's hands, and a run opens
