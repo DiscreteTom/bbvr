@@ -7,7 +7,7 @@
 //! does with it: clearing a cell buys it back only until the next scatter wants
 //! it again.
 
-use super::devices::Device;
+use super::devices::{Device, EnabledDevices};
 use super::grid::{batch_hit_points, blocks_per_round, Block, Entry, Field};
 use super::rng::Rng;
 use super::tuning::*;
@@ -19,6 +19,7 @@ pub struct RoundGen {
     pub pickups: i32,
     pub lasers: i32,
     pub scramblers: i32,
+    pub golden: i32,
 }
 
 impl Field {
@@ -46,7 +47,13 @@ impl Field {
     /// scatter fills what it can: the round that fills the last cell is the
     /// round the run ends on, and the stats say what actually landed.
     pub fn scatter(&mut self, ordinal: u32, rng: &mut Rng, with_pickup: bool) -> RoundGen {
-        self.scatter_blocks(blocks_per_round(ordinal), ordinal, rng, with_pickup)
+        self.scatter_with(
+            blocks_per_round(ordinal),
+            ordinal,
+            rng,
+            with_pickup,
+            EnabledDevices::ALL,
+        )
     }
 
     /// Scatter a fixed number of blocks, using the same device and pickup rules
@@ -58,15 +65,16 @@ impl Field {
         rng: &mut Rng,
         with_pickup: bool,
     ) -> RoundGen {
-        self.scatter_blocks(blocks, ordinal, rng, with_pickup)
+        self.scatter_with(blocks, ordinal, rng, with_pickup, EnabledDevices::ALL)
     }
 
-    fn scatter_blocks(
+    pub fn scatter_with(
         &mut self,
         blocks: i32,
         ordinal: u32,
         rng: &mut Rng,
         with_pickup: bool,
+        enabled: EnabledDevices,
     ) -> RoundGen {
         let mut stats = RoundGen::default();
         let mut free = self.empty_cells();
@@ -81,12 +89,12 @@ impl Field {
             self.set(cell.0, cell.1, cell.2, Entry::Device(Device::BallPickup));
             stats.pickups += 1;
         }
-        let devices = roll_device_count(rng);
+        let devices = roll_device_count(rng, enabled);
         for _ in 0..devices {
             let Some(cell) = take_random(&mut free, rng) else {
                 break;
             };
-            let device = if rng.bool_with(LASER_SHARE) {
+            let device = if enabled.laser && (!enabled.scrambler || rng.bool_with(LASER_SHARE)) {
                 Device::laser(rng)
             } else {
                 Device::scrambler()
@@ -96,6 +104,16 @@ impl Field {
                 _ => stats.scramblers += 1,
             }
             self.set(cell.0, cell.1, cell.2, Entry::Device(device));
+        }
+
+        // The mystery ball is independent of the optional laser/scrambler
+        // filter: it is a future-content placeholder, not a device the player
+        // can currently switch on.
+        if rng.bool_with(GOLDEN_DEVICE_CHANCE) {
+            if let Some(cell) = take_random(&mut free, rng) {
+                self.set(cell.0, cell.1, cell.2, Entry::Device(Device::golden()));
+                stats.golden += 1;
+            }
         }
 
         // Then the round's blocks, at the round's own hit points.
@@ -123,7 +141,10 @@ fn take_random(free: &mut Vec<(i32, i32, i32)>, rng: &mut Rng) -> Option<(i32, i
 
 /// How many lasers and scramblers one round scatters between them: usually
 /// none, and never more than [`DEVICES_PER_ROUND_MAX`].
-fn roll_device_count(rng: &mut Rng) -> u32 {
+fn roll_device_count(rng: &mut Rng, enabled: EnabledDevices) -> u32 {
+    if !enabled.any() {
+        return 0;
+    }
     if !rng.bool_with(DEVICE_ROUND_CHANCE) {
         return 0;
     }

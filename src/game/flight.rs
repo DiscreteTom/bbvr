@@ -2,7 +2,8 @@
 //!
 //! A pickup that simply disappears and increments a number is a counter. A
 //! pickup that flies home to the gun is a thing the player earned, and it is
-//! visible from wherever they happened to be looking.
+//! visible from wherever they happened to be looking. Its flight wears the
+//! player's current ball model in the dim colour of a recalled shot.
 //!
 //! The reward comes home the way a shot ball does: it heads for the muzzle, and
 //! its flight is measured in the play space rather than the room's own, so a
@@ -13,10 +14,9 @@
 //! not a ball that has to weather a flight around the cube.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{despawn_recursive, Color, Mesh3D, Sphere3D, Transform, Vec3};
+use draclyn::{despawn_recursive, Transform, Vec3};
 
-use crate::game::components::CubePose;
-use crate::game::effects::scaled;
+use crate::game::components::{CubePose, Game};
 use crate::game::tuning::*;
 use crate::sim::grid::cell_center;
 use crate::sim::Event;
@@ -46,33 +46,15 @@ impl Flights {
 }
 
 /// Send a collected pickup home to the gun.
-pub fn start(world: &mut World, at: (i32, i32, i32), color: Color, radius: f32) {
+pub fn start(world: &mut World, at: (i32, i32, i32)) {
     // The reward is drawn in the room's own space, like everything the
     // simulation owns, but its flight is measured in the player's: the pickup's
     // place is read out into the play space here, and turned back into the
     // room's on every frame it is drawn.
     let pose = *world.resource::<CubePose>();
     let from = pose.to_world(cell_center(at.0, at.1, at.2));
-    let entity = world
-        .spawn((
-            Mesh3D::sphere_with(
-                Sphere3D {
-                    radius,
-                    height: radius * 2.0,
-                    radial_segments: 10,
-                    rings: 6,
-                    ..Default::default()
-                },
-                color,
-            )
-            .single_sided()
-            .emissive_color(scaled(color, 0.5)),
-            Transform {
-                translation: pose.to_local(from),
-                ..Default::default()
-            },
-        ))
-        .id();
+    let ball = world.resource::<Game>().0.ball_type;
+    let entity = super::balls::spawn_recalled(world, ball, pose.to_local(from));
     let secs = ((super::rules::home_target(world) - from).length() / COLLECT_FLIGHT_SPEED)
         .max(COLLECT_FLIGHT_MIN);
     world.resource_mut::<Flights>().list.push(Flight {
@@ -134,7 +116,7 @@ pub fn in_flight(world: &World) -> usize {
 pub fn on_event(world: &mut World, event: &Event) -> bool {
     match event {
         Event::BallPickup { at } => {
-            start(world, *at, PICKUP_COLOR, PICKUP_MESH_RADIUS);
+            start(world, *at);
             true
         }
         _ => false,
@@ -148,8 +130,8 @@ mod tests {
     use crate::game::effects::test_support::world_with;
     use draclyn::ecs::prelude::QueryState;
     use draclyn::{
-        AudioStreamPlayer2D, Haptic, Particles3D, Quat, XrError, XrFrame, XrHand, XrInterface,
-        XrRuntime, XrSessionState,
+        AudioStreamPlayer2D, Color, Haptic, Mesh3D, Particles3D, Quat, XrError, XrFrame, XrHand,
+        XrInterface, XrRuntime, XrSessionState,
     };
 
     /// A world with the room turned as asked and its simulation told the muzzle
@@ -242,7 +224,7 @@ mod tests {
     /// Fly one reward from `cell` to the end and report where it was last seen,
     /// in the play space.
     fn fly_to_the_end(world: &mut World, cell: (i32, i32, i32)) -> Vec3 {
-        start(world, cell, PICKUP_COLOR, PICKUP_MESH_RADIUS);
+        start(world, cell);
         let entity = world.resource::<Flights>().list[0].entity;
         let mut landed = seen(world, entity);
         let mut elapsed = 0.0;
@@ -259,7 +241,7 @@ mod tests {
     #[test]
     fn a_flight_ends_at_the_gun_and_leaves_nothing_behind() {
         let mut world = aiming_world(1, Quat::IDENTITY);
-        start(&mut world, (4, 4, 4), PICKUP_COLOR, PICKUP_MESH_RADIUS);
+        start(&mut world, (4, 4, 4));
         let entity = world.resource::<Flights>().list[0].entity;
         assert!(world.resource::<Flights>().list[0].secs >= COLLECT_FLIGHT_MIN);
 
@@ -297,6 +279,26 @@ mod tests {
             landed.distance(muzzle(&world)) < 0.05,
             "and lands on the muzzle: {:.3} m off",
             landed.distance(muzzle(&world))
+        );
+    }
+
+    #[test]
+    fn a_collected_pickup_wears_the_current_balls_model_and_recall_colour() {
+        let mut world = aiming_world(2, Quat::IDENTITY);
+        world.resource_mut::<Game>().0.ball_type = crate::sim::BallType::Drift;
+        start(&mut world, (4, 4, 4));
+        let entity = world.resource::<Flights>().list[0].entity;
+        let mesh = world.get::<Mesh3D>(entity).expect("the reward mesh");
+
+        assert_eq!(mesh.color, recalled_ball_color(crate::sim::BallType::Drift));
+        assert!(
+            mesh.emissive != ball_glow_color(crate::sim::BallType::Drift),
+            "the reward wears the dim glow of a recalled shot"
+        );
+        let mut children = QueryState::<&draclyn::ChildOf>::new(&mut world);
+        assert!(
+            children.iter(&world).any(|child| child.0 == entity),
+            "the selected ball's model details come home with it"
         );
     }
 
@@ -359,7 +361,7 @@ mod tests {
             "the contact alone does not change the UI"
         );
 
-        start(&mut world, (4, 4, 4), PICKUP_COLOR, PICKUP_MESH_RADIUS);
+        start(&mut world, (4, 4, 4));
         let mut guard = 0;
         while in_flight(&world) > 0 {
             guard += 1;
@@ -387,7 +389,7 @@ mod tests {
         let gun = world.spawn(Transform::default()).id();
         let magazine = crate::game::magazine::spawn(&mut world, gun);
         world.insert_resource(magazine);
-        start(&mut world, (4, 4, 4), PICKUP_COLOR, PICKUP_MESH_RADIUS);
+        start(&mut world, (4, 4, 4));
 
         {
             let sim = &mut world.resource_mut::<Game>().0;
@@ -419,7 +421,7 @@ mod tests {
     #[test]
     fn a_reward_never_fills_the_view_on_its_way_in() {
         let mut world = aiming_world(7, Quat::IDENTITY);
-        start(&mut world, (8, 8, 8), PICKUP_COLOR, PICKUP_MESH_RADIUS);
+        start(&mut world, (8, 8, 8));
         let entity = world.resource::<Flights>().list[0].entity;
 
         let mut widest: f32 = 0.0;
@@ -431,7 +433,7 @@ mod tests {
                 break;
             };
             let distance = seen(&world, entity).distance(eye(&world)).max(0.05);
-            let radius = PICKUP_MESH_RADIUS * transform.scale.x;
+            let radius = crate::sim::BallType::Standard.diameter() * 0.5 * transform.scale.x;
             widest = widest.max((radius / distance).atan());
         }
 
@@ -457,7 +459,7 @@ mod tests {
             Quat::from_rotation_y(2.4) * Quat::from_rotation_x(-0.9),
         ] {
             let mut world = aiming_world(3, turn);
-            start(&mut world, (4, 4, 4), PICKUP_COLOR, PICKUP_MESH_RADIUS);
+            start(&mut world, (4, 4, 4));
             let entity = world.resource::<Flights>().list[0].entity;
             assert!(
                 seen(&world, entity)

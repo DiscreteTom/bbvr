@@ -24,7 +24,8 @@ const LABEL_PANEL_HEIGHT: f32 = 0.0805;
 /// The radius of the sphere through every corner of a menu cube.
 pub(super) const CUBE_RADIUS: f32 = CUBE_SIDE * 0.866_025_4;
 pub(super) const LABEL_DROP: f32 = CUBE_RADIUS + LABEL_LIFT + LABEL_PANEL_HEIGHT * 0.5;
-const TITLE_HEIGHT: f32 = 0.085;
+pub(super) const TITLE_BLOCK: f32 = 0.032;
+const TITLE_GAP: f32 = 0.0035;
 const LABEL_CANVAS: Vec2 = Vec2::new(640.0, 112.0);
 const LABEL_METERS: Vec2 = Vec2::new(0.46, LABEL_PANEL_HEIGHT);
 
@@ -41,10 +42,21 @@ pub(super) struct MenuCube {
     pub spin: Vec3,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub(super) struct TitleBlock {
+    pub entity: Entity,
+    pub base: Vec3,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub(super) enum Target {
+    Item(Item),
+    Title(Entity),
+}
+
 pub(super) struct Built {
     pub root: Entity,
-    pub title: Entity,
-    pub title_at: Vec3,
+    pub title_blocks: Vec<TitleBlock>,
     pub items: Vec<MenuCube>,
 }
 
@@ -60,11 +72,8 @@ pub(super) fn spawn(world: &mut World, labels: &[(Item, String)]) -> Built {
     let rows = labels.len().div_ceil(columns).max(1);
     let top = (rows.saturating_sub(1)) as f32 * CUBE_GAP_Y * 0.5;
 
-    let title_at = Vec3::new(0.0, top + 0.32, GRID_DEPTH);
-    let title = spawn_label(world, "BBVR", TITLE_HEIGHT);
-    if let Some(mut transform) = world.get_mut::<Transform>(title) {
-        transform.translation = title_at;
-    }
+    let title_at = Vec3::new(0.0, top + 0.34, GRID_DEPTH);
+    let title_blocks = spawn_title(world, root, title_at);
 
     let mut items = Vec::with_capacity(labels.len());
     for (slot, (item, text)) in labels.iter().enumerate() {
@@ -109,10 +118,59 @@ pub(super) fn spawn(world: &mut World, labels: &[(Item, String)]) -> Built {
 
     Built {
         root,
-        title,
-        title_at,
+        title_blocks,
         items,
     }
+}
+
+fn spawn_title(world: &mut World, root: Entity, center: Vec3) -> Vec<TitleBlock> {
+    const LETTERS: [[&str; 7]; 4] = [
+        [
+            "11110", "10001", "10001", "11110", "10001", "10001", "11110",
+        ],
+        [
+            "11110", "10001", "10001", "11110", "10001", "10001", "11110",
+        ],
+        [
+            "10001", "10001", "10001", "10001", "01010", "01010", "00100",
+        ],
+        [
+            "11110", "10001", "10001", "11110", "10100", "10010", "10001",
+        ],
+    ];
+    let step = TITLE_BLOCK + TITLE_GAP;
+    let letter_width = 5.0 * step;
+    let gap = step * 0.75;
+    let total_width = letter_width * LETTERS.len() as f32 + gap * (LETTERS.len() - 1) as f32;
+    let mut blocks = Vec::new();
+    for (letter_index, letter) in LETTERS.iter().enumerate() {
+        let left = -total_width * 0.5 + letter_index as f32 * (letter_width + gap);
+        for (row, line) in letter.iter().enumerate() {
+            for (column, ink) in line.chars().enumerate() {
+                if ink != '1' {
+                    continue;
+                }
+                let base = center
+                    + Vec3::new(
+                        left + (column as f32 + 0.5) * step,
+                        (3 - row as i32) as f32 * step,
+                        0.0,
+                    );
+                let entity = world
+                    .spawn((
+                        Mesh3D::cube(TITLE_BLOCK, block_color(1)).single_sided(),
+                        Transform {
+                            translation: base,
+                            ..Default::default()
+                        },
+                        ChildOf(root),
+                    ))
+                    .id();
+                blocks.push(TitleBlock { entity, base });
+            }
+        }
+    }
+    blocks
 }
 
 fn spawn_label(world: &mut World, text: &str, height: f32) -> Entity {
@@ -183,12 +241,6 @@ pub(super) fn animate(world: &mut World, root: Entity, items: &[MenuCube]) {
         }
         below_label(world, cube_world.translation, cube.label, eye, up);
     }
-
-    let menu = world.resource::<super::MainMenu>();
-    if let Some(entity) = menu.title {
-        let at = root_pose.translation + root_pose.rotation * menu.title_at;
-        face_at(world, at, entity, eye, up);
-    }
 }
 
 fn signed_speed(rng: &mut Rng, low: f32, high: f32) -> f32 {
@@ -219,15 +271,6 @@ fn below_label(world: &mut World, center: Vec3, label: Entity, eye: Vec3, up: Ve
     }
 }
 
-fn face_at(world: &mut World, at: Vec3, label: Entity, eye: Vec3, up: Vec3) {
-    let out = (eye - at).normalize_or(Vec3::Z);
-    let world_rotation = face_rotation(up, out);
-    if let Some(mut transform) = world.get_mut::<Transform>(label) {
-        transform.translation = at;
-        transform.rotation = world_rotation;
-    }
-}
-
 fn eye_in_world(world: &World) -> Option<Vec3> {
     let head = world.get_resource::<Aim>()?.head;
     let (translation, rotation) = world
@@ -243,12 +286,13 @@ pub(super) fn hit_ray(
     world: &World,
     root: Entity,
     items: &[MenuCube],
+    title_blocks: &[TitleBlock],
     origin: Vec3,
     direction: Vec3,
     reach: f32,
-) -> Option<(Item, Vec3, Transform)> {
+) -> Option<(Target, Vec3, Transform)> {
     let root_pose = *world.get::<Transform>(root)?;
-    let mut nearest: Option<(Item, f32, Transform)> = None;
+    let mut nearest: Option<(Target, f32, Transform)> = None;
     for cube in items {
         let local = *world.get::<Transform>(cube.entity)?;
         let placed = world_of(root_pose, local);
@@ -257,7 +301,22 @@ pub(super) fn hit_ray(
         if let Some(t) = ray_box(from, ray * reach, CUBE_SIDE * 0.5, 0.0) {
             let distance = t * reach;
             if nearest.map(|(_, at, _)| distance < at).unwrap_or(true) {
-                nearest = Some((cube.item, distance, placed));
+                nearest = Some((Target::Item(cube.item), distance, placed));
+            }
+        }
+    }
+    for block in title_blocks {
+        let local = Transform {
+            translation: block.base,
+            ..Default::default()
+        };
+        let placed = world_of(root_pose, local);
+        let from = placed.rotation.inverse() * (origin - placed.translation);
+        let ray = placed.rotation.inverse() * direction;
+        if let Some(t) = ray_box(from, ray * reach, TITLE_BLOCK * 0.5, 0.0) {
+            let distance = t * reach;
+            if nearest.map(|(_, at, _)| distance < at).unwrap_or(true) {
+                nearest = Some((Target::Title(block.entity), distance, placed));
             }
         }
     }
@@ -269,16 +328,17 @@ pub(super) fn hit_segment(
     world: &World,
     root: Entity,
     items: &[MenuCube],
+    title_blocks: &[TitleBlock],
     from: Vec3,
     to: Vec3,
-) -> Option<(Item, Vec3)> {
+) -> Option<(Target, Vec3)> {
     let root_pose = *world.get::<Transform>(root)?;
     let delta = to - from;
     let length = delta.length();
     if length <= f32::EPSILON {
         return None;
     }
-    let mut nearest: Option<(Item, f32)> = None;
+    let mut nearest: Option<(Target, f32)> = None;
     for cube in items {
         let local = *world.get::<Transform>(cube.entity)?;
         let placed = world_of(root_pose, local);
@@ -291,7 +351,26 @@ pub(super) fn hit_segment(
             crate::game::tuning::MENU_BALL_RADIUS,
         ) {
             if nearest.map(|(_, at)| t < at).unwrap_or(true) {
-                nearest = Some((cube.item, t));
+                nearest = Some((Target::Item(cube.item), t));
+            }
+        }
+    }
+    for block in title_blocks {
+        let local = Transform {
+            translation: block.base,
+            ..Default::default()
+        };
+        let placed = world_of(root_pose, local);
+        let local_from = placed.rotation.inverse() * (from - placed.translation);
+        let local_to = placed.rotation.inverse() * (to - placed.translation);
+        if let Some(t) = ray_box(
+            local_from,
+            local_to - local_from,
+            TITLE_BLOCK * 0.5,
+            crate::game::tuning::MENU_BALL_RADIUS,
+        ) {
+            if nearest.map(|(_, at)| t < at).unwrap_or(true) {
+                nearest = Some((Target::Title(block.entity), t));
             }
         }
     }

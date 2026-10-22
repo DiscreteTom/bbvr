@@ -190,6 +190,12 @@ pub fn play(world: &mut World, events: &[Event], walls: &[WallHit]) {
                     volume: Volume::Decibels(-2.0),
                     speed: 1.0,
                 }),
+                Event::GoldenFound { at } => queued.push(Play::At {
+                    clip: sfx.pickup.clone(),
+                    cell: *at,
+                    volume: Volume::Decibels(-2.0),
+                    speed: 0.8,
+                }),
                 Event::Scrambled { pos, .. } => queued.push(Play::AtLocal {
                     clip: sfx.warble.clone(),
                     at: *pos,

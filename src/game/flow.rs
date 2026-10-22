@@ -93,15 +93,17 @@ pub fn start_run(world: &mut World) {
 
 /// Start a fresh run in `mode` and play it.
 pub fn start_run_in(world: &mut World, mode: GameMode) {
+    let (ball, devices) = {
+        let profile = &world.resource::<super::meta::Meta>().profile;
+        (profile.selected_ball, profile.enabled_devices())
+    };
     forget_views(world);
     super::growth::clear(world);
     super::magazine::reset_round_bonus(world);
     super::sync::restore_the_room(world);
-    world.resource_mut::<Game>().0 = Sim::with_mode(
-        super::input::fresh_seed(),
-        crate::sim::BallType::Standard,
-        mode,
-    );
+    let mut sim = Sim::with_mode(super::input::fresh_seed(), ball, mode);
+    sim.devices = devices;
+    world.resource_mut::<Game>().0 = sim;
     // The player has been reading the menu and looking about, and the room has
     // held its place in the world while they did. A fresh run opens with the
     // room in front of them rather than wherever the last one left it — or in a
@@ -146,8 +148,12 @@ pub fn resume_in(world: &mut World, mode: GameMode) -> bool {
     };
     // The run is played with the ball the game is played with, exactly as a
     // fresh one is: the save does not carry a ball type.
-    let ball = world.resource::<Game>().0.ball_type;
-    let restored = Sim::restore(&save, ball);
+    let (ball, devices) = {
+        let profile = &world.resource::<super::meta::Meta>().profile;
+        (profile.selected_ball, profile.enabled_devices())
+    };
+    let mut restored = Sim::restore(&save, ball);
+    restored.devices = devices;
     // A save whose room comes back full is a run that was already over when it
     // was written — a file from some other build, or one a hand has edited —
     // and a full room has no move left in it. It is let go of rather than

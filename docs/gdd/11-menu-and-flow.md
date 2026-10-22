@@ -56,6 +56,7 @@ The mode-selection screen offers:
 | --- | --- |
 | Arcade | Opens the arcade run actions and leaderboard |
 | Endless | Opens the endless run actions |
+| Gallery | Opens the arcade-wall collection and loadout screen |
 | Help | Opens the headset controls reference |
 | Settings | Opens the adjustments and language panel |
 | Credits | Opens who made the game |
@@ -93,9 +94,13 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   music and the AI model that generated it (see
   [12-music.md](./12-music.md)), the engine it is built on, and the version of
   the running build along the foot of the panel.
-- Help, settings and credits are drawn **instead of** the mode-selection cubes.
-  The leaderboard is drawn instead of the arcade screen. The screen that opened
-  the panel comes back when it closes.
+- Gallery, help, settings and credits are drawn **instead of** the
+  mode-selection cubes. The leaderboard is drawn instead of the arcade screen.
+  The screen that opened the panel comes back when it closes.
+- The **gallery** shows every ball, gun, and device on a curved exhibition wall.
+  The gun's laser hovering over an item reads its name, description, and state.
+  Ball and gun cubes equip; device cubes toggle lasers and scramblers. See
+  [13-gallery-and-content.md](./13-gallery-and-content.md).
 - Selecting *quit* fires the usual cube break burst. The app waits for that
   burst to finish before standing the menu down and requesting exit, so the
   click never ends on a frozen first frame of its own effect. The quit cube,
@@ -167,6 +172,9 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
 - The cube grid is summoned in front of the player and then holds its place.
   Looking around, walking, or recentring does not make the selected cube slide
   with the head; a recentre puts the whole grid back in front of the player.
+- The `BBVR` title above the grid is made of small one-hit-point blocks. The
+  menu laser and ball can strike each block. Breaking the final block unlocks
+  the black Draclyn ball and the Draclyn gun for the profile.
 
 ## The pause menu
 
@@ -236,8 +244,8 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
 
 ## What the menu does with the room
 
-- While a panel is the interface — help, the leaderboard, the settings, the
-  credits or the summary — the room and the gun step aside rather than sitting
+- While a panel is the interface — the gallery, help, the leaderboard, the
+  settings, the credits or the summary — the room and the gun step aside rather than sitting
   between the player and the text. Stepping aside is a fade on the run's side,
   not a cut (see
   [The interface fades, and one layer moves at a time](#the-interface-fades-and-one-layer-moves-at-a-time)).

@@ -133,14 +133,14 @@ A laser firing is the largest event in the game and should be staged like one.
 
 ### Ball pickup
 
-- A pickup must read as desirable from a distance: brighter than everything
-  around it, and the only green thing in the cube.
+- A pickup must read as desirable from a distance: white and bright, with its
+  `+1` marker clear against the field.
 - A pickup is the loudest single sound in the game. It should feel like an
   event even when the player was not looking at it.
-- Collection sends a visible object travelling to the player, so the reward
-  arrives rather than simply appearing in a counter. When the `+1` reaches the
-  gun, it uses the same home burst, catch sound and controller tick as a ball
-  returning from the room.
+- Collection sends a dimmed copy of the equipped ball travelling to the player,
+  so the reward arrives rather than simply appearing in a counter. When the
+  copy reaches the gun, it uses the same home burst, catch sound and controller
+  tick as a ball returning from the room.
 
 ### Scrambler
 

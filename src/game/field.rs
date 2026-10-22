@@ -169,6 +169,7 @@ fn spawn_device(world: &mut World, center: Vec3, device: Device) -> Entity {
         Device::Laser { .. } => (CELL * 0.30, LASER_COLOR),
         Device::BallPickup => (pickup_radius(), PICKUP_COLOR),
         Device::Scrambler { .. } => (scrambler_radius(), SCRAMBLER_COLOR),
+        Device::Golden { .. } => (scrambler_radius(), GOLDEN_DEVICE_COLOR),
     };
     let entity = world
         .spawn((
@@ -256,6 +257,15 @@ mod tests {
             world.get::<Collider3D>(block).is_some(),
             "and it is its own collision"
         );
+    }
+
+    #[test]
+    fn the_ball_pickup_is_drawn_in_the_standard_balls_white() {
+        assert_eq!(PICKUP_COLOR, ball_color(crate::sim::BallType::Standard));
+
+        let mut world = world_with(1);
+        let pickup = spawn_device(&mut world, Vec3::ZERO, Device::BallPickup);
+        assert_eq!(world.get::<Mesh3D>(pickup).unwrap().color, PICKUP_COLOR);
     }
 
     /// A block collides as the cube it is drawn as. The collider used to be a

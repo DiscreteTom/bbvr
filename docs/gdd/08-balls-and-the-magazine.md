@@ -22,14 +22,22 @@ is the thing worth routing a shot for.
 
 ## What a ball type is
 
-A ball type has three properties: **size**, **speed** and **appearance**.
+A ball type has four properties: **model**, **size**, **speed** and
+**description**.
 
 The rule that holds the whole system together: **every ball deals exactly 1 hit
 point per impact, always.** Size and speed change how a ball travels, never how
 much damage it does, and nothing changes the magazine.
 
-There is no shop and no currency: every player has the standard ball, and the
-rest of the catalogue is content for a later phase.
+There is no shop and no currency: the player earns catalogued balls through
+arcade finishes, while the Draclyn ball is found by breaking the title. The
+gallery holds the full catalogue and the equip choice; there is still only one
+ball equipped for a run.
+
+The starting white ball is 42 mm at 1.8 m/s. The catalogue adds a 26 mm Pebble,
+50 mm Drift, 34 mm Dart, 98 mm Cannon, and the 46 mm black Draclyn ball. Their
+unlock conditions and descriptions are in
+[13-gallery-and-content.md](./13-gallery-and-content.md).
 
 ### Size
 
@@ -43,7 +51,7 @@ Size decides exactly one thing: **which gaps the ball can fit through.**
 | Size | Fits through | Character |
 | --- | --- | --- |
 | Small | Any gap, including a single empty cell | 26 mm: threads the narrowest tunnels in the field |
-| Standard | Single-cell gaps | 42 mm: the ball every run is played with |
+| Standard | Single-cell gaps | 42 mm: the balanced starting ball |
 | Large | Only gaps two cells wide or more | 98 mm: needs the field to have been opened up first, and sweeps more of it as it travels |
 
 This is a real trade in both directions. Small balls reach places nothing else
@@ -72,9 +80,9 @@ never changes how well the player does.
 
 ### Appearance
 
-Purely cosmetic: material, colour, and the sound family of the impacts.
-Appearance is the cheapest thing in the catalogue and the thing to give away
-first.
+Purely cosmetic: the world model, material, colour, and the sound family of the
+impacts. A selected ball keeps that model in play, in the recalled return, and
+on a collected `+1` pickup's flight home.
 
 ## Design rules for the catalogue
 

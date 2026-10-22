@@ -39,7 +39,7 @@ pub const fn run_key(mode: GameMode) -> &'static str {
 ///
 /// A file that does not name this version is turned away rather than guessed
 /// at: a run read back wrong is worse than no run at all.
-pub const RUN_VERSION: u32 = 2;
+pub const RUN_VERSION: u32 = 3;
 
 /// One run, as the end of its last round left it.
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -113,6 +113,9 @@ impl RunSave {
                 Entry::Device(Device::Scrambler { .. }) => {
                     text.push_str(&format!("device={i},{j},{k},scrambler\n"));
                 }
+                Entry::Device(Device::Golden { .. }) => {
+                    text.push_str(&format!("device={i},{j},{k},golden\n"));
+                }
                 Entry::Empty => {}
             }
         }
@@ -172,8 +175,8 @@ impl RunSave {
                 _ => {}
             }
         }
-        // Version 1 predates modes and was always an arcade run.
-        matches!(version, Some(1 | RUN_VERSION)).then_some(save)
+        // Versions 1 and 2 predate the golden mystery device.
+        matches!(version, Some(1 | 2 | RUN_VERSION)).then_some(save)
     }
 }
 
@@ -210,6 +213,7 @@ fn device_line(value: &str) -> Option<Device> {
         }
         "pickup" => Some(Device::BallPickup),
         "scrambler" => Some(Device::Scrambler { triggered: false }),
+        "golden" => Some(Device::Golden { triggered: false }),
         _ => None,
     }
 }
@@ -356,7 +360,7 @@ mod tests {
             "a file that names no version is not a save"
         );
         assert!(
-            RunSave::from_text("run=3\nround=3\n").is_none(),
+            RunSave::from_text("run=4\nround=3\n").is_none(),
             "and neither is one from a version this build does not write"
         );
     }
@@ -390,7 +394,7 @@ mod tests {
         let text = "run=1\nround=4\nscore=banana\nmagazine=3\n\
                     block=4,4,4,9\nblock=4,4,4,zero\nblock=99,0,0,4\nblock=1,2,3,0\n\
                     device=6,6,6,pickup\ndevice=7,7,7,teleporter\ndevice=8,8,8,laser,0\n\
-                    device=9,9,9,laser,3\nwhat even is this\n";
+                    device=9,9,9,laser,3\ndevice=10,10,10,golden\nwhat even is this\n";
         let save = RunSave::from_text(text).expect("the save still opens");
 
         assert_eq!(save.round, 4);
@@ -407,6 +411,10 @@ mod tests {
                         axes: 3,
                         triggered: false,
                     }),
+                ),
+                (
+                    (10, 10, 10),
+                    Entry::Device(Device::Golden { triggered: false })
                 ),
             ],
             "a block with no hit points, a cell off the grid, a device nobody \

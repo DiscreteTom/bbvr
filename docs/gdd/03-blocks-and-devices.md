@@ -193,13 +193,15 @@ keeps flying keeps hitting.
 
 - Up to one appears per round. Once the run's magazine plus pickups still
   waiting in the room reach 99 total balls, no more are generated.
-- It is green, and it is the only green thing in the cube.
+- It is white, the same colour as the standard ball, and it is the only
+  guaranteed pickup in the cube.
 - It wears what it gives: a `+1` standing on its own surface, on the side the
   player is looking from and square on to their line of sight, so the ball it
   belongs to can never cover the text and the marker says what the device is
   however the room is being held.
-- Struck by a ball, it is collected, flies home to the gun the way a ball does,
-  and adds **one ball to the magazine**.
+- Struck by a ball, it is collected and becomes a dimmed copy of the equipped
+  ball model. That recalled-looking copy flies home to the gun and adds **one
+  ball to the magazine**.
 - The ball that collected it flies straight on through, and the pickup is gone
   by the time the next ball arrives.
 - The extra ball is live from the next round.
@@ -252,6 +254,14 @@ target, not as a bonus.
   costs control and buys coverage, because the ball carries on into the field
   rather than being thrown away out of the window.
 
+### Golden mystery ball
+
+- It is a gold sphere reserved for a future random ball or gun reward.
+- A scatter has a 0.01% chance to place one, independently of the player's
+  laser and scrambler switches.
+- A ball that reaches it consumes it and plays the mystery discovery
+  placeholder. It grants no content in this build.
+
 ### Anti-loop scrambler
 
 The cube has one intervention, and this is it.
@@ -294,7 +304,10 @@ stopped making progress.
 - Devices are placed before the blocks, in the same pass: the ball pickup is
   placed whenever another ball still fits below the 99-ball maximum, and lasers
   and scramblers are a find rather than the shape of every round, never more
-  than three of the two together. Endless uses this same device generation.
+  than three of the two together. Only enabled, unlocked lasers and scramblers
+  enter that roll. Endless uses this same device generation.
+- The golden mystery ball has its own rare roll and is not controlled by the
+  laser/scrambler switches.
 - Arcade scatter always arrives with something in it, even if the room is nearly
   full: a scatter that finds fewer empty cells takes the ones that are left, and
   the round that takes the last one ends the run. Endless scatters nothing once

@@ -43,12 +43,16 @@ In:
   a loop across the session, held with the pause.
 - Score, the end-of-run summary, and a restart in under three seconds.
 - A leaderboard of the machine's own best runs, kept with the profile: shown on
-  the end-of-run summary and opened from the main menu.
-- A main menu the app opens on — floating cubes for continue, start new game,
-  help, leaderboard, settings, credits and quit, selected by shooting them with
-  the game's gun — and the small pause menu the menu button puts
+  the end-of-run summary and opened from the arcade mode screen.
+- A main menu the app opens on — mode selection plus gallery, help, settings,
+  credits and quit, selected by shooting them with the game's gun — and the
+  small pause menu the menu button puts
   over a run: continue, or main menu to leave it, with the room still drawn in
   front of the player and the run held, clock and room both, while a panel is up.
+- A curved gallery with unlockable ball and gun models, descriptions, equips,
+  and device switches. The title `BBVR` is a breakable block puzzle that unlocks
+  the Draclyn ball and gun.
+- A rare golden mystery device reserved for future random unlocks.
 - A run written down at the end of every round — the field cell by cell, the
   magazine and the numbers — so *continue* picks it back up from the title
   screen and a run outlives the session that played it. A finished run leaves
@@ -66,7 +70,6 @@ In:
 Out:
 
 - Coins and the shop. There is no currency in the game yet.
-- Balls other than the standard one.
 - Blocks that print their own hit points.
 - The solo entrance a new type used to get: a new thing now joins its round
   with everything else in it, and the player finds it while playing.
@@ -74,7 +77,7 @@ Out:
 ## Third phase
 
 - A shop and a currency, if the game needs a meta layer.
-- Additional device types.
+- Additional device types beyond the golden mystery placeholder.
 - More ball appearances and impact sound families beyond the first catalogue.
 - A readout built out of objects in the room rather than a panel on the hand.
 

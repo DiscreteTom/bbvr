@@ -20,6 +20,7 @@ pub(super) enum Screen {
 pub(crate) enum Item {
     Arcade,
     Endless,
+    Gallery,
     Start,
     Continue,
     Help,
@@ -42,6 +43,7 @@ pub(super) fn offered(world: &World) -> Vec<Item> {
         Screen::Modes => vec![
             Item::Arcade,
             Item::Endless,
+            Item::Gallery,
             Item::Help,
             Item::Settings,
             Item::Credits,
@@ -66,6 +68,7 @@ pub(super) fn entry_key(item: Item) -> Key {
     match item {
         Item::Arcade => Key::ArcadeMode,
         Item::Endless => Key::EndlessMode,
+        Item::Gallery => Key::Gallery,
         Item::Continue => Key::Continue,
         Item::Start => Key::StartGame,
         Item::Help => Key::Help,
@@ -89,6 +92,10 @@ pub(crate) fn select(world: &mut World, item: Item) {
     match item {
         Item::Arcade => super::set_screen(world, Screen::Mode(GameMode::Arcade)),
         Item::Endless => super::set_screen(world, Screen::Mode(GameMode::Endless)),
+        Item::Gallery => {
+            super::close(world);
+            super::super::gallery::open(world);
+        }
         Item::Start => {
             let mode = super::current_mode(world).unwrap_or_default();
             flow::start_run_in(world, mode);

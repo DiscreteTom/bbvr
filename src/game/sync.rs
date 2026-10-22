@@ -59,6 +59,7 @@ pub fn drive_world(world: &mut World) {
     // for the frame when a screen of its own is opened.
     super::menu::toggle(world);
     super::block_ui::update(world, dt);
+    super::gallery::update(world);
     super::menu::update(world);
     super::highlight::update(world, dt);
     // The menu's ball and the run's balls both move before the frame is drawn.
@@ -240,11 +241,12 @@ fn handle_events(world: &mut World, walls: &[super::touches::WallHit]) {
             crate::sim::Event::Grown { gen, new_blocks } => {
                 super::growth::begin(world, new_blocks.clone());
                 log::info!(
-                    "the field grew: {} blocks, {} pickups, {} lasers, {} scramblers",
+                    "the field grew: {} blocks, {} pickups, {} lasers, {} scramblers, {} golden",
                     gen.blocks,
                     gen.pickups,
                     gen.lasers,
-                    gen.scramblers
+                    gen.scramblers,
+                    gen.golden
                 );
             }
             crate::sim::Event::Laser { at, shot } => log::info!(
@@ -253,6 +255,9 @@ fn handle_events(world: &mut World, walls: &[super::touches::WallHit]) {
                 shot.destroyed
             ),
             crate::sim::Event::BallPickup { .. } => log::info!("ball pickup collected"),
+            crate::sim::Event::GoldenFound { .. } => {
+                log::info!("golden mystery ball found; its reward is not implemented yet")
+            }
             crate::sim::Event::Scrambled { spawned_at, .. } => match spawned_at {
                 Some(cell) => log::info!("stalled shot: the cube put a scrambler at {cell:?}"),
                 None => log::info!("a scrambler sent a ball somewhere new"),

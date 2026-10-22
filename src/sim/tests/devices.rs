@@ -317,6 +317,27 @@ fn a_pickup_is_settled_once_and_the_next_ball_flies_through_nothing() {
 }
 
 #[test]
+fn the_golden_mystery_ball_is_consumed_and_reported() {
+    let mut sim = at_rest_sim();
+    sim.field.clear();
+    sim.field.set(4, 4, 4, Entry::Device(Device::golden()));
+
+    volley_through(&mut sim, (4, 4, 4), 1);
+
+    assert_eq!(
+        sim.events
+            .iter()
+            .filter(|event| matches!(event, Event::GoldenFound { .. }))
+            .count(),
+        1
+    );
+    assert!(
+        sim.field.get(4, 4, 4).is_empty(),
+        "the placeholder is settled when reached"
+    );
+}
+
+#[test]
 fn a_laser_that_fired_is_gone_by_the_next_round() {
     let mut sim = at_rest_sim();
     sim.field

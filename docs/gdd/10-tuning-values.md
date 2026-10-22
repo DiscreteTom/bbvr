@@ -40,12 +40,12 @@ Every tunable number in these documents, in one place. Change the value here and
 
 | Constant | Value |
 | --- | --- |
-| Ball speed, slow / standard / fast | 1.2 / 1.8 / 3.0 m/s |
-| Ball diameter, small / standard / large | 26 / 42 / 98 mm |
+| Ball speed | Drift 1.2, Cannon 1.6, Standard/Pebble 1.8, Draclyn 2.3, Dart 3.0 m/s |
+| Ball diameter | Pebble 26, Dart 34, Standard 42, Draclyn 46, Drift 50, Cannon 98 mm |
 | Ball comes home | By leaving through the window, from outside the room on a line that no longer points into it, or when the player calls the volley home. Never by time or by a count of bounces. A called ball is done with the room the moment it is called, so it flies out through the field and the faces. The last leg is flown in the play space, absolute of how the room is being worked, so a player turning or sliding the room cannot drag the ball off its line |
 | The turn onto the way home | 0.35 s, eased at each end. The ball leaves the room still flying the way it arrived and comes round onto the run at the gun: the handoff at the window is not a corner, and the ball settles onto the gun instead of arriving at it still turning. Read in the play space like the rest of the leg, so the arc is the same however the room is worked. It costs about 0.1 s a round |
-| Ball look in flight | Fixed: no change of size, colour or brightness at any point |
-| Ball size in a run | One size for every ball: 42 mm |
+| Ball look in flight | The equipped ball's own model and colour; no change except the dim recalled colour on a returning ball |
+| Ball size in a run | The equipped ball's own diameter, from 26 to 98 mm |
 | Ball collected when | It reaches the gun outside the window |
 | Fire burst | 10 yellow 3D sparks, one-shot for 0.16 s, in a 24° cone along the locked shot and starting at 0.75–1.25 m/s with 7/s damping. One burst per ball leaving the muzzle |
 | Home burst | 14 blue 3D sparks, one-shot for 0.16 s, sprayed in every direction at 0.45–0.85 m/s with 5/s damping. One burst per ball reaching the muzzle |
@@ -115,7 +115,7 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 
 | Constant | Value |
 | --- | --- |
-| Where it is worn | On the green pickup's own surface, 19.6 mm out from its middle (the pickup sphere fills 28% of a cell), on the side the player is standing on |
+| Where it is worn | On the white pickup's own surface, 19.6 mm out from its middle (the pickup sphere fills 28% of a cell), on the side the player is standing on |
 | Marker height | 38 mm, on the same page as the numbers, with a `+` drawn in the same stroke |
 | Marker lift off the ball | 1.2 mm, the same gap a block's number leaves off its own surface |
 | Marker facing | Square on to the player's line of sight — the marker's own normal is the way to the eye — and rolled so its up is the player's up, whatever the room is turned to |
@@ -154,6 +154,8 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Scatter cone | 80° around the line the ball entered the cube on, with the azimuth the whole circle: a scattered ball keeps at least cos 80° ≈ 0.17 of its speed along that line, so it can never be sent back out of the window it came in by |
 | Scrambler clear run | 3 cells, 21 cm, of flight: a ball a scrambler has just thrown off is left alone by that scrambler until it has flown that far (about 0.12 s at the standard ball's 1.8 m/s, and the same 21 cm in a slower ball's longer time). The shortest a ball can leave a scrambler's cell and come back is the trip one cell out and one cell back — 3 cells less twice the ball's own radius, about 2.5 cells for a ball that fits a cell-wide gap — so 3 cells clears it with room to spare and the ball is through the cell by the time it is the scrambler's to throw off again |
 | Device volume | None: a ball flies through a device exactly as it does through an empty cell |
+| Optional device generation | Only unlocked and enabled lasers and scramblers enter the ordinary device roll. The guaranteed `+1` pickup is always generated while the magazine has room |
+| Golden mystery chance | 0.01% (0.0001) per scatter, independent of the laser and scrambler switches. It consumes on contact and grants no reward yet |
 | Laser trigger | Once per ball that reaches it, so a volley fires it as often as it crosses it |
 | Scrambler trigger | Once per ball per clear run, and once per ball per scrambler: a volley is still scattered ball by ball, a ball that has flown clear is scattered again if it comes back, and a second scrambler always throws it off — two can stand one cell apart, which a ball crosses in a fraction of a clear run |
 | Ball pickup trigger | Once, settled on the spot: it is collected and gone |
@@ -251,7 +253,7 @@ Every block is the same material: what a block is, is its hit points.
 | Gun kick | The barrel kicks on the same three moments the hand feels — firing, ball home, pickup collected — and never on an impact |
 | Scrambled ball | Unchanged in size and colour: its turn and the warble are the whole read |
 | Laser beam | 12 mm thick, fades over 0.18 s after the sweep |
-| Collected pickup | Flies home to the gun at 1.6 m/s, shrinking over the last two thirds, and lands on the muzzle — the point a ball's own last leg ends on. The flight is measured in the play space, so a room the player is still working cannot drag the reward off its line. Its landing reuses the ball-home burst, catch sound and controller tick |
+| Collected pickup | Turns into a dimmed copy of the equipped ball model, flies home to the gun at 1.6 m/s, shrinks over the last two thirds, and lands on the muzzle. The flight is measured in the play space, so a room the player is still working cannot drag the reward off its line. Its landing reuses the ball-home burst, catch sound and controller tick |
 
 ## The room's light
 
@@ -317,7 +319,7 @@ Every block is the same material: what a block is, is its hit points.
 | Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing |
 | Back | A blank slate, never the numbers mirrored: the panel's own back is a flat fill of the front's slate at full opacity (`PanelBack::Fill`), so turning the hand over shows the panel's colour rather than the canvas drawn from behind |
-| While a panel is up | Not drawn: the title, help, the leaderboard, the settings, the credits and the end of a run are the interface while they are up. It is part of the run rather than of the panel, so it fades out with the run and back in with it. **The pause menu is the exception**: it stands over a run that is still being looked at, so the readout stays drawn, and readable, under it |
+| While a panel is up | Not drawn: the title, gallery, help, the leaderboard, the settings, the credits and the end of a run are the interface while they are up. It is part of the run rather than of the panel, so it fades out with the run and back in with it. **The pause menu is the exception**: it stands over a run that is still being looked at, so the readout stays drawn, and readable, under it |
 | Desktop stand-in | A hand held 20 cm out to the side its arm is on, 24 cm below the eye and 60 cm in front, **holding the wand the way the gun hand holds it** — the handle pointing the way the player is looking, the palm turned in, the fingers wrapped down the far side of the grip — so the panel it carries stands where a hand on the gun carries it: below the eye, flipped up out of the flat |
 
 The panel is placed in the hand's own frame, and that frame is the one OpenXR's
@@ -342,7 +344,7 @@ than two copies of it, and neither reads right to left.
 | Constant | Value |
 | --- | --- |
 | Fire | The gun hand's trigger, and nothing else: the face buttons are the game's other verbs |
-| A helper screen's control | Every button on help, the leaderboard, the settings, the credits, the pause menu and the summary is a 1-HP cube. The gun fires the same single menu ball as the title; the first cube it crosses activates that control |
+| A helper screen's control | Every button on the gallery, help, the leaderboard, the settings, the credits, the pause menu and the summary is a 1-HP cube. The gun fires the same single menu ball as the title; the first cube it crosses activates that control |
 | The gun's hand | The right hand at the start of a run |
 | Take the gun | The empty hand's trigger. The pull that takes it does not fire; the next pull from the new holding hand does. There is no dedicated swap button |
 | Swap the view | `A` on the right controller; `P` in the desktop preview. `A` is the view's own only while a run is being played: with a panel up it belongs to the panel it is aimed at, which is why `P` is read whatever the game is doing. VR is the app's own view, and AR passthrough shows the player's own room through it; a device that cannot composite the two refuses the swap and keeps the view it had |
@@ -350,6 +352,21 @@ than two copies of it, and neither reads right to left.
 | Reset the room | Long-press the headset's system button; `R` in the desktop stand-in |
 | The menu | The left controller's menu button; `O` or `Esc` in the desktop preview. A screen opened from the menu closes back to the menu first |
 | The readout's hands | Both: a panel on each, so either hand can be read off and swapping the gun's hand moves neither |
+
+## Content and gallery
+
+| Constant | Value |
+| --- | --- |
+| Balls | Standard, Pebble, Drift, Dart, Cannon, Draclyn. Every impact deals 1 hit point |
+| Ball unlocks | Pebble after 1 arcade finish, Drift after 2, Dart after 3, Cannon after 5; Draclyn after all title blocks break |
+| Guns | Standard and Draclyn; gun choice changes the model, not the muzzle or shot |
+| Gun unlocks | Standard at launch; Draclyn after all title blocks break |
+| Device unlocks | `+1` at launch, laser after 1 arcade finish, scrambler after 2. A newly earned device starts enabled |
+| Device switches | Laser and scrambler can be toggled after unlock; `+1` is always enabled; golden mystery ball is a locked future placeholder |
+| Gallery placement | Curved six-column exhibition wall: balls on the first row; guns and devices on the second |
+| Gallery cells | 22.5 cm recessed cells, with the equipped item's world model and a standard 6.72 cm menu cube below each |
+| Gallery hover | The gun laser's ray within 7.5 cm of a display model shows name, state, description, and ball diameter/speed |
+| Title letters | `BBVR` is built from 3.2 cm one-hit-point cubes with 3.5 mm gaps; each block can be struck by the menu ball |
 
 ## The menu
 
@@ -365,22 +382,22 @@ Each option is the run's 6.72 cm block, wearing the one-hit-point colour and the
 same three player-facing `1` hit-point numbers as a block. It bobs and turns
 with a small random angular velocity; the three numbers switch faces with that
 rotation. Its entry text is an engine-rendered world readout below the cube and
-always faces the player. The cube itself is the hit target. Help, the
-leaderboard, the settings and the credits still open as panels where the grid
-stands; closing one returns to the same grid position.
+always faces the player. The cube itself is the hit target. The gallery, help,
+the leaderboard, the settings and the credits still open where the grid stands;
+closing one returns to the same grid position.
 
 | Constant | Value |
 | --- | --- |
-| Mode screen | Arcade, endless, help, settings, credits, quit — six cubes in two rows |
+| Mode screen | Arcade, endless, gallery, help, settings, credits, quit |
 | Mode actions | Arcade: continue when available, start new game, leaderboard, back. Endless: continue when available, start new game, back |
 | Cubes | 6.72 cm solid cubes, the run's block size, 58 cm apart horizontally and 34 cm vertically, floating with a 1.8 cm bob. Each wears the one-hit-point colour and three player-facing `1` numbers, one on the visible side of each local axis, and gets its own random angular velocity between 0.03 and 0.22 rad/s for that menu |
-| Labels | Engine text on a world readout below each cube; 4.5 cm tall, 46 cm wide, with its centre 10.4 cm below the cube centre and always turned square-on to the player. The title reads `BBVR` above the grid |
+| Labels | Engine text on a world readout below each cube; 4.5 cm tall, 46 cm wide, with its centre 10.4 cm below the cube centre and always turned square-on to the player. The title `BBVR` above the grid is built from breakable blocks |
 | Continue | The first cube on either mode screen, and only present when that mode has a saved run. Arcade and endless save slots are independent |
 | Gun | The same gun used in a run, with the magazine counter hidden. Its always-blue laser begins at the visible barrel tip with no start gap and stops on the first cube it reaches. No pointer cursor dot is drawn on cubes or helper panels |
 | Selection | The gun hand's trigger always fires one 2.4 cm ball at 5 m/s when none is already out. Hitting a cube selects it; the laser does not select. The hit ball does not disappear: it dims to the recalled colour and bends back from the impact point, and a missed ball turns home after the miss delay. The laser is hidden until it is caught |
 | Effects | The same feedback as a run: the shot sound and controller tick when the menu ball leaves, the home sound and controller tick when it returns, the block-impact sound on a cube hit, yellow firing burst at the muzzle, blue home burst on the catch, and the block-break burst on a cube hit |
 | Miss | The ball keeps flying for 0.5 s, then takes a smooth Hermite bend to the current muzzle over 0.35 s. The curve starts with the outgoing velocity and ends with zero velocity, so there is no speed or direction jump. No second ball can be fired until it has landed |
-| Screens | Help, settings and credits replace the mode-selection cubes. Leaderboard replaces the arcade action cubes. Their buttons, including back, are one-hit-point cubes hit by the same menu ball; text remains engine-rendered text |
+| Screens | Gallery, help, settings and credits replace the mode-selection cubes. Leaderboard replaces the arcade action cubes. Their buttons, including back, are one-hit-point cubes hit by the same menu ball; text remains engine-rendered text |
 | Helper cube motion | Every helper-screen button bobs by 1.8 cm at 1.25 rad/s and turns at its own 0.03–0.22 rad/s on each axis. Its three `1` numbers choose the positive or negative face on each axis that faces the player; its word follows the bob and remains square-on |
 | Helper-screen laser | Always visible while the trigger is ready. It stops at the surface of the first button under it, or runs the straight aim ray out to 6 m when it misses every button |
 | The pause | The separate pause panel over a running game. The run's clock does not tick, the physical world does not step, and the room is not worked: balls keep their pose and velocity, and the room holds still, until the run resumes |
@@ -478,4 +495,4 @@ none of them is a row in the panel.
 | Constant | Note |
 | --- | --- |
 | Coins | Removed: there is no currency or shop |
-| Ball ownership | Removed: every run is played with the standard ball |
+| Golden mystery reward | The device and its discovery placeholder ship; the random ball/gun reward does not yet |

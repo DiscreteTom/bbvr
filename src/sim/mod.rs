@@ -23,10 +23,12 @@
 
 pub mod ball_types;
 pub mod balls;
+pub mod catalog;
 pub mod devices;
 pub mod face;
 pub mod generate;
 pub mod grid;
+pub mod guns;
 pub mod options;
 pub mod profile;
 pub mod rng;
@@ -36,10 +38,12 @@ pub mod tuning;
 
 pub use ball_types::BallType;
 pub use balls::{Ball, BallReport, Phase, ScatterLock};
-pub use devices::Device;
+pub use catalog::GalleryItem;
+pub use devices::{Device, DeviceKind, EnabledDevices};
 pub use face::Face;
 pub use generate::RoundGen;
 pub use grid::{Block, Entry, Field};
+pub use guns::GunType;
 pub use options::Options;
 pub use profile::Profile;
 pub use rng::Rng;
@@ -122,6 +126,8 @@ pub enum BallCommand {
 pub struct Sim {
     /// How this run is paced and whether a full room ends it.
     pub mode: GameMode,
+    /// Which optional devices this run is allowed to scatter.
+    pub devices: EnabledDevices,
     pub field: Field,
     /// Every ball of the round's volley that is still out.
     pub balls: Vec<Ball>,
@@ -204,6 +210,7 @@ impl Sim {
     pub fn with_mode(seed: u64, ball: BallType, mode: GameMode) -> Self {
         let mut sim = Self {
             mode,
+            devices: EnabledDevices::ALL,
             field: Field::new(),
             balls: Vec::new(),
             state: State::Ready,
@@ -398,6 +405,8 @@ pub enum Event {
     },
     /// A ball pickup was collected: one more ball next round.
     BallPickup { at: (i32, i32, i32) },
+    /// The golden mystery ball was reached. It has no reward yet.
+    GoldenFound { at: (i32, i32, i32) },
     /// A ball was sent off in a new direction.
     Scrambled {
         pos: Vec3,

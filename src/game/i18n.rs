@@ -24,6 +24,7 @@ use draclyn::ecs::prelude::World;
 use draclyn::{I18n, I18nKey};
 
 use crate::sim::options::Language;
+use crate::sim::GalleryItem;
 
 /// The language the interface is speaking: the resource the engine keeps, or the
 /// default until one is set.
@@ -63,6 +64,24 @@ pub enum Key {
     /// The main menu, and every word it says.
     ArcadeMode,
     EndlessMode,
+    Gallery,
+    GalleryHint,
+    GalleryLocked,
+    GallerySelected,
+    GalleryEquipped,
+    GalleryEnabled,
+    GalleryDisabled,
+    GalleryBallStats {
+        diameter_mm: u32,
+        speed_x10: u32,
+    },
+    GalleryName(GalleryItem),
+    GalleryDescription(GalleryItem),
+    GalleryUnlockAfterFinishes {
+        finishes: u32,
+    },
+    GalleryUnlockTitle,
+    GalleryFuture,
     StartGame,
     Continue,
     Help,
@@ -166,6 +185,187 @@ impl I18nKey<Language> for Key {
             Key::EndlessMode => match locale {
                 En => Cow::Borrowed("ENDLESS MODE"),
                 Zh => Cow::Borrowed("无尽模式"),
+            },
+            Key::Gallery => match locale {
+                En => Cow::Borrowed("GALLERY"),
+                Zh => Cow::Borrowed("展馆"),
+            },
+            Key::GalleryHint => match locale {
+                En => Cow::Borrowed("AIM AT A DISPLAY TO READ IT"),
+                Zh => Cow::Borrowed("用激光指向展品查看信息"),
+            },
+            Key::GalleryLocked => match locale {
+                En => Cow::Borrowed("LOCKED"),
+                Zh => Cow::Borrowed("未解锁"),
+            },
+            Key::GallerySelected => match locale {
+                En => Cow::Borrowed("SELECTED"),
+                Zh => Cow::Borrowed("已选择"),
+            },
+            Key::GalleryEquipped => match locale {
+                En => Cow::Borrowed("EQUIPPED"),
+                Zh => Cow::Borrowed("已装备"),
+            },
+            Key::GalleryEnabled => match locale {
+                En => Cow::Borrowed("ENABLED"),
+                Zh => Cow::Borrowed("已启用"),
+            },
+            Key::GalleryDisabled => match locale {
+                En => Cow::Borrowed("DISABLED"),
+                Zh => Cow::Borrowed("已禁用"),
+            },
+            Key::GalleryBallStats {
+                diameter_mm,
+                speed_x10,
+            } => match locale {
+                En => Cow::Owned(format!(
+                    "DIAMETER {} MM    SPEED {}.{} M/S",
+                    diameter_mm,
+                    speed_x10 / 10,
+                    speed_x10 % 10
+                )),
+                Zh => Cow::Owned(format!(
+                    "直径 {} 毫米    速度 {}.{} 米/秒",
+                    diameter_mm,
+                    speed_x10 / 10,
+                    speed_x10 % 10
+                )),
+            },
+            Key::GalleryName(item) => match (locale, item) {
+                (En, GalleryItem::Ball(crate::sim::BallType::Standard)) => {
+                    Cow::Borrowed("WHITE BALL")
+                }
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Standard)) => {
+                    Cow::Borrowed("白色小球")
+                }
+                (En, GalleryItem::Ball(crate::sim::BallType::Pebble)) => Cow::Borrowed("PEBBLE"),
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Pebble)) => Cow::Borrowed("细石球"),
+                (En, GalleryItem::Ball(crate::sim::BallType::Drift)) => Cow::Borrowed("DRIFT"),
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Drift)) => Cow::Borrowed("漂流球"),
+                (En, GalleryItem::Ball(crate::sim::BallType::Dart)) => Cow::Borrowed("DART"),
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Dart)) => Cow::Borrowed("飞镖球"),
+                (En, GalleryItem::Ball(crate::sim::BallType::Cannon)) => Cow::Borrowed("CANNON"),
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Cannon)) => Cow::Borrowed("重炮球"),
+                (En, GalleryItem::Ball(crate::sim::BallType::Draclyn)) => {
+                    Cow::Borrowed("DRACLYN BALL")
+                }
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Draclyn)) => {
+                    Cow::Borrowed("DRACLYN 球")
+                }
+                (En, GalleryItem::Gun(crate::sim::GunType::Standard)) => {
+                    Cow::Borrowed("STANDARD GUN")
+                }
+                (Zh, GalleryItem::Gun(crate::sim::GunType::Standard)) => Cow::Borrowed("标准枪"),
+                (En, GalleryItem::Gun(crate::sim::GunType::Draclyn)) => {
+                    Cow::Borrowed("DRACLYN GUN")
+                }
+                (Zh, GalleryItem::Gun(crate::sim::GunType::Draclyn)) => Cow::Borrowed("DRACLYN 枪"),
+                (En, GalleryItem::Device(crate::sim::DeviceKind::Pickup)) => {
+                    Cow::Borrowed("+1 BALL")
+                }
+                (Zh, GalleryItem::Device(crate::sim::DeviceKind::Pickup)) => {
+                    Cow::Borrowed("+1 球装置")
+                }
+                (En, GalleryItem::Device(crate::sim::DeviceKind::Laser)) => Cow::Borrowed("LASER"),
+                (Zh, GalleryItem::Device(crate::sim::DeviceKind::Laser)) => Cow::Borrowed("激光"),
+                (En, GalleryItem::Device(crate::sim::DeviceKind::Scrambler)) => {
+                    Cow::Borrowed("SCRAMBLER")
+                }
+                (Zh, GalleryItem::Device(crate::sim::DeviceKind::Scrambler)) => {
+                    Cow::Borrowed("散射器")
+                }
+                (En, GalleryItem::Device(crate::sim::DeviceKind::Golden)) => {
+                    Cow::Borrowed("GOLDEN MYSTERY BALL")
+                }
+                (Zh, GalleryItem::Device(crate::sim::DeviceKind::Golden)) => {
+                    Cow::Borrowed("金色神秘球")
+                }
+            },
+            Key::GalleryDescription(item) => match (locale, item) {
+                (En, GalleryItem::Ball(crate::sim::BallType::Standard)) => {
+                    Cow::Borrowed("THE DEFAULT WHITE BALL. BALANCED SIZE AND SPEED.")
+                }
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Standard)) => {
+                    Cow::Borrowed("默认白色小球，尺寸和速度均衡。")
+                }
+                (En, GalleryItem::Ball(crate::sim::BallType::Pebble)) => {
+                    Cow::Borrowed("TINY AND QUICK. THREADS NARROW GAPS.")
+                }
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Pebble)) => {
+                    Cow::Borrowed("小巧快速，可以穿过狭窄缝隙。")
+                }
+                (En, GalleryItem::Ball(crate::sim::BallType::Drift)) => {
+                    Cow::Borrowed("LARGER AND SLOW. EASY TO READ IN FLIGHT.")
+                }
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Drift)) => {
+                    Cow::Borrowed("更大更慢，飞行轨迹容易观察。")
+                }
+                (En, GalleryItem::Ball(crate::sim::BallType::Dart)) => {
+                    Cow::Borrowed("SMALL AND FAST. QUICK ROUNDS, SHARP LINES.")
+                }
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Dart)) => {
+                    Cow::Borrowed("小而快，回合更短，弹道更锐利。")
+                }
+                (En, GalleryItem::Ball(crate::sim::BallType::Cannon)) => {
+                    Cow::Borrowed("WIDE AND HEAVY. NEEDS TWO-CELL OPENINGS.")
+                }
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Cannon)) => {
+                    Cow::Borrowed("宽大沉重，需要至少两格宽的通道。")
+                }
+                (En, GalleryItem::Ball(crate::sim::BallType::Draclyn)) => {
+                    Cow::Borrowed("A BLACK ENGINE BALL WITH CYAN AXES.")
+                }
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Draclyn)) => {
+                    Cow::Borrowed("带青色轴线的黑色引擎球。")
+                }
+                (En, GalleryItem::Gun(crate::sim::GunType::Standard)) => {
+                    Cow::Borrowed("THE ORIGINAL COMPACT HAND CANNON.")
+                }
+                (Zh, GalleryItem::Gun(crate::sim::GunType::Standard)) => {
+                    Cow::Borrowed("最初陪伴玩家的紧凑手持炮。")
+                }
+                (En, GalleryItem::Gun(crate::sim::GunType::Draclyn)) => {
+                    Cow::Borrowed("A LONG BLACK GUN WITH CYAN RAILS.")
+                }
+                (Zh, GalleryItem::Gun(crate::sim::GunType::Draclyn)) => {
+                    Cow::Borrowed("带青色导轨的黑色长枪。")
+                }
+                (En, GalleryItem::Device(crate::sim::DeviceKind::Pickup)) => {
+                    Cow::Borrowed("WHITE +1 BALL. ADDS ONE BALL NEXT ROUND.")
+                }
+                (Zh, GalleryItem::Device(crate::sim::DeviceKind::Pickup)) => {
+                    Cow::Borrowed("白色 +1 球，下回合增加一颗小球。")
+                }
+                (En, GalleryItem::Device(crate::sim::DeviceKind::Laser)) => {
+                    Cow::Borrowed("FIRES A BEAM ALONG ONE, TWO, OR THREE AXES.")
+                }
+                (Zh, GalleryItem::Device(crate::sim::DeviceKind::Laser)) => {
+                    Cow::Borrowed("沿一根、两根或三根轴线发射光束。")
+                }
+                (En, GalleryItem::Device(crate::sim::DeviceKind::Scrambler)) => {
+                    Cow::Borrowed("TURNS EACH BALL INSIDE AN 80 DEGREE CONE.")
+                }
+                (Zh, GalleryItem::Device(crate::sim::DeviceKind::Scrambler)) => {
+                    Cow::Borrowed("让每颗经过的小球在 80 度锥形内偏转。")
+                }
+                (En, GalleryItem::Device(crate::sim::DeviceKind::Golden)) => {
+                    Cow::Borrowed("A RARE MYSTERY BALL. ITS REWARD IS COMING LATER.")
+                }
+                (Zh, GalleryItem::Device(crate::sim::DeviceKind::Golden)) => {
+                    Cow::Borrowed("稀有神秘球，奖励内容将在后续版本开放。")
+                }
+            },
+            Key::GalleryUnlockAfterFinishes { finishes } => match locale {
+                En => Cow::Owned(format!("UNLOCKS AFTER {finishes} ARCADE FINISHES")),
+                Zh => Cow::Owned(format!("完成 {finishes} 次街机模式后解锁")),
+            },
+            Key::GalleryUnlockTitle => match locale {
+                En => Cow::Borrowed("BREAK EVERY BLOCK IN THE BBVR TITLE"),
+                Zh => Cow::Borrowed("击碎主菜单 BBVR 标题的全部方块后解锁"),
+            },
+            Key::GalleryFuture => match locale {
+                En => Cow::Borrowed("COMING IN A FUTURE UPDATE"),
+                Zh => Cow::Borrowed("将在后续版本开放"),
             },
             Key::Continue => match locale {
                 En => Cow::Borrowed("CONTINUE"),
@@ -302,7 +502,7 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 31] = [
+    const ALL: [Key; 66] = [
         Key::Controls,
         Key::Readout {
             round: 3,
@@ -313,6 +513,44 @@ mod tests {
         Key::RefusedInside,
         Key::ArcadeMode,
         Key::EndlessMode,
+        Key::Gallery,
+        Key::GalleryHint,
+        Key::GalleryLocked,
+        Key::GallerySelected,
+        Key::GalleryEquipped,
+        Key::GalleryEnabled,
+        Key::GalleryDisabled,
+        Key::GalleryBallStats {
+            diameter_mm: 42,
+            speed_x10: 18,
+        },
+        Key::GalleryName(GalleryItem::Ball(crate::sim::BallType::Standard)),
+        Key::GalleryName(GalleryItem::Ball(crate::sim::BallType::Pebble)),
+        Key::GalleryName(GalleryItem::Ball(crate::sim::BallType::Drift)),
+        Key::GalleryName(GalleryItem::Ball(crate::sim::BallType::Dart)),
+        Key::GalleryName(GalleryItem::Ball(crate::sim::BallType::Cannon)),
+        Key::GalleryName(GalleryItem::Ball(crate::sim::BallType::Draclyn)),
+        Key::GalleryName(GalleryItem::Gun(crate::sim::GunType::Standard)),
+        Key::GalleryName(GalleryItem::Gun(crate::sim::GunType::Draclyn)),
+        Key::GalleryName(GalleryItem::Device(crate::sim::DeviceKind::Pickup)),
+        Key::GalleryName(GalleryItem::Device(crate::sim::DeviceKind::Laser)),
+        Key::GalleryName(GalleryItem::Device(crate::sim::DeviceKind::Scrambler)),
+        Key::GalleryName(GalleryItem::Device(crate::sim::DeviceKind::Golden)),
+        Key::GalleryDescription(GalleryItem::Ball(crate::sim::BallType::Standard)),
+        Key::GalleryDescription(GalleryItem::Ball(crate::sim::BallType::Pebble)),
+        Key::GalleryDescription(GalleryItem::Ball(crate::sim::BallType::Drift)),
+        Key::GalleryDescription(GalleryItem::Ball(crate::sim::BallType::Dart)),
+        Key::GalleryDescription(GalleryItem::Ball(crate::sim::BallType::Cannon)),
+        Key::GalleryDescription(GalleryItem::Ball(crate::sim::BallType::Draclyn)),
+        Key::GalleryDescription(GalleryItem::Gun(crate::sim::GunType::Standard)),
+        Key::GalleryDescription(GalleryItem::Gun(crate::sim::GunType::Draclyn)),
+        Key::GalleryDescription(GalleryItem::Device(crate::sim::DeviceKind::Pickup)),
+        Key::GalleryDescription(GalleryItem::Device(crate::sim::DeviceKind::Laser)),
+        Key::GalleryDescription(GalleryItem::Device(crate::sim::DeviceKind::Scrambler)),
+        Key::GalleryDescription(GalleryItem::Device(crate::sim::DeviceKind::Golden)),
+        Key::GalleryUnlockAfterFinishes { finishes: 2 },
+        Key::GalleryUnlockTitle,
+        Key::GalleryFuture,
         Key::StartGame,
         Key::Continue,
         Key::Help,

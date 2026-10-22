@@ -15,8 +15,8 @@
 
 use draclyn::ecs::prelude::{Component, Entity, Resource, World};
 use draclyn::{
-    despawn_recursive, Collider3D, ColliderShape3D, FixedStepInterpolation, LayerSet, Mesh3D,
-    PhysicsWorld3D, Quat, RigidBody3D, RigidBodyType3D, Transform, Vec3,
+    despawn_recursive, Collider3D, ColliderShape3D, Color, FixedStepInterpolation, LayerSet,
+    Mesh3D, PhysicsWorld3D, Quat, RigidBody3D, RigidBodyType3D, Transform, Vec3,
 };
 
 use crate::sim::BallType;
@@ -105,6 +105,7 @@ pub fn spawn(world: &mut World, id: u32, muzzle: Vec3, aim: Vec3, ball: BallType
             },
         ))
         .id();
+    dress_ball_model(world, entity, ball, false);
     world.resource_mut::<Balls>().live.push((id, entity));
     super::trails::attach(world, entity, super::tuning::ball_trail_color(ball));
     entity
@@ -123,6 +124,110 @@ fn ball_mesh(ball: BallType, radius: f32) -> Mesh3D {
     Mesh3D::sphere(radius, ball_color(ball))
         .single_sided()
         .emissive_color(ball_glow_color(ball))
+}
+
+/// Add the ball's own model details around its collision sphere.
+fn dress_ball_model(world: &mut World, entity: Entity, ball: BallType, dimmed: bool) {
+    let radius = ball.diameter() * 0.5;
+    let accent = if dimmed {
+        recalled_ball_color(ball)
+    } else {
+        ball_glow_color(ball)
+    };
+    let mut part = |size: Vec3, translation: Vec3, color: Color| {
+        world
+            .spawn((
+                Mesh3D::cuboid(size, color).single_sided(),
+                Transform {
+                    translation,
+                    ..Default::default()
+                },
+                draclyn::ChildOf(entity),
+            ))
+            .id()
+    };
+    match ball {
+        BallType::Standard | BallType::Pebble => {}
+        BallType::Drift => {
+            part(
+                Vec3::new(radius * 2.25, radius * 0.12, radius * 0.35),
+                Vec3::ZERO,
+                accent,
+            );
+            part(
+                Vec3::new(radius * 0.35, radius * 0.12, radius * 2.25),
+                Vec3::ZERO,
+                accent,
+            );
+        }
+        BallType::Dart => {
+            for side in [-1.0, 1.0] {
+                part(
+                    Vec3::new(radius * 0.18, radius * 0.7, radius * 1.8),
+                    Vec3::new(side * radius * 0.48, 0.0, radius * 0.55),
+                    accent,
+                );
+            }
+        }
+        BallType::Cannon => {
+            for z in [-0.38, 0.38] {
+                part(
+                    Vec3::new(radius * 2.12, radius * 0.10, radius * 0.28),
+                    Vec3::new(0.0, 0.0, radius * z),
+                    accent,
+                );
+            }
+        }
+        BallType::Draclyn => {
+            for (size, at) in [
+                (
+                    Vec3::new(radius * 2.18, radius * 0.10, radius * 0.10),
+                    Vec3::ZERO,
+                ),
+                (
+                    Vec3::new(radius * 0.10, radius * 2.18, radius * 0.10),
+                    Vec3::ZERO,
+                ),
+                (
+                    Vec3::new(radius * 0.10, radius * 0.10, radius * 2.18),
+                    Vec3::ZERO,
+                ),
+            ] {
+                part(size, at, Color::rgb(0.18, 0.82, 1.0));
+            }
+        }
+    }
+}
+
+/// A recalled ball for the pickup's flight home: the current ball's full model,
+/// already in the dim colour every returning ball wears.
+pub fn spawn_recalled(world: &mut World, ball: BallType, at: Vec3) -> Entity {
+    spawn_model(world, ball, at, true)
+}
+
+/// A ball model for a menu or gallery, with no physics body.
+pub(crate) fn spawn_display(world: &mut World, ball: BallType, at: Vec3) -> Entity {
+    spawn_model(world, ball, at, false)
+}
+
+fn spawn_model(world: &mut World, ball: BallType, at: Vec3, dimmed: bool) -> Entity {
+    let radius = ball.diameter() * 0.5;
+    let mut mesh = ball_mesh(ball, radius);
+    if dimmed {
+        mesh.color = recalled_ball_color(ball);
+        mesh.emissive = scaled(ball_glow_color(ball), BALL_RECALL_DIM);
+    }
+    let entity = world
+        .spawn((
+            mesh,
+            Transform {
+                translation: at,
+                ..Default::default()
+            },
+        ))
+        .id();
+    dress_ball_model(world, entity, ball, dimmed);
+    entity
 }
 
 /// Take a ball out of the world, because it is home.

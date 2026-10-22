@@ -88,6 +88,8 @@ fn menu_app() -> App {
     app.world
         .insert_resource(crate::game::help::Help::default());
     app.world
+        .insert_resource(crate::game::gallery::Gallery::default());
+    app.world
         .insert_resource(crate::game::credits::Credits::default());
     app.world
         .insert_resource(crate::game::leaderboard::Leaderboard::default());
@@ -263,6 +265,7 @@ fn the_title_opens_a_menu_of_floating_cubes_with_engine_labels() {
         vec![
             Item::Arcade,
             Item::Endless,
+            Item::Gallery,
             Item::Help,
             Item::Settings,
             Item::Credits,
@@ -303,6 +306,52 @@ fn the_title_opens_a_menu_of_floating_cubes_with_engine_labels() {
 }
 
 #[test]
+fn the_bbvr_title_is_made_of_one_hit_point_blocks_and_unlocks_draclyn() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    let blocks = app.world.resource::<MainMenu>().title_blocks.clone();
+    assert!(!blocks.is_empty());
+    for block in &blocks {
+        let mesh = app
+            .world
+            .get::<Mesh3D>(block.entity)
+            .expect("each title pixel is a block");
+        assert_eq!(mesh.color, crate::game::tuning::block_color(1));
+    }
+    let root = app
+        .world
+        .resource::<MainMenu>()
+        .root
+        .expect("the menu root");
+    let pose = *app.world.get::<Transform>(root).expect("the menu pose");
+    let target = pose.translation + pose.rotation * blocks[0].base;
+    let hit = scene::hit_segment(
+        &app.world,
+        root,
+        &[],
+        &blocks,
+        target + pose.rotation * Vec3::Z * 0.3,
+        target - pose.rotation * Vec3::Z * 0.3,
+    );
+    assert!(matches!(
+        hit,
+        Some((scene::Target::Title(entity), _)) if entity == blocks[0].entity
+    ));
+
+    for block in blocks {
+        break_title_block(&mut app.world, block.entity);
+    }
+
+    assert!(app.world.resource::<MainMenu>().title_blocks.is_empty());
+    assert!(app.world.resource::<Meta>().profile.title_cleared);
+    assert!(app
+        .world
+        .resource::<Meta>()
+        .profile
+        .ball_unlocked(crate::sim::BallType::Draclyn));
+}
+
+#[test]
 fn continue_is_first_only_when_there_is_a_run_to_resume() {
     let mut app = menu_app();
     enter_mode(&mut app, GameMode::Arcade);
@@ -329,6 +378,7 @@ fn each_mode_has_its_own_actions_and_only_arcade_offers_the_leaderboard() {
         vec![
             Item::Arcade,
             Item::Endless,
+            Item::Gallery,
             Item::Help,
             Item::Settings,
             Item::Credits,
@@ -782,6 +832,10 @@ fn help_opens_in_place_of_the_cubes_and_comes_back() {
 fn settings_leaderboard_and_credits_take_the_menu_s_place() {
     for (item, open) in [
         (
+            Item::Gallery,
+            crate::game::gallery::is_open as fn(&World) -> bool,
+        ),
+        (
             Item::Settings,
             crate::game::settings::is_open as fn(&World) -> bool,
         ),
@@ -996,7 +1050,7 @@ fn the_menu_has_no_ui_presenter_at_its_root() {
     let mut panels = QueryState::<&UiPresenter>::new(&mut app.world);
     assert_eq!(
         panels.iter(&app.world).count(),
-        app.world.resource::<MainMenu>().items.len() + 1,
+        app.world.resource::<MainMenu>().items.len(),
         "only the per-cube labels use the engine's text presentation"
     );
 }

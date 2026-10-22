@@ -45,9 +45,8 @@ pub fn on_events(world: &mut World, events: &[Event]) {
                 }
             }
             Event::Laser { at, shot } => super::laser_fx::start(world, *at, shot),
-            Event::BallPickup { at } => {
-                super::flight::start(world, *at, PICKUP_COLOR, PICKUP_MESH_RADIUS)
-            }
+            Event::BallPickup { at } => super::flight::start(world, *at),
+            Event::GoldenFound { at } => pulse_flash(world, *at),
             // A scrambler arriving in front of a stalled ball gets the same
             // light every other event gets, so it reads as a thing that
             // happened rather than as the ball glitching.

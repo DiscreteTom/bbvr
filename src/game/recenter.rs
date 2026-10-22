@@ -32,7 +32,7 @@ use draclyn::ecs::prelude::{Resource, World};
 use draclyn::XrRuntime;
 
 use super::tuning::TRUSTED_EYE_HEIGHT;
-use super::{credits, cube, help, leaderboard, menu, pause, settings, summary};
+use super::{credits, cube, gallery, help, leaderboard, menu, pause, settings, summary};
 
 /// Whether the game has already come to the player since the app opened.
 ///
@@ -128,6 +128,7 @@ pub(crate) fn replace_panels(world: &mut World) {
     menu::replace_in_front(world);
     pause::replace_in_front(world);
     leaderboard::replace_in_front(world);
+    gallery::replace_in_front(world);
     settings::replace_in_front(world);
     help::replace_in_front(world);
     credits::replace_in_front(world);

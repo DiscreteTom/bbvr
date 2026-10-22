@@ -1,0 +1,165 @@
+//! Gallery behaviour tests.
+
+use super::*;
+use crate::game::components::{Aim, CubePose, Game};
+use crate::game::i18n::Key;
+use crate::game::meta::Meta;
+use crate::game::tuning::EYE_HEIGHT;
+use crate::sim::options::Language;
+use crate::sim::{BallType, GalleryItem, GunType, Sim};
+use draclyn::{App, Camera, InputModule, InputState, SceneModule, Time, Transform, UiModule, Vec3};
+
+fn gallery_app() -> App {
+    let mut app = App::new_frame_loop();
+    app.add_module(SceneModule);
+    app.add_module(UiModule);
+    app.add_module(InputModule);
+    app.add_module(draclyn::I18nModule::<Key, Language>::default());
+    app.world.spawn((
+        Camera::default_3d(),
+        Transform {
+            translation: Vec3::new(0.0, EYE_HEIGHT, 0.0),
+            ..Default::default()
+        },
+    ));
+    app.world.insert_resource(Time::default());
+    app.world.insert_resource(InputState::default());
+    app.world.insert_resource(CubePose::default());
+    app.world.insert_resource(Aim::default());
+    app.world.insert_resource(Game(Sim::new(1)));
+    app.world.insert_resource(Meta::default());
+    app.world.insert_resource(Gallery::default());
+    app.world
+        .insert_resource(super::super::block_ui::BlockUi::default());
+    app.world.insert_resource(panel::Interface::default());
+    app
+}
+
+#[test]
+fn the_gallery_has_a_slot_for_every_ball_gun_and_device() {
+    let mut app = gallery_app();
+    open(&mut app.world);
+
+    let gallery = app.world.resource::<Gallery>();
+    assert_eq!(gallery.displays.len(), GalleryItem::all().len());
+    for expected in GalleryItem::all() {
+        assert!(
+            gallery
+                .displays
+                .iter()
+                .any(|display| display.item == expected),
+            "{expected:?} has a display"
+        );
+    }
+    assert!(
+        gallery
+            .displays
+            .iter()
+            .all(|display| app.world.get_entity(display.model).is_ok()),
+        "every display has a world model"
+    );
+}
+
+#[test]
+fn only_the_default_ball_and_pickup_are_lit_on_a_new_profile() {
+    let mut app = gallery_app();
+    open(&mut app.world);
+    let displays = app
+        .world
+        .resource::<Gallery>()
+        .displays
+        .iter()
+        .map(|display| (display.item, display.model))
+        .collect::<Vec<_>>();
+
+    for (item, model) in displays {
+        let lit = app.world.get::<Modulate>(model).is_none();
+        let expected = matches!(
+            item,
+            GalleryItem::Ball(BallType::Standard)
+                | GalleryItem::Gun(GunType::Standard)
+                | GalleryItem::Device(DeviceKind::Pickup)
+        );
+        assert_eq!(lit, expected, "{item:?}");
+    }
+}
+
+#[test]
+fn the_laser_hover_shows_a_balls_size_speed_and_description() {
+    let mut app = gallery_app();
+    open(&mut app.world);
+    *app.world.resource_mut::<CubePose>() = CubePose {
+        translation: Vec3::ZERO,
+        rotation: draclyn::Quat::IDENTITY,
+        home: Vec3::ZERO,
+        grab: None,
+    };
+    let (root, center) = {
+        let gallery = app.world.resource::<Gallery>();
+        let display = gallery
+            .displays
+            .iter()
+            .find(|display| display.item == GalleryItem::Ball(BallType::Standard))
+            .expect("the standard ball display");
+        (gallery.root.expect("the gallery root"), display.center)
+    };
+    let root_pose = *app.world.get::<Transform>(root).expect("the gallery pose");
+    let target = root_pose.translation + root_pose.rotation * center;
+    let mut aim = app.world.resource_mut::<Aim>();
+    aim.muzzle = target + root_pose.rotation * Vec3::Z * 0.4;
+    aim.dir = -(root_pose.rotation * Vec3::Z);
+    aim.armed = true;
+    drop(aim);
+
+    hover(&mut app.world);
+    refresh(&mut app.world);
+
+    assert_eq!(
+        app.world.resource::<Gallery>().hovered,
+        Some(GalleryItem::Ball(BallType::Standard))
+    );
+    let info = app.world.resource::<Gallery>().info.expect("the info line");
+    let text = &app.world.get::<draclyn::UiText>(info).unwrap().content;
+    assert!(text.contains("WHITE BALL"), "{text}");
+    assert!(text.contains("DIAMETER 42 MM"), "{text}");
+    assert!(text.contains("SPEED 1.8 M/S"), "{text}");
+}
+
+#[test]
+fn choosing_content_equips_it_and_device_buttons_toggle() {
+    let mut app = gallery_app();
+    {
+        let mut meta = app.world.resource_mut::<Meta>();
+        meta.profile.arcade_finishes = 2;
+        meta.profile.title_cleared = true;
+        meta.profile.laser_enabled = true;
+        meta.profile.scrambler_enabled = true;
+    }
+    open(&mut app.world);
+
+    let button = |app: &App, item| {
+        app.world
+            .resource::<Gallery>()
+            .displays
+            .iter()
+            .find(|display| display.item == item)
+            .map(|display| display.button)
+            .unwrap()
+    };
+
+    let draclyn_ball = button(&app, GalleryItem::Ball(BallType::Draclyn));
+    super::super::block_ui::press_for_test(&mut app.world, draclyn_ball);
+    update(&mut app.world);
+    assert_eq!(
+        app.world.resource::<Meta>().profile.selected_ball,
+        BallType::Draclyn
+    );
+    assert_eq!(app.world.resource::<Game>().0.ball_type, BallType::Draclyn);
+
+    let laser = button(&app, GalleryItem::Device(DeviceKind::Laser));
+    super::super::block_ui::press_for_test(&mut app.world, laser);
+    update(&mut app.world);
+    assert!(!app.world.resource::<Meta>().profile.laser_enabled);
+    assert!(!app.world.resource::<Game>().0.devices.laser);
+    assert!(!app.world.resource::<Meta>().profile.laser_enabled);
+}

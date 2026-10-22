@@ -19,6 +19,7 @@ pub mod feedback;
 pub mod field;
 pub mod flight;
 pub mod flow;
+pub mod gallery;
 pub mod ghost;
 pub mod growth;
 pub mod haptics;
@@ -95,7 +96,7 @@ pub fn build_game(app: &mut App) {
     let impact_flashes = spawn::spawn_impact_flashes(app, cube.root);
     let laser_beams = spawn::spawn_laser_beams(app, cube.root);
     let gun = spawn::spawn_gun(app, origin);
-    let gun_ghost = spawn::spawn_gun_ghost(app, cube.root);
+    let (gun_ghost, ghost_styles) = spawn::spawn_gun_ghost(app, cube.root);
     let aim_highlight = highlight::spawn(&mut app.world);
     let magazine = magazine::spawn(&mut app.world, gun.root);
     let readout = readout::spawn(&mut app.world);
@@ -111,6 +112,11 @@ pub fn build_game(app: &mut App) {
         light,
         impact_flashes,
         laser_beams,
+    });
+    app.world.insert_resource(spawn::GunModels {
+        player: gun.styles,
+        ghost: ghost_styles,
+        active: crate::sim::GunType::Standard,
     });
     app.world.insert_resource(pose);
     app.world.insert_resource(RoomMotion::default());
@@ -128,6 +134,7 @@ pub fn build_game(app: &mut App) {
         profile.best_round_damage,
         profile.options.language.name()
     );
+    spawn::apply_gun_type(&mut app.world, profile.selected_gun);
     app.world.insert_resource(Game(sim));
     app.world
         .insert_resource(settings::Settings(profile.options));
@@ -147,6 +154,7 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(menu::MenuShot::default());
     app.world.insert_resource(pause::Pause::default());
     app.world.insert_resource(help::Help::default());
+    app.world.insert_resource(gallery::Gallery::default());
     app.world.insert_resource(credits::Credits::default());
     app.world
         .insert_resource(leaderboard::Leaderboard::default());
@@ -250,6 +258,8 @@ pub fn build_game(app: &mut App) {
         // `BBVR_OPEN_LEADERBOARD=1` starts with the leaderboard up, for
         // iterating on its layout without a finished run to open it from.
         leaderboard::debug_open(app);
+    } else if std::env::var_os("BBVR_OPEN_GALLERY").is_some() {
+        gallery::debug_open(app);
     } else if input::autoplay() {
         flow::begin(&mut app.world);
     }

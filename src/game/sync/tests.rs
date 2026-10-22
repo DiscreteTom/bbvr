@@ -316,7 +316,7 @@ fn a_flying_reward_steps_aside_with_the_room() {
         impact_flashes: Vec::new(),
         laser_beams: Vec::new(),
     });
-    crate::game::flight::start(&mut world, (4, 4, 4), PICKUP_COLOR, PICKUP_MESH_RADIUS);
+    crate::game::flight::start(&mut world, (4, 4, 4));
     let reward = world
         .resource::<crate::game::flight::Flights>()
         .entities()

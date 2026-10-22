@@ -128,6 +128,10 @@ pub const DEVICE_EXTRA_CHANCE: f32 = 0.3;
 /// The laser is the payoff the player aims for, so it turns up more often than
 /// the scrambler that only throws a shot off.
 pub const LASER_SHARE: f32 = 0.65;
+
+/// Chance that a scatter places the golden mystery ball instead of rolling its
+/// ordinary devices. One in ten thousand rounds.
+pub const GOLDEN_DEVICE_CHANCE: f32 = 0.0001;
 /// How far a scrambler may turn a ball away from the line it entered on, in
 /// radians: 80°, so the ball keeps at least `cos 80°` of its speed along that
 /// line and is never sent back the way it came.

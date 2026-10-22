@@ -79,6 +79,25 @@ fn starting_a_run_replaces_whatever_run_there_was() {
 }
 
 #[test]
+fn a_new_run_uses_the_gallery_ball_and_enabled_devices() {
+    let mut world = world();
+    {
+        let mut meta = world.resource_mut::<Meta>();
+        meta.profile.arcade_finishes = 2;
+        meta.profile.selected_ball = BallType::Drift;
+        meta.profile.laser_enabled = false;
+        meta.profile.scrambler_enabled = true;
+    }
+
+    start_run(&mut world);
+
+    let sim = &world.resource::<Game>().0;
+    assert_eq!(sim.ball_type, BallType::Drift);
+    assert!(!sim.devices.laser);
+    assert!(sim.devices.scrambler);
+}
+
+#[test]
 fn begin_plays_the_run_already_set_up() {
     let mut world = world();
     world.resource_mut::<Game>().0.score = 42;

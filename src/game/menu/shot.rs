@@ -91,7 +91,13 @@ pub(super) fn fire(world: &mut World, _root: Entity, origin: Vec3, direction: Ve
 }
 
 /// Move the ball, select a cube it crosses, or begin its return after a miss.
-pub(super) fn update(world: &mut World, dt: f32, root: Entity, items: &[MenuCube]) {
+pub(super) fn update(
+    world: &mut World,
+    dt: f32,
+    root: Entity,
+    items: &[MenuCube],
+    title_blocks: &[super::scene::TitleBlock],
+) {
     let Some(mut shot) = world
         .get_resource_mut::<MenuShot>()
         .and_then(|mut menu| menu.shot.take())
@@ -103,8 +109,8 @@ pub(super) fn update(world: &mut World, dt: f32, root: Entity, items: &[MenuCube
     match shot.phase {
         Phase::Flying => {
             let next = shot.position + shot.velocity * dt;
-            if let Some((item, at)) =
-                super::scene::hit_segment(world, root, items, shot.position, next)
+            if let Some((target, at)) =
+                super::scene::hit_segment(world, root, items, title_blocks, shot.position, next)
             {
                 let seed = shot.elapsed.to_bits()
                     ^ shot.position.x.to_bits().rotate_left(7)
@@ -118,7 +124,10 @@ pub(super) fn update(world: &mut World, dt: f32, root: Entity, items: &[MenuCube
                     transform.translation = shot.position;
                 }
                 world.resource_mut::<MenuShot>().shot = Some(shot);
-                super::select(world, item);
+                match target {
+                    super::scene::Target::Item(item) => super::select(world, item),
+                    super::scene::Target::Title(entity) => super::break_title_block(world, entity),
+                }
                 return;
             }
             shot.position = next;

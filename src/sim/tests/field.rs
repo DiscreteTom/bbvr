@@ -147,6 +147,30 @@ fn a_scatter_can_leave_out_the_pickup_without_losing_the_rest_of_the_batch() {
     assert_eq!(field.count_pickups(), 0);
 }
 
+#[test]
+fn disabled_optional_devices_are_never_scattered() {
+    for seed in 0..16 {
+        let mut field = Field::new();
+        let mut rng = Rng::new(seed);
+        let gen = field.scatter_with(
+            BLOCKS_PER_ROUND,
+            2,
+            &mut rng,
+            true,
+            super::super::EnabledDevices::NONE,
+        );
+        assert_eq!(gen.pickups, 1, "the +1 pickup is always part of a round");
+        assert_eq!(gen.lasers, 0);
+        assert_eq!(gen.scramblers, 0);
+        assert_eq!(gen.golden, 0, "the rare roll did not land in this sample");
+    }
+}
+
+#[test]
+fn the_golden_mystery_device_is_a_one_in_ten_thousand_round_event() {
+    assert_eq!(GOLDEN_DEVICE_CHANCE, 0.0001);
+}
+
 /// A scatter never lands on a cell that is already taken: it takes empty cells,
 /// and the material already standing is left exactly where it is.
 #[test]

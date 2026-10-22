@@ -1,15 +1,16 @@
 //! Building the cube and the gun.
 
-use draclyn::ecs::prelude::Entity;
+use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
     App, AudioListener2D, Camera, ChildOf, Color, DirectionalLight3D, Light3D, Mesh3D, Quat,
-    Transform, Vec2, Vec3, XrCamera3D, XrOrigin,
+    Transform, Vec2, Vec3, Visibility, XrCamera3D, XrOrigin,
 };
 
 use crate::sim::face::Face;
 use crate::sim::tuning::CUBE_SIDE;
+use crate::sim::GunType;
 
-use super::components::{CubeRoot, GunBarrel, GunRoot, HeadCamera};
+use super::components::{CubeRoot, GunBarrel, GunRoot, HeadCamera, RigRefs};
 use super::tuning::*;
 
 /// The meshes of one face of the cube: its glass, its edge bars, and the ribs
@@ -258,6 +259,24 @@ pub struct GunParts {
     pub root: Entity,
     pub barrel: Entity,
     pub aim_line: Vec<Entity>,
+    pub styles: Vec<GunVariant>,
+}
+
+/// One gun model under the player's gun root or the shot marker.
+#[derive(Clone, Copy, Debug)]
+pub struct GunVariant {
+    pub gun: GunType,
+    pub root: Entity,
+    pub barrel: Entity,
+}
+
+/// Both gun models in both places they are drawn: the player's hand and the
+/// translucent marker a shot leaves behind.
+#[derive(Resource, Default)]
+pub struct GunModels {
+    pub player: Vec<GunVariant>,
+    pub ghost: Vec<GunVariant>,
+    pub active: GunType,
 }
 
 pub fn spawn_gun(app: &mut App, origin: Entity) -> GunParts {
@@ -268,8 +287,26 @@ pub fn spawn_gun(app: &mut App, origin: Entity) -> GunParts {
         .spawn((GunRoot, Transform::default(), ChildOf(origin)))
         .id();
 
-    let barrel = spawn_gun_body(app, root, GUN_COLOR, GUN_GRIP_COLOR, false);
-    app.world.entity_mut(barrel).insert(GunBarrel);
+    let styles: Vec<GunVariant> = GunType::ALL
+        .into_iter()
+        .map(|gun| {
+            let model_root = app.world.spawn((Transform::default(), ChildOf(root))).id();
+            let barrel = spawn_gun_model(&mut app.world, model_root, gun, false);
+            if gun != GunType::Standard {
+                app.world.entity_mut(model_root).insert(Visibility::Hidden);
+            }
+            GunVariant {
+                gun,
+                root: model_root,
+                barrel,
+            }
+        })
+        .collect();
+    let barrel = styles
+        .iter()
+        .find(|style| style.gun == GunType::Standard)
+        .map(|style| style.barrel)
+        .expect("the standard gun is always in the catalogue");
 
     // One segment per run of the line between two surfaces. The line reflects
     // off the cube, inside and out, so it is a chain of short beams rather than
@@ -300,6 +337,7 @@ pub fn spawn_gun(app: &mut App, origin: Entity) -> GunParts {
         root,
         barrel,
         aim_line,
+        styles,
     }
 }
 
@@ -311,7 +349,7 @@ pub fn spawn_gun(app: &mut App, origin: Entity) -> GunParts {
 /// the marker a shot leaves behind (see [`super::ghost`]) rather than the gun
 /// the player is holding.
 fn spawn_gun_body(
-    app: &mut App,
+    world: &mut World,
     root: Entity,
     barrel: Color,
     grip: Color,
@@ -325,8 +363,7 @@ fn spawn_gun_body(
             mesh
         }
     };
-    let barrel = app
-        .world
+    let barrel = world
         .spawn((
             piece(Vec3::new(0.045, 0.045, BARREL_LEN), barrel),
             Transform {
@@ -340,7 +377,7 @@ fn spawn_gun_body(
     // The grip hangs under the breech, which is where the hand is: the barrel
     // is a child of the root at the muzzle, so its centre is BARREL_Z back from
     // the muzzle and the hand is MUZZLE_OFFSET back from it.
-    app.world.spawn((
+    world.spawn((
         piece(Vec3::new(0.055, 0.13, 0.06), grip),
         Transform {
             translation: Vec3::new(0.0, -0.08, MUZZLE_OFFSET - BARREL_Z),
@@ -351,12 +388,98 @@ fn spawn_gun_body(
     barrel
 }
 
+/// Spawn one catalogue gun under `root` and return its barrel.
+pub(crate) fn spawn_gun_model(
+    world: &mut World,
+    root: Entity,
+    gun: GunType,
+    blended: bool,
+) -> Entity {
+    let barrel = match gun {
+        GunType::Standard => {
+            if blended {
+                spawn_gun_body(world, root, GUN_GHOST_COLOR, GUN_GHOST_COLOR, true)
+            } else {
+                spawn_gun_body(world, root, GUN_COLOR, GUN_GRIP_COLOR, false)
+            }
+        }
+        GunType::Draclyn => {
+            let body = if blended {
+                GUN_GHOST_COLOR
+            } else {
+                Color::rgb(0.025, 0.035, 0.05)
+            };
+            let grip = if blended {
+                GUN_GHOST_COLOR
+            } else {
+                Color::rgb(0.20, 0.35, 0.42)
+            };
+            let barrel = spawn_gun_body(world, root, body, grip, blended);
+            for side in [-1.0, 1.0] {
+                let mut rail = Mesh3D::cuboid(
+                    Vec3::new(0.012, 0.012, BARREL_LEN * 0.88),
+                    Color::rgb(0.18, 0.82, 1.0),
+                )
+                .single_sided();
+                if blended {
+                    rail = rail.blended();
+                }
+                world.spawn((
+                    rail,
+                    Transform {
+                        translation: Vec3::new(side * 0.032, 0.018, 0.0),
+                        ..Default::default()
+                    },
+                    ChildOf(barrel),
+                ));
+            }
+            barrel
+        }
+    };
+    world.entity_mut(barrel).insert(GunBarrel);
+    barrel
+}
+
+/// Show the equipped gun model and put the marker on the same one.
+pub(crate) fn apply_gun_type(world: &mut World, gun: GunType) {
+    let models = {
+        let Some(models) = world.get_resource::<GunModels>() else {
+            return;
+        };
+        GunModels {
+            player: models.player.clone(),
+            ghost: models.ghost.clone(),
+            active: gun,
+        }
+    };
+    for style in models.player.iter().chain(models.ghost.iter()) {
+        if style.gun == gun {
+            world.entity_mut(style.root).remove::<Visibility>();
+        } else {
+            world.entity_mut(style.root).insert(Visibility::Hidden);
+        }
+    }
+    let active_barrel = models
+        .player
+        .iter()
+        .find(|style| style.gun == gun)
+        .map(|style| style.barrel);
+    if let Some(barrel) = active_barrel {
+        if let Some(mut refs) = world.get_resource_mut::<RigRefs>() {
+            refs.barrel = barrel;
+        }
+    }
+    if let Some(mut resource) = world.get_resource_mut::<GunModels>() {
+        resource.active = gun;
+    }
+}
+
 /// A copy of the gun's body, to stand where a shot was fired from.
 ///
 /// It is the gun's own shape in a paler colour, with no aim line and no number:
 /// the marker is only there to say where the volley came from, and it is placed
 /// by [`super::ghost`].
-pub fn spawn_gun_ghost(app: &mut App, room: Entity) -> Entity {
+pub fn spawn_gun_ghost(app: &mut App, room: Entity) -> (Entity, Vec<GunVariant>) {
     let root = app
         .world
         .spawn((
@@ -370,8 +493,22 @@ pub fn spawn_gun_ghost(app: &mut App, room: Entity) -> Entity {
             ChildOf(room),
         ))
         .id();
-    spawn_gun_body(app, root, GUN_GHOST_COLOR, GUN_GHOST_COLOR, true);
-    root
+    let styles: Vec<GunVariant> = GunType::ALL
+        .into_iter()
+        .map(|gun| {
+            let model_root = app.world.spawn((Transform::default(), ChildOf(root))).id();
+            let barrel = spawn_gun_model(&mut app.world, model_root, gun, true);
+            if gun != GunType::Standard {
+                app.world.entity_mut(model_root).insert(Visibility::Hidden);
+            }
+            GunVariant {
+                gun,
+                root: model_root,
+                barrel,
+            }
+        })
+        .collect();
+    (root, styles)
 }
 
 #[cfg(test)]
@@ -478,7 +615,7 @@ mod tests {
     fn the_shot_s_marker_is_a_paler_copy_of_the_gun() {
         let mut app = App::new_frame_loop();
         let room = app.world.spawn(()).id();
-        let ghost = spawn_gun_ghost(&mut app, room);
+        let (ghost, styles) = spawn_gun_ghost(&mut app, room);
 
         assert_eq!(
             app.world
@@ -497,25 +634,33 @@ mod tests {
             "and it starts put away"
         );
 
-        let mut pieces = QueryState::<(Entity, &ChildOf, &Mesh3D)>::new(&mut app.world);
-        let mut barrel = None;
-        for (entity, child_of, mesh) in pieces.iter(&app.world) {
-            if child_of.0 != ghost {
-                continue;
-            }
-            barrel = Some(entity);
-            assert_eq!(mesh.alpha_mode, draclyn::AlphaMode3D::Blend, "see-through");
-            assert!(mesh.color.a < 1.0, "paler than the gun: {:?}", mesh.color);
-            assert!(mesh.texture.is_none(), "the copy wears no number");
-        }
-        let barrel = barrel.expect("the copy has a barrel");
+        assert_eq!(styles.len(), GunType::ALL.len());
+        let standard = styles
+            .iter()
+            .find(|style| style.gun == GunType::Standard)
+            .expect("the standard copy");
+        let barrel = app
+            .world
+            .get::<Mesh3D>(standard.barrel)
+            .expect("the copy has a barrel");
+        assert_eq!(
+            barrel.alpha_mode,
+            draclyn::AlphaMode3D::Blend,
+            "see-through"
+        );
+        assert!(
+            barrel.color.a < 1.0,
+            "paler than the gun: {:?}",
+            barrel.color
+        );
+        assert!(barrel.texture.is_none(), "the copy wears no number");
 
         // The grip under the breech is part of the copy, and the barrel has no
         // other child: there is no aim line hanging off the marker.
         let mut grip = 0;
         let mut children = QueryState::<(&ChildOf, &Mesh3D)>::new(&mut app.world);
         for (child_of, mesh) in children.iter(&app.world) {
-            if child_of.0 != barrel {
+            if child_of.0 != standard.barrel {
                 continue;
             }
             grip += 1;
@@ -526,5 +671,22 @@ mod tests {
             );
         }
         assert_eq!(grip, 1, "the grip hangs under the barrel");
+    }
+
+    #[test]
+    fn the_draclyn_gun_has_its_own_rails() {
+        let mut app = App::new_frame_loop();
+        let root = app.world.spawn(Transform::default()).id();
+        let barrel = spawn_gun_model(&mut app.world, root, GunType::Draclyn, false);
+
+        let mut children = QueryState::<&ChildOf>::new(&mut app.world);
+        let under_barrel = children
+            .iter(&app.world)
+            .filter(|child| child.0 == barrel)
+            .count();
+        assert_eq!(
+            under_barrel, 3,
+            "the Draclyn model adds two cyan rails beside the grip"
+        );
     }
 }

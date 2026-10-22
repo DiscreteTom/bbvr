@@ -187,7 +187,8 @@ its own punishment.
   like the round's blocks. It is placed before the blocks, so there is always a
   cell for it and a way to reach it.
 - A ball that strikes a pickup collects it. The pickup is worth one more ball in
-  the magazine.
+  the magazine, and a dimmed copy of the equipped ball model flies home to the
+  gun in its place.
 - It takes effect from the next round. A pickup struck by the third ball of a
   volley does not extend that volley; the follower fires next round.
 - The maximum is 99 balls. Starting from one, a run can generate 98 pickups

@@ -20,16 +20,19 @@ pub enum BallType {
     Dart,
     /// Slow and readable.
     Drift,
+    /// The engine's own black ball, found by breaking the title's letters.
+    Draclyn,
 }
 
 impl BallType {
-    /// Every ball, cheapest first.
-    pub const ALL: [BallType; 5] = [
+    /// Every ball, in gallery order.
+    pub const ALL: [BallType; 6] = [
         BallType::Standard,
         BallType::Pebble,
         BallType::Drift,
         BallType::Dart,
         BallType::Cannon,
+        BallType::Draclyn,
     ];
 
     pub fn name(self) -> &'static str {
@@ -39,7 +42,14 @@ impl BallType {
             BallType::Cannon => "CANNON",
             BallType::Dart => "DART",
             BallType::Drift => "DRIFT",
+            BallType::Draclyn => "DRACLYN",
         }
+    }
+
+    pub fn from_name(name: &str) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|ball| ball.name().eq_ignore_ascii_case(name.trim()))
     }
 
     /// Diameter in meters.
@@ -50,6 +60,7 @@ impl BallType {
             BallType::Dart => 0.034,
             BallType::Drift => 0.050,
             BallType::Cannon => 0.098,
+            BallType::Draclyn => 0.046,
         }
     }
 
@@ -61,6 +72,7 @@ impl BallType {
             BallType::Pebble => 1.8,
             BallType::Cannon => 1.6,
             BallType::Dart => 3.0,
+            BallType::Draclyn => 2.3,
         }
     }
 
@@ -70,12 +82,6 @@ impl BallType {
     /// can present, so the clearance test is skipped entirely for those.
     pub fn needs_wide_openings(self) -> bool {
         self.diameter() > CELL
-    }
-}
-
-impl Default for BallType {
-    fn default() -> Self {
-        BallType::Standard
     }
 }
 
@@ -106,5 +112,12 @@ mod tests {
             seen.push(ball);
         }
         assert_eq!(seen.len(), BallType::ALL.len());
+    }
+
+    #[test]
+    fn every_ball_name_reads_back_to_its_ball() {
+        for ball in BallType::ALL {
+            assert_eq!(BallType::from_name(ball.name()), Some(ball));
+        }
     }
 }

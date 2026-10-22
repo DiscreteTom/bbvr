@@ -19,9 +19,10 @@ and off everything standing in the cube, takes one hit point off every block it
 touches, and eventually finds its way back out of the window and home to the
 gun.
 
-Every round carries one green **ball pickup**. Strike it and the magazine grows
-by one, live from the next round. That is the whole power curve: a run starts
-with one ball and ends with a stream.
+Every round carries one white **ball pickup**. Strike it and a dimmed copy of
+the equipped ball flies home while the magazine grows by one, live from the
+next round. That is the whole power curve: a run starts with one ball and ends
+with a stream.
 
 When the last ball is home the round is over, and the field grows: a batch of
 new blocks lands at random positions in the room, one hit point tougher than the
@@ -31,13 +32,15 @@ room crowds faster the longer a run lasts. A scatter lands wherever there is an
 empty cell, so clearing cells buys them back only until the next scatter wants
 them again.
 
-The field can only grow while its room has room. When every one of the inner
-room's 1000 cells holds a block or a device, there is nowhere left for the field
-to stand, the run is over, and the score is final. One clear cell of the room is
-left outside the field, so a ball always has a layer to fly in. The player can
-always turn the cube to choose which way in the next round uses.
+The field can only grow while its room has room. In arcade, when every one of
+the inner room's 1000 cells holds a block or a device, there is nowhere left for
+the field to stand, the run is over, and the score is final. Endless never
+enters that loss state; it stops scattering new content once 900 cells are
+occupied. One clear cell of the room is left outside the field, so a ball always
+has a layer to fly in. The player can always turn the cube to choose which way
+in the next round uses.
 
-There is no win condition — and no round limit either. A run is a few dozen
+Arcade has no win condition — and no round limit either. A run is a few dozen
 rounds long — the scatter doubles every ten rounds, so the room fills far sooner
 than a flat eight a round would take — and it fills whether the player keeps up
 or not; what varies is how much material comes out of it on the way. Balls are
@@ -59,6 +62,7 @@ never scarce; the only thing that runs out is room.
 | [10-tuning-values.md](./10-tuning-values.md) | Every tunable number in one table |
 | [11-menu-and-flow.md](./11-menu-and-flow.md) | The main menu, the pause menu, and the phases between the title and a run |
 | [12-music.md](./12-music.md) | The background music: the intro, the loop, and when it plays |
+| [13-gallery-and-content.md](./13-gallery-and-content.md) | Unlockable balls and guns, device switches, the gallery, and the golden mystery ball |
 
 ## Writing rules
 
@@ -83,7 +87,7 @@ never scarce; the only thing that runs out is room.
 | Magazine | The balls one trigger pull fires. It starts at 1 and grows with every ball pickup |
 | Leaderboard | The machine's own best finished runs, high to low, kept with the profile. No network |
 | Save | The run in progress, written down at the end of every round: the field cell by cell, the magazine and the numbers. *Continue* picks it back up |
-| Ball pickup | The guaranteed green device while below the 99-ball maximum: worth one more ball, live from the next round |
+| Ball pickup | The guaranteed white `+1` device while below the 99-ball maximum: worth one more ball, live from the next round |
 | Block | A destructible grid object with hit points |
-| Device | A grid object that is not a block: lasers, ball pickups, scramblers |
-| Run | One session, from the first shot to the room being full of blocks and devices |
+| Device | A grid object that is not a block: ball pickups, lasers, scramblers, and the rare golden mystery ball |
+| Run | One arcade session, from the first shot to the room being full, or an endless session with no loss phase |

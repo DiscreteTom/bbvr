@@ -17,6 +17,7 @@ use draclyn::{
 
 use crate::game::components::{Aim, CubePose, RigRefs};
 use crate::game::flow::{self, Run};
+use crate::game::meta::Meta;
 use crate::game::panel;
 use crate::sim::options::Language;
 use crate::sim::GameMode;
@@ -41,8 +42,7 @@ const QUIT_FADE_SECS: f32 = crate::game::tuning::BREAK_BURST_SECS;
 #[derive(Resource, Default)]
 pub struct MainMenu {
     root: Option<Entity>,
-    title: Option<Entity>,
-    title_at: Vec3,
+    title_blocks: Vec<scene::TitleBlock>,
     items: Vec<MenuCube>,
     screen: Screen,
     language: Option<Language>,
@@ -84,6 +84,7 @@ pub(crate) fn quit_pending(world: &World) -> bool {
 fn wanted(world: &World) -> bool {
     matches!(flow::get(world), Run::Title)
         && !super::help::is_open(world)
+        && !super::gallery::is_open(world)
         && !super::leaderboard::is_open(world)
         && !super::settings::is_open(world)
         && !super::credits::is_open(world)
@@ -96,6 +97,10 @@ pub fn toggle(world: &mut World) {
     }
     if super::help::is_open(world) {
         super::help::close(world);
+        return;
+    }
+    if super::gallery::is_open(world) {
+        super::gallery::close(world);
         return;
     }
     if super::leaderboard::is_open(world) {
@@ -142,28 +147,30 @@ pub fn update(world: &mut World) {
         .map(|time| time.delta_secs)
         .unwrap_or(0.0);
     if quit_pending(world) {
-        if let Some((root, items)) = world
-            .get_resource::<MainMenu>()
-            .and_then(|menu| menu.root.map(|root| (root, menu.items.clone())))
+        if let Some((root, items, title_blocks)) =
+            world.get_resource::<MainMenu>().and_then(|menu| {
+                menu.root
+                    .map(|root| (root, menu.items.clone(), menu.title_blocks.clone()))
+            })
         {
             scene::animate(world, root, &items);
-            shot::update(world, dt, root, &items);
+            shot::update(world, dt, root, &items, &title_blocks);
         } else {
             shot::return_home(world, dt);
         }
         return;
     }
     reconcile(world);
-    let Some((root, items)) = world
-        .get_resource::<MainMenu>()
-        .and_then(|menu| menu.root.map(|root| (root, menu.items.clone())))
-    else {
+    let Some((root, items, title_blocks)) = world.get_resource::<MainMenu>().and_then(|menu| {
+        menu.root
+            .map(|root| (root, menu.items.clone(), menu.title_blocks.clone()))
+    }) else {
         shot::return_home(world, dt);
         return;
     };
 
     scene::animate(world, root, &items);
-    shot::update(world, dt, root, &items);
+    shot::update(world, dt, root, &items, &title_blocks);
     if !is_open(world) {
         return;
     }
@@ -172,7 +179,15 @@ pub fn update(world: &mut World) {
         world.resource_mut::<MainMenu>().laser_end = None;
         return;
     };
-    let hit = scene::hit_ray(world, root, &items, origin, direction, scene::LASER_REACH);
+    let hit = scene::hit_ray(
+        world,
+        root,
+        &items,
+        &title_blocks,
+        origin,
+        direction,
+        scene::LASER_REACH,
+    );
     let laser_end = hit
         .map(|(_, at, _)| at)
         .unwrap_or(origin + direction * scene::LASER_REACH);
@@ -185,14 +200,25 @@ pub fn update(world: &mut World) {
 /// The cube under the menu's aim ray, as a world-space centre, orientation and
 /// side length for the shared highlight shell.
 pub(crate) fn target_highlight(world: &World) -> Option<(Vec3, draclyn::Quat, f32)> {
-    let (root, items) = {
+    let (root, items, title_blocks) = {
         let menu = world.get_resource::<MainMenu>()?;
-        (menu.root?, menu.items.clone())
+        (menu.root?, menu.items.clone(), menu.title_blocks.clone())
     };
     let (origin, direction) = aim_ray(world)?;
-    let (_, _, placed) =
-        scene::hit_ray(world, root, &items, origin, direction, scene::LASER_REACH)?;
-    Some((placed.translation, placed.rotation, scene::CUBE_SIDE))
+    let (target, _, placed) = scene::hit_ray(
+        world,
+        root,
+        &items,
+        &title_blocks,
+        origin,
+        direction,
+        scene::LASER_REACH,
+    )?;
+    let side = match target {
+        scene::Target::Item(_) => scene::CUBE_SIDE,
+        scene::Target::Title(_) => scene::TITLE_BLOCK,
+    };
+    Some((placed.translation, placed.rotation, side))
 }
 
 /// The world-space ray from the gun, in the same frame as the menu.
@@ -289,7 +315,6 @@ pub(crate) fn finish_quit(world: &mut World, dt: f32) {
         .map(|menu| {
             let mut pieces = Vec::new();
             pieces.extend(menu.root);
-            pieces.extend(menu.title);
             pieces.extend(menu.items.iter().map(|cube| cube.label));
             pieces.extend(menu.items.iter().flat_map(|cube| cube.hp));
             pieces
@@ -369,8 +394,7 @@ fn open(world: &mut World) {
     let language = crate::game::i18n::language_of(world);
     *world.resource_mut::<MainMenu>() = MainMenu {
         root: Some(built.root),
-        title: Some(built.title),
-        title_at: built.title_at,
+        title_blocks: built.title_blocks,
         items: built.items,
         screen: navigation::screen(world),
         language: Some(language),
@@ -380,7 +404,7 @@ fn open(world: &mut World) {
 }
 
 pub(super) fn close(world: &mut World) {
-    let (root, title, labels, numbers) = {
+    let (root, labels, numbers) = {
         let mut menu = world.resource_mut::<MainMenu>();
         let labels = menu.items.iter().map(|cube| cube.label).collect::<Vec<_>>();
         let numbers = menu
@@ -388,13 +412,10 @@ pub(super) fn close(world: &mut World) {
             .iter()
             .flat_map(|cube| cube.hp)
             .collect::<Vec<_>>();
-        (menu.root.take(), menu.title.take(), labels, numbers)
+        (menu.root.take(), labels, numbers)
     };
     if let Some(root) = root {
         super::fade::dismiss(world, root);
-    }
-    if let Some(title) = title {
-        super::fade::dismiss(world, title);
     }
     for label in labels {
         super::fade::dismiss(world, label);
@@ -406,6 +427,35 @@ pub(super) fn close(world: &mut World) {
     menu.items.clear();
     menu.language = None;
     menu.laser_end = None;
+}
+
+pub(super) fn break_title_block(world: &mut World, entity: Entity) {
+    let removed = {
+        let mut menu = world.resource_mut::<MainMenu>();
+        let Some(at) = menu
+            .title_blocks
+            .iter()
+            .position(|block| block.entity == entity)
+        else {
+            return;
+        };
+        menu.title_blocks.remove(at)
+    };
+    despawn_recursive(world, removed.entity);
+    if world.resource::<MainMenu>().title_blocks.is_empty() {
+        let newly = {
+            let mut meta = world.resource_mut::<Meta>();
+            let newly = meta.profile.unlock_title_content();
+            if newly {
+                meta.dirty = true;
+            }
+            newly
+        };
+        if newly {
+            super::meta::flush(world);
+            log::info!("the BBVR title broke apart: Draclyn ball and gun unlocked");
+        }
+    }
 }
 
 fn set_screen(world: &mut World, next: Screen) {

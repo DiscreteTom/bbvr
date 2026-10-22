@@ -225,6 +225,11 @@ impl Sim {
                     spawned_at: None,
                 });
             }
+            Device::Golden { .. } => {
+                self.field.set(at.0, at.1, at.2, Entry::Empty);
+                self.field_dirty = true;
+                events.push(Event::GoldenFound { at });
+            }
         }
     }
 
@@ -364,13 +369,20 @@ impl Sim {
         let ball_slots = self.magazine as usize + self.field.count_pickups();
         let with_pickup = ball_slots < MAGAZINE_MAX as usize;
         let gen = match self.mode {
-            super::GameMode::Arcade => self.field.scatter(ordinal, &mut self.rng, with_pickup),
+            super::GameMode::Arcade => self.field.scatter_with(
+                super::grid::blocks_per_round(ordinal),
+                ordinal,
+                &mut self.rng,
+                with_pickup,
+                self.devices,
+            ),
             super::GameMode::Endless if self.field.count_filled() < ENDLESS_SPAWN_LIMIT => {
-                self.field.scatter_fixed(
+                self.field.scatter_with(
                     ENDLESS_BLOCKS_PER_ROUND,
                     ordinal,
                     &mut self.rng,
                     with_pickup,
+                    self.devices,
                 )
             }
             super::GameMode::Endless => super::generate::RoundGen::default(),

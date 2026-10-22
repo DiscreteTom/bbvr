@@ -27,6 +27,34 @@ pub const AXIS_Y: u8 = 0b010;
 /// Axis bit for the z (near–far) grid lines.
 pub const AXIS_Z: u8 = 0b100;
 
+/// Which optional devices this run may generate.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct EnabledDevices {
+    pub laser: bool,
+    pub scrambler: bool,
+}
+
+impl EnabledDevices {
+    pub const NONE: Self = Self {
+        laser: false,
+        scrambler: false,
+    };
+    pub const ALL: Self = Self {
+        laser: true,
+        scrambler: true,
+    };
+
+    pub const fn any(self) -> bool {
+        self.laser || self.scrambler
+    }
+}
+
+impl Default for EnabledDevices {
+    fn default() -> Self {
+        Self::ALL
+    }
+}
+
 /// A grid object that is not a block.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Device {
@@ -37,6 +65,21 @@ pub enum Device {
     /// Scatters the direction of every ball that reaches it, within a cone
     /// around the line that ball entered the cube on.
     Scrambler { triggered: bool },
+    /// A rare mystery ball reserved for future random unlocks.
+    Golden { triggered: bool },
+}
+
+/// The gallery's device names, independent of a device's triggered state.
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+pub enum DeviceKind {
+    Pickup,
+    Laser,
+    Scrambler,
+    Golden,
+}
+
+impl DeviceKind {
+    pub const ALL: [Self; 4] = [Self::Pickup, Self::Laser, Self::Scrambler, Self::Golden];
 }
 
 impl Device {
@@ -76,6 +119,10 @@ impl Device {
         Device::Scrambler { triggered: true }
     }
 
+    pub fn golden() -> Self {
+        Device::Golden { triggered: false }
+    }
+
     /// A device that was reached during this round, and so is cleared at the
     /// end of it.
     pub fn is_triggered(&self) -> bool {
@@ -85,6 +132,7 @@ impl Device {
                 triggered: true,
                 ..
             } | Device::Scrambler { triggered: true }
+                | Device::Golden { triggered: true }
         )
     }
 
@@ -93,6 +141,16 @@ impl Device {
             Device::Laser { .. } => "laser",
             Device::BallPickup => "ball",
             Device::Scrambler { .. } => "scrambler",
+            Device::Golden { .. } => "golden",
+        }
+    }
+
+    pub fn kind(self) -> DeviceKind {
+        match self {
+            Device::BallPickup => DeviceKind::Pickup,
+            Device::Laser { .. } => DeviceKind::Laser,
+            Device::Scrambler { .. } => DeviceKind::Scrambler,
+            Device::Golden { .. } => DeviceKind::Golden,
         }
     }
 }
