@@ -315,8 +315,8 @@ pub(crate) fn finish_quit(world: &mut World, dt: f32) {
         .map(|menu| {
             let mut pieces = Vec::new();
             pieces.extend(menu.root);
-            pieces.extend(menu.items.iter().map(|cube| cube.label));
-            pieces.extend(menu.items.iter().flat_map(|cube| cube.hp));
+            pieces.extend(menu.items.iter().map(|cube| cube.visual.label));
+            pieces.extend(menu.items.iter().flat_map(|cube| cube.visual.hp));
             pieces
         })
         .unwrap_or_default();
@@ -343,11 +343,7 @@ fn remove_item(world: &mut World, item: Item) -> Option<scene::MenuCube> {
         let at = menu.items.iter().position(|cube| cube.item == item)?;
         menu.items.remove(at)
     };
-    despawn_recursive(world, cube.entity);
-    despawn_recursive(world, cube.label);
-    for number in cube.hp {
-        despawn_recursive(world, number);
-    }
+    super::menu_cube::remove(world, cube.visual.entity, cube.visual.label, cube.visual.hp);
     Some(cube)
 }
 
@@ -406,11 +402,15 @@ fn open(world: &mut World) {
 pub(super) fn close(world: &mut World) {
     let (root, labels, numbers) = {
         let mut menu = world.resource_mut::<MainMenu>();
-        let labels = menu.items.iter().map(|cube| cube.label).collect::<Vec<_>>();
+        let labels = menu
+            .items
+            .iter()
+            .map(|cube| cube.visual.label)
+            .collect::<Vec<_>>();
         let numbers = menu
             .items
             .iter()
-            .flat_map(|cube| cube.hp)
+            .flat_map(|cube| cube.visual.hp)
             .collect::<Vec<_>>();
         (menu.root.take(), labels, numbers)
     };

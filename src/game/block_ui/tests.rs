@@ -1,5 +1,6 @@
 use super::*;
 use crate::game::components::Aim;
+use crate::game::tuning::block_color;
 use draclyn::{InputState, MouseButton, Time, UiText};
 
 #[test]
@@ -18,14 +19,9 @@ fn a_button_is_a_one_hit_point_cube_with_text_and_three_numbers() {
         world.get::<UiText>(made.label).expect("label").content,
         Key::Back.tr(crate::game::i18n::language_of(&world))
     );
-    let mut meshes = QueryState::<(Entity, &ChildOf, &Mesh3D)>::new(&mut world);
-    assert_eq!(
-        meshes
-            .iter(&world)
-            .filter(|(_, child, mesh)| { child.0 == root && mesh.texture.is_some() && mesh.unlit })
-            .count(),
-        3
-    );
+    assert!(made.hp.iter().all(|number| world
+        .get::<Mesh3D>(*number)
+        .is_some_and(|mesh| mesh.texture.is_some() && mesh.unlit)));
 }
 
 #[test]
@@ -187,7 +183,7 @@ fn all_three_visible_cube_faces_turn_their_numbers_to_the_player() {
 
     let button = *world.get::<BlockButton>(made.cube).expect("a button");
     let eye = Vec3::new(0.8, 1.45, 1.7);
-    for number in button.numbers {
+    for number in button.0.hp {
         let transform = *world.get::<Transform>(number).expect("a number");
         let normal = transform.rotation * Vec3::Z;
         assert!(

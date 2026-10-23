@@ -38,7 +38,7 @@ pub mod tuning;
 
 pub use ball_types::BallType;
 pub use balls::{Ball, BallReport, Phase, ScatterLock};
-pub use catalog::GalleryItem;
+pub use catalog::{GalleryItem, GallerySection};
 pub use devices::{Device, DeviceKind, EnabledDevices};
 pub use face::Face;
 pub use generate::RoundGen;

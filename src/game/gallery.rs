@@ -1,20 +1,17 @@
 //! The curved exhibition wall where ball, gun, and device content is chosen.
 
+mod content;
 mod shelf;
 
 use draclyn::ecs::prelude::{ChildOf, Entity, Resource, World};
-use draclyn::{Color, I18nKey, Modulate, Transform, UiNode, UiPresenter, Vec2, Vec3};
+use draclyn::{Color, PanelBuilder, Transform, UiNode, UiPresenter, Vec2, Vec3};
 
-use crate::game::components::{Game, PanelRoot};
+use crate::game::components::PanelRoot;
 use crate::game::i18n::{self, Key};
-use crate::game::meta::{flush, Meta};
+use crate::game::meta::Meta;
 use crate::game::panel::{self, CANVAS, METERS};
-use crate::sim::options::Language;
-use crate::sim::{BallType, DeviceKind, GalleryItem, GunType};
+use crate::sim::{DeviceKind, GalleryItem, GallerySection, Profile};
 
-const COLUMNS: usize = 6;
-const STEP_X: f32 = 0.245;
-const ROW_Y: [f32; 2] = [0.12, -0.14];
 const WALL_Z: f32 = -0.34;
 const MODEL_LIFT: f32 = 0.045;
 const BUTTON_DROP: f32 = 0.078;
@@ -22,7 +19,8 @@ const BUTTON_DROP: f32 = 0.078;
 struct Display {
     item: GalleryItem,
     model: Entity,
-    button: Entity,
+    button: Option<super::block_ui::Button>,
+    button_at: Vec3,
     center: Vec3,
     phase: f32,
 }
@@ -32,7 +30,9 @@ struct Display {
 pub struct Gallery {
     root: Option<Entity>,
     back: Option<Entity>,
+    info_panel: Option<Entity>,
     info: Option<Entity>,
+    hint: Option<Entity>,
     displays: Vec<Display>,
     hovered: Option<GalleryItem>,
 }
@@ -56,15 +56,25 @@ pub(crate) fn open(world: &mut World) {
         ))
         .id();
 
-    // The wall is a shallow concave arc: the outer columns sit farther away and
-    // turn inward, so the player reads a display case rather than a flat grid.
+    // The wall is a shallow concave arc split into three bays: balls left,
+    // guns centre, devices right.
     let items = GalleryItem::all();
+    let profile = world.resource::<Meta>().profile.clone();
     let mut displays = Vec::with_capacity(items.len());
+    let mut section_slots = [0usize; 3];
     for (slot, item) in items.into_iter().enumerate() {
-        let column = slot % COLUMNS;
-        let row = slot / COLUMNS;
-        let x = (column as f32 - (COLUMNS - 1) as f32 * 0.5) * STEP_X;
-        let y = ROW_Y[row.min(1)];
+        let section = item.section();
+        let section_index = section_slots[match section {
+            GallerySection::Balls => 0,
+            GallerySection::Guns => 1,
+            GallerySection::Devices => 2,
+        }];
+        section_slots[match section {
+            GallerySection::Balls => 0,
+            GallerySection::Guns => 1,
+            GallerySection::Devices => 2,
+        }] += 1;
+        let (x, y) = slot_position(section, section_index);
         let z = WALL_Z - x.abs() * 0.12;
         let rotation = draclyn::Quat::from_rotation_y(-x * 1.15);
         let slot_entity = world
@@ -79,24 +89,41 @@ pub(crate) fn open(world: &mut World) {
             .id();
         shelf::spawn_slot(world, slot_entity);
 
-        let model = shelf::spawn_item_model(world, slot_entity, item);
+        let model =
+            shelf::spawn_item_model(world, slot_entity, item, !content::unlocked(&profile, item));
         let button_at = Vec3::new(x, y - BUTTON_DROP, z + 0.025);
-        let button = super::block_ui::button_with_text(
-            world,
-            root,
-            button_at,
-            &super::block_ui::number_tile(),
-            short_name(i18n::language_of(world), item),
-        )
-        .cube;
+        let button =
+            shows_button(&profile, item).then(|| spawn_button(world, root, button_at, item));
         displays.push(Display {
             item,
             model,
             button,
+            button_at,
             center: Vec3::new(x, y + MODEL_LIFT, z + 0.025),
             phase: slot as f32 * 0.67,
         });
     }
+    shelf::spawn_divider(world, root, -0.17);
+    shelf::spawn_divider(world, root, 0.22);
+
+    spawn_section_label(
+        world,
+        root,
+        Key::GalleryBalls,
+        UiNode::at(Vec2::new(320.0, 278.0), Vec2::new(300.0, 38.0)),
+    );
+    spawn_section_label(
+        world,
+        root,
+        Key::GalleryGuns,
+        UiNode::at(Vec2::new(800.0, 278.0), Vec2::new(260.0, 38.0)),
+    );
+    spawn_section_label(
+        world,
+        root,
+        Key::GalleryDevices,
+        UiNode::at(Vec2::new(1260.0, 278.0), Vec2::new(340.0, 38.0)),
+    );
 
     panel::translated_label(
         world,
@@ -106,18 +133,43 @@ pub(crate) fn open(world: &mut World) {
         48.0,
         Color::WHITE,
     );
-    let info = panel::label(
+    let hint = panel::translated_label(
         world,
         root,
-        &i18n::tr(world, Key::GalleryHint),
-        UiNode::bar(Vec2::new(1420.0, 120.0), 66.0),
-        23.0,
+        Key::GalleryHint,
+        UiNode::bar(Vec2::new(1300.0, 38.0), 72.0),
+        25.0,
         Color::rgb(0.78, 0.88, 1.0),
+    );
+    let info_panel = world
+        .spawn((
+            UiPresenter::panel(Vec2::new(1180.0, 210.0), Vec2::new(0.88, 0.157)),
+            Transform {
+                translation: super::block_ui::local(CANVAS, METERS, Vec2::new(645.0, 790.0), -0.02),
+                ..Default::default()
+            },
+            ChildOf(root),
+            draclyn::Visibility::Hidden,
+        ))
+        .id();
+    PanelBuilder::new()
+        .fill(Color::rgba(0.035, 0.05, 0.08, 0.94))
+        .corner_radius(18.0)
+        .border(Color::rgba(0.30, 0.50, 0.68, 0.95))
+        .border_width(2.0)
+        .spawn(world, UiNode::full_rect(), Some(info_panel));
+    let info = panel::label(
+        world,
+        info_panel,
+        "",
+        UiNode::full_rect(),
+        22.0,
+        Color::rgb(0.84, 0.92, 1.0),
     );
     let back = super::block_ui::button(
         world,
         root,
-        super::block_ui::local(CANVAS, METERS, Vec2::new(800.0, 825.0), 0.08),
+        super::block_ui::local(CANVAS, METERS, Vec2::new(1460.0, 790.0), 0.08),
         &super::block_ui::number_tile(),
         Key::Back,
     )
@@ -128,11 +180,12 @@ pub(crate) fn open(world: &mut World) {
     *world.resource_mut::<Gallery>() = Gallery {
         root: Some(root),
         back: Some(back),
+        info_panel: Some(info_panel),
         info: Some(info),
+        hint: Some(hint),
         displays,
         hovered: None,
     };
-    paint(world);
     log::info!("gallery opened");
 }
 
@@ -144,7 +197,9 @@ pub(crate) fn close(world: &mut World) {
     }
     let mut gallery = world.resource_mut::<Gallery>();
     gallery.back = None;
+    gallery.info_panel = None;
     gallery.info = None;
+    gallery.hint = None;
     gallery.displays.clear();
     gallery.hovered = None;
     log::info!("gallery closed");
@@ -162,7 +217,12 @@ pub fn update(world: &mut World) {
             gallery
                 .displays
                 .iter()
-                .map(|display| (display.button, display.item))
+                .filter_map(|display| {
+                    display
+                        .button
+                        .as_ref()
+                        .map(|button| (button.cube, display.item))
+                })
                 .collect::<Vec<_>>(),
         )
     };
@@ -172,9 +232,10 @@ pub fn update(world: &mut World) {
             return;
         }
         if let Some((_, item)) = buttons.iter().find(|(button, _)| *button == pressed) {
-            activate(world, *item);
+            content::activate(world, *item);
         }
     }
+    sync_buttons(world);
     hover(world);
     refresh(world);
 }
@@ -188,75 +249,88 @@ pub(crate) fn replace_in_front(world: &mut World) {
     }
 }
 
-/// Open the gallery straight away, for layout iteration.
-pub fn debug_open(app: &mut draclyn::App) {
-    open(&mut app.world);
-}
-
-fn activate(world: &mut World, item: GalleryItem) {
-    let mut changed = false;
-    {
-        let mut meta = world.resource_mut::<Meta>();
-        let profile = &mut meta.profile;
-        match item {
-            GalleryItem::Ball(ball) => changed = profile.select_ball(ball),
-            GalleryItem::Gun(gun) => changed = profile.select_gun(gun),
-            GalleryItem::Device(DeviceKind::Laser) if profile.laser_unlocked() => {
-                profile.laser_enabled = !profile.laser_enabled;
-                changed = true;
-            }
-            GalleryItem::Device(DeviceKind::Scrambler) if profile.scrambler_unlocked() => {
-                profile.scrambler_enabled = !profile.scrambler_enabled;
-                changed = true;
-            }
-            _ => {}
+fn slot_position(section: GallerySection, index: usize) -> (f32, f32) {
+    match section {
+        GallerySection::Balls => {
+            let column = index % 3;
+            let row = index / 3;
+            (-0.76 + column as f32 * 0.24, 0.13 - row as f32 * 0.24)
         }
-        if changed {
-            let selected_gun = profile.selected_gun;
-            let selected_ball = profile.selected_ball;
-            let devices = profile.enabled_devices();
-            meta.dirty = true;
-            drop(meta);
-            world.resource_mut::<Game>().0.ball_type = selected_ball;
-            world.resource_mut::<Game>().0.devices = devices;
-            super::spawn::apply_gun_type(world, selected_gun);
-            flush(world);
-            log::info!("gallery selection: {item:?}");
-            paint(world);
-            return;
+        GallerySection::Guns => (-0.08 + index as f32 * 0.18, 0.01),
+        GallerySection::Devices => {
+            let column = index % 2;
+            let row = index / 2;
+            (0.34 + column as f32 * 0.24, 0.13 - row as f32 * 0.24)
         }
-    }
-    if world.resource::<Meta>().dirty {
-        flush(world);
     }
 }
 
-fn paint(world: &mut World) {
-    let displays = world
+fn spawn_section_label(world: &mut World, root: Entity, key: Key, node: UiNode) {
+    panel::translated_label(world, root, key, node, 25.0, Color::rgb(0.55, 0.92, 1.0));
+}
+
+fn spawn_button(
+    world: &mut World,
+    root: Entity,
+    at: Vec3,
+    item: GalleryItem,
+) -> super::block_ui::Button {
+    super::block_ui::button_with_text(
+        world,
+        root,
+        at,
+        &super::block_ui::number_tile(),
+        content::short_name(i18n::language_of(world), item),
+    )
+}
+
+fn shows_button(profile: &Profile, item: GalleryItem) -> bool {
+    if !content::unlocked(profile, item) {
+        return false;
+    }
+    match item {
+        GalleryItem::Ball(ball) => profile.selected_ball != ball,
+        GalleryItem::Gun(gun) => profile.selected_gun != gun,
+        GalleryItem::Device(DeviceKind::Pickup) => false,
+        GalleryItem::Device(DeviceKind::Laser | DeviceKind::Scrambler) => true,
+        GalleryItem::Device(DeviceKind::Golden) => false,
+    }
+}
+
+fn sync_buttons(world: &mut World) {
+    let root = world
+        .resource::<Gallery>()
+        .root
+        .expect("the gallery is open");
+    let profile = world.resource::<Meta>().profile.clone();
+    let changes = world
         .resource::<Gallery>()
         .displays
         .iter()
-        .map(|display| (display.item, display.model))
+        .enumerate()
+        .filter_map(|(index, display)| {
+            let want = shows_button(&profile, display.item);
+            (want != display.button.is_some()).then_some((
+                index,
+                want,
+                display.item,
+                display.button_at,
+                display.button,
+            ))
+        })
         .collect::<Vec<_>>();
-    let profile = world.resource::<Meta>().profile.clone();
-    for (item, model) in displays {
-        if unlocked(&profile, item) {
-            world.entity_mut(model).remove::<Modulate>();
-        } else {
-            world.entity_mut(model).insert(Modulate::alpha(0.28));
+    for (index, want, item, at, old) in changes {
+        if let Some(button) = old {
+            super::block_ui::remove_button(world, button);
         }
+        let button = want.then(|| spawn_button(world, root, at, item));
+        world.resource_mut::<Gallery>().displays[index].button = button;
     }
 }
 
-fn unlocked(profile: &crate::sim::Profile, item: GalleryItem) -> bool {
-    match item {
-        GalleryItem::Ball(ball) => profile.ball_unlocked(ball),
-        GalleryItem::Gun(gun) => profile.gun_unlocked(gun),
-        GalleryItem::Device(DeviceKind::Pickup) => true,
-        GalleryItem::Device(DeviceKind::Laser) => profile.laser_unlocked(),
-        GalleryItem::Device(DeviceKind::Scrambler) => profile.scrambler_unlocked(),
-        GalleryItem::Device(DeviceKind::Golden) => false,
-    }
+/// Open the gallery straight away, for layout iteration.
+pub fn debug_open(app: &mut draclyn::App) {
+    open(&mut app.world);
 }
 
 fn animate(world: &mut World) {
@@ -316,104 +390,36 @@ fn hover(world: &mut World) {
 
 fn refresh(world: &mut World) {
     let hovered = world.resource::<Gallery>().hovered;
-    let entity = world.resource::<Gallery>().info;
+    let (entity, info_panel, hint) = {
+        let gallery = world.resource::<Gallery>();
+        (gallery.info, gallery.info_panel, gallery.hint)
+    };
+    if let Some(panel) = info_panel {
+        if hovered.is_some() {
+            world.entity_mut(panel).remove::<draclyn::Visibility>();
+        } else {
+            world.entity_mut(panel).insert(draclyn::Visibility::Hidden);
+        }
+    }
+    if let Some(hint) = hint {
+        if hovered.is_some() {
+            world.entity_mut(hint).insert(draclyn::Visibility::Hidden);
+        } else {
+            world.entity_mut(hint).remove::<draclyn::Visibility>();
+        }
+    }
     let Some(entity) = entity else {
         return;
     };
     let language = i18n::language_of(world);
     let text = match hovered {
-        Some(item) => describe(world, item, language),
+        Some(item) => content::describe(world, item, language),
         None => i18n::tr(world, Key::GalleryHint),
     };
     if let Some(mut label) = world.get_mut::<draclyn::UiText>(entity) {
         if label.content != text {
             label.content = text;
         }
-    }
-}
-
-fn describe(world: &World, item: GalleryItem, language: Language) -> String {
-    let profile = &world.resource::<Meta>().profile;
-    let name = Key::GalleryName(item).tr(language);
-    let description = Key::GalleryDescription(item).tr(language);
-    let mut lines = vec![name.into_owned()];
-    match item {
-        GalleryItem::Ball(ball) => lines.push(
-            Key::GalleryBallStats {
-                diameter_mm: (ball.diameter() * 1000.0).round() as u32,
-                speed_x10: (ball.speed() * 10.0).round() as u32,
-            }
-            .tr(language)
-            .into_owned(),
-        ),
-        GalleryItem::Gun(_) | GalleryItem::Device(_) => {}
-    }
-    lines.push(description.into_owned());
-    lines.push(status(profile, item).tr(language).into_owned());
-    lines.join("\n")
-}
-
-fn status(profile: &crate::sim::Profile, item: GalleryItem) -> Key {
-    if !unlocked(profile, item) {
-        return match item {
-            GalleryItem::Ball(BallType::Pebble) => Key::GalleryUnlockAfterFinishes { finishes: 1 },
-            GalleryItem::Ball(BallType::Drift) => Key::GalleryUnlockAfterFinishes { finishes: 2 },
-            GalleryItem::Ball(BallType::Dart) => Key::GalleryUnlockAfterFinishes { finishes: 3 },
-            GalleryItem::Ball(BallType::Cannon) => Key::GalleryUnlockAfterFinishes { finishes: 5 },
-            GalleryItem::Ball(BallType::Draclyn) | GalleryItem::Gun(GunType::Draclyn) => {
-                Key::GalleryUnlockTitle
-            }
-            GalleryItem::Device(DeviceKind::Laser) => {
-                Key::GalleryUnlockAfterFinishes { finishes: 1 }
-            }
-            GalleryItem::Device(DeviceKind::Scrambler) => {
-                Key::GalleryUnlockAfterFinishes { finishes: 2 }
-            }
-            GalleryItem::Device(DeviceKind::Golden) => Key::GalleryFuture,
-            _ => Key::GalleryLocked,
-        };
-    }
-    match item {
-        GalleryItem::Ball(ball) if profile.selected_ball == ball => Key::GallerySelected,
-        GalleryItem::Gun(gun) if profile.selected_gun == gun => Key::GalleryEquipped,
-        GalleryItem::Device(DeviceKind::Pickup) => Key::GalleryEnabled,
-        GalleryItem::Device(DeviceKind::Laser) if profile.laser_enabled => Key::GalleryEnabled,
-        GalleryItem::Device(DeviceKind::Laser) => Key::GalleryDisabled,
-        GalleryItem::Device(DeviceKind::Scrambler) if profile.scrambler_enabled => {
-            Key::GalleryEnabled
-        }
-        GalleryItem::Device(DeviceKind::Scrambler) => Key::GalleryDisabled,
-        GalleryItem::Device(DeviceKind::Golden) => Key::GalleryFuture,
-        _ => Key::GalleryEnabled,
-    }
-}
-
-fn short_name(language: Language, item: GalleryItem) -> &'static str {
-    match (language, item) {
-        (Language::Zh, GalleryItem::Ball(BallType::Standard)) => "白色",
-        (Language::Zh, GalleryItem::Ball(BallType::Pebble)) => "细石",
-        (Language::Zh, GalleryItem::Ball(BallType::Drift)) => "漂流",
-        (Language::Zh, GalleryItem::Ball(BallType::Dart)) => "飞镖",
-        (Language::Zh, GalleryItem::Ball(BallType::Cannon)) => "重炮",
-        (Language::Zh, GalleryItem::Ball(BallType::Draclyn)) => "D 球",
-        (Language::Zh, GalleryItem::Gun(GunType::Standard)) => "标准枪",
-        (Language::Zh, GalleryItem::Gun(GunType::Draclyn)) => "D 枪",
-        (Language::Zh, GalleryItem::Device(DeviceKind::Pickup)) => "+1",
-        (Language::Zh, GalleryItem::Device(DeviceKind::Laser)) => "激光",
-        (Language::Zh, GalleryItem::Device(DeviceKind::Scrambler)) => "散射",
-        (Language::Zh, GalleryItem::Device(DeviceKind::Golden)) => "神秘",
-        (Language::En, GalleryItem::Ball(BallType::Standard)) => "WHITE",
-        (Language::En, GalleryItem::Ball(BallType::Pebble)) => "PEBBLE",
-        (Language::En, GalleryItem::Ball(BallType::Drift)) => "DRIFT",
-        (Language::En, GalleryItem::Ball(BallType::Dart)) => "DART",
-        (Language::En, GalleryItem::Ball(BallType::Cannon)) => "CANNON",
-        (Language::En, GalleryItem::Ball(BallType::Draclyn)) => "D BALL",
-        (Language::En, GalleryItem::Gun(GunType::Standard)) => "GUN",
-        (Language::En, GalleryItem::Gun(GunType::Draclyn)) => "D GUN",
-        (Language::En, GalleryItem::Device(DeviceKind::Pickup)) => "+1",
-        (Language::En, GalleryItem::Device(DeviceKind::Laser)) => "LASER",
-        (Language::En, GalleryItem::Device(DeviceKind::Scrambler)) => "SCATTER",
-        (Language::En, GalleryItem::Device(DeviceKind::Golden)) => "MYSTERY",
     }
 }
 

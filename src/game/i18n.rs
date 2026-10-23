@@ -66,6 +66,9 @@ pub enum Key {
     EndlessMode,
     Gallery,
     GalleryHint,
+    GalleryBalls,
+    GalleryGuns,
+    GalleryDevices,
     GalleryLocked,
     GallerySelected,
     GalleryEquipped,
@@ -77,11 +80,13 @@ pub enum Key {
     },
     GalleryName(GalleryItem),
     GalleryDescription(GalleryItem),
+    GalleryLockedDescription(GalleryItem),
     GalleryUnlockAfterFinishes {
         finishes: u32,
     },
     GalleryUnlockTitle,
     GalleryFuture,
+    GalleryUnknown,
     StartGame,
     Continue,
     Help,
@@ -193,6 +198,18 @@ impl I18nKey<Language> for Key {
             Key::GalleryHint => match locale {
                 En => Cow::Borrowed("AIM AT A DISPLAY TO READ IT"),
                 Zh => Cow::Borrowed("用激光指向展品查看信息"),
+            },
+            Key::GalleryBalls => match locale {
+                En => Cow::Borrowed("BALLS"),
+                Zh => Cow::Borrowed("小球"),
+            },
+            Key::GalleryGuns => match locale {
+                En => Cow::Borrowed("GUNS"),
+                Zh => Cow::Borrowed("枪械"),
+            },
+            Key::GalleryDevices => match locale {
+                En => Cow::Borrowed("DEVICES"),
+                Zh => Cow::Borrowed("装置"),
             },
             Key::GalleryLocked => match locale {
                 En => Cow::Borrowed("LOCKED"),
@@ -355,6 +372,80 @@ impl I18nKey<Language> for Key {
                     Cow::Borrowed("稀有神秘球，奖励内容将在后续版本开放。")
                 }
             },
+            Key::GalleryLockedDescription(item) => match (locale, item) {
+                (En, GalleryItem::Ball(crate::sim::BallType::Standard)) => {
+                    Cow::Borrowed("THE WHITE STARTER BALL IS ALWAYS AVAILABLE.")
+                }
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Standard)) => {
+                    Cow::Borrowed("白色初始小球始终可用。")
+                }
+                (En, GalleryItem::Ball(crate::sim::BallType::Pebble)) => Cow::Borrowed(
+                    "A TINY BALL ROLLS BEHIND THE LOCK. ONE ARCADE FINISH MAY OPEN IT.",
+                ),
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Pebble)) => {
+                    Cow::Borrowed("锁后滚动着一颗很小的球，完成 1 次街机模式也许能打开。")
+                }
+                (En, GalleryItem::Ball(crate::sim::BallType::Drift)) => Cow::Borrowed(
+                    "SOMETHING LARGE DRIFTS IN THE CASE. TWO ARCADE FINISHES MAY OPEN IT.",
+                ),
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Drift)) => {
+                    Cow::Borrowed("盒中有什么沉重的东西在漂移，完成 2 次街机模式也许能打开。")
+                }
+                (En, GalleryItem::Ball(crate::sim::BallType::Dart)) => {
+                    Cow::Borrowed("A FAST SHADOW CROSSES THE LOCKED CASE.")
+                }
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Dart)) => {
+                    Cow::Borrowed("一道很快的影子掠过上锁的盒子。")
+                }
+                (En, GalleryItem::Ball(crate::sim::BallType::Cannon)) => {
+                    Cow::Borrowed("A HEAVY SEALED CHAMBER. NO CLUE IS ETCHED INTO IT.")
+                }
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Cannon)) => {
+                    Cow::Borrowed("沉重的密封舱，表面没有任何线索。")
+                }
+                (En, GalleryItem::Ball(crate::sim::BallType::Draclyn)) => {
+                    Cow::Borrowed("FOUR BROKEN LETTERS HOLD THE DRACLYN SIGNATURE.")
+                }
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Draclyn)) => {
+                    Cow::Borrowed("四个破碎的字母封存着 DRACLYN 的印记。")
+                }
+                (En, GalleryItem::Gun(crate::sim::GunType::Standard)) => {
+                    Cow::Borrowed("THE STANDARD GUN IS ALWAYS AVAILABLE.")
+                }
+                (Zh, GalleryItem::Gun(crate::sim::GunType::Standard)) => {
+                    Cow::Borrowed("标准枪始终可用。")
+                }
+                (En, GalleryItem::Gun(crate::sim::GunType::Draclyn)) => {
+                    Cow::Borrowed("FOUR BROKEN LETTERS HOLD THE DRACLYN MARK.")
+                }
+                (Zh, GalleryItem::Gun(crate::sim::GunType::Draclyn)) => {
+                    Cow::Borrowed("四个破碎的字母封存着 DRACLYN 的标记。")
+                }
+                (En, GalleryItem::Device(crate::sim::DeviceKind::Laser)) => {
+                    Cow::Borrowed("AN ENERGY DEVICE HUMS BEHIND THE LOCK.")
+                }
+                (Zh, GalleryItem::Device(crate::sim::DeviceKind::Laser)) => {
+                    Cow::Borrowed("锁后传来能量装置的嗡鸣。")
+                }
+                (En, GalleryItem::Device(crate::sim::DeviceKind::Scrambler)) => {
+                    Cow::Borrowed("THE CASE BENDS THE LIGHT AROUND IT.")
+                }
+                (Zh, GalleryItem::Device(crate::sim::DeviceKind::Scrambler)) => {
+                    Cow::Borrowed("盒子周围的光线发生了偏折。")
+                }
+                (En, GalleryItem::Device(crate::sim::DeviceKind::Golden)) => {
+                    Cow::Borrowed("A GOLDEN LOCK WITH NO KEYHOLE.")
+                }
+                (Zh, GalleryItem::Device(crate::sim::DeviceKind::Golden)) => {
+                    Cow::Borrowed("一把没有钥匙孔的金色锁。")
+                }
+                (En, GalleryItem::Device(crate::sim::DeviceKind::Pickup)) => {
+                    Cow::Borrowed("THE FIRST DEVICE. IT IS NEVER LOCKED.")
+                }
+                (Zh, GalleryItem::Device(crate::sim::DeviceKind::Pickup)) => {
+                    Cow::Borrowed("最初的装置，永远不会被锁住。")
+                }
+            },
             Key::GalleryUnlockAfterFinishes { finishes } => match locale {
                 En => Cow::Owned(format!("UNLOCKS AFTER {finishes} ARCADE FINISHES")),
                 Zh => Cow::Owned(format!("完成 {finishes} 次街机模式后解锁")),
@@ -366,6 +457,10 @@ impl I18nKey<Language> for Key {
             Key::GalleryFuture => match locale {
                 En => Cow::Borrowed("COMING IN A FUTURE UPDATE"),
                 Zh => Cow::Borrowed("将在后续版本开放"),
+            },
+            Key::GalleryUnknown => match locale {
+                En => Cow::Borrowed("UNLOCK CONDITION UNKNOWN"),
+                Zh => Cow::Borrowed("解锁条件未知"),
             },
             Key::Continue => match locale {
                 En => Cow::Borrowed("CONTINUE"),
@@ -502,7 +597,7 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 66] = [
+    const ALL: [Key; 82] = [
         Key::Controls,
         Key::Readout {
             round: 3,
@@ -515,6 +610,9 @@ mod tests {
         Key::EndlessMode,
         Key::Gallery,
         Key::GalleryHint,
+        Key::GalleryBalls,
+        Key::GalleryGuns,
+        Key::GalleryDevices,
         Key::GalleryLocked,
         Key::GallerySelected,
         Key::GalleryEquipped,
@@ -548,9 +646,22 @@ mod tests {
         Key::GalleryDescription(GalleryItem::Device(crate::sim::DeviceKind::Laser)),
         Key::GalleryDescription(GalleryItem::Device(crate::sim::DeviceKind::Scrambler)),
         Key::GalleryDescription(GalleryItem::Device(crate::sim::DeviceKind::Golden)),
+        Key::GalleryLockedDescription(GalleryItem::Ball(crate::sim::BallType::Standard)),
+        Key::GalleryLockedDescription(GalleryItem::Ball(crate::sim::BallType::Pebble)),
+        Key::GalleryLockedDescription(GalleryItem::Ball(crate::sim::BallType::Drift)),
+        Key::GalleryLockedDescription(GalleryItem::Ball(crate::sim::BallType::Dart)),
+        Key::GalleryLockedDescription(GalleryItem::Ball(crate::sim::BallType::Cannon)),
+        Key::GalleryLockedDescription(GalleryItem::Ball(crate::sim::BallType::Draclyn)),
+        Key::GalleryLockedDescription(GalleryItem::Gun(crate::sim::GunType::Standard)),
+        Key::GalleryLockedDescription(GalleryItem::Gun(crate::sim::GunType::Draclyn)),
+        Key::GalleryLockedDescription(GalleryItem::Device(crate::sim::DeviceKind::Pickup)),
+        Key::GalleryLockedDescription(GalleryItem::Device(crate::sim::DeviceKind::Laser)),
+        Key::GalleryLockedDescription(GalleryItem::Device(crate::sim::DeviceKind::Scrambler)),
+        Key::GalleryLockedDescription(GalleryItem::Device(crate::sim::DeviceKind::Golden)),
         Key::GalleryUnlockAfterFinishes { finishes: 2 },
         Key::GalleryUnlockTitle,
         Key::GalleryFuture,
+        Key::GalleryUnknown,
         Key::StartGame,
         Key::Continue,
         Key::Help,

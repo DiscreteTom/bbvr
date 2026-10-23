@@ -35,6 +35,7 @@ pub mod locale;
 pub mod magazine;
 pub mod marker;
 pub mod menu;
+pub mod menu_cube;
 pub mod meta;
 pub mod music;
 pub mod muzzle_fx;

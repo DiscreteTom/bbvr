@@ -363,10 +363,12 @@ than two copies of it, and neither reads right to left.
 | Gun unlocks | Standard at launch; Draclyn after all title blocks break |
 | Device unlocks | `+1` at launch, laser after 1 arcade finish, scrambler after 2. A newly earned device starts enabled |
 | Device switches | Laser and scrambler can be toggled after unlock; `+1` is always enabled; golden mystery ball is a locked future placeholder |
-| Gallery placement | Curved six-column exhibition wall: balls on the first row; guns and devices on the second |
-| Gallery cells | 22.5 cm recessed cells, with the equipped item's world model and a standard 6.72 cm menu cube below each |
-| Gallery hover | The gun laser's ray within 7.5 cm of a display model shows name, state, description, and ball diameter/speed |
-| Title letters | `BBVR` is built from 3.2 cm one-hit-point cubes with 3.5 mm gaps; each block can be struck by the menu ball |
+| Gallery placement | Curved exhibition wall split left-to-right into ball, gun, and device bays |
+| Gallery cells | 22.5 cm recessed cells, with the item's world model and a standard 6.72 cm menu cube only while that item can be selected |
+| Locked displays | A gold cuboid padlock replaces the item model; no select cube is shown |
+| Gallery hover | The gun laser's ray within 7.5 cm of a display shows a separate 1180 × 210 information panel with name/state/description and ball diameter/speed |
+| Title letters | `BBVR` is built from one-hit-point cubes at the normal 6.72 cm run-block size, with 6 mm gaps; each block can be struck by the menu ball |
+| Main-menu spacing | Menu cubes use 48 cm horizontal and 22 cm vertical spacing, shifted 8 cm down beneath the enlarged title |
 
 ## The menu
 

@@ -58,10 +58,19 @@ fn the_gallery_has_a_slot_for_every_ball_gun_and_device() {
             .all(|display| app.world.get_entity(display.model).is_ok()),
         "every display has a world model"
     );
+    for display in &gallery.displays {
+        match display.item.section() {
+            crate::sim::GallerySection::Balls => assert!(display.center.x < -0.2),
+            crate::sim::GallerySection::Guns => {
+                assert!((-0.2..=0.2).contains(&display.center.x))
+            }
+            crate::sim::GallerySection::Devices => assert!(display.center.x > 0.2),
+        }
+    }
 }
 
 #[test]
-fn only_the_default_ball_and_pickup_are_lit_on_a_new_profile() {
+fn locked_items_show_a_lock_instead_of_a_model() {
     let mut app = gallery_app();
     open(&mut app.world);
     let displays = app
@@ -73,14 +82,39 @@ fn only_the_default_ball_and_pickup_are_lit_on_a_new_profile() {
         .collect::<Vec<_>>();
 
     for (item, model) in displays {
-        let lit = app.world.get::<Modulate>(model).is_none();
         let expected = matches!(
             item,
             GalleryItem::Ball(BallType::Standard)
                 | GalleryItem::Gun(GunType::Standard)
                 | GalleryItem::Device(DeviceKind::Pickup)
         );
-        assert_eq!(lit, expected, "{item:?}");
+        assert_eq!(
+            app.world.get::<shelf::LockedDisplay>(model).is_some(),
+            !expected,
+            "{item:?} uses a lock exactly while it is locked"
+        );
+    }
+}
+
+#[test]
+fn active_items_have_no_select_button() {
+    let mut app = gallery_app();
+    open(&mut app.world);
+    let gallery = app.world.resource::<Gallery>();
+    for item in [
+        GalleryItem::Ball(BallType::Standard),
+        GalleryItem::Gun(GunType::Standard),
+        GalleryItem::Device(DeviceKind::Pickup),
+    ] {
+        let display = gallery
+            .displays
+            .iter()
+            .find(|display| display.item == item)
+            .unwrap();
+        assert!(
+            display.button.is_none(),
+            "{item:?} already in use has no select button"
+        );
     }
 }
 
@@ -103,6 +137,11 @@ fn the_laser_hover_shows_a_balls_size_speed_and_description() {
             .expect("the standard ball display");
         (gallery.root.expect("the gallery root"), display.center)
     };
+    let panel = app.world.resource::<Gallery>().info_panel.unwrap();
+    assert!(
+        app.world.get::<draclyn::Visibility>(panel).is_some(),
+        "the info panel stays out of the way until an item is hovered"
+    );
     let root_pose = *app.world.get::<Transform>(root).expect("the gallery pose");
     let target = root_pose.translation + root_pose.rotation * center;
     let mut aim = app.world.resource_mut::<Aim>();
@@ -113,6 +152,10 @@ fn the_laser_hover_shows_a_balls_size_speed_and_description() {
 
     hover(&mut app.world);
     refresh(&mut app.world);
+    assert!(
+        app.world.get::<draclyn::Visibility>(panel).is_none(),
+        "hover brings up the info panel"
+    );
 
     assert_eq!(
         app.world.resource::<Gallery>().hovered,
@@ -123,6 +166,28 @@ fn the_laser_hover_shows_a_balls_size_speed_and_description() {
     assert!(text.contains("WHITE BALL"), "{text}");
     assert!(text.contains("DIAMETER 42 MM"), "{text}");
     assert!(text.contains("SPEED 1.8 M/S"), "{text}");
+}
+
+#[test]
+fn locked_items_show_a_lock_and_their_own_secret_description() {
+    let mut app = gallery_app();
+    open(&mut app.world);
+    world_hover(&mut app, GalleryItem::Ball(BallType::Pebble));
+    let info = app.world.resource::<Gallery>().info.unwrap();
+    let text = &app.world.get::<draclyn::UiText>(info).unwrap().content;
+    assert!(text.contains("LOCKED"), "{text}");
+    assert!(text.contains("ONE ARCADE FINISH"), "{text}");
+    assert!(!text.contains("DIAMETER"), "a locked ball reveals no stats");
+
+    world_hover(&mut app, GalleryItem::Ball(BallType::Dart));
+    let text = &app.world.get::<draclyn::UiText>(info).unwrap().content;
+    assert!(text.contains("UNLOCK CONDITION UNKNOWN"), "{text}");
+    assert!(!text.contains("FINISH 3"), "{text}");
+}
+
+fn world_hover(app: &mut App, item: GalleryItem) {
+    app.world.resource_mut::<Gallery>().hovered = Some(item);
+    refresh(&mut app.world);
 }
 
 #[test]
@@ -143,7 +208,8 @@ fn choosing_content_equips_it_and_device_buttons_toggle() {
             .displays
             .iter()
             .find(|display| display.item == item)
-            .map(|display| display.button)
+            .and_then(|display| display.button)
+            .map(|button| button.cube)
             .unwrap()
     };
 
@@ -155,6 +221,21 @@ fn choosing_content_equips_it_and_device_buttons_toggle() {
         BallType::Draclyn
     );
     assert_eq!(app.world.resource::<Game>().0.ball_type, BallType::Draclyn);
+    assert!(
+        app.world.get_entity(draclyn_ball).is_err(),
+        "the selected item's button is removed after the hit"
+    );
+    assert!(
+        app.world
+            .resource::<Gallery>()
+            .displays
+            .iter()
+            .find(|display| display.item == GalleryItem::Ball(BallType::Standard))
+            .unwrap()
+            .button
+            .is_some(),
+        "the previously equipped ball regains its button"
+    );
 
     let laser = button(&app, GalleryItem::Device(DeviceKind::Laser));
     super::super::block_ui::press_for_test(&mut app.world, laser);

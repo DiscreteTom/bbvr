@@ -97,8 +97,9 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
 - Gallery, help, settings and credits are drawn **instead of** the
   mode-selection cubes. The leaderboard is drawn instead of the arcade screen.
   The screen that opened the panel comes back when it closes.
-- The **gallery** shows every ball, gun, and device on a curved exhibition wall.
-  The gun's laser hovering over an item reads its name, description, and state.
+- The **gallery** splits a curved exhibition wall into left-to-right ball, gun,
+  and device bays. Locked items show a padlock instead of their model. The
+  gun's laser hovering over an item brings up a separate information panel.
   Ball and gun cubes equip; device cubes toggle lasers and scramblers. See
   [13-gallery-and-content.md](./13-gallery-and-content.md).
 - Selecting *quit* fires the usual cube break burst. The app waits for that
@@ -172,7 +173,8 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
 - The cube grid is summoned in front of the player and then holds its place.
   Looking around, walking, or recentring does not make the selected cube slide
   with the head; a recentre puts the whole grid back in front of the player.
-- The `BBVR` title above the grid is made of small one-hit-point blocks. The
+- The `BBVR` title above the grid is made of one-hit-point blocks at the normal
+  run-block size. The menu grid sits lower and more compact beneath it. The
   menu laser and ball can strike each block. Breaking the final block unlocks
   the black Draclyn ball and the Draclyn gun for the profile.
 

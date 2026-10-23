@@ -275,7 +275,7 @@ fn the_title_opens_a_menu_of_floating_cubes_with_engine_labels() {
     for cube in &menu.items {
         let mesh = app
             .world
-            .get::<Mesh3D>(cube.entity)
+            .get::<Mesh3D>(cube.visual.entity)
             .expect("every option is a world cube");
         let mut low = Vec3::splat(f32::MAX);
         let mut high = Vec3::splat(f32::MIN);
@@ -288,17 +288,17 @@ fn the_title_opens_a_menu_of_floating_cubes_with_engine_labels() {
             "the menu uses the run's block size"
         );
         assert!(
-            cube.hp.iter().all(|number| app
+            cube.visual.hp.iter().all(|number| app
                 .world
                 .get::<Mesh3D>(*number)
                 .is_some_and(|mesh| mesh.texture.is_some())),
             "the cube wears the run's `1` hit-point number on each axis"
         );
         assert!(
-            app.world.get::<UiPresenter>(cube.label).is_some(),
+            app.world.get::<UiPresenter>(cube.visual.label).is_some(),
             "its words use the engine's text renderer"
         );
-        assert_eq!(label_text(&app.world, cube.label), {
+        assert_eq!(label_text(&app.world, cube.visual.label), {
             let key = entry_key(cube.item);
             crate::game::i18n::tr(&app.world, key)
         });
@@ -317,6 +317,16 @@ fn the_bbvr_title_is_made_of_one_hit_point_blocks_and_unlocks_draclyn() {
             .get::<Mesh3D>(block.entity)
             .expect("each title pixel is a block");
         assert_eq!(mesh.color, crate::game::tuning::block_color(1));
+        let mut low = Vec3::splat(f32::MAX);
+        let mut high = Vec3::splat(f32::MIN);
+        for vertex in &mesh.vertices {
+            low = low.min(Vec3::from(vertex.position));
+            high = high.max(Vec3::from(vertex.position));
+        }
+        assert!(
+            ((high - low).max_element() - crate::game::tuning::block_size()).abs() < 1e-5,
+            "title blocks use the run's normal block size"
+        );
     }
     let root = app
         .world
@@ -426,11 +436,17 @@ fn the_cubes_float_and_rock_while_their_labels_keep_facing_the_player() {
     let mut app = menu_app();
     tick(&mut app, 0.02);
     let help = cube(&app, Item::Help);
-    let first = *app.world.get::<Transform>(help.entity).expect("a cube");
+    let first = *app
+        .world
+        .get::<Transform>(help.visual.entity)
+        .expect("a cube");
 
     app.world.resource_mut::<Time>().elapsed_secs = 2.7;
     tick(&mut app, 0.02);
-    let second = *app.world.get::<Transform>(help.entity).expect("a cube");
+    let second = *app
+        .world
+        .get::<Transform>(help.visual.entity)
+        .expect("a cube");
     assert!(
         (first.translation.y - second.translation.y).abs() > 0.001,
         "the cube floats"
@@ -440,8 +456,11 @@ fn the_cubes_float_and_rock_while_their_labels_keep_facing_the_player() {
         "and carries a small rotation"
     );
     let other = cube(&app, Item::Settings);
-    assert_ne!(help.spin, other.spin, "each cube gets its own spin speed");
-    for speed in [help.spin.x, help.spin.y, help.spin.z] {
+    assert_ne!(
+        help.visual.spin, other.visual.spin,
+        "each cube gets its own spin speed"
+    );
+    for speed in [help.visual.spin.x, help.visual.spin.y, help.visual.spin.z] {
         assert!(
             (0.03..=0.22).contains(&speed.abs()),
             "the spin stays slight: {speed}"
@@ -449,30 +468,35 @@ fn the_cubes_float_and_rock_while_their_labels_keep_facing_the_player() {
     }
 
     let menu = app.world.resource::<MainMenu>();
-    let label = *app.world.get::<Transform>(help.label).expect("a label");
-    let face = label.rotation * Vec3::Z;
-    let eye = app.world.resource::<Aim>().head;
-    let center = scene::cube_center(&app.world, menu.root.expect("root"), &help).expect("cube");
-    assert!(
-        face.dot((eye - label.translation).normalize()) > 0.999,
-        "the label turns to meet the player"
-    );
     let root = *app
         .world
         .get::<Transform>(menu.root.expect("root"))
         .expect("root");
+    let label = *app
+        .world
+        .get::<Transform>(help.visual.label)
+        .expect("a label");
+    let label_at = root.translation + root.rotation * label.translation;
+    let face = root.rotation * label.rotation * Vec3::Z;
+    let eye = app.world.resource::<Aim>().head;
+    let center = scene::cube_center(&app.world, menu.root.expect("root"), &help).expect("cube");
+    assert!(
+        face.dot((eye - label_at).normalize()) > 0.999,
+        "the label turns to meet the player"
+    );
     let up = root.rotation * Vec3::Y;
     assert!(
-        ((center - label.translation).dot(up) - scene::LABEL_DROP).abs() < 1e-5,
+        ((center - label_at).dot(up) - scene::LABEL_DROP).abs() < 1e-5,
         "the label hangs below the cube, clear of every corner"
     );
     let to_eye = (eye - center).normalize();
-    for (slot, number) in help.hp.into_iter().enumerate() {
+    for (slot, number) in help.visual.hp.into_iter().enumerate() {
         let transform = *app.world.get::<Transform>(number).expect("a number");
-        let normal = transform.rotation * Vec3::Z;
+        let at = root.translation + root.rotation * transform.translation;
+        let normal = root.rotation * transform.rotation * Vec3::Z;
         assert!(normal.dot(to_eye) > 0.0, "number {slot} faces the player");
         assert!(
-            ((transform.translation - center).length()
+            ((at - center).length()
                 - (scene::CUBE_SIDE * 0.5 + crate::game::tuning::HP_NUMBER_LIFT))
                 .abs()
                 < 1e-5,
@@ -874,9 +898,10 @@ fn quit_asks_the_app_to_stop() {
 
     assert!(quit_pending(&app.world));
     assert!(
-        app.world.get_entity(quit_cube.entity).is_err()
-            && app.world.get_entity(quit_cube.label).is_err()
+        app.world.get_entity(quit_cube.visual.entity).is_err()
+            && app.world.get_entity(quit_cube.visual.label).is_err()
             && quit_cube
+                .visual
                 .hp
                 .iter()
                 .all(|number| app.world.get_entity(*number).is_err()),

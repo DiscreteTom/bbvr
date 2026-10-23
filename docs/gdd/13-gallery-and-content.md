@@ -12,21 +12,33 @@ switched on.
 
 - The gallery is opened from the mode-selection screen.
 - It stands where the title interface stood and returns there when closed.
-- The displays form a shallow concave arc in front of the player, like a small
-  exhibition wall rather than a flat list.
+- The displays form a shallow concave arc in front of the player, split from
+  left to right into three bays: **balls**, **guns**, and **devices**.
+- Each bay has its own heading and a clear horizontal gap from its neighbours.
+  The split is by item type so a future category can add another bay without
+  mixing its contents into an existing one.
 - Every display is one recessed cell with a world-space model in it and the
   same one-hit-point cube control used by the rest of the menu below it.
-- Balls, guns, and devices share the wall. The first row is the ball catalogue;
-  the second row holds the guns followed by the devices.
-- The gun's laser doubles as the hover readout. Pointing it at an item shows its
-  name, description, current state, and either how to unlock it or the action
-  its cube performs.
+- The gun's laser doubles as the hover readout. Pointing it at an item brings
+  up a separate information panel; it does not change the gallery title.
+- The panel shows the name, description, current state, and either how to unlock
+  the item or the action its switch performs.
 - Ball entries also show their exact diameter and speed. Locked items remain
-  visible but are dimmed.
-- A cube under a locked item does nothing when struck; the readout names the
-  condition instead.
+  visible but are replaced by a gold padlock, with no item model and no select
+  cube.
+- A locked item's description is specific to that item. Some descriptions and
+  status lines reveal the unlock condition; others deliberately say that the
+  condition is unknown.
 - A ball or gun cube equips that item. A laser or scrambler cube toggles it on
   or off. The guaranteed `+1` pickup is always enabled and has no switch.
+- An equipped ball or gun has no select cube. When its cube is struck it leaves
+  at once with the same block-break particles as a run block, and the previously
+  equipped item regains its cube.
+- A device toggle remains after it is switched on, because it is the control
+  that switches the device off again. The always-on `+1` pickup has no toggle.
+- Every menu control, in the gallery and on every other interface screen, uses
+  one shared one-hit-point cube component for its size, three `1`s, bob, spin,
+  facing label, and removal.
 
 ## Balls
 
@@ -86,8 +98,10 @@ not affected by these switches.
 
 ## The title's BBVR
 
-- The word `BBVR` above the floating menu is built from small one-hit-point
-  blocks rather than a text label.
+- The word `BBVR` above the floating menu is built from one-hit-point blocks at
+  the same 6.72 cm size as a normal run block, rather than a text label.
+- The larger title sits above a more compact, lower menu grid so the two do not
+  overlap.
 - The menu ball can strike and remove each block. The title blocks are also
   valid targets for the menu laser and aim highlight.
 - Breaking the final block permanently unlocks the Draclyn ball and gun for the
