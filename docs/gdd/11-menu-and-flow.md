@@ -113,8 +113,10 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
 
 - Text remains engine-rendered text, but every button on the helper screens is
   now the same kind of object as a main-menu entry: a 6.72 cm cube in the
-  one-hit-point colour, wearing `1` on its three local axes. This includes each
-  *back* button and the pause and summary actions.
+  action's semantic colour, wearing `1` on its three local axes. Positive actions
+  are green, primary actions blue, rewards gold, navigation slate and
+  destructive actions red. This includes each *back* button, the pause choices
+  and the summary actions.
 - Helper cubes bob and turn with their own low angular velocities just like the
   title cubes. Their three `1` readouts move to the faces currently facing the
   player, one per local axis, while the text label follows the bob but stays
@@ -137,10 +139,12 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
 ## The floating cubes
 
 - Every entry is a solid cube the same size as a run block: 96% of a cell, or
-  6.72 cm. It wears the run's one-hit-point colour and the same `1` hit-point
-  readout on all three faces visible to the player, one per world axis. Each
-  cube bobs and gets its own random, constant low angular velocity, so the group
-  drifts without moving in lockstep and its visible faces turn with it.
+  6.72 cm. Its colour names its function: orange arcade, cyan endless, violet
+  gallery, blue help/start, amber settings, teal credits, gold leaderboard,
+  slate navigation and red quit. It wears the same `1` hit-point readout on all
+  three faces visible to the player, one per world axis. Each cube bobs and gets
+  its own random, constant low angular velocity, so the group drifts without
+  moving in lockstep and its visible faces turn with it.
 - The entry's word hangs below the cube, rather than in front of it. The engine
   renders the text with the game's normal font and language fallback, and the
   readout always turns to face the player while the cube keeps its random
@@ -174,9 +178,10 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   Looking around, walking, or recentring does not make the selected cube slide
   with the head; a recentre puts the whole grid back in front of the player.
 - The `BBVR` title above the grid is made of one-hit-point blocks at the normal
-  run-block size. The menu grid sits lower and more compact beneath it. The
-  menu laser and ball can strike each block. Breaking the final block unlocks
-  the black Draclyn ball and the Draclyn gun for the profile.
+  run-block size, in white. A localized line under the title says "press the
+  trigger to fire the ball", and the menu grid sits lower and more compact
+  beneath it. The menu laser and ball can strike each title block. Breaking the
+  final block unlocks the black Draclyn ball and the Draclyn gun for the profile.
 
 ## The pause menu
 
@@ -187,7 +192,7 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
 - It has two entries, and they are the whole of the decision: **continue** puts
   the run back in the player's hands where it stopped — a volley in flight and
   all, because a pause is a pause — and **main menu** leaves it and goes back to
-  the title.
+  the title. The two cubes sit side by side rather than in a vertical stack.
 - The same button resumes: a pause is closed the way it was opened.
 - The pause panel is small on purpose. Help, the settings, the credits, the
   leaderboard and the summary are read *instead of* the game and are sized to be

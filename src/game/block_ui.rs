@@ -17,6 +17,9 @@ use crate::game::i18n::Key;
 use crate::game::menu_cube::{self, CubeVisual, LabelStyle};
 use crate::game::tuning::{
     block_size, MENU_BALL_RADIUS, MENU_MISS_SECS, MENU_RETURN_SECS, MENU_SHOT_SPEED,
+    UI_ARCADE_COLOR, UI_CONFIGURE_COLOR, UI_CREDITS_COLOR, UI_DESTRUCTIVE_COLOR, UI_ENDLESS_COLOR,
+    UI_FEATURE_COLOR, UI_INFO_COLOR, UI_LANGUAGE_EN_COLOR, UI_LANGUAGE_ZH_COLOR,
+    UI_NAVIGATION_COLOR, UI_POSITIVE_COLOR, UI_PRIMARY_COLOR, UI_REWARD_COLOR,
 };
 
 const LABEL_CANVAS: Vec2 = Vec2::new(640.0, 112.0);
@@ -159,7 +162,8 @@ pub fn button(
     label: Key,
 ) -> Button {
     let text = label.tr(crate::game::i18n::language_of(world));
-    let cube = spawn_control(world, root, at, &text, label_style(true), tile);
+    let color = action_color(label);
+    let cube = spawn_control(world, root, at, &text, label_style(true, color), tile);
     world.entity_mut(cube.label_text).insert(Translated(label));
     button_from(cube)
 }
@@ -171,15 +175,39 @@ pub fn button_with_text(
     at: Vec3,
     tile: &SpriteTexture,
     text: &str,
+    color: Color,
 ) -> Button {
     button_from(spawn_control(
         world,
         root,
         at,
         text,
-        label_style(false),
+        label_style(false, color),
         tile,
     ))
+}
+
+/// The colour a command wears on every shootable screen.
+///
+/// This is semantic rather than decorative: green continues, blue starts,
+/// gold rewards, slate navigates and red leaves or destroys.
+pub fn action_color(key: Key) -> Color {
+    match key {
+        Key::ArcadeMode => UI_ARCADE_COLOR,
+        Key::EndlessMode => UI_ENDLESS_COLOR,
+        Key::Gallery => UI_FEATURE_COLOR,
+        Key::Continue | Key::PlayAgain => UI_POSITIVE_COLOR,
+        Key::StartGame => UI_PRIMARY_COLOR,
+        Key::Help => UI_INFO_COLOR,
+        Key::Leaderboard => UI_REWARD_COLOR,
+        Key::Settings => UI_CONFIGURE_COLOR,
+        Key::Credits => UI_CREDITS_COLOR,
+        Key::Back | Key::BackToMenu => UI_NAVIGATION_COLOR,
+        Key::Quit => UI_DESTRUCTIVE_COLOR,
+        Key::Language(crate::sim::options::Language::En) => UI_LANGUAGE_EN_COLOR,
+        Key::Language(crate::sim::options::Language::Zh) => UI_LANGUAGE_ZH_COLOR,
+        _ => UI_INFO_COLOR,
+    }
 }
 
 /// Take a menu control, its word, and its three hit-point readouts away.
@@ -200,9 +228,10 @@ fn spawn_control(
     visual
 }
 
-fn label_style(wide: bool) -> LabelStyle {
+fn label_style(wide: bool, color: Color) -> LabelStyle {
     if wide {
         LabelStyle {
+            color,
             canvas: LABEL_CANVAS,
             meters: LABEL_METERS,
             font_size: LABEL_FONT,
@@ -211,6 +240,7 @@ fn label_style(wide: bool) -> LabelStyle {
         }
     } else {
         LabelStyle {
+            color,
             canvas: SMALL_LABEL_CANVAS,
             meters: SMALL_LABEL_METERS,
             font_size: LABEL_FONT,

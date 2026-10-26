@@ -10,6 +10,7 @@ use crate::game::components::PanelRoot;
 use crate::game::i18n::{self, Key};
 use crate::game::meta::Meta;
 use crate::game::panel::{self, CANVAS, METERS};
+use crate::game::tuning::{UI_GALLERY_BALL_COLOR, UI_GALLERY_DEVICE_COLOR, UI_GALLERY_GUN_COLOR};
 use crate::sim::{DeviceKind, GalleryItem, GallerySection, Profile};
 
 const WALL_Z: f32 = -0.34;
@@ -275,12 +276,18 @@ fn spawn_button(
     at: Vec3,
     item: GalleryItem,
 ) -> super::block_ui::Button {
+    let color = match item {
+        GalleryItem::Ball(_) => UI_GALLERY_BALL_COLOR,
+        GalleryItem::Gun(_) => UI_GALLERY_GUN_COLOR,
+        GalleryItem::Device(_) => UI_GALLERY_DEVICE_COLOR,
+    };
     super::block_ui::button_with_text(
         world,
         root,
         at,
         &super::block_ui::number_tile(),
         content::short_name(i18n::language_of(world), item),
+        color,
     )
 }
 

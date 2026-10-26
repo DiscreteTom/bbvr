@@ -322,6 +322,17 @@ Every block is the same material: what a block is, is its hit points.
 | While a panel is up | Not drawn: the title, gallery, help, the leaderboard, the settings, the credits and the end of a run are the interface while they are up. It is part of the run rather than of the panel, so it fades out with the run and back in with it. **The pause menu is the exception**: it stands over a run that is still being looked at, so the readout stays drawn, and readable, under it |
 | Desktop stand-in | A hand held 20 cm out to the side its arm is on, 24 cm below the eye and 60 cm in front, **holding the wand the way the gun hand holds it** — the handle pointing the way the player is looking, the palm turned in, the fingers wrapped down the far side of the grip — so the panel it carries stands where a hand on the gun carries it: below the eye, flipped up out of the flat |
 
+## The room score
+
+| Constant | Value |
+| --- | --- |
+| Where it stands | Attached to the room's own frame at the centre of its top face, 7.5 cm above it; it translates with the room but turns square-on to the camera |
+| Rotation | Rebuilt every frame from the camera position in room space, so room rotation never rolls or yaws the text |
+| Canvas and size | 520 × 108 logical pixels over 46 × 9.55 cm |
+| Text | `standing +this-round`, for example `100 +123`, at 48 canvas pixels |
+| Round boundary | The completed round's gain is banked into the standing score and the new round starts at `+0` |
+| Look | Dark translucent slate, blue-steel border and near-white text; fades and hides with the run |
+
 The panel is placed in the hand's own frame, and that frame is the one OpenXR's
 grip pose defines: `X` is the ray normal to the palm (away from the left hand's
 palm and into the right hand's), `-Y` is the way the fingers point, and `-Z` runs
@@ -367,7 +378,8 @@ than two copies of it, and neither reads right to left.
 | Gallery cells | 22.5 cm recessed cells, with the item's world model and a standard 6.72 cm menu cube only while that item can be selected |
 | Locked displays | A gold cuboid padlock replaces the item model; no select cube is shown |
 | Gallery hover | The gun laser's ray within 7.5 cm of a display shows a separate 1180 × 210 information panel with name/state/description and ball diameter/speed |
-| Title letters | `BBVR` is built from one-hit-point cubes at the normal 6.72 cm run-block size, with 6 mm gaps; each block can be struck by the menu ball |
+| Title letters | `BBVR` is built from white cubes at the normal 6.72 cm run-block size, with 6 mm gaps; each block can be struck by the menu ball |
+| Title instruction | Localized trigger hint under the title, on a 900 × 100 canvas over 64 × 7.1 cm at 44 px; its centre is 6.4 cm below the title's bottom edge |
 | Main-menu spacing | Menu cubes use 48 cm horizontal and 22 cm vertical spacing, shifted 8 cm down beneath the enlarged title |
 
 ## The menu
@@ -380,26 +392,28 @@ dropped when it is summoned, while the room's own turn stays in. A recentre, the
 desktop reset key, or the game's own opening puts the whole grid back in front of
 the player.
 
-Each option is the run's 6.72 cm block, wearing the one-hit-point colour and the
+Each option is the run's 6.72 cm block, wearing a semantic action colour and the
 same three player-facing `1` hit-point numbers as a block. It bobs and turns
 with a small random angular velocity; the three numbers switch faces with that
 rotation. Its entry text is an engine-rendered world readout below the cube and
 always faces the player. The cube itself is the hit target. The gallery, help,
 the leaderboard, the settings and the credits still open where the grid stands;
-closing one returns to the same grid position.
+closing one returns to the same grid position. A localized trigger instruction
+stands between the white `BBVR` title and the option grid.
 
 | Constant | Value |
 | --- | --- |
 | Mode screen | Arcade, endless, gallery, help, settings, credits, quit |
 | Mode actions | Arcade: continue when available, start new game, leaderboard, back. Endless: continue when available, start new game, back |
-| Cubes | 6.72 cm solid cubes, the run's block size, 58 cm apart horizontally and 34 cm vertically, floating with a 1.8 cm bob. Each wears the one-hit-point colour and three player-facing `1` numbers, one on the visible side of each local axis, and gets its own random angular velocity between 0.03 and 0.22 rad/s for that menu |
+| Cubes | 6.72 cm solid cubes, the run's block size, 48 cm apart horizontally and 22 cm vertically, floating with a 1.8 cm bob. Colours are semantic: arcade orange, endless cyan, gallery violet, start blue, continue/play green, help blue, settings amber, credits teal, leaderboard gold, navigation slate, quit red. Each wears three player-facing `1` numbers, one on the visible side of each local axis, and gets its own random angular velocity between 0.03 and 0.22 rad/s for that menu |
+| Title | White `BBVR` block lettering with the localized instruction “PRESS THE TRIGGER TO FIRE THE BALL” / “按下扳机键发射小球” directly underneath |
 | Labels | Engine text on a world readout below each cube; 4.5 cm tall, 46 cm wide, with its centre 10.4 cm below the cube centre and always turned square-on to the player. The title `BBVR` above the grid is built from breakable blocks |
 | Continue | The first cube on either mode screen, and only present when that mode has a saved run. Arcade and endless save slots are independent |
 | Gun | The same gun used in a run, with the magazine counter hidden. Its always-blue laser begins at the visible barrel tip with no start gap and stops on the first cube it reaches. No pointer cursor dot is drawn on cubes or helper panels |
 | Selection | The gun hand's trigger always fires one 2.4 cm ball at 5 m/s when none is already out. Hitting a cube selects it; the laser does not select. The hit ball does not disappear: it dims to the recalled colour and bends back from the impact point, and a missed ball turns home after the miss delay. The laser is hidden until it is caught |
 | Effects | The same feedback as a run: the shot sound and controller tick when the menu ball leaves, the home sound and controller tick when it returns, the block-impact sound on a cube hit, yellow firing burst at the muzzle, blue home burst on the catch, and the block-break burst on a cube hit |
 | Miss | The ball keeps flying for 0.5 s, then takes a smooth Hermite bend to the current muzzle over 0.35 s. The curve starts with the outgoing velocity and ends with zero velocity, so there is no speed or direction jump. No second ball can be fired until it has landed |
-| Screens | Gallery, help, settings and credits replace the mode-selection cubes. Leaderboard replaces the arcade action cubes. Their buttons, including back, are one-hit-point cubes hit by the same menu ball; text remains engine-rendered text |
+| Screens | Gallery, help, settings and credits replace the mode-selection cubes. Leaderboard replaces the arcade action cubes. Their buttons, including back, are one-hit-point cubes hit by the same menu ball and coloured by action: positive green, negative orange, primary blue, reward gold, navigation slate and destructive red; text remains engine-rendered text |
 | Helper cube motion | Every helper-screen button bobs by 1.8 cm at 1.25 rad/s and turns at its own 0.03–0.22 rad/s on each axis. Its three `1` numbers choose the positive or negative face on each axis that faces the player; its word follows the bob and remains square-on |
 | Helper-screen laser | Always visible while the trigger is ready. It stops at the surface of the first button under it, or runs the straight aim ray out to 6 m when it misses every button |
 | The pause | The separate pause panel over a running game. The run's clock does not tick, the physical world does not step, and the room is not worked: balls keep their pose and velocity, and the room holds still, until the run resumes |
@@ -417,7 +431,7 @@ drawn behind it, so it is sized to leave the room readable around and below it.
 | Summoned by | The left controller's menu button in a headset, `O` or `Esc` in the desktop stand-in. Pressed again, it resumes the run |
 | Where it stands | Where the interface stands: in front of the player when a run is paused for the first time, and where the panel already was if one is up. 1.10 m in front of the eye and 0.10 m below it, level with the ground |
 | Canvas and size | 800 × 340 pixels over 0.72 × 0.306 m: 0.9 mm of panel per canvas pixel, so a 30 px word is 27 mm, and a little over a third of the width and a third of the height of the full-size screens |
-| Entries | Continue, main menu — two rows, one above the other |
+| Entries | Continue, main menu — side by side in one horizontal row; continue is positive green and main menu is navigation slate |
 | Title | `PAUSED` / `已暂停`, 34 px, at the head of the panel |
 | The run under it | Drawn at full: the room, the field's numbers, the gun, the balls in the air and the readout on the hands. Held still — no squeeze, no sticks, no trigger, no `B`, no clock |
 | Main menu | Leaves the run and returns to the title. The run survives as the save written at its last round end, which is what the menu's *continue* offers |

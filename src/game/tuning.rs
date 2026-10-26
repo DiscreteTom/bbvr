@@ -97,6 +97,38 @@ pub const TRAIL_TAIL_SCALE: f32 = 0.12;
 pub const AIM_TARGET_COLOR: Color = Color::rgb(0.55, 0.96, 1.0);
 pub const AIM_TARGET_PULSE_HZ: f32 = 2.4;
 pub const AIM_TARGET_SIZE: f32 = 1.035;
+/// The interface's semantic cube colours.
+///
+/// The title is deliberately neutral white; every action below it gets a hue
+/// that says what kind of action it is before the player reads its label.
+pub const UI_TITLE_BLOCK_COLOR: Color = Color::rgb(1.0, 1.0, 1.0);
+pub const UI_ARCADE_COLOR: Color = Color::rgb(0.96, 0.45, 0.18);
+pub const UI_ENDLESS_COLOR: Color = Color::rgb(0.16, 0.72, 0.95);
+pub const UI_FEATURE_COLOR: Color = Color::rgb(0.64, 0.42, 0.95);
+pub const UI_PRIMARY_COLOR: Color = Color::rgb(0.24, 0.74, 1.0);
+pub const UI_POSITIVE_COLOR: Color = Color::rgb(0.25, 0.85, 0.48);
+pub const UI_INFO_COLOR: Color = Color::rgb(0.38, 0.66, 1.0);
+pub const UI_REWARD_COLOR: Color = Color::rgb(1.0, 0.72, 0.20);
+pub const UI_CONFIGURE_COLOR: Color = Color::rgb(0.95, 0.62, 0.22);
+pub const UI_CREDITS_COLOR: Color = Color::rgb(0.30, 0.82, 0.72);
+pub const UI_NAVIGATION_COLOR: Color = Color::rgb(0.48, 0.56, 0.68);
+pub const UI_DESTRUCTIVE_COLOR: Color = Color::rgb(0.95, 0.28, 0.28);
+pub const UI_NEGATIVE_COLOR: Color = Color::rgb(0.95, 0.46, 0.20);
+pub const UI_LANGUAGE_EN_COLOR: Color = Color::rgb(0.35, 0.70, 1.0);
+pub const UI_LANGUAGE_ZH_COLOR: Color = Color::rgb(0.90, 0.45, 0.72);
+pub const UI_GALLERY_BALL_COLOR: Color = Color::rgb(0.32, 0.82, 0.90);
+pub const UI_GALLERY_GUN_COLOR: Color = Color::rgb(0.70, 0.50, 1.0);
+pub const UI_GALLERY_DEVICE_COLOR: Color = Color::rgb(0.95, 0.70, 0.24);
+
+/// The run score that stands above the room, and how far above its top face it
+/// floats.
+pub const ROOM_SCORE_CANVAS: Vec2 = Vec2::new(520.0, 108.0);
+pub const ROOM_SCORE_METERS: Vec2 = Vec2::new(0.46, 0.0955);
+pub const ROOM_SCORE_LIFT: f32 = 0.075;
+pub const ROOM_SCORE_FONT: f32 = 48.0;
+pub const ROOM_SCORE_BACKDROP: Color = Color::rgba(0.025, 0.04, 0.065, 0.84);
+pub const ROOM_SCORE_BORDER: Color = Color::rgba(0.42, 0.70, 0.95, 0.9);
+pub const ROOM_SCORE_TEXT_COLOR: Color = Color::rgb(0.94, 0.98, 1.0);
 /// Where the barrel's centre sits along the gun's own axis, in meters behind the
 /// muzzle.
 ///

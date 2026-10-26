@@ -12,9 +12,10 @@ use crate::sim::GameMode;
 use crate::sim::{RunSave, Sim};
 use draclyn::ecs::prelude::{Children, QueryState, With};
 use draclyn::{
-    App, AudioStreamPlayer2D, Camera, ChildOf, Color, Haptic, InputModule, InputState, KeyCode,
-    Mesh3D, MouseButton, Particles3D, Quat, SceneModule, Time, Transform, UiModule, UiPresenter,
-    UiText, Vec3, XrError, XrFrame, XrHand, XrInterface, XrRuntime, XrSessionState,
+    App, AudioStreamPlayer2D, Camera, ChildOf, Color, ComputedRect, Haptic, InputModule,
+    InputState, KeyCode, Mesh3D, MouseButton, Particles3D, Quat, SceneModule, Time, Transform,
+    UiModule, UiNode, UiPresenter, UiText, Vec3, XrError, XrFrame, XrHand, XrInterface, XrRuntime,
+    XrSessionState,
 };
 
 use crate::game::tuning::{BARREL_Z, DESKTOP_GUN_OFFSET};
@@ -260,6 +261,12 @@ fn the_title_opens_a_menu_of_floating_cubes_with_engine_labels() {
     assert!(is_open(&app.world));
     assert_eq!(get(&app.world), Run::Title);
     let menu = app.world.resource::<MainMenu>();
+    assert!(
+        app.world
+            .get::<UiNode>(menu.root.expect("the menu root"))
+            .is_some(),
+        "the scene root also roots the world-panel label hierarchy"
+    );
     assert_eq!(
         standing(&app.world),
         vec![
@@ -302,6 +309,27 @@ fn the_title_opens_a_menu_of_floating_cubes_with_engine_labels() {
             let key = entry_key(cube.item);
             crate::game::i18n::tr(&app.world, key)
         });
+        assert_eq!(
+            mesh.color,
+            crate::game::block_ui::action_color(entry_key(cube.item)),
+            "each action wears its semantic colour"
+        );
+    }
+    let colours: Vec<Color> = menu
+        .items
+        .iter()
+        .map(|cube| {
+            app.world
+                .get::<Mesh3D>(cube.visual.entity)
+                .expect("a menu cube")
+                .color
+        })
+        .collect();
+    for (index, colour) in colours.iter().enumerate() {
+        assert!(
+            colours[index + 1..].iter().all(|other| other != colour),
+            "different actions remain distinguishable: {colour:?}"
+        );
     }
 }
 
@@ -316,7 +344,7 @@ fn the_bbvr_title_is_made_of_one_hit_point_blocks_and_unlocks_draclyn() {
             .world
             .get::<Mesh3D>(block.entity)
             .expect("each title pixel is a block");
-        assert_eq!(mesh.color, crate::game::tuning::block_color(1));
+        assert_eq!(mesh.color, crate::game::tuning::UI_TITLE_BLOCK_COLOR);
         let mut low = Vec3::splat(f32::MAX);
         let mut high = Vec3::splat(f32::MIN);
         for vertex in &mesh.vertices {
@@ -359,6 +387,62 @@ fn the_bbvr_title_is_made_of_one_hit_point_blocks_and_unlocks_draclyn() {
         .resource::<Meta>()
         .profile
         .ball_unlocked(crate::sim::BallType::Draclyn));
+}
+
+#[test]
+fn the_title_instruction_sits_between_the_title_and_the_mode_cubes() {
+    let mut app = menu_app();
+    update(&mut app.world);
+
+    let menu = app.world.resource::<MainMenu>();
+    let hint = menu.hint.expect("the title has its instruction");
+    assert_eq!(
+        label_text(&app.world, hint.presenter),
+        crate::game::i18n::tr(&app.world, Key::MenuHint)
+    );
+    let title_bottom = menu
+        .title_blocks
+        .iter()
+        .map(|block| block.base.y - scene::TITLE_BLOCK * 0.5)
+        .fold(f32::INFINITY, f32::min);
+    let first_cube_top = menu
+        .items
+        .iter()
+        .map(|cube| cube.visual.base.y + scene::CUBE_SIDE * 0.5)
+        .fold(f32::NEG_INFINITY, f32::max);
+    assert!(
+        hint.base.y < title_bottom && hint.base.y > first_cube_top,
+        "the instruction reads between the two groups: hint {}, title bottom {title_bottom}, \
+         cube top {first_cube_top}",
+        hint.base.y
+    );
+
+    let banner = *app
+        .world
+        .get::<Transform>(hint.presenter)
+        .expect("the instruction panel");
+    let root = *app
+        .world
+        .get::<Transform>(menu.root.expect("the menu root"))
+        .expect("the menu pose");
+    let banner_at = root.translation + root.rotation * banner.translation;
+    let eye = {
+        let refs = app.world.resource::<RigRefs>();
+        let camera = app
+            .world
+            .get::<Transform>(refs.camera)
+            .expect("the camera")
+            .translation;
+        let (translation, rotation) = app.world.resource::<CubePose>().rig();
+        translation + rotation * camera
+    };
+    let facing = root.rotation * banner.rotation * Vec3::Z;
+    let to_eye = (eye - banner_at).normalize();
+    assert!(
+        facing.dot(to_eye) > 0.999,
+        "the instruction turns square-on to the player: {facing:?} toward {to_eye:?}; \
+         panel {banner_at:?}, eye {eye:?}"
+    );
 }
 
 #[test]
@@ -1075,7 +1159,50 @@ fn the_menu_has_no_ui_presenter_at_its_root() {
     let mut panels = QueryState::<&UiPresenter>::new(&mut app.world);
     assert_eq!(
         panels.iter(&app.world).count(),
-        app.world.resource::<MainMenu>().items.len(),
-        "only the per-cube labels use the engine's text presentation"
+        app.world.resource::<MainMenu>().items.len() + 1,
+        "each cube label and the title instruction use the engine's text presentation"
     );
+}
+
+#[test]
+fn every_menu_label_is_reachable_from_the_layout_root() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    let controls = {
+        let menu = app.world.resource::<MainMenu>();
+        menu.items
+            .iter()
+            .flat_map(|cube| {
+                [
+                    ("presenter", cube.visual.label),
+                    ("text", cube.visual.label_text),
+                ]
+            })
+            .chain({
+                let hint = menu.hint.expect("the title instruction");
+                [("hint presenter", hint.presenter), ("hint text", hint.text)]
+            })
+            .collect::<Vec<_>>()
+    };
+
+    app.update();
+    app.update();
+
+    for (name, control) in controls {
+        let rect = *app
+            .world
+            .get::<ComputedRect>(control)
+            .expect("every UI control has a computed rect");
+        assert!(
+            rect.max.x > rect.min.x && rect.max.y > rect.min.y,
+            "{name} was reached by layout rather than left at its default: {rect:?}; \
+             parent {:?}, presenter rect {:?}, root parent {:?}",
+            app.world.get::<ChildOf>(control).map(|parent| parent.0),
+            app.world
+                .get::<ComputedRect>(app.world.resource::<MainMenu>().items[0].visual.label),
+            app.world
+                .get::<ChildOf>(app.world.resource::<MainMenu>().root.expect("root"))
+                .map(|parent| parent.0),
+        );
+    }
 }

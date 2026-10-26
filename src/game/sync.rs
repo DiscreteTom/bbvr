@@ -94,6 +94,7 @@ pub fn drive_world(world: &mut World) {
 
     super::field::sync(world);
     super::hp_text::update(world);
+    super::room_score::update(world);
     super::pickup_text::update(world);
     super::scrambler_text::update(world);
     sync_faces(world);

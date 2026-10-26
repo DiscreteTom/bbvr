@@ -47,6 +47,7 @@ pub mod pickup_text;
 pub mod readout;
 pub mod recall;
 pub mod recenter;
+pub mod room_score;
 pub mod rules;
 pub mod scrambler_text;
 pub mod settings;
@@ -94,6 +95,7 @@ pub fn build_game(app: &mut App) {
     // The room's own root, kept out of the rig's hands: the field's drawing
     // hangs off it below, after the resources it reads are in the world.
     let room = cube.root;
+    let room_score = room_score::spawn(&mut app.world, room);
     let impact_flashes = spawn::spawn_impact_flashes(app, cube.root);
     let laser_beams = spawn::spawn_laser_beams(app, cube.root);
     let gun = spawn::spawn_gun(app, origin);
@@ -170,6 +172,7 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(growth::Growth::default());
     app.world.insert_resource(aim_highlight);
     app.world.insert_resource(readout);
+    app.world.insert_resource(room_score);
     app.world.insert_resource(Views::default());
     app.world.insert_resource(hp_text::HpText::new());
     // The field's own drawing: every block is one mesh, and every hit-point

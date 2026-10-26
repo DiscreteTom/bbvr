@@ -44,6 +44,7 @@ pub struct MainMenu {
     root: Option<Entity>,
     title_blocks: Vec<scene::TitleBlock>,
     items: Vec<MenuCube>,
+    hint: Option<scene::Hint>,
     screen: Screen,
     language: Option<Language>,
     laser_end: Option<Vec3>,
@@ -147,13 +148,14 @@ pub fn update(world: &mut World) {
         .map(|time| time.delta_secs)
         .unwrap_or(0.0);
     if quit_pending(world) {
-        if let Some((root, items, title_blocks)) =
+        if let Some((root, items, title_blocks, hint)) =
             world.get_resource::<MainMenu>().and_then(|menu| {
                 menu.root
-                    .map(|root| (root, menu.items.clone(), menu.title_blocks.clone()))
+                    .zip(menu.hint)
+                    .map(|(root, hint)| (root, menu.items.clone(), menu.title_blocks.clone(), hint))
             })
         {
-            scene::animate(world, root, &items);
+            scene::animate(world, root, &items, hint);
             shot::update(world, dt, root, &items, &title_blocks);
         } else {
             shot::return_home(world, dt);
@@ -161,15 +163,18 @@ pub fn update(world: &mut World) {
         return;
     }
     reconcile(world);
-    let Some((root, items, title_blocks)) = world.get_resource::<MainMenu>().and_then(|menu| {
-        menu.root
-            .map(|root| (root, menu.items.clone(), menu.title_blocks.clone()))
-    }) else {
+    let Some((root, items, title_blocks, hint)) =
+        world.get_resource::<MainMenu>().and_then(|menu| {
+            menu.root
+                .zip(menu.hint)
+                .map(|(root, hint)| (root, menu.items.clone(), menu.title_blocks.clone(), hint))
+        })
+    else {
         shot::return_home(world, dt);
         return;
     };
 
-    scene::animate(world, root, &items);
+    scene::animate(world, root, &items, hint);
     shot::update(world, dt, root, &items, &title_blocks);
     if !is_open(world) {
         return;
@@ -392,6 +397,7 @@ fn open(world: &mut World) {
         root: Some(built.root),
         title_blocks: built.title_blocks,
         items: built.items,
+        hint: Some(built.hint),
         screen: navigation::screen(world),
         language: Some(language),
         laser_end: None,
@@ -425,6 +431,7 @@ pub(super) fn close(world: &mut World) {
     }
     let mut menu = world.resource_mut::<MainMenu>();
     menu.items.clear();
+    menu.hint = None;
     menu.language = None;
     menu.laser_end = None;
 }

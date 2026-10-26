@@ -161,12 +161,13 @@ fn open(world: &mut World) {
         Color::rgb(0.62, 0.86, 1.0),
     );
 
-    // Two shootable one-hit-point cubes: carrying on first, then the way out.
+    // Two shootable one-hit-point cubes, side by side: carrying on on the left,
+    // then the way out on the right.
     let tile = super::block_ui::number_tile();
     let resume = super::block_ui::button(
         world,
         root,
-        super::block_ui::local(CANVAS, PAUSE_METERS, Vec2::new(400.0, 120.0), 0.08),
+        super::block_ui::local(CANVAS, PAUSE_METERS, Vec2::new(280.0, 205.0), 0.08),
         &tile,
         Key::Continue,
     )
@@ -174,7 +175,7 @@ fn open(world: &mut World) {
     let menu = super::block_ui::button(
         world,
         root,
-        super::block_ui::local(CANVAS, PAUSE_METERS, Vec2::new(400.0, 220.0), 0.08),
+        super::block_ui::local(CANVAS, PAUSE_METERS, Vec2::new(520.0, 205.0), 0.08),
         &tile,
         Key::BackToMenu,
     )

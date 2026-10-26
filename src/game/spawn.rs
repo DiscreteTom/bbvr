@@ -2,8 +2,8 @@
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    App, AudioListener2D, Camera, ChildOf, Color, DirectionalLight3D, Light3D, Mesh3D, Quat,
-    Transform, Vec2, Vec3, Visibility, XrCamera3D, XrOrigin,
+    App, AudioListener2D, Camera, ChildOf, Color, ComputedRect, DirectionalLight3D, Light3D,
+    Mesh3D, Quat, Transform, UiNode, Vec2, Vec3, Visibility, XrCamera3D, XrOrigin,
 };
 
 use crate::sim::face::Face;
@@ -162,7 +162,18 @@ pub fn spawn_laser_beams(app: &mut App, cube: Entity) -> Vec<Entity> {
 /// of where the cube is held (see [`super::cube::update`]), so turning the room
 /// turns the player around it instead of moving the room.
 pub fn spawn_cube(app: &mut App) -> CubeParts {
-    let root = app.world.spawn((CubeRoot, Transform::default())).id();
+    // The room is the common parent of world UI as well as its geometry. A
+    // `UiNode` makes that scene root a layout root, so panels attached above the
+    // room are reachable rather than reported as dangling controls.
+    let root = app
+        .world
+        .spawn((
+            CubeRoot,
+            UiNode::full_rect(),
+            ComputedRect::default(),
+            Transform::default(),
+        ))
+        .id();
 
     let half = CUBE_SIDE * 0.5;
     let bar = FACE_BAR;

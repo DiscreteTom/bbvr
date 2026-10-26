@@ -9,12 +9,13 @@ use draclyn::{
 use crate::game::components::PanelRoot;
 use crate::game::digits::NumberPage;
 use crate::game::hp_text::face_rotation;
-use crate::game::tuning::{block_color, HP_NUMBER_COLOR, HP_NUMBER_HEIGHT, HP_NUMBER_LIFT};
+use crate::game::tuning::{HP_NUMBER_COLOR, HP_NUMBER_HEIGHT, HP_NUMBER_LIFT};
 use crate::sim::Rng;
 
 /// The label size and placement a control uses below its cube.
 #[derive(Clone, Copy)]
 pub struct LabelStyle {
+    pub color: Color,
     pub canvas: Vec2,
     pub meters: Vec2,
     pub font_size: f32,
@@ -51,7 +52,7 @@ pub fn spawn(
 ) -> CubeVisual {
     let entity = world
         .spawn((
-            Mesh3D::cube(side, block_color(1)).single_sided(),
+            Mesh3D::cube(side, style.color).single_sided(),
             Transform {
                 translation: at,
                 ..Default::default()

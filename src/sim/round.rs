@@ -343,6 +343,7 @@ impl Sim {
         self.damage_this_round = 0;
         self.round_contact = false;
         self.score += SCORE_PER_ROUND;
+        self.score_at_round_start = self.score;
         self.round = played + 1;
         self.since_impact = 0.0;
         self.emit_timer = 0.0;
@@ -410,5 +411,26 @@ impl Sim {
             super::GameMode::Arcade if self.field.is_full() => State::Lost,
             _ => State::Ready,
         };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_finished_round_banks_its_gain_into_the_next_rounds_standing_score() {
+        let mut sim = Sim::new(1);
+        sim.score_at_round_start = 100;
+        sim.score = 223;
+        assert_eq!(sim.score_before_round(), 100);
+        assert_eq!(sim.score_this_round(), 123);
+        assert_eq!(sim.room_score_text(), "100 +123");
+
+        sim.end_round(&mut Vec::new());
+
+        assert_eq!(sim.score_before_round(), sim.score);
+        assert_eq!(sim.score_this_round(), 0);
+        assert_eq!(sim.room_score_text(), format!("{} +0", sim.score));
     }
 }

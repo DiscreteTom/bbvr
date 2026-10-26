@@ -56,6 +56,8 @@ pub enum Key {
         score: u64,
         secs: u32,
     },
+    /// The one-line instruction under the BBVR title blocks.
+    MenuHint,
     /// The warning a refused trigger wears on the readout — why the shot did
     /// not happen — one key per way the room refuses a shot.
     RefusedOutside,
@@ -169,6 +171,10 @@ impl I18nKey<Language> for Key {
                     "回合 {round}    得分 {score}    时间 {}",
                     clock(secs)
                 )),
+            },
+            Key::MenuHint => match locale {
+                En => Cow::Borrowed("PRESS THE TRIGGER TO FIRE THE BALL"),
+                Zh => Cow::Borrowed("按下扳机键发射小球"),
             },
             Key::RefusedOutside => match locale {
                 En => Cow::Borrowed("SHOT REFUSED — AIM INTO THE ROOM"),
@@ -597,13 +603,14 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 82] = [
+    const ALL: [Key; 83] = [
         Key::Controls,
         Key::Readout {
             round: 3,
             score: 1200,
             secs: 83,
         },
+        Key::MenuHint,
         Key::RefusedOutside,
         Key::RefusedInside,
         Key::ArcadeMode,

@@ -14,6 +14,7 @@ use crate::game::components::PanelRoot;
 use crate::game::i18n::{self, Key};
 use crate::game::meta::{flush, Meta};
 use crate::game::panel::{self, CANVAS, METERS};
+use crate::game::tuning::{UI_NEGATIVE_COLOR, UI_POSITIVE_COLOR};
 use crate::sim::options::Language;
 use crate::sim::Options;
 
@@ -216,6 +217,7 @@ pub(crate) fn open(world: &mut World) {
                     ),
                     &tile,
                     "-",
+                    UI_NEGATIVE_COLOR,
                 )
                 .cube;
                 let plus = super::block_ui::button_with_text(
@@ -229,6 +231,7 @@ pub(crate) fn open(world: &mut World) {
                     ),
                     &tile,
                     "+",
+                    UI_POSITIVE_COLOR,
                 )
                 .cube;
                 let readout = panel::label(

@@ -1,12 +1,16 @@
 //! The cubes, their labels, and the geometry used to shoot them.
 
 use draclyn::ecs::prelude::{ChildOf, Entity, World};
-use draclyn::{Mesh3D, Transform, Vec2, Vec3};
+use draclyn::{
+    Color, ComputedRect, LabelBuilder, Mesh3D, TextAlign, Transform, Translated, UiNode,
+    UiPresenter, Vec2, Vec3,
+};
 
 use super::Item;
 use crate::game::components::{Aim, CubePose, PanelRoot};
+use crate::game::i18n::{self, Key};
 use crate::game::menu_cube::{self, CubeVisual, LabelStyle};
-use crate::game::tuning::{block_color, block_size};
+use crate::game::tuning::{block_size, UI_TITLE_BLOCK_COLOR};
 
 pub(super) const LASER_REACH: f32 = 6.0;
 pub(super) const CUBE_SIDE: f32 = crate::sim::tuning::CELL * crate::game::tuning::BLOCK_FILL;
@@ -22,6 +26,9 @@ pub(super) const TITLE_BLOCK: f32 = crate::sim::tuning::CELL * crate::game::tuni
 const TITLE_GAP: f32 = 0.006;
 const LABEL_CANVAS: Vec2 = Vec2::new(640.0, 112.0);
 const LABEL_METERS: Vec2 = Vec2::new(0.46, LABEL_PANEL_HEIGHT);
+const HINT_CANVAS: Vec2 = Vec2::new(900.0, 100.0);
+const HINT_METERS: Vec2 = Vec2::new(0.64, 0.071);
+const HINT_FONT: f32 = 44.0;
 
 /// One selectable cube.
 #[derive(Clone)]
@@ -46,12 +53,34 @@ pub(super) struct Built {
     pub root: Entity,
     pub title_blocks: Vec<TitleBlock>,
     pub items: Vec<MenuCube>,
+    pub hint: Hint,
+}
+
+/// The one instruction under the title blocks, held in the menu's own frame so
+/// it turns with the interface and keeps facing the player.
+#[derive(Clone, Copy)]
+pub(super) struct Hint {
+    pub presenter: Entity,
+    #[cfg(test)]
+    pub text: Entity,
+    pub base: Vec3,
 }
 
 /// Spawn the world-space menu. The root carries the interface's place so the
 /// existing recentre and fade machinery keeps working.
 pub(super) fn spawn(world: &mut World, labels: &[(Item, String)]) -> Built {
-    let root = world.spawn((PanelRoot, Transform::default())).id();
+    // UI layout starts at controls with no parent. The menu root is a scene
+    // node, but it is also the common root of every world-panel label below it,
+    // so it has to participate in the UI hierarchy or those panels are
+    // unreachable during layout.
+    let root = world
+        .spawn((
+            PanelRoot,
+            UiNode::full_rect(),
+            ComputedRect::default(),
+            Transform::default(),
+        ))
+        .id();
     let number_tile = crate::game::digits::NumberPage::up_to(1).tile(1);
     let columns = 3usize;
     let rows = labels.len().div_ceil(columns).max(1);
@@ -59,6 +88,12 @@ pub(super) fn spawn(world: &mut World, labels: &[(Item, String)]) -> Built {
 
     let title_at = Vec3::new(0.0, top + 0.38, GRID_DEPTH);
     let title_blocks = spawn_title(world, root, title_at);
+    let title_bottom = title_at.y - 3.5 * (TITLE_BLOCK + TITLE_GAP);
+    let hint = spawn_hint(
+        world,
+        root,
+        Vec3::new(0.0, title_bottom - 0.064, GRID_DEPTH + 0.002),
+    );
 
     let mut items = Vec::with_capacity(labels.len());
     for (slot, (item, text)) in labels.iter().enumerate() {
@@ -80,6 +115,7 @@ pub(super) fn spawn(world: &mut World, labels: &[(Item, String)]) -> Built {
             text,
             block_size(),
             LabelStyle {
+                color: crate::game::block_ui::action_color(super::navigation::entry_key(*item)),
                 canvas: LABEL_CANVAS,
                 meters: LABEL_METERS,
                 font_size: 52.0,
@@ -98,6 +134,34 @@ pub(super) fn spawn(world: &mut World, labels: &[(Item, String)]) -> Built {
         root,
         title_blocks,
         items,
+        hint,
+    }
+}
+
+fn spawn_hint(world: &mut World, root: Entity, at: Vec3) -> Hint {
+    let presenter = world
+        .spawn((
+            UiPresenter::panel(HINT_CANVAS, HINT_METERS),
+            PanelRoot,
+            Transform {
+                translation: at,
+                ..Default::default()
+            },
+            ChildOf(root),
+        ))
+        .id();
+    let text = i18n::tr(world, Key::MenuHint);
+    let label = LabelBuilder::new(text)
+        .font_size(HINT_FONT)
+        .colored(Color::WHITE)
+        .aligned(TextAlign::Center)
+        .spawn(world, UiNode::full_rect(), Some(presenter));
+    world.entity_mut(label).insert(Translated(Key::MenuHint));
+    Hint {
+        presenter,
+        #[cfg(test)]
+        text: label,
+        base: at,
     }
 }
 
@@ -136,7 +200,7 @@ fn spawn_title(world: &mut World, root: Entity, center: Vec3) -> Vec<TitleBlock>
                     );
                 let entity = world
                     .spawn((
-                        Mesh3D::cube(TITLE_BLOCK, block_color(1)).single_sided(),
+                        Mesh3D::cube(TITLE_BLOCK, UI_TITLE_BLOCK_COLOR).single_sided(),
                         Transform {
                             translation: base,
                             ..Default::default()
@@ -154,7 +218,7 @@ fn spawn_title(world: &mut World, root: Entity, center: Vec3) -> Vec<TitleBlock>
 /// Float and gently turn every cube, keep three `1`s on the sides visible to the
 /// player, and stand the entry name below the cube. The text and numbers keep
 /// their own rotations, so neither reads backward while the cube spins.
-pub(super) fn animate(world: &mut World, root: Entity, items: &[MenuCube]) {
+pub(super) fn animate(world: &mut World, root: Entity, items: &[MenuCube], hint: Hint) {
     let Some(root_pose) = world.get::<Transform>(root).copied() else {
         return;
     };
@@ -163,6 +227,25 @@ pub(super) fn animate(world: &mut World, root: Entity, items: &[MenuCube]) {
     for cube in items {
         menu_cube::animate(world, cube.visual, root_pose, eye);
     }
+    face_hint(world, hint, root_pose, eye);
+}
+
+fn face_hint(world: &mut World, hint: Hint, root: Transform, eye: Vec3) {
+    let eye = camera_in_world(world).unwrap_or(eye);
+    let eye_local = root.rotation.inverse() * (eye - root.translation);
+    let out = (eye_local - hint.base).normalize_or(Vec3::Z);
+    if let Some(mut transform) = world.get_mut::<Transform>(hint.presenter) {
+        transform.translation = hint.base;
+        transform.rotation = crate::game::hp_text::face_rotation(Vec3::Y, out);
+    }
+}
+
+fn camera_in_world(world: &World) -> Option<Vec3> {
+    let refs = world.get_resource::<crate::game::components::RigRefs>()?;
+    let camera = world.get::<Transform>(refs.camera)?.translation;
+    let pose = world.get_resource::<CubePose>()?;
+    let (translation, rotation) = pose.rig();
+    Some(translation + rotation * camera)
 }
 
 fn eye_in_world(world: &World) -> Option<Vec3> {

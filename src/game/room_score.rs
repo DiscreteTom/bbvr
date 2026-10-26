@@ -1,0 +1,94 @@
+//! The run score that floats above the room.
+//!
+//! It is part of the room rather than the player's hand, but it is a readout
+//! rather than a block: it keeps the room's position while turning square-on to
+//! the camera, so the room can rotate underneath it without laying the numbers
+//! on their side.
+
+use draclyn::ecs::prelude::{ChildOf, Entity, Resource, World};
+use draclyn::{
+    LabelBuilder, PanelBuilder, TextAlign, Transform, UiNode, UiPresenter, UiText, Vec3,
+};
+
+use crate::game::components::{Aim, CubePose, Game, RigRefs};
+use crate::game::hp_text::face_rotation;
+use crate::game::tuning::{
+    ROOM_SCORE_BACKDROP, ROOM_SCORE_BORDER, ROOM_SCORE_CANVAS, ROOM_SCORE_FONT, ROOM_SCORE_LIFT,
+    ROOM_SCORE_METERS, ROOM_SCORE_TEXT_COLOR,
+};
+use crate::sim::tuning::CUBE_HALF;
+
+/// The world panel above the room and the label it writes each frame.
+#[derive(Resource, Clone, Copy, Debug)]
+pub struct RoomScore {
+    pub root: Entity,
+    pub text: Entity,
+}
+
+/// Attach the scoreboard to the room. Its local position is the room's own, so
+/// moving the room carries it along; only its rotation follows the camera.
+pub fn spawn(world: &mut World, room: Entity) -> RoomScore {
+    let at = Vec3::new(0.0, CUBE_HALF + ROOM_SCORE_LIFT, 0.0);
+    let root = world
+        .spawn((
+            UiPresenter::panel(ROOM_SCORE_CANVAS, ROOM_SCORE_METERS),
+            Transform {
+                translation: at,
+                ..Default::default()
+            },
+            ChildOf(room),
+        ))
+        .id();
+    PanelBuilder::new()
+        .fill(ROOM_SCORE_BACKDROP)
+        .corner_radius(18.0)
+        .border(ROOM_SCORE_BORDER)
+        .border_width(2.0)
+        .spawn(world, UiNode::full_rect(), Some(root));
+    let text = LabelBuilder::new("")
+        .font_size(ROOM_SCORE_FONT)
+        .colored(ROOM_SCORE_TEXT_COLOR)
+        .aligned(TextAlign::Center)
+        .spawn(world, UiNode::full_rect(), Some(root));
+    RoomScore { root, text }
+}
+
+/// Write this frame's score and turn the panel toward the camera.
+pub fn update(world: &mut World) {
+    let Some(score) = world.get_resource::<RoomScore>().copied() else {
+        return;
+    };
+    let Some(game) = world.get_resource::<Game>() else {
+        return;
+    };
+    let content = game.0.room_score_text();
+    if let Some(mut text) = world.get_mut::<UiText>(score.text) {
+        if text.content != content {
+            text.content = content;
+        }
+    }
+
+    let Some(eye) = camera_in_room(world) else {
+        return;
+    };
+    let Some(mut transform) = world.get_mut::<Transform>(score.root) else {
+        return;
+    };
+    let out = (eye - transform.translation).normalize_or(Vec3::Z);
+    transform.rotation = face_rotation(Vec3::Y, out);
+}
+
+/// The camera in the room's own coordinates: the scoreboard can then face it
+/// without inheriting the room's turn.
+fn camera_in_room(world: &World) -> Option<Vec3> {
+    let pose = world.get_resource::<CubePose>()?;
+    let camera = world
+        .get_resource::<RigRefs>()
+        .and_then(|refs| world.get::<Transform>(refs.camera))
+        .map(|camera| camera.translation)
+        .or_else(|| world.get_resource::<Aim>().map(|aim| aim.head))?;
+    Some(pose.to_local(camera))
+}
+
+#[cfg(test)]
+mod tests;

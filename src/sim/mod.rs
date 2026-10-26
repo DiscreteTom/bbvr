@@ -136,6 +136,9 @@ pub struct Sim {
     /// have finished are [`Sim::rounds_survived`], one less.
     pub round: u32,
     pub score: u64,
+    /// The run's score when its current round began. The room scoreboard shows
+    /// this as the standing total and the points earned since as the `+` value.
+    score_at_round_start: u64,
     /// The balls the player has. Every collected ball pickup adds one, and the
     /// extra ball is live from the next round.
     pub magazine: u32,
@@ -216,6 +219,7 @@ impl Sim {
             state: State::Ready,
             round: 1,
             score: 0,
+            score_at_round_start: 0,
             magazine: MAGAZINE_START,
             bonus: 0,
             pending: 0,
@@ -306,6 +310,21 @@ impl Sim {
     /// it is what the loss summary leads with.
     pub fn rounds_survived(&self) -> u32 {
         self.round.saturating_sub(1)
+    }
+
+    /// The score the player brought into the current round.
+    pub fn score_before_round(&self) -> u64 {
+        self.score_at_round_start
+    }
+
+    /// The points earned in the current round.
+    pub fn score_this_round(&self) -> u64 {
+        self.score.saturating_sub(self.score_at_round_start)
+    }
+
+    /// The room scoreboard's line: the standing score, then this round's gain.
+    pub fn room_score_text(&self) -> String {
+        format!("{} +{}", self.score_before_round(), self.score_this_round())
     }
 
     /// Call the whole volley home, wherever it has got to.

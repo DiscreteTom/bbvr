@@ -151,6 +151,12 @@ Two comparisons should be available: total score, and damage dealt in a single
 round. The second is the one experienced players will chase, because it is the
 one number that says whether the volley was any good.
 
+During a run, the score is also shown above the room as `standing +round`, for
+example `100 +123`. The first number is the score carried into the current
+round and the second is everything earned in it so far, including damage,
+destroyed-block and laser bonuses. When the round ends, its gain is banked into
+the standing score and the next round begins at `score +0`.
+
 ## The arcade leaderboard
 
 The game keeps a leaderboard of the player's own runs: the best finished scores

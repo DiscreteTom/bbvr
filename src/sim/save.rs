@@ -265,6 +265,9 @@ impl Sim {
         }
         sim.round = save.round.max(1);
         sim.score = save.score;
+        // A save is written between rounds, so all of its score is the
+        // standing total and the next round starts with no gain yet.
+        sim.score_at_round_start = save.score;
         // A run always has at least one ball and never more than the cap: a
         // save that has lost the magazine — or that a hand has set beyond the
         // rule — comes back playable and legal.
@@ -322,6 +325,12 @@ mod tests {
 
         assert_eq!(restored.round, sim.round);
         assert_eq!(restored.score, sim.score);
+        assert_eq!(
+            restored.score_before_round(),
+            restored.score,
+            "a restored run starts its next round with the saved score standing"
+        );
+        assert_eq!(restored.score_this_round(), 0);
         assert_eq!(restored.magazine, sim.magazine);
         assert_eq!(restored.best_round_damage, sim.best_round_damage);
         assert_eq!(restored.run_secs as u32, sim.run_secs as u32);

@@ -1,6 +1,5 @@
 use super::*;
 use crate::game::components::Aim;
-use crate::game::tuning::block_color;
 use draclyn::{InputState, MouseButton, Time, UiText};
 
 #[test]
@@ -13,7 +12,7 @@ fn a_button_is_a_one_hit_point_cube_with_text_and_three_numbers() {
     assert!(world.get::<BlockButton>(made.cube).is_some());
     assert_eq!(
         world.get::<Mesh3D>(made.cube).expect("cube").color,
-        block_color(1)
+        action_color(Key::Back)
     );
     assert_eq!(
         world.get::<UiText>(made.label).expect("label").content,

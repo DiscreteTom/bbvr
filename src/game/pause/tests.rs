@@ -121,6 +121,27 @@ fn the_menu_button_stops_the_run_under_a_pause_menu() {
                 .is_some(),
         "both pause actions are one-hit-point cubes"
     );
+    let resume_at = *app.world.get::<Transform>(resume).expect("continue cube");
+    let menu_at = *app.world.get::<Transform>(menu).expect("main-menu cube");
+    assert!(
+        resume_at.translation.x < menu_at.translation.x
+            && (resume_at.translation.y - menu_at.translation.y).abs() < 1e-6,
+        "the two choices stand in one horizontal row: {resume_at:?}, {menu_at:?}"
+    );
+    assert_eq!(
+        app.world
+            .get::<draclyn::Mesh3D>(resume)
+            .expect("continue cube")
+            .color,
+        crate::game::tuning::UI_POSITIVE_COLOR
+    );
+    assert_eq!(
+        app.world
+            .get::<draclyn::Mesh3D>(menu)
+            .expect("main-menu cube")
+            .color,
+        crate::game::tuning::UI_NAVIGATION_COLOR
+    );
     let worn = words(&app.world, root);
     assert!(
         worn.contains(&Key::Paused.tr(Language::En).into_owned())
