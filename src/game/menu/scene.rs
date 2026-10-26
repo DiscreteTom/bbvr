@@ -11,7 +11,8 @@ use crate::game::components::{Aim, CubePose, PanelRoot};
 use crate::game::i18n::{self, Key};
 use crate::game::menu_cube::{self, CubeVisual, LabelStyle};
 use crate::game::tuning::{
-    block_size, MENU_HINT_PULSE_HZ, MENU_HINT_PULSE_MIN, UI_TITLE_BLOCK_COLOR,
+    block_size, MENU_HINT_BRIGHT_SECS, MENU_HINT_DIM_SECS, MENU_HINT_FADE_SECS,
+    UI_TITLE_BLOCK_COLOR,
 };
 
 pub(super) const LASER_REACH: f32 = 6.0;
@@ -243,11 +244,40 @@ fn face_hint(world: &mut World, hint: Hint, root: Transform, eye: Vec3) {
         .get_resource::<draclyn::Time>()
         .map(|time| time.elapsed_secs)
         .unwrap_or(0.0);
-    let wave = (time * MENU_HINT_PULSE_HZ * core::f32::consts::TAU).sin() * 0.5 + 0.5;
-    let alpha = MENU_HINT_PULSE_MIN + (1.0 - MENU_HINT_PULSE_MIN) * wave;
+    let alpha = hint_alpha(time);
     world
         .entity_mut(hint.presenter)
         .insert(Modulate::alpha(alpha));
+}
+
+/// The hint's opacity through one relaxed pulse.
+///
+/// It starts dark, eases up, rests fully bright, eases down and starts over.
+/// Unlike a sine wave, the bright phase has real dwell time rather than only
+/// touching 100% for an instant.
+pub(super) fn hint_alpha(elapsed: f32) -> f32 {
+    let period = MENU_HINT_DIM_SECS + MENU_HINT_BRIGHT_SECS + 2.0 * MENU_HINT_FADE_SECS;
+    let phase = elapsed.rem_euclid(period);
+    let fade_in_end = MENU_HINT_DIM_SECS + MENU_HINT_FADE_SECS;
+    let bright_end = fade_in_end + MENU_HINT_BRIGHT_SECS;
+    let fade_out_end = bright_end + MENU_HINT_FADE_SECS;
+
+    if phase < MENU_HINT_DIM_SECS {
+        0.0
+    } else if phase < fade_in_end {
+        smoothstep((phase - MENU_HINT_DIM_SECS) / MENU_HINT_FADE_SECS)
+    } else if phase < bright_end {
+        1.0
+    } else if phase < fade_out_end {
+        smoothstep((fade_out_end - phase) / MENU_HINT_FADE_SECS)
+    } else {
+        0.0
+    }
+}
+
+fn smoothstep(t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
 }
 
 fn camera_in_world(world: &World) -> Option<Vec3> {

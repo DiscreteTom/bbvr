@@ -379,7 +379,7 @@ than two copies of it, and neither reads right to left.
 | Locked displays | A gold cuboid padlock replaces the item model; no select cube is shown |
 | Gallery hover | The gun laser's ray within 7.5 cm of a display shows a separate 1180 × 210 information panel with name/state/description and ball diameter/speed |
 | Title letters | `BBVR` is built from white cubes at the normal 6.72 cm run-block size, with 6 mm gaps; each block can be struck by the menu ball |
-| Title instruction | Localized `- trigger hint -` under the title, on a 900 × 100 canvas over 64 × 7.1 cm at 44 px; its centre is 6.4 cm below the title's bottom edge. It breathes between 0% and 100% opacity at 1.35 Hz |
+| Title instruction | Localized `- trigger hint -` under the title, on a 900 × 100 canvas over 64 × 7.1 cm at 44 px; its centre is 6.4 cm below the title's bottom edge. One 1.8 s pulse starts fully transparent for 0.3 s, eases up for 0.35 s, holds at 100% for 0.8 s, then eases down for 0.35 s |
 | Main-menu spacing | Menu cubes use 48 cm horizontal and 22 cm vertical spacing, shifted 8 cm down beneath the enlarged title |
 
 ## The menu

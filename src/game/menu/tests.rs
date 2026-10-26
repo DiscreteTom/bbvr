@@ -451,28 +451,35 @@ fn the_title_instruction_sits_between_the_title_and_the_mode_cubes() {
          panel {banner_at:?}, eye {eye:?}"
     );
 
-    let bright = app
+    let dark = app
         .world
         .get::<Modulate>(hint.presenter)
         .expect("the hint pulses")
         .color()
         .a;
-    app.world.resource_mut::<Time>().elapsed_secs = 0.75 / crate::game::tuning::MENU_HINT_PULSE_HZ;
+    assert!(dark.abs() < 1e-5, "the opening beat is fully dark: {dark}");
+    app.world.resource_mut::<Time>().elapsed_secs = crate::game::tuning::MENU_HINT_DIM_SECS
+        + crate::game::tuning::MENU_HINT_FADE_SECS
+        + crate::game::tuning::MENU_HINT_BRIGHT_SECS * 0.5;
     update(&mut app.world);
-    let dim = app
+    let bright = app
         .world
         .get::<Modulate>(hint.presenter)
         .expect("the hint keeps pulsing")
         .color()
         .a;
     assert!(
-        bright > dim + 0.1,
-        "the instruction visibly breathes: {bright} -> {dim}"
+        (bright - 1.0).abs() < 1e-5,
+        "it holds fully bright: {bright}"
     );
-    assert!((crate::game::tuning::MENU_HINT_PULSE_MIN..=1.0).contains(&dim));
+    let dim_after = crate::game::tuning::MENU_HINT_DIM_SECS
+        + crate::game::tuning::MENU_HINT_FADE_SECS
+        + crate::game::tuning::MENU_HINT_BRIGHT_SECS
+        + crate::game::tuning::MENU_HINT_FADE_SECS * 0.5;
+    let halfway_down = scene::hint_alpha(dim_after);
     assert!(
-        dim.abs() < 1e-5,
-        "the low phase hides the instruction completely: {dim}"
+        (0.4..0.6).contains(&halfway_down),
+        "the fade down is smooth rather than a flash: {halfway_down}"
     );
     assert!(
         app.world.get::<PanelRoot>(hint.presenter).is_none(),
@@ -486,7 +493,7 @@ fn the_title_instruction_sits_between_the_title_and_the_mode_cubes() {
             .expect("the fade pass leaves the pulse in place")
             .color()
             .a,
-        dim,
+        bright,
         "the menu fade must not overwrite the instruction's own pulse"
     );
 }
