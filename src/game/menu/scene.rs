@@ -144,7 +144,6 @@ fn spawn_hint(world: &mut World, root: Entity, at: Vec3) -> Hint {
     let presenter = world
         .spawn((
             UiPresenter::panel(HINT_CANVAS, HINT_METERS),
-            PanelRoot,
             Transform {
                 translation: at,
                 ..Default::default()

@@ -1,7 +1,8 @@
 //! The floating-cube menu's options, shot selection and saved-run affordance.
 
 use super::*;
-use crate::game::components::{CubePose, Game, RigRefs, RoomMotion, Views};
+use crate::game::components::{CubePose, Game, PanelRoot, RigRefs, RoomMotion, Views};
+use crate::game::fade::{self, Fade};
 use crate::game::flow::get;
 use crate::game::i18n::Key;
 use crate::game::menu::navigation::entry_key;
@@ -469,6 +470,21 @@ fn the_title_instruction_sits_between_the_title_and_the_mode_cubes() {
         "the instruction visibly breathes: {bright} -> {dim}"
     );
     assert!((crate::game::tuning::MENU_HINT_PULSE_MIN..=1.0).contains(&dim));
+    assert!(
+        app.world.get::<PanelRoot>(hint.presenter).is_none(),
+        "the hint inherits the menu's fade instead of being a panel root"
+    );
+    app.world.insert_resource(Fade::settled(&app.world));
+    fade::update(&mut app.world, 0.016);
+    assert_eq!(
+        app.world
+            .get::<Modulate>(hint.presenter)
+            .expect("the fade pass leaves the pulse in place")
+            .color()
+            .a,
+        dim,
+        "the menu fade must not overwrite the instruction's own pulse"
+    );
 }
 
 #[test]
