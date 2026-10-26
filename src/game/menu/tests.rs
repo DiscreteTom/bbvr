@@ -471,6 +471,10 @@ fn the_title_instruction_sits_between_the_title_and_the_mode_cubes() {
     );
     assert!((crate::game::tuning::MENU_HINT_PULSE_MIN..=1.0).contains(&dim));
     assert!(
+        dim.abs() < 1e-5,
+        "the low phase hides the instruction completely: {dim}"
+    );
+    assert!(
         app.world.get::<PanelRoot>(hint.presenter).is_none(),
         "the hint inherits the menu's fade instead of being a panel root"
     );

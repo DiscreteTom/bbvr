@@ -120,7 +120,7 @@ pub const UI_GALLERY_BALL_COLOR: Color = Color::rgb(0.32, 0.82, 0.90);
 pub const UI_GALLERY_GUN_COLOR: Color = Color::rgb(0.70, 0.50, 1.0);
 pub const UI_GALLERY_DEVICE_COLOR: Color = Color::rgb(0.95, 0.70, 0.24);
 /// The title's trigger instruction breathes between these two opacities.
-pub const MENU_HINT_PULSE_MIN: f32 = 0.55;
+pub const MENU_HINT_PULSE_MIN: f32 = 0.0;
 pub const MENU_HINT_PULSE_HZ: f32 = 1.35;
 
 /// The run score that stands above the room, and how far above its top face it
