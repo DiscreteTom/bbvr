@@ -381,6 +381,7 @@ fn standing(world: &World) -> Vec<Item> {
 }
 
 fn open(world: &mut World) {
+    let started = std::time::Instant::now();
     let labels: Vec<(Item, String)> = navigation::offered(world)
         .into_iter()
         .map(|item| {
@@ -391,7 +392,9 @@ fn open(world: &mut World) {
         })
         .collect();
     let built = scene::spawn(world, &labels);
+    let built_at = started.elapsed();
     panel::stand(world, built.root);
+    let placed_at = started.elapsed();
     let language = crate::game::i18n::language_of(world);
     *world.resource_mut::<MainMenu>() = MainMenu {
         root: Some(built.root),
@@ -402,10 +405,16 @@ fn open(world: &mut World) {
         language: Some(language),
         laser_end: None,
     };
-    log::info!("floating-cube main menu opened");
+    log::info!(
+        "floating-cube main menu opened in {:.1} ms (build {:.1}, place {:.1})",
+        started.elapsed().as_secs_f64() * 1000.0,
+        built_at.as_secs_f64() * 1000.0,
+        (placed_at - built_at).as_secs_f64() * 1000.0,
+    );
 }
 
 pub(super) fn close(world: &mut World) {
+    let started = std::time::Instant::now();
     let (root, labels, numbers) = {
         let mut menu = world.resource_mut::<MainMenu>();
         let labels = menu
@@ -434,6 +443,10 @@ pub(super) fn close(world: &mut World) {
     menu.hint = None;
     menu.language = None;
     menu.laser_end = None;
+    log::info!(
+        "floating-cube main menu closed in {:.1} ms",
+        started.elapsed().as_secs_f64() * 1000.0
+    );
 }
 
 pub(super) fn break_title_block(world: &mut World, entity: Entity) {

@@ -379,7 +379,7 @@ than two copies of it, and neither reads right to left.
 | Locked displays | A gold cuboid padlock replaces the item model; no select cube is shown |
 | Gallery hover | The gun laser's ray within 7.5 cm of a display shows a separate 1180 × 210 information panel with name/state/description and ball diameter/speed |
 | Title letters | `BBVR` is built from white cubes at the normal 6.72 cm run-block size, with 6 mm gaps; each block can be struck by the menu ball |
-| Title instruction | Localized trigger hint under the title, on a 900 × 100 canvas over 64 × 7.1 cm at 44 px; its centre is 6.4 cm below the title's bottom edge |
+| Title instruction | Localized `- trigger hint -` under the title, on a 900 × 100 canvas over 64 × 7.1 cm at 44 px; its centre is 6.4 cm below the title's bottom edge. It breathes between 55% and 100% opacity at 1.35 Hz |
 | Main-menu spacing | Menu cubes use 48 cm horizontal and 22 cm vertical spacing, shifted 8 cm down beneath the enlarged title |
 
 ## The menu
@@ -416,6 +416,7 @@ stands between the white `BBVR` title and the option grid.
 | Screens | Gallery, help, settings and credits replace the mode-selection cubes. Leaderboard replaces the arcade action cubes. Their buttons, including back, are one-hit-point cubes hit by the same menu ball and coloured by action: positive green, negative orange, primary blue, reward gold, navigation slate and destructive red; text remains engine-rendered text |
 | Helper cube motion | Every helper-screen button bobs by 1.8 cm at 1.25 rad/s and turns at its own 0.03–0.22 rad/s on each axis. Its three `1` numbers choose the positive or negative face on each axis that faces the player; its word follows the bob and remains square-on |
 | Helper-screen laser | Always visible while the trigger is ready. It stops at the surface of the first button under it, or runs the straight aim ray out to 6 m when it misses every button |
+| Shared menu digits | Every opening control reuses one process-wide prebuilt `1` page and a constant tile aspect; opening a helper screen or returning from the gallery never repaints the digit atlas |
 | The pause | The separate pause panel over a running game. The run's clock does not tick, the physical world does not step, and the room is not worked: balls keep their pose and velocity, and the room holds still, until the run resumes |
 | The end of an arcade run | The summary's two columns — the run's numbers and the leaderboard — and two 1-HP cubes: *play again* and *main menu*. Endless has no summary/loss phase |
 | Fade | 0.16 s for one layer to fade out, or in. A switch moves one layer at a time: the pause menu arriving over a run is one leg (0.16 s, with the run drawn at full behind it), and a panel taking the run's place or giving it back — starting a run, continuing one from the title, leaving one for the title — is two legs, the outgoing layer first: 0.32 s end to end. So the two layers are never drawn together, and the middle of a switch holds one going and not yet the next. It is the two views' own opacity, never a veil over them, because a black veil is visible in passthrough AR. Screens of the interface replacing one another do not fade at all |

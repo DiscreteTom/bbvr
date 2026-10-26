@@ -2,7 +2,7 @@
 
 use draclyn::ecs::prelude::{ChildOf, Entity, World};
 use draclyn::{
-    Color, ComputedRect, LabelBuilder, Mesh3D, TextAlign, Transform, Translated, UiNode,
+    Color, ComputedRect, LabelBuilder, Mesh3D, Modulate, TextAlign, Transform, Translated, UiNode,
     UiPresenter, Vec2, Vec3,
 };
 
@@ -10,7 +10,9 @@ use super::Item;
 use crate::game::components::{Aim, CubePose, PanelRoot};
 use crate::game::i18n::{self, Key};
 use crate::game::menu_cube::{self, CubeVisual, LabelStyle};
-use crate::game::tuning::{block_size, UI_TITLE_BLOCK_COLOR};
+use crate::game::tuning::{
+    block_size, MENU_HINT_PULSE_HZ, MENU_HINT_PULSE_MIN, UI_TITLE_BLOCK_COLOR,
+};
 
 pub(super) const LASER_REACH: f32 = 6.0;
 pub(super) const CUBE_SIDE: f32 = crate::sim::tuning::CELL * crate::game::tuning::BLOCK_FILL;
@@ -81,7 +83,7 @@ pub(super) fn spawn(world: &mut World, labels: &[(Item, String)]) -> Built {
             Transform::default(),
         ))
         .id();
-    let number_tile = crate::game::digits::NumberPage::up_to(1).tile(1);
+    let number_tile = crate::game::digits::menu_tile();
     let columns = 3usize;
     let rows = labels.len().div_ceil(columns).max(1);
     let top = (rows.saturating_sub(1)) as f32 * CUBE_GAP_Y * 0.5;
@@ -238,6 +240,15 @@ fn face_hint(world: &mut World, hint: Hint, root: Transform, eye: Vec3) {
         transform.translation = hint.base;
         transform.rotation = crate::game::hp_text::face_rotation(Vec3::Y, out);
     }
+    let time = world
+        .get_resource::<draclyn::Time>()
+        .map(|time| time.elapsed_secs)
+        .unwrap_or(0.0);
+    let wave = (time * MENU_HINT_PULSE_HZ * core::f32::consts::TAU).sin() * 0.5 + 0.5;
+    let alpha = MENU_HINT_PULSE_MIN + (1.0 - MENU_HINT_PULSE_MIN) * wave;
+    world
+        .entity_mut(hint.presenter)
+        .insert(Modulate::alpha(alpha));
 }
 
 fn camera_in_world(world: &World) -> Option<Vec3> {

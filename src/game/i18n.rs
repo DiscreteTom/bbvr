@@ -173,8 +173,8 @@ impl I18nKey<Language> for Key {
                 )),
             },
             Key::MenuHint => match locale {
-                En => Cow::Borrowed("PRESS THE TRIGGER TO FIRE THE BALL"),
-                Zh => Cow::Borrowed("按下扳机键发射小球"),
+                En => Cow::Borrowed("- PRESS THE TRIGGER TO FIRE THE BALL -"),
+                Zh => Cow::Borrowed("- 按下扳机键发射小球 -"),
             },
             Key::RefusedOutside => match locale {
                 En => Cow::Borrowed("SHOT REFUSED — AIM INTO THE ROOM"),

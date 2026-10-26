@@ -7,7 +7,6 @@ use draclyn::{
 };
 
 use crate::game::components::PanelRoot;
-use crate::game::digits::NumberPage;
 use crate::game::hp_text::face_rotation;
 use crate::game::tuning::{HP_NUMBER_COLOR, HP_NUMBER_HEIGHT, HP_NUMBER_LIFT};
 use crate::sim::Rng;
@@ -61,8 +60,10 @@ pub fn spawn(
         ))
         .id();
     let (label, label_text) = spawn_label(world, root, at, text, style);
-    let page = NumberPage::up_to(1);
-    let size = Vec2::new(HP_NUMBER_HEIGHT * page.aspect(), HP_NUMBER_HEIGHT);
+    let size = Vec2::new(
+        HP_NUMBER_HEIGHT * crate::game::digits::tile_aspect(),
+        HP_NUMBER_HEIGHT,
+    );
     let hp = std::array::from_fn(|_| spawn_hp(world, root, tile.clone(), size));
     let seed = at.x.to_bits() as u64
         ^ (at.y.to_bits() as u64).rotate_left(17)

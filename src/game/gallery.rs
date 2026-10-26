@@ -191,6 +191,7 @@ pub(crate) fn open(world: &mut World) {
 }
 
 pub(crate) fn close(world: &mut World) {
+    let started = std::time::Instant::now();
     let root = world.resource_mut::<Gallery>().root.take();
     if let Some(root) = root {
         super::block_ui::close(world, root);
@@ -203,7 +204,10 @@ pub(crate) fn close(world: &mut World) {
     gallery.hint = None;
     gallery.displays.clear();
     gallery.hovered = None;
-    log::info!("gallery closed");
+    log::info!(
+        "gallery closed in {:.1} ms",
+        started.elapsed().as_secs_f64() * 1000.0
+    );
 }
 
 pub fn update(world: &mut World) {

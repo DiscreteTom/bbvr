@@ -12,7 +12,7 @@
 //! already reads off a display, and nothing here needs a font rasteriser, an
 //! asset or a glyph cache.
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use draclyn::{RuntimeImage, RuntimeTile, SpriteTexture, Vec2};
 
@@ -103,6 +103,22 @@ pub struct NumberPage {
     columns: u32,
     /// The highest value the page holds a cell for.
     highest: i32,
+}
+
+/// The `1` worn by every menu control, painted the first time a menu needs it
+/// and shared by every later screen.
+static MENU_PAGE: OnceLock<NumberPage> = OnceLock::new();
+
+/// The shared `1` tile used by floating controls.
+pub fn menu_tile() -> SpriteTexture {
+    MENU_PAGE.get_or_init(|| NumberPage::up_to(1)).tile(1)
+}
+
+/// A number page's width over height. The page's geometry is independent of
+/// the highest value it paints, so callers that only need the tile's shape do
+/// not have to build a page to ask.
+pub fn tile_aspect() -> f32 {
+    CELL.x / CELL.y
 }
 
 impl NumberPage {
@@ -502,5 +518,17 @@ mod tests {
             "a number's cell should not be a sliver: {}",
             page.aspect()
         );
+    }
+
+    #[test]
+    fn every_menu_reuses_one_prebuilt_number_page() {
+        let first = menu_tile();
+        let second = menu_tile();
+        assert_eq!(
+            page_key(&first),
+            page_key(&second),
+            "opening another menu must not paint its own number page"
+        );
+        assert_eq!(tile_aspect(), NumberPage::build().aspect());
     }
 }

@@ -178,10 +178,11 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   Looking around, walking, or recentring does not make the selected cube slide
   with the head; a recentre puts the whole grid back in front of the player.
 - The `BBVR` title above the grid is made of one-hit-point blocks at the normal
-  run-block size, in white. A localized line under the title says "press the
-  trigger to fire the ball", and the menu grid sits lower and more compact
-  beneath it. The menu laser and ball can strike each title block. Breaking the
-  final block unlocks the black Draclyn ball and the Draclyn gun for the profile.
+  run-block size, in white. A localized, gently pulsing line under the title says
+  "- press the trigger to fire the ball -", and the menu grid sits lower and
+  more compact beneath it. The menu laser and ball can strike each title block.
+  Breaking the final block unlocks the black Draclyn ball and the Draclyn gun
+  for the profile.
 
 ## The pause menu
 

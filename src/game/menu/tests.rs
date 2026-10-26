@@ -13,9 +13,9 @@ use crate::sim::{RunSave, Sim};
 use draclyn::ecs::prelude::{Children, QueryState, With};
 use draclyn::{
     App, AudioStreamPlayer2D, Camera, ChildOf, Color, ComputedRect, Haptic, InputModule,
-    InputState, KeyCode, Mesh3D, MouseButton, Particles3D, Quat, SceneModule, Time, Transform,
-    UiModule, UiNode, UiPresenter, UiText, Vec3, XrError, XrFrame, XrHand, XrInterface, XrRuntime,
-    XrSessionState,
+    InputState, KeyCode, Mesh3D, Modulate, MouseButton, Particles3D, Quat, SceneModule, Time,
+    Transform, UiModule, UiNode, UiPresenter, UiText, Vec3, XrError, XrFrame, XrHand, XrInterface,
+    XrRuntime, XrSessionState,
 };
 
 use crate::game::tuning::{BARREL_Z, DESKTOP_GUN_OFFSET};
@@ -394,22 +394,28 @@ fn the_title_instruction_sits_between_the_title_and_the_mode_cubes() {
     let mut app = menu_app();
     update(&mut app.world);
 
-    let menu = app.world.resource::<MainMenu>();
-    let hint = menu.hint.expect("the title has its instruction");
-    assert_eq!(
-        label_text(&app.world, hint.presenter),
-        crate::game::i18n::tr(&app.world, Key::MenuHint)
+    let (hint, root_entity, title_bottom, first_cube_top) = {
+        let menu = app.world.resource::<MainMenu>();
+        let hint = menu.hint.expect("the title has its instruction");
+        let root = menu.root.expect("the menu root");
+        let title_bottom = menu
+            .title_blocks
+            .iter()
+            .map(|block| block.base.y - scene::TITLE_BLOCK * 0.5)
+            .fold(f32::INFINITY, f32::min);
+        let first_cube_top = menu
+            .items
+            .iter()
+            .map(|cube| cube.visual.base.y + scene::CUBE_SIDE * 0.5)
+            .fold(f32::NEG_INFINITY, f32::max);
+        (hint, root, title_bottom, first_cube_top)
+    };
+    let hint_text = label_text(&app.world, hint.presenter);
+    assert_eq!(hint_text, crate::game::i18n::tr(&app.world, Key::MenuHint));
+    assert!(
+        hint_text.starts_with("- ") && hint_text.ends_with(" -"),
+        "the trigger hint is framed by a dash on each side: {hint_text:?}"
     );
-    let title_bottom = menu
-        .title_blocks
-        .iter()
-        .map(|block| block.base.y - scene::TITLE_BLOCK * 0.5)
-        .fold(f32::INFINITY, f32::min);
-    let first_cube_top = menu
-        .items
-        .iter()
-        .map(|cube| cube.visual.base.y + scene::CUBE_SIDE * 0.5)
-        .fold(f32::NEG_INFINITY, f32::max);
     assert!(
         hint.base.y < title_bottom && hint.base.y > first_cube_top,
         "the instruction reads between the two groups: hint {}, title bottom {title_bottom}, \
@@ -423,7 +429,7 @@ fn the_title_instruction_sits_between_the_title_and_the_mode_cubes() {
         .expect("the instruction panel");
     let root = *app
         .world
-        .get::<Transform>(menu.root.expect("the menu root"))
+        .get::<Transform>(root_entity)
         .expect("the menu pose");
     let banner_at = root.translation + root.rotation * banner.translation;
     let eye = {
@@ -443,6 +449,26 @@ fn the_title_instruction_sits_between_the_title_and_the_mode_cubes() {
         "the instruction turns square-on to the player: {facing:?} toward {to_eye:?}; \
          panel {banner_at:?}, eye {eye:?}"
     );
+
+    let bright = app
+        .world
+        .get::<Modulate>(hint.presenter)
+        .expect("the hint pulses")
+        .color()
+        .a;
+    app.world.resource_mut::<Time>().elapsed_secs = 0.75 / crate::game::tuning::MENU_HINT_PULSE_HZ;
+    update(&mut app.world);
+    let dim = app
+        .world
+        .get::<Modulate>(hint.presenter)
+        .expect("the hint keeps pulsing")
+        .color()
+        .a;
+    assert!(
+        bright > dim + 0.1,
+        "the instruction visibly breathes: {bright} -> {dim}"
+    );
+    assert!((crate::game::tuning::MENU_HINT_PULSE_MIN..=1.0).contains(&dim));
 }
 
 #[test]

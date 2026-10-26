@@ -12,7 +12,6 @@ use draclyn::{
 };
 
 use crate::game::components::CubePose;
-use crate::game::digits::NumberPage;
 use crate::game::i18n::Key;
 use crate::game::menu_cube::{self, CubeVisual, LabelStyle};
 use crate::game::tuning::{
@@ -261,7 +260,7 @@ fn button_from(cube: CubeVisual) -> Button {
 
 /// One shared number tile for a screen's controls.
 pub fn number_tile() -> SpriteTexture {
-    NumberPage::up_to(1).tile(1)
+    crate::game::digits::menu_tile()
 }
 
 /// Move the interface ball, select a cube, and fire when the trigger goes down.
