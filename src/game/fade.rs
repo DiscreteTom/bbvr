@@ -39,6 +39,11 @@
 //! [`panel_alpha`] and the run at [`run_alpha`]. Nothing else in the game sets a
 //! modulate, so a subtree whose fade is over is left exactly as the game
 //! authored it.
+//!
+//! A change between screens of the same interface uses the panel layer's own
+//! opacity in the same way. The outgoing screen fades to zero, the replacement
+//! is built at zero, and the next leg brings it up. The swap happens at the seam,
+//! so two interface screens are never half-drawn over each other.
 
 use draclyn::ecs::prelude::{Entity, QueryState, Resource, With, World};
 use draclyn::{despawn_recursive, Modulate};
@@ -46,6 +51,9 @@ use draclyn::{despawn_recursive, Modulate};
 use super::components::PanelRoot;
 use super::flow;
 use super::tuning::FADE_SECS;
+
+mod screen;
+pub(crate) use screen::Panel;
 
 /// Where the fade has got to, and what it still has to take down.
 #[derive(Resource, Default)]
@@ -56,6 +64,8 @@ pub struct Fade {
     panel: f32,
     /// Panels standing down, taken out of the world once they have faded.
     leaving: Vec<Entity>,
+    /// A screen of the title interface waiting to replace the current one.
+    switching: screen::Switching,
 }
 
 impl Fade {
@@ -67,8 +77,44 @@ impl Fade {
             run,
             panel,
             leaving: Vec::new(),
+            switching: screen::Switching::default(),
         }
     }
+}
+
+/// Queue a replacement of one title screen by another.
+///
+/// Without a [`Fade`], as in a focused unit test, the replacement happens on
+/// the spot. Otherwise the caller's screen remains standing until the fade
+/// reaches its fully transparent seam.
+pub(crate) fn replace(world: &mut World, panel: Panel) {
+    let Some(mut fade) = world.get_resource_mut::<Fade>() else {
+        screen::apply(world, panel);
+        return;
+    };
+    if fade.panel <= 0.0 {
+        drop(fade);
+        screen::apply(world, panel);
+        return;
+    }
+    fade.switching.begin(panel);
+}
+
+/// Return from a helper screen to the menu level that opened it.
+pub(crate) fn return_to_menu(world: &mut World) {
+    replace(world, Panel::Menu(None));
+}
+
+/// Switch the main cube menu to another level, such as a mode's actions.
+pub(crate) fn switch_menu(world: &mut World, screen: super::menu::Screen) {
+    replace(world, Panel::Menu(Some(screen)));
+}
+
+/// Whether an interface screen is currently fading out before its replacement.
+pub(crate) fn switching(world: &World) -> bool {
+    world
+        .get_resource::<Fade>()
+        .is_some_and(|fade| fade.switching.is_switching())
 }
 
 /// How much of the run is drawn: the whole of it while the run is the thing the
@@ -130,10 +176,9 @@ pub fn apply(world: &mut World, entity: Entity, alpha: f32) {
 /// back under it.
 ///
 /// The panel is kept standing until the fade has carried it out — the thing to
-/// fade *out of* is the panel still being there. A panel that is being
-/// *replaced* instead — the menu by the leaderboard, one screen of the interface
-/// by the next — is taken down on the spot: those two do not fade with each
-/// other, because the interface never has two panels standing at once.
+/// fade *out of* is the panel still being there. A screen that is being replaced
+/// by another goes through [`replace`] instead; it stays standing while it fades
+/// to the seam, and only then is the next screen built.
 pub fn dismiss(world: &mut World, root: Entity) {
     let fading = world.get_resource::<Fade>().is_some() && targets(flow::get(world)).1 <= 0.0;
     if fading {
@@ -151,7 +196,16 @@ pub fn update(world: &mut World, dt: f32) {
     // Where the fade is heading is the flow's word, and it can turn round
     // mid-fade: the player resuming a pause that is still arriving walks the
     // panel back down from wherever it had got to.
-    let (run_target, panel_target) = targets(flow::get(world));
+    let (run_target, flow_panel_target) = targets(flow::get(world));
+    let switching_out = world
+        .get_resource::<Fade>()
+        .is_some_and(|fade| fade.switching.is_leaving())
+        && flow_panel_target > 0.0;
+    let panel_target = if switching_out {
+        0.0
+    } else {
+        flow_panel_target
+    };
     // The run's own share is not put on here: whoever draws the run reads
     // [`run_alpha`] and applies it (see [`super::sync::step_aside`] and
     // [`super::readout`]).
@@ -175,13 +229,19 @@ pub fn update(world: &mut World, dt: f32) {
         (fade.run, fade.panel)
     };
     // The panel view wears the panel's share of the frame.
-    let roots: Vec<Entity> = {
-        let mut panels = QueryState::<Entity, With<PanelRoot>>::new(world);
-        panels.iter(world).collect()
+    apply_panels(world, panel);
+    // At the transparent seam, replace the outgoing screen. The new screen is
+    // born at zero opacity; the next frame walks the same shared fade back up.
+    let change = if panel <= 0.0 {
+        world.resource_mut::<Fade>().switching.take_pending()
+    } else {
+        None
     };
-    for root in roots {
-        apply(world, root, panel);
+    if let Some(panel) = change {
+        screen::apply(world, panel);
+        apply_panels(world, 0.0);
     }
+    world.resource_mut::<Fade>().switching.complete(panel);
     // Panels that have finished fading out leave the world here — the panel is
     // not drawn at all from this point on, so this is the frame the switch lets
     // go of it. One caught fading the other way — the player paused again
@@ -195,6 +255,16 @@ pub fn update(world: &mut World, dt: f32) {
         } else {
             world.resource_mut::<Fade>().leaving.push(root);
         }
+    }
+}
+
+fn apply_panels(world: &mut World, alpha: f32) {
+    let roots: Vec<Entity> = {
+        let mut panels = QueryState::<Entity, With<PanelRoot>>::new(world);
+        panels.iter(world).collect()
+    };
+    for root in roots {
+        apply(world, root, alpha);
     }
 }
 

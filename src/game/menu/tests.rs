@@ -253,6 +253,17 @@ fn enter_mode(app: &mut App, mode: GameMode) {
     assert!(is_open(&app.world), "the mode menu is up");
 }
 
+/// Run the game's shared fade until the current screen is fully drawn.
+fn finish_screen_switch(app: &mut App) {
+    let frame = 1.0 / 90.0;
+    let mut frames = 0;
+    while fade::switching(&app.world) || fade::panel_alpha(&app.world) < 1.0 {
+        fade::update(&mut app.world, frame);
+        frames += 1;
+        assert!(frames < 1000, "the screen switch finishes");
+    }
+}
+
 #[test]
 fn the_title_opens_a_menu_of_floating_cubes_with_engine_labels() {
     let mut app = menu_app();
@@ -332,6 +343,171 @@ fn the_title_opens_a_menu_of_floating_cubes_with_engine_labels() {
             "different actions remain distinguishable: {colour:?}"
         );
     }
+}
+
+#[test]
+fn only_mode_selection_shows_the_block_built_bbvr_title() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    assert!(
+        !app.world.resource::<MainMenu>().title_blocks.is_empty(),
+        "the top-level menu carries the BBVR title"
+    );
+
+    enter_mode(&mut app, GameMode::Arcade);
+    assert!(
+        app.world.resource::<MainMenu>().title_blocks.is_empty(),
+        "the arcade actions do not repeat the title"
+    );
+    assert!(
+        app.world.resource::<MainMenu>().hint.is_some(),
+        "the trigger instruction remains above the compact action grid"
+    );
+
+    select(&mut app.world, Item::Back);
+    assert!(
+        !app.world.resource::<MainMenu>().title_blocks.is_empty(),
+        "back restores the title on mode selection"
+    );
+    enter_mode(&mut app, GameMode::Endless);
+    assert!(
+        app.world.resource::<MainMenu>().title_blocks.is_empty(),
+        "the endless actions do not repeat the title"
+    );
+}
+
+#[test]
+fn switching_menu_levels_fades_out_then_builds_and_fades_in_the_next() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    app.world.insert_resource(Fade::settled(&app.world));
+    let old = app.world.resource::<MainMenu>().root.expect("the menu");
+    assert_eq!(navigation::screen(&app.world), Screen::Modes);
+
+    select(&mut app.world, Item::Arcade);
+
+    assert!(
+        fade::switching(&app.world),
+        "the old screen starts its way out"
+    );
+    assert_eq!(
+        navigation::screen(&app.world),
+        Screen::Modes,
+        "the menu is not swapped before the fade reaches the seam"
+    );
+    assert_eq!(
+        app.world.resource::<MainMenu>().root,
+        Some(old),
+        "the outgoing screen remains drawn while it fades"
+    );
+
+    let old_store = crate::game::fade::panel_alpha(&app.world);
+    fade::update(&mut app.world, 1.0 / 90.0);
+    assert!(
+        fade::panel_alpha(&app.world) < old_store,
+        "the panel opacity is already moving down"
+    );
+
+    let mut fade_out_frames = 1;
+    while navigation::screen(&app.world) == Screen::Modes {
+        assert!(
+            app.world.get_entity(old).is_ok(),
+            "the old screen is not taken down before the transparent seam"
+        );
+        fade::update(&mut app.world, 1.0 / 90.0);
+        fade_out_frames += 1;
+        assert!(fade_out_frames < 1000, "the outgoing screen fades");
+    }
+
+    let next = app
+        .world
+        .resource::<MainMenu>()
+        .root
+        .expect("the arcade menu");
+    assert_ne!(next, old);
+    assert!(
+        app.world.get_entity(old).is_err(),
+        "the replacement happens at the seam rather than over the old screen"
+    );
+    assert!(
+        app.world.resource::<MainMenu>().title_blocks.is_empty(),
+        "the action screen is built without the BBVR title"
+    );
+    assert_eq!(
+        fade::panel_alpha(&app.world),
+        0.0,
+        "the new screen starts from the transparent seam"
+    );
+
+    let mut fade_in_frames = 0;
+    while fade::panel_alpha(&app.world) < 1.0 {
+        fade::update(&mut app.world, 1.0 / 90.0);
+        fade_in_frames += 1;
+        assert!(fade_in_frames < 1000, "the incoming screen fades in");
+    }
+    let one_leg = crate::game::tuning::FADE_SECS / (1.0 / 90.0);
+    assert!(
+        (fade_out_frames as f32 - one_leg).abs() <= 1.0
+            && (fade_in_frames as f32 - one_leg).abs() <= 1.0,
+        "each leg uses the design's fade time: {fade_out_frames} out, {fade_in_frames} in"
+    );
+}
+
+#[test]
+fn helper_menu_pages_are_reached_through_the_same_fade() {
+    type IsOpen = fn(&World) -> bool;
+    for (item, is_open_fn) in [
+        (Item::Gallery, crate::game::gallery::is_open as IsOpen),
+        (Item::Help, crate::game::help::is_open as IsOpen),
+        (Item::Settings, crate::game::settings::is_open as IsOpen),
+        (Item::Credits, crate::game::credits::is_open as IsOpen),
+    ] {
+        let mut app = menu_app();
+        update(&mut app.world);
+        app.world.insert_resource(Fade::settled(&app.world));
+
+        select(&mut app.world, item);
+
+        assert!(
+            fade::switching(&app.world) && is_open(&app.world),
+            "{item:?} waits for its outgoing menu to fade"
+        );
+        finish_screen_switch(&mut app);
+        assert!(is_open_fn(&app.world), "{item:?} opened after the fade");
+        assert!(!is_open(&app.world), "and replaced the cube menu");
+    }
+
+    let mut app = menu_app();
+    update(&mut app.world);
+    enter_mode(&mut app, GameMode::Arcade);
+    app.world.insert_resource(Fade::settled(&app.world));
+    select(&mut app.world, Item::Leaderboard);
+    assert!(
+        fade::switching(&app.world) && is_open(&app.world),
+        "the leaderboard waits for the arcade actions to fade"
+    );
+    finish_screen_switch(&mut app);
+    assert!(crate::game::leaderboard::is_open(&app.world));
+    assert!(!is_open(&app.world));
+}
+
+#[test]
+fn returning_from_a_helper_screen_fades_the_menu_back_in() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    app.world.insert_resource(Fade::settled(&app.world));
+    select(&mut app.world, Item::Settings);
+    finish_screen_switch(&mut app);
+
+    fade::return_to_menu(&mut app.world);
+
+    assert!(
+        fade::switching(&app.world) && crate::game::settings::is_open(&app.world),
+        "the helper stays drawn while it fades out"
+    );
+    finish_screen_switch(&mut app);
+    assert!(is_open(&app.world), "the menu comes back after the seam");
+    assert!(!crate::game::settings::is_open(&app.world));
 }
 
 #[test]

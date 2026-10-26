@@ -233,7 +233,7 @@ pub fn update(world: &mut World) {
     };
     if let Some(pressed) = super::block_ui::take_pressed(world) {
         if Some(pressed) == back {
-            close(world);
+            super::fade::return_to_menu(world);
             return;
         }
         if let Some((_, item)) = buttons.iter().find(|(button, _)| *button == pressed) {

@@ -84,8 +84,10 @@ The game opens on the main menu — `O`/`Esc`, or the left controller's menu
 button. It is where a run is started or continued, and where the help panel
 (every headset operation), the settings panel (the language, the controller
 vibration and the rest), the leaderboard of the machine's best runs, and the
-credits live. Opening it over a run pauses the run: its clock and the room both
-stop, so a pause mid-volley resumes exactly where it was. The settings and the
+credits live. Moving between the menu, its mode screens and those panels fades
+the outgoing screen out and the new one in. Opening the menu over a run pauses
+the run: its clock and the room both stop, so a pause mid-volley resumes
+exactly where it was. The settings and the
 leaderboard are saved with the profile. A launch with no profile to read has
 nothing to go on, so it opens in the language the system itself is set to —
 Chinese on a system set to Chinese, English on any other — and the settings

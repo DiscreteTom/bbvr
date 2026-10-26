@@ -173,11 +173,11 @@ fn a_panel_standing_down_leaves_once_it_has_faded() {
     assert_eq!(run_alpha(&world), 1.0, "and the run is left standing");
 }
 
-/// A panel replaced by another is taken down at once: the two do not fade with
-/// each other, because the interface never has two panels standing at the same
-/// time.
+/// A direct dismissal with no replacement still takes the panel down at once.
+/// Screen-to-screen replacements call [`replace`] instead, which keeps the
+/// outgoing screen standing until the shared fade reaches its seam.
 #[test]
-fn a_panel_replaced_by_another_does_not_wait_for_a_fade() {
+fn a_direct_dismissal_needs_no_fade_when_no_screen_replaces_it() {
     let mut world = world_on(flow::Run::Title);
     let menu = world.spawn(PanelRoot).id();
 

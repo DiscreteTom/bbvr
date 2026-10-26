@@ -35,6 +35,43 @@ fn click(world: &mut World, entity: Entity) {
     update(world);
 }
 
+#[test]
+fn back_starts_the_screen_fade_before_closing_the_settings() {
+    let mut app = settings_app();
+    open(&mut app.world);
+    app.world
+        .insert_resource(crate::game::fade::Fade::settled(&app.world));
+    let back = app
+        .world
+        .resource::<SettingsPanel>()
+        .close
+        .expect("a way out");
+
+    click(&mut app.world, back);
+
+    assert!(
+        is_open(&app.world),
+        "the settings stay drawn while they fade"
+    );
+    assert!(
+        crate::game::fade::switching(&app.world),
+        "back queued the screen change"
+    );
+    let frame = 1.0 / 90.0;
+    let mut frames = 0;
+    while crate::game::fade::switching(&app.world) {
+        crate::game::fade::update(&mut app.world, frame);
+        frames += 1;
+        assert!(frames < 1000, "the settings finish fading");
+    }
+    assert!(!is_open(&app.world), "the settings close at the seam");
+    assert_eq!(
+        crate::game::fade::panel_alpha(&app.world),
+        1.0,
+        "the shared panel layer returns to full opacity after the swap"
+    );
+}
+
 fn button_for(app: &App, wanted: Language) -> Entity {
     app.world
         .resource::<SettingsPanel>()

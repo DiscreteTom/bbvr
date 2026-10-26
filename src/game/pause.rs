@@ -110,8 +110,8 @@ fn continue_run(world: &mut World) {
 /// which is what a save is (see [`super::flow`]).
 fn back_to_menu(world: &mut World) {
     flow::set(world, Run::Title);
-    // The menu takes this panel's place, so this one goes on the spot: the two
-    // do not fade with each other (see [`super::fade::dismiss`]).
+    // This is a phase change rather than a page change: the title takes the
+    // pause panel's place while the run fades out from under both.
     close(world);
     log::info!("back to the main menu from a pause");
 }

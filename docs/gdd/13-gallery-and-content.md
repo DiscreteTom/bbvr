@@ -98,10 +98,12 @@ not affected by these switches.
 
 ## The title's BBVR
 
-- The word `BBVR` above the floating menu is built from one-hit-point blocks at
-  the same 6.72 cm size as a normal run block, rather than a text label.
-- The larger title sits above a more compact, lower menu grid so the two do not
-  overlap.
+- The word `BBVR` above the top-level floating menu is built from one-hit-point
+  blocks at the same 6.72 cm size as a normal run block, rather than a text
+  label. It appears only on mode selection; arcade and endless action screens
+  omit it.
+- The larger title sits above a more compact, lower mode-selection grid so the
+  two do not overlap. Action screens use their space for a compact grid.
 - The menu ball can strike and remove each block. The title blocks are also
   valid targets for the menu laser and aim highlight.
 - Breaking the final block permanently unlocks the Draclyn ball and gun for the

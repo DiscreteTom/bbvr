@@ -58,7 +58,9 @@ pub fn update(world: &mut World, dt: f32) {
         return;
     };
 
-    let target = if super::menu::is_open(world) {
+    let target = if super::fade::switching(world) {
+        None
+    } else if super::menu::is_open(world) {
         super::menu::target_highlight(world)
     } else if super::block_ui::is_active(world) {
         super::block_ui::target(world)

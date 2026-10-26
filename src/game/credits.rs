@@ -127,7 +127,7 @@ pub fn update(world: &mut World) {
     let back = world.resource::<Credits>().back;
     if let Some(pressed) = super::block_ui::take_pressed(world) {
         if Some(pressed) == back {
-            close(world);
+            super::fade::return_to_menu(world);
         }
     }
 }

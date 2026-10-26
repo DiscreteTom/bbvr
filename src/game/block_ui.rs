@@ -336,6 +336,9 @@ pub fn update(world: &mut World, dt: f32) {
     if !is_active(world) {
         return;
     }
+    if super::fade::switching(world) {
+        return;
+    }
     let Some((origin, direction)) = super::menu::aim_ray(world) else {
         return;
     };
@@ -410,6 +413,9 @@ fn target_hit(world: &mut World) -> Option<(Transform, f32, Vec3)> {
 
 /// A straight beam from the drawn muzzle to the control under it.
 pub fn laser_path(world: &mut World) -> Option<Vec<Vec3>> {
+    if super::fade::switching(world) {
+        return None;
+    }
     let (origin, direction) = super::menu::aim_ray(world)?;
     let end = target_hit(world)
         .map(|(_, _, at)| at)

@@ -308,7 +308,7 @@ pub fn update(world: &mut World) {
     let mut changed = false;
     if let Some(pressed) = super::block_ui::take_pressed(world) {
         if Some(pressed) == close_button {
-            close(world);
+            super::fade::return_to_menu(world);
             return;
         }
         if let Some((_, _, language)) = buttons.iter().find(|(button, _, _)| *button == pressed) {

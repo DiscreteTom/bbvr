@@ -20,10 +20,8 @@ use crate::game::flow::{self, Run};
 use crate::game::meta::Meta;
 use crate::game::panel;
 use crate::sim::options::Language;
-use crate::sim::GameMode;
 
-use navigation::Screen;
-pub(crate) use navigation::{select, Item};
+pub(crate) use navigation::{select, Item, Screen};
 use scene::MenuCube;
 pub(crate) use shot::MenuShot;
 
@@ -96,24 +94,27 @@ pub fn toggle(world: &mut World) {
     if !pressed(world) {
         return;
     }
+    if super::fade::switching(world) {
+        return;
+    }
     if super::help::is_open(world) {
-        super::help::close(world);
+        super::fade::return_to_menu(world);
         return;
     }
     if super::gallery::is_open(world) {
-        super::gallery::close(world);
+        super::fade::return_to_menu(world);
         return;
     }
     if super::leaderboard::is_open(world) {
-        super::leaderboard::close(world);
+        super::fade::return_to_menu(world);
         return;
     }
     if super::credits::is_open(world) {
-        super::credits::close(world);
+        super::fade::return_to_menu(world);
         return;
     }
     if super::settings::is_open(world) {
-        super::settings::close(world);
+        super::fade::return_to_menu(world);
         return;
     }
     match flow::get(world) {
@@ -177,6 +178,10 @@ pub fn update(world: &mut World) {
     scene::animate(world, root, &items, hint);
     shot::update(world, dt, root, &items, &title_blocks);
     if !is_open(world) {
+        return;
+    }
+    if super::fade::switching(world) {
+        world.resource_mut::<MainMenu>().laser_end = None;
         return;
     }
 
@@ -267,6 +272,9 @@ fn visual_muzzle(world: &World) -> Option<Vec3> {
 
 /// The menu laser as a two-point path in the gun's play-space frame.
 pub(crate) fn laser_path(world: &World) -> Option<Vec<Vec3>> {
+    if super::fade::switching(world) {
+        return None;
+    }
     let end = world.get_resource::<MainMenu>()?.laser_end?;
     let (origin, _) = aim_ray(world)?;
     // The cube grid is a scene node in world space, while the gun mesh is a
@@ -380,8 +388,9 @@ fn standing(world: &World) -> Vec<Item> {
         .collect()
 }
 
-fn open(world: &mut World) {
+pub(super) fn open(world: &mut World) {
     let started = std::time::Instant::now();
+    let show_title = matches!(navigation::screen(world), Screen::Modes);
     let labels: Vec<(Item, String)> = navigation::offered(world)
         .into_iter()
         .map(|item| {
@@ -391,7 +400,7 @@ fn open(world: &mut World) {
             )
         })
         .collect();
-    let built = scene::spawn(world, &labels);
+    let built = scene::spawn(world, &labels, show_title);
     let built_at = started.elapsed();
     panel::stand(world, built.root);
     let placed_at = started.elapsed();
@@ -478,25 +487,7 @@ pub(super) fn break_title_block(world: &mut World, entity: Entity) {
     }
 }
 
-fn set_screen(world: &mut World, next: Screen) {
-    if navigation::screen(world) == next {
-        return;
-    }
-    world.resource_mut::<MainMenu>().screen = next;
-    close(world);
-    open(world);
-}
-
-pub(super) fn current_mode(world: &World) -> Option<GameMode> {
-    match world.resource::<MainMenu>().screen {
-        Screen::Modes => None,
-        Screen::Mode(mode) => Some(mode),
-    }
-}
-
-pub(super) fn reset_to_modes(world: &mut World) {
-    world.resource_mut::<MainMenu>().screen = Screen::Modes;
-}
+pub(super) use navigation::set_screen_now;
 
 #[cfg(test)]
 mod tests;

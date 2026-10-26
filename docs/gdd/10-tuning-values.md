@@ -378,9 +378,9 @@ than two copies of it, and neither reads right to left.
 | Gallery cells | 22.5 cm recessed cells, with the item's world model and a standard 6.72 cm menu cube only while that item can be selected |
 | Locked displays | A gold cuboid padlock replaces the item model; no select cube is shown |
 | Gallery hover | The gun laser's ray within 7.5 cm of a display shows a separate 1180 × 210 information panel with name/state/description and ball diameter/speed |
-| Title letters | `BBVR` is built from white cubes at the normal 6.72 cm run-block size, with 6 mm gaps; each block can be struck by the menu ball |
-| Title instruction | Localized `- trigger hint -` under the title, on a 900 × 100 canvas over 64 × 7.1 cm at 44 px; its centre is 6.4 cm below the title's bottom edge. One 1.8 s pulse starts fully transparent for 0.3 s, eases up for 0.35 s, holds at 100% for 0.8 s, then eases down for 0.35 s |
-| Main-menu spacing | Menu cubes use 48 cm horizontal and 22 cm vertical spacing, shifted 8 cm down beneath the enlarged title |
+| Title letters | The mode-selection screen's `BBVR` is built from white cubes at the normal 6.72 cm run-block size, with 6 mm gaps; each block can be struck by the menu ball. Arcade and endless action screens have no title blocks |
+| Title instruction | Localized `- trigger hint -`, on a 900 × 100 canvas over 64 × 7.1 cm at 44 px. On mode selection its centre is 6.4 cm below the title's bottom edge; on action screens it is 11 cm above the compact grid. One 1.8 s pulse starts fully transparent for 0.3 s, eases up for 0.35 s, holds at 100% for 0.8 s, then eases down for 0.35 s |
+| Main-menu spacing | Menu cubes use 48 cm horizontal and 22 cm vertical spacing, shifted 8 cm down beneath the enlarged title on mode selection. Mode action screens use the same spacing without the title gap and sit 10 cm higher in the space it leaves |
 
 ## The menu
 
@@ -399,15 +399,16 @@ rotation. Its entry text is an engine-rendered world readout below the cube and
 always faces the player. The cube itself is the hit target. The gallery, help,
 the leaderboard, the settings and the credits still open where the grid stands;
 closing one returns to the same grid position. A localized trigger instruction
-stands between the white `BBVR` title and the option grid.
+stands between the white `BBVR` title and the mode-selection grid; action
+screens keep the instruction above their compact grid without the title.
 
 | Constant | Value |
 | --- | --- |
 | Mode screen | Arcade, endless, gallery, help, settings, credits, quit |
 | Mode actions | Arcade: continue when available, start new game, leaderboard, back. Endless: continue when available, start new game, back |
 | Cubes | 6.72 cm solid cubes, the run's block size, 48 cm apart horizontally and 22 cm vertically, floating with a 1.8 cm bob. Colours are semantic: arcade orange, endless cyan, gallery violet, start blue, continue/play green, help blue, settings amber, credits teal, leaderboard gold, navigation slate, quit red. Each wears three player-facing `1` numbers, one on the visible side of each local axis, and gets its own random angular velocity between 0.03 and 0.22 rad/s for that menu |
-| Title | White `BBVR` block lettering with the localized instruction “PRESS THE TRIGGER TO FIRE THE BALL” / “按下扳机键发射小球” directly underneath |
-| Labels | Engine text on a world readout below each cube; 4.5 cm tall, 46 cm wide, with its centre 10.4 cm below the cube centre and always turned square-on to the player. The title `BBVR` above the grid is built from breakable blocks |
+| Title | The top-level mode-selection screen has white `BBVR` block lettering with the localized instruction “PRESS THE TRIGGER TO FIRE THE BALL” / “按下扳机键发射小球” directly underneath. Arcade and endless action screens keep the instruction but omit the block lettering |
+| Labels | Engine text on a world readout below each cube; 4.5 cm tall, 46 cm wide, with its centre 10.4 cm below the cube centre and always turned square-on to the player. The top-level menu's `BBVR` is built from breakable blocks; mode action screens use a compact grid without it |
 | Continue | The first cube on either mode screen, and only present when that mode has a saved run. Arcade and endless save slots are independent |
 | Gun | The same gun used in a run, with the magazine counter hidden. Its always-blue laser begins at the visible barrel tip with no start gap and stops on the first cube it reaches. No pointer cursor dot is drawn on cubes or helper panels |
 | Selection | The gun hand's trigger always fires one 2.4 cm ball at 5 m/s when none is already out. Hitting a cube selects it; the laser does not select. The hit ball does not disappear: it dims to the recalled colour and bends back from the impact point, and a missed ball turns home after the miss delay. The laser is hidden until it is caught |
@@ -419,7 +420,7 @@ stands between the white `BBVR` title and the option grid.
 | Shared menu digits | Every opening control reuses one process-wide prebuilt `1` page and a constant tile aspect; opening a helper screen or returning from the gallery never repaints the digit atlas |
 | The pause | The separate pause panel over a running game. The run's clock does not tick, the physical world does not step, and the room is not worked: balls keep their pose and velocity, and the room holds still, until the run resumes |
 | The end of an arcade run | The summary's two columns — the run's numbers and the leaderboard — and two 1-HP cubes: *play again* and *main menu*. Endless has no summary/loss phase |
-| Fade | 0.16 s for one layer to fade out, or in. A switch moves one layer at a time: the pause menu arriving over a run is one leg (0.16 s, with the run drawn at full behind it), and a panel taking the run's place or giving it back — starting a run, continuing one from the title, leaving one for the title — is two legs, the outgoing layer first: 0.32 s end to end. So the two layers are never drawn together, and the middle of a switch holds one going and not yet the next. It is the two views' own opacity, never a veil over them, because a black veil is visible in passthrough AR. Screens of the interface replacing one another do not fade at all |
+| Fade | 0.16 s for one layer to fade out, or in. A switch moves one layer at a time: the pause menu arriving over a run is one leg (0.16 s, with the run drawn at full behind it), and a panel taking the run's place or giving it back — starting a run, continuing one from the title, leaving one for the title — is two legs, the outgoing layer first: 0.32 s end to end. A change between interface screens also takes two legs: the outgoing screen fades out, the replacement is built at the fully transparent seam, then it fades in. So two views are never drawn together, and the middle of a switch holds one going and not yet the next. It is the views' own opacity, never a veil over them, because a black veil is visible in passthrough AR |
 
 ## The pause menu
 

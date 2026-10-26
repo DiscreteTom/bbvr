@@ -71,7 +71,11 @@ pub(super) struct Hint {
 
 /// Spawn the world-space menu. The root carries the interface's place so the
 /// existing recentre and fade machinery keeps working.
-pub(super) fn spawn(world: &mut World, labels: &[(Item, String)]) -> Built {
+///
+/// The block-built `BBVR` title belongs to the mode-selection level only. The
+/// mode action levels keep the trigger instruction but use the space above
+/// their smaller cube grid rather than leaving a title-sized gap.
+pub(super) fn spawn(world: &mut World, labels: &[(Item, String)], show_title: bool) -> Built {
     // UI layout starts at controls with no parent. The menu root is a scene
     // node, but it is also the common root of every world-panel label below it,
     // so it has to participate in the UI hierarchy or those panels are
@@ -88,15 +92,22 @@ pub(super) fn spawn(world: &mut World, labels: &[(Item, String)]) -> Built {
     let columns = 3usize;
     let rows = labels.len().div_ceil(columns).max(1);
     let top = (rows.saturating_sub(1)) as f32 * CUBE_GAP_Y * 0.5;
+    // Without the title, lift the smaller action grid into the space the title
+    // occupied on the mode-selection screen.
+    let action_lift = if show_title { 0.0 } else { 0.10 };
 
     let title_at = Vec3::new(0.0, top + 0.38, GRID_DEPTH);
-    let title_blocks = spawn_title(world, root, title_at);
-    let title_bottom = title_at.y - 3.5 * (TITLE_BLOCK + TITLE_GAP);
-    let hint = spawn_hint(
-        world,
-        root,
-        Vec3::new(0.0, title_bottom - 0.064, GRID_DEPTH + 0.002),
-    );
+    let title_blocks = if show_title {
+        spawn_title(world, root, title_at)
+    } else {
+        Vec::new()
+    };
+    let hint_y = if show_title {
+        title_at.y - 3.5 * (TITLE_BLOCK + TITLE_GAP) - 0.064
+    } else {
+        top + action_lift + CUBE_SIDE * 0.5 + 0.11
+    };
+    let hint = spawn_hint(world, root, Vec3::new(0.0, hint_y, GRID_DEPTH + 0.002));
 
     let mut items = Vec::with_capacity(labels.len());
     for (slot, (item, text)) in labels.iter().enumerate() {
@@ -109,7 +120,7 @@ pub(super) fn spawn(world: &mut World, labels: &[(Item, String)]) -> Built {
             columns
         };
         let x = (column as f32 - (columns_here.saturating_sub(1)) as f32 * 0.5) * CUBE_GAP_X;
-        let y = in_last_row as f32 * CUBE_GAP_Y - top - 0.08;
+        let y = in_last_row as f32 * CUBE_GAP_Y - top - 0.08 + action_lift;
         let base = Vec3::new(x, y, GRID_DEPTH);
         let visual = menu_cube::spawn(
             world,

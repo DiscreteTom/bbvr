@@ -9,7 +9,7 @@ use crate::sim::GameMode;
 
 /// The title menu opens on mode selection, then narrows to one mode's actions.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
-pub(super) enum Screen {
+pub(crate) enum Screen {
     #[default]
     Modes,
     Mode(GameMode),
@@ -90,47 +90,64 @@ fn continuable(world: &World, mode: GameMode) -> bool {
 pub(crate) fn select(world: &mut World, item: Item) {
     log::info!("menu selection: {item:?}");
     match item {
-        Item::Arcade => super::set_screen(world, Screen::Mode(GameMode::Arcade)),
-        Item::Endless => super::set_screen(world, Screen::Mode(GameMode::Endless)),
+        Item::Arcade => set_screen(world, Screen::Mode(GameMode::Arcade)),
+        Item::Endless => set_screen(world, Screen::Mode(GameMode::Endless)),
         Item::Gallery => {
-            super::close(world);
-            super::super::gallery::open(world);
+            super::super::fade::replace(world, super::super::fade::Panel::Gallery);
         }
         Item::Start => {
-            let mode = super::current_mode(world).unwrap_or_default();
+            let mode = current_mode(world).unwrap_or_default();
             flow::start_run_in(world, mode);
-            super::reset_to_modes(world);
+            reset_to_modes(world);
             super::close(world);
         }
         Item::Continue => {
-            let Some(mode) = super::current_mode(world) else {
+            let Some(mode) = current_mode(world) else {
                 return;
             };
             if flow::resume_in(world, mode) {
-                super::reset_to_modes(world);
+                reset_to_modes(world);
                 super::close(world);
             }
         }
         Item::Help => {
-            super::close(world);
-            super::super::help::open(world);
+            super::super::fade::replace(world, super::super::fade::Panel::Help);
         }
         Item::Leaderboard => {
-            super::close(world);
-            super::super::leaderboard::open(world);
+            super::super::fade::replace(world, super::super::fade::Panel::Leaderboard);
         }
         Item::Settings => {
-            super::close(world);
-            super::super::settings::open(world);
+            super::super::fade::replace(world, super::super::fade::Panel::Settings);
         }
         Item::Credits => {
-            super::close(world);
-            super::super::credits::open(world);
+            super::super::fade::replace(world, super::super::fade::Panel::Credits);
         }
-        Item::Back => super::set_screen(world, Screen::Modes),
+        Item::Back => set_screen(world, Screen::Modes),
         Item::Quit => {
             super::remove_item(world, Item::Quit);
             super::quit(world);
         }
     }
+}
+
+fn set_screen(world: &mut World, next: Screen) {
+    if screen(world) == next {
+        return;
+    }
+    super::super::fade::switch_menu(world, next);
+}
+
+pub(crate) fn set_screen_now(world: &mut World, next: Screen) {
+    world.resource_mut::<super::MainMenu>().screen = next;
+}
+
+pub(crate) fn current_mode(world: &World) -> Option<GameMode> {
+    match screen(world) {
+        Screen::Modes => None,
+        Screen::Mode(mode) => Some(mode),
+    }
+}
+
+pub(crate) fn reset_to_modes(world: &mut World) {
+    set_screen_now(world, Screen::Modes);
 }

@@ -178,9 +178,12 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   Looking around, walking, or recentring does not make the selected cube slide
   with the head; a recentre puts the whole grid back in front of the player.
 - The `BBVR` title above the grid is made of one-hit-point blocks at the normal
-  run-block size, in white. A localized, gently pulsing line under the title says
-  "- press the trigger to fire the ball -", and the menu grid sits lower and
-  more compact beneath it. The menu laser and ball can strike each title block.
+  run-block size, in white. It belongs to the mode-selection screen only.
+  Arcade and endless action screens omit the block lettering and use a compact
+  grid. A localized, gently pulsing line says
+  "- press the trigger to fire the ball -" on every menu level; on
+  mode-selection it sits under the title, and on an action screen it sits above
+  the smaller grid. The menu laser and ball can strike each title block.
   Breaking the final block unlocks the black Draclyn ball and the Draclyn gun
   for the profile.
 
@@ -347,12 +350,15 @@ stand is the phase's own word:
   on the player's hands. They arrive and leave as one thing. The title keeps the
   gun visible as the menu's input, while hiding the magazine count that belongs
   to a run.
-- **The interface's own screens do not fade with each other.** Opening help, the
-  leaderboard, the settings or the credits from the menu puts the new screen up
-  where the menu stood, with no fade at all: there is no run between the two of
-  them to fade through. The title's cubes and the pause menu use the same place:
-  *main menu* puts the cubes where the pause menu stood, and the room the pause
-  menu was standing over fades out from under it.
+- **The interface's own screens fade through a transparent seam.** Opening the
+  arcade or endless actions, gallery, help, leaderboard, settings or credits
+  first fades the current screen out over 0.16 s. The new screen is built at
+  zero opacity where the old one stood, then fades in over the same 0.16 s.
+  Closing a helper screen fades it out before the menu level that opened it
+  returns the same way. The two screens are never half-drawn over each other.
+  The title's cubes and the pause menu use the same place: *main menu* puts the
+  cubes where the pause menu stood, and the room the pause menu was standing
+  over fades out from under it.
 - A panel on its way out is still drawn while it fades, but it is not the
   interface any more: it answers no button, and the menu it is fading into is not
   put up until it has gone. Pausing again in the middle of a fade takes the panel
