@@ -326,8 +326,8 @@ Every block is the same material: what a block is, is its hit points.
 
 | Constant | Value |
 | --- | --- |
-| Where it stands | Attached to the room's own frame at the centre of its top face, 7.5 cm above it; it translates with the room but turns square-on to the camera |
-| Rotation | Rebuilt every frame from the camera position in room space, so room rotation never rolls or yaws the text |
+| Where it stands | Above the room centre on the world-space vertical, 7.5 cm above the room's top face. It moves and fades with the room, but its offset does not inherit the room's rotation |
+| Rotation | Rebuilt every frame from the camera position in room space, with its up kept on the world-space vertical, so rotating the room never carries the scoreboard to the side or rolls the text |
 | Canvas and size | 520 × 108 logical pixels over 46 × 9.55 cm |
 | Text | `standing +this-round`, for example `100 +123`, at 48 canvas pixels |
 | Round boundary | The completed round's gain is banked into the standing score and the new round starts at `+0` |

@@ -1,9 +1,9 @@
 //! The run score that floats above the room.
 //!
 //! It is part of the room rather than the player's hand, but it is a readout
-//! rather than a block: it keeps the room's position while turning square-on to
-//! the camera, so the room can rotate underneath it without laying the numbers
-//! on their side.
+//! rather than a block: it stays on the world-space vertical above the room
+//! centre while turning square-on to the camera, so rotating the room never
+//! carries the numbers around to its side or lays them on their side.
 
 use draclyn::ecs::prelude::{ChildOf, Entity, Resource, World};
 use draclyn::{
@@ -25,10 +25,14 @@ pub struct RoomScore {
     pub text: Entity,
 }
 
-/// Attach the scoreboard to the room. Its local position is the room's own, so
-/// moving the room carries it along; only its rotation follows the camera.
+/// Attach the scoreboard to the room's draw subtree so it moves and fades with
+/// the run. Its local offset is the world-up direction expressed in that frame.
 pub fn spawn(world: &mut World, room: Entity) -> RoomScore {
-    let at = Vec3::new(0.0, CUBE_HALF + ROOM_SCORE_LIFT, 0.0);
+    let rotation = world
+        .get_resource::<CubePose>()
+        .map(|pose| pose.rotation)
+        .unwrap_or_default();
+    let at = up_in_room(rotation) * (CUBE_HALF + ROOM_SCORE_LIFT);
     let root = world
         .spawn((
             UiPresenter::panel(ROOM_SCORE_CANVAS, ROOM_SCORE_METERS),
@@ -71,11 +75,22 @@ pub fn update(world: &mut World) {
     let Some(eye) = camera_in_room(world) else {
         return;
     };
+    let Some(rotation) = world.get_resource::<CubePose>().map(|pose| pose.rotation) else {
+        return;
+    };
+    let up = up_in_room(rotation);
+    let at = up * (CUBE_HALF + ROOM_SCORE_LIFT);
     let Some(mut transform) = world.get_mut::<Transform>(score.root) else {
         return;
     };
-    let out = (eye - transform.translation).normalize_or(Vec3::Z);
-    transform.rotation = face_rotation(Vec3::Y, out);
+    transform.translation = at;
+    let out = (eye - at).normalize_or(Vec3::Z);
+    transform.rotation = face_rotation(up, out);
+}
+
+/// World up in the room's own frame.
+fn up_in_room(rotation: draclyn::Quat) -> Vec3 {
+    rotation.inverse() * Vec3::Y
 }
 
 /// The camera in the room's own coordinates: the scoreboard can then face it

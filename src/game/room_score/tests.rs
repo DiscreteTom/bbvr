@@ -1,4 +1,5 @@
 use super::*;
+use crate::game::tuning::ROOM_SCORE_LIFT;
 use crate::sim::Sim;
 use draclyn::{Quat, UiText};
 
@@ -27,15 +28,9 @@ fn the_scoreboard_shows_the_standing_score_and_the_current_round_gain() {
 }
 
 #[test]
-fn the_scoreboard_stays_above_the_room_and_turns_toward_the_camera() {
+fn the_scoreboard_stays_world_up_above_the_room_as_it_rotates() {
     let mut world = world_with_score();
     let score = *world.resource::<RoomScore>();
-    assert!(
-        world
-            .get::<Transform>(score.root)
-            .is_some_and(|at| at.translation.y > CUBE_HALF),
-        "the panel starts above the room's top face"
-    );
     assert!(
         world.get::<ChildOf>(score.root).is_some(),
         "the room carries the panel when it moves"
@@ -55,13 +50,23 @@ fn the_scoreboard_stays_above_the_room_and_turns_toward_the_camera() {
         update(&mut world);
 
         let panel = *world.get::<Transform>(score.root).expect("score panel");
-        let to_eye = (pose.to_local(eye) - panel.translation).normalize();
+        let panel_at = pose.to_world(panel.translation);
+        let wanted = pose.translation + Vec3::Y * (CUBE_HALF + ROOM_SCORE_LIFT);
         assert!(
-            (panel.rotation * Vec3::Z).dot(to_eye) > 0.999,
-            "the panel faces the camera from the room's frame"
+            (panel_at - wanted).length() < 1e-4,
+            "the panel stays on the world-space vertical above the room centre: \
+             {panel_at:?} vs {wanted:?}"
         );
+
+        let played_rotation = pose.rotation * panel.rotation;
+        let to_eye = (eye - panel_at).normalize();
         assert!(
-            (panel.rotation * Vec3::X).dot(Vec3::X) > 0.999,
+            (played_rotation * Vec3::Z).dot(to_eye) > 0.999,
+            "the panel faces the camera"
+        );
+        let upright = (Vec3::Y - to_eye * Vec3::Y.dot(to_eye)).normalize();
+        assert!(
+            (played_rotation * Vec3::Y).dot(upright) > 0.999,
             "the room's turn does not roll the scoreboard"
         );
     }

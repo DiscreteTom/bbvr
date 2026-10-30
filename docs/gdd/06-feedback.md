@@ -314,9 +314,10 @@ the list of the runs it is measured by.
   round, the score and the run's own timer, and nothing else but the controls.
 
 - A second score readout stands above the room itself, showing
-  `standing +this-round` (for example `100 +123`). It travels with the room but
-  turns square-on to the camera instead of inheriting the room's rotation, so
-  the player can read the current gain without looking down at a hand.
+  `standing +this-round` (for example `100 +123`). It stays on the world-space
+  vertical above the room centre and turns square-on to the camera instead of
+  inheriting the room's rotation. Turning the room therefore never carries the
+  scoreboard around to its side or rolls the text.
   The timer counts *up*, from the moment the run starts: it is a measurement of
   the run, not a budget to spend, and it goes on rising while the player thinks.
   There is no countdown to the end of the run, no name for the window, no
