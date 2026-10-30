@@ -138,17 +138,17 @@ pub const MENU_HINT_BRIGHT_SECS: f32 = 0.80;
 ///
 /// It carries the run's numbers and the controls. The canvas and the presented
 /// size keep the same aspect, so no text is stretched.
-pub const ROOM_SCORE_CANVAS: Vec2 = Vec2::new(960.0, 200.0);
-pub const ROOM_SCORE_METERS: Vec2 = Vec2::new(0.46, 0.095_833_33);
+pub const ROOM_SCORE_CANVAS: Vec2 = Vec2::new(2240.0, 480.0);
+pub const ROOM_SCORE_METERS: Vec2 = Vec2::new(1.60, 0.342_857_14);
 /// `sqrt(3) * CUBE_HALF`: the distance from the cube's centre to any corner.
 pub const ROOM_SCORE_RADIUS: f32 = crate::sim::tuning::CUBE_HALF * 1.732_050_8;
 /// The run's numbers, and the rows of controls under them.
-pub const ROOM_SCORE_FONT: f32 = 36.0;
-pub const ROOM_SCORE_LINE_Y: f32 = 12.0;
-pub const ROOM_SCORE_LINE_HEIGHT: f32 = 64.0;
-pub const ROOM_SCORE_HINT_FONT: f32 = 22.0;
-pub const ROOM_SCORE_HINT_Y: f32 = 86.0;
-pub const ROOM_SCORE_HINT_HEIGHT: f32 = 96.0;
+pub const ROOM_SCORE_FONT: f32 = 88.0;
+pub const ROOM_SCORE_LINE_Y: f32 = 24.0;
+pub const ROOM_SCORE_LINE_HEIGHT: f32 = 144.0;
+pub const ROOM_SCORE_HINT_FONT: f32 = 52.0;
+pub const ROOM_SCORE_HINT_Y: f32 = 196.0;
+pub const ROOM_SCORE_HINT_HEIGHT: f32 = 240.0;
 pub const ROOM_SCORE_HINT_COLOR: Color = Color::rgb(0.62, 0.72, 0.86);
 pub const ROOM_SCORE_POPUP_CUBE_SIZE: f32 = 0.032;
 pub const ROOM_SCORE_POPUP_LIFT: f32 = 0.012;

@@ -127,6 +127,26 @@ fn the_run_line_uses_the_room_score_item_without_drifting() {
 }
 
 #[test]
+fn the_enlarged_panel_keeps_its_aspect_and_fits_both_text_rows() {
+    let canvas_aspect = ROOM_SCORE_CANVAS.x / ROOM_SCORE_CANVAS.y;
+    let physical_aspect = ROOM_SCORE_METERS.x / ROOM_SCORE_METERS.y;
+    assert!(
+        (canvas_aspect - physical_aspect).abs() < 1e-4,
+        "the enlarged canvas must not stretch: {canvas_aspect} vs {physical_aspect}"
+    );
+    assert!(
+        ROOM_SCORE_LINE_Y + ROOM_SCORE_LINE_HEIGHT <= ROOM_SCORE_HINT_Y,
+        "the run line and controls must not overlap"
+    );
+    assert!(
+        ROOM_SCORE_HINT_Y + ROOM_SCORE_HINT_HEIGHT <= ROOM_SCORE_CANVAS.y,
+        "the controls must stay inside the enlarged panel"
+    );
+    assert!(ROOM_SCORE_FONT < ROOM_SCORE_LINE_HEIGHT);
+    assert!(ROOM_SCORE_HINT_FONT < ROOM_SCORE_HINT_HEIGHT);
+}
+
+#[test]
 fn the_scoreboard_stays_world_up_above_the_room_as_it_rotates() {
     let mut world = world_with_score();
     let score = *world.resource::<RoomScore>();
