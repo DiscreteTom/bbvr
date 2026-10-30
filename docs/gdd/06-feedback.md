@@ -323,8 +323,9 @@ the list of the runs it is measured by.
 - Every ball-caused hit point starts a `+1` on the visible side of the struck
   cell. It first scales up, then scales down and fades while flying to the score
   panel. The panel holds that point back until the marker lands, then adds one
-  to its displayed score. Multiple impacts keep their own popups and arrive
-  independently, so the displayed score advances one point at a time.
+  to its displayed score and pulses the score text up before settling it back
+  down. Multiple impacts keep their own popups and arrive independently, so the
+  displayed score advances one point at a time.
   The timer counts *up*, from the moment the run starts: it is a measurement of
   the run, not a budget to spend, and it goes on rising while the player thinks.
   There is no countdown to the end of the run, no name for the window, no

@@ -19,7 +19,7 @@ fn world_with_score() -> World {
 fn the_scoreboard_shows_the_standing_score_and_the_current_round_gain() {
     let mut world = world_with_score();
     world.resource_mut::<Game>().0.score = 123;
-    update(&mut world);
+    update(&mut world, 0.0);
 
     let score = *world.resource::<RoomScore>();
     assert_eq!(
@@ -52,7 +52,7 @@ fn the_scoreboard_stays_world_up_above_the_room_as_it_rotates() {
         world.insert_resource(pose);
         let eye = pose.to_world(Vec3::new(0.0, 1.5, 0.9));
         world.resource_mut::<Aim>().head = eye;
-        update(&mut world);
+        update(&mut world, 0.0);
 
         let panel = *world.get::<Transform>(score.root).expect("score panel");
         let panel_at = pose.to_world(panel.translation);

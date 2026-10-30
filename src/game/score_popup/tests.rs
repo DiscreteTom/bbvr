@@ -29,7 +29,7 @@ fn a_hit(cell: (i32, i32, i32)) -> Event {
 }
 
 fn shown_score(world: &mut World) -> String {
-    super::super::room_score::update(world);
+    super::super::room_score::update(world, 0.0);
     world
         .get::<UiText>(world.resource::<super::super::room_score::RoomScore>().text)
         .expect("the score text")
@@ -125,5 +125,31 @@ fn two_popups_credit_the_ui_one_at_a_time() {
         shown_score(&mut world),
         "0 +12",
         "the second popup adds the next point"
+    );
+}
+
+#[test]
+fn the_scoreboard_text_pulses_when_a_plus_one_arrives() {
+    let mut world = popup_world();
+    world.resource_mut::<Game>().0.score = 11;
+    on_events(&mut world, &[a_hit((4, 4, 4))]);
+    let root = world.resource::<super::super::room_score::RoomScore>().root;
+
+    update(&mut world, ROOM_SCORE_POPUP_SECS);
+    super::super::room_score::update(&mut world, 0.0);
+    assert_eq!(
+        world.get::<Transform>(root).expect("the score panel").scale,
+        Vec3::ONE
+    );
+
+    super::super::room_score::update(&mut world, ROOM_SCORE_PULSE_SECS * 0.3);
+    let grown = world.get::<Transform>(root).expect("the score panel").scale;
+    assert!(grown.x > 1.1, "arrival enlarges the score UI: {:?}", grown);
+
+    super::super::room_score::update(&mut world, ROOM_SCORE_PULSE_SECS);
+    assert_eq!(
+        world.get::<Transform>(root).expect("the score panel").scale,
+        Vec3::ONE,
+        "and it settles back to its normal size"
     );
 }

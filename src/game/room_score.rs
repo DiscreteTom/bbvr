@@ -14,7 +14,7 @@ use crate::game::components::{Aim, CubePose, Game, RigRefs};
 use crate::game::hp_text::face_rotation;
 use crate::game::tuning::{
     ROOM_SCORE_BACKDROP, ROOM_SCORE_BORDER, ROOM_SCORE_CANVAS, ROOM_SCORE_FONT, ROOM_SCORE_METERS,
-    ROOM_SCORE_RADIUS, ROOM_SCORE_TEXT_COLOR,
+    ROOM_SCORE_PULSE_PEAK, ROOM_SCORE_PULSE_SECS, ROOM_SCORE_RADIUS, ROOM_SCORE_TEXT_COLOR,
 };
 
 /// The world panel above the room and the label it writes each frame.
@@ -23,6 +23,7 @@ pub struct RoomScore {
     pub root: Entity,
     pub text: Entity,
     pending_damage: u32,
+    pulse_elapsed: Option<f32>,
 }
 
 /// Attach the scoreboard to the room's draw subtree so it moves and fades with
@@ -58,11 +59,12 @@ pub fn spawn(world: &mut World, room: Entity) -> RoomScore {
         root,
         text,
         pending_damage: 0,
+        pulse_elapsed: None,
     }
 }
 
 /// Write this frame's score and turn the panel toward the camera.
-pub fn update(world: &mut World) {
+pub fn update(world: &mut World, dt: f32) {
     let Some(score) = world.get_resource::<RoomScore>().copied() else {
         return;
     };
@@ -76,6 +78,7 @@ pub fn update(world: &mut World) {
             text.content = content;
         }
     }
+    let pulse = advance_pulse(world, dt);
 
     let Some(eye) = camera_in_room(world) else {
         return;
@@ -91,6 +94,7 @@ pub fn update(world: &mut World) {
     transform.translation = at;
     let out = (eye - at).normalize_or(Vec3::Z);
     transform.rotation = face_rotation(up, out);
+    transform.scale = Vec3::splat(pulse);
 }
 
 /// World up in the room's own frame.
@@ -115,6 +119,7 @@ pub(crate) fn begin_damage(world: &mut World) {
 pub(crate) fn credit_damage(world: &mut World) {
     if let Some(mut score) = world.get_resource_mut::<RoomScore>() {
         score.pending_damage = score.pending_damage.saturating_sub(1);
+        score.pulse_elapsed = Some(0.0);
     }
 }
 
@@ -122,7 +127,35 @@ pub(crate) fn credit_damage(world: &mut World) {
 pub(crate) fn reset_pending(world: &mut World) {
     if let Some(mut score) = world.get_resource_mut::<RoomScore>() {
         score.pending_damage = 0;
+        score.pulse_elapsed = None;
     }
+}
+
+fn advance_pulse(world: &mut World, dt: f32) -> f32 {
+    let Some(mut score) = world.get_resource_mut::<RoomScore>() else {
+        return 1.0;
+    };
+    let Some(elapsed) = score.pulse_elapsed.as_mut() else {
+        return 1.0;
+    };
+    *elapsed += dt;
+    let progress = (*elapsed / ROOM_SCORE_PULSE_SECS).clamp(0.0, 1.0);
+    if progress >= 1.0 {
+        score.pulse_elapsed = None;
+        return 1.0;
+    }
+    let peak_at = 0.3;
+    if progress < peak_at {
+        1.0 + (ROOM_SCORE_PULSE_PEAK - 1.0) * smooth(progress / peak_at)
+    } else {
+        ROOM_SCORE_PULSE_PEAK
+            + (1.0 - ROOM_SCORE_PULSE_PEAK) * smooth((progress - peak_at) / (1.0 - peak_at))
+    }
+}
+
+fn smooth(t: f32) -> f32 {
+    let t = t.clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
 }
 
 /// The camera in the room's own coordinates: the scoreboard can then face it
