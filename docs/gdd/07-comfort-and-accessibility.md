@@ -123,7 +123,9 @@ is the lowest demand a VR action game can have while still being about the body.
 - **Low vision.** A block's colour goes by how much material it has left rather
   than by how far away it is, and the aim line is drawn thick and bright enough
   to read against any room. The readout is held rather than fixed to the view,
-  so the player can bring it as close as their own eyes want it.
+  so the player can bring it as close as their own eyes want it. Every word has
+  a dark glyph-shaped outline so passthrough cannot erase its edge against the
+  room; menu words use the heavier version of that stroke.
 - **Hearing.** Every sound that carries gameplay information has a visual
   equivalent, because sound is a primary information channel here. The growth,
   the laser trigger, the pickup and the loss all have visible signals. The music

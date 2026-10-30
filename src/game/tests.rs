@@ -36,7 +36,12 @@ use super::{field, flow, hp_text, magazine, pickup_text, rules};
 #[test]
 fn the_whole_game_builds() {
     let mut app = App::new_frame_loop();
+    app.add_module(draclyn::UiModule);
     super::build_game(&mut app);
+
+    let theme = app.world.resource::<draclyn::UiTheme>();
+    assert_eq!(theme.font_outline_size, super::tuning::TEXT_OUTLINE);
+    assert_eq!(theme.font_outline_color, super::tuning::TEXT_OUTLINE_COLOR);
 
     {
         let mut meshes = draclyn::ecs::prelude::QueryState::<

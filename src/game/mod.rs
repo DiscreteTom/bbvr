@@ -64,7 +64,7 @@ pub mod wall_fx;
 mod tests;
 
 use draclyn::ecs::schedule::IntoScheduleConfigs;
-use draclyn::{App, AudioBusLayout, I18n, I18nModule, PhysicsSet3D, XrUiClick};
+use draclyn::{App, AudioBusLayout, I18n, I18nModule, PhysicsSet3D, UiTheme, XrUiClick};
 
 use crate::sim::options::Language;
 use crate::sim::Sim;
@@ -80,6 +80,14 @@ use meta::Meta;
 /// Called by `AppBuilder::run_xr` on the desktop and by `xr_android_main!` on
 /// the device, so both platforms run exactly this.
 pub fn build_game(app: &mut App) {
+    // Every word is read over either the dark room or the player's own camera
+    // feed. The theme's glyph-shaped outline keeps text crisp in AR without
+    // putting a rectangular card behind each label; menu words override it
+    // with their slightly heavier stroke.
+    if let Some(mut theme) = app.world.get_resource_mut::<UiTheme>() {
+        theme.font_outline_size = tuning::TEXT_OUTLINE;
+        theme.font_outline_color = tuning::TEXT_OUTLINE_COLOR;
+    }
     // The engine's i18n: the locale resource and the system that keeps every
     // `Translated` label on the current language.
     app.add_module(I18nModule::<i18n::Key, Language>::default());

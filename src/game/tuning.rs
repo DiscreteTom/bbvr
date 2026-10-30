@@ -119,13 +119,15 @@ pub const UI_LANGUAGE_ZH_COLOR: Color = Color::rgb(0.90, 0.45, 0.72);
 pub const UI_GALLERY_BALL_COLOR: Color = Color::rgb(0.32, 0.82, 0.90);
 pub const UI_GALLERY_GUN_COLOR: Color = Color::rgb(0.70, 0.50, 1.0);
 pub const UI_GALLERY_DEVICE_COLOR: Color = Color::rgb(0.95, 0.70, 0.24);
-/// The outline behind a floating menu word.
+/// The outline behind every piece of game text.
 ///
-/// The cube labels stand directly in the player's room in AR passthrough. A
-/// dark outline follows the glyph shapes and keeps their edges above the
-/// camera feed without putting a rectangular card behind every word.
+/// Text stands over the player's room in AR passthrough. A dark outline follows
+/// the glyph shapes and keeps their edges above the camera feed without putting
+/// a rectangular card behind every word. The theme default covers panel text;
+/// menu words use a slightly heavier stroke.
+pub const TEXT_OUTLINE: f32 = 1.5;
+pub const TEXT_OUTLINE_COLOR: Color = Color::rgb(0.015, 0.025, 0.04);
 pub const MENU_TEXT_OUTLINE: f32 = 2.0;
-pub const MENU_TEXT_OUTLINE_COLOR: Color = Color::rgb(0.015, 0.025, 0.04);
 /// The title instruction's relaxed pulse: a short dark beat, smooth fades, and
 /// a longer rest at full brightness.
 pub const MENU_HINT_DIM_SECS: f32 = 0.30;

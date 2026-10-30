@@ -12,7 +12,7 @@ use crate::game::i18n::{self, Key};
 use crate::game::menu_cube::{self, CubeVisual, LabelStyle};
 use crate::game::tuning::{
     block_size, MENU_HINT_BRIGHT_SECS, MENU_HINT_DIM_SECS, MENU_HINT_FADE_SECS, MENU_TEXT_OUTLINE,
-    MENU_TEXT_OUTLINE_COLOR, UI_TITLE_BLOCK_COLOR,
+    TEXT_OUTLINE_COLOR, UI_TITLE_BLOCK_COLOR,
 };
 
 pub(super) const LASER_REACH: f32 = 6.0;
@@ -168,7 +168,7 @@ fn spawn_hint(world: &mut World, root: Entity, at: Vec3) -> Hint {
         .font_size(HINT_FONT)
         .colored(Color::WHITE)
         .outlined(MENU_TEXT_OUTLINE)
-        .outline_color(MENU_TEXT_OUTLINE_COLOR)
+        .outline_color(TEXT_OUTLINE_COLOR)
         .aligned(TextAlign::Center)
         .spawn(world, UiNode::full_rect(), Some(presenter));
     world.entity_mut(label).insert(Translated(Key::MenuHint));

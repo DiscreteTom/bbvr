@@ -9,7 +9,7 @@ use draclyn::{
 use crate::game::components::PanelRoot;
 use crate::game::hp_text::face_rotation;
 use crate::game::tuning::{
-    HP_NUMBER_COLOR, HP_NUMBER_HEIGHT, HP_NUMBER_LIFT, MENU_TEXT_OUTLINE, MENU_TEXT_OUTLINE_COLOR,
+    HP_NUMBER_COLOR, HP_NUMBER_HEIGHT, HP_NUMBER_LIFT, MENU_TEXT_OUTLINE, TEXT_OUTLINE_COLOR,
 };
 use crate::sim::Rng;
 
@@ -164,7 +164,7 @@ fn spawn_label(
         .font_size(style.font_size)
         .colored(Color::WHITE)
         .outlined(MENU_TEXT_OUTLINE)
-        .outline_color(MENU_TEXT_OUTLINE_COLOR)
+        .outline_color(TEXT_OUTLINE_COLOR)
         .aligned(TextAlign::Center)
         .spawn(world, UiNode::full_rect(), Some(presenter));
     (presenter, label_text)
