@@ -125,11 +125,12 @@ pub const MENU_HINT_DIM_SECS: f32 = 0.30;
 pub const MENU_HINT_FADE_SECS: f32 = 0.35;
 pub const MENU_HINT_BRIGHT_SECS: f32 = 0.80;
 
-/// The run score that stands above the room, and how far above its top face it
-/// floats.
+/// The run score that stands above the room, on the sphere circumscribing the
+/// cube.
 pub const ROOM_SCORE_CANVAS: Vec2 = Vec2::new(520.0, 108.0);
 pub const ROOM_SCORE_METERS: Vec2 = Vec2::new(0.46, 0.0955);
-pub const ROOM_SCORE_LIFT: f32 = 0.075;
+/// `sqrt(3) * CUBE_HALF`: the distance from the cube's centre to any corner.
+pub const ROOM_SCORE_RADIUS: f32 = crate::sim::tuning::CUBE_HALF * 1.732_050_8;
 pub const ROOM_SCORE_FONT: f32 = 48.0;
 pub const ROOM_SCORE_BACKDROP: Color = Color::rgba(0.025, 0.04, 0.065, 0.84);
 pub const ROOM_SCORE_BORDER: Color = Color::rgba(0.42, 0.70, 0.95, 0.9);

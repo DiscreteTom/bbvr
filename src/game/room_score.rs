@@ -13,10 +13,9 @@ use draclyn::{
 use crate::game::components::{Aim, CubePose, Game, RigRefs};
 use crate::game::hp_text::face_rotation;
 use crate::game::tuning::{
-    ROOM_SCORE_BACKDROP, ROOM_SCORE_BORDER, ROOM_SCORE_CANVAS, ROOM_SCORE_FONT, ROOM_SCORE_LIFT,
-    ROOM_SCORE_METERS, ROOM_SCORE_TEXT_COLOR,
+    ROOM_SCORE_BACKDROP, ROOM_SCORE_BORDER, ROOM_SCORE_CANVAS, ROOM_SCORE_FONT, ROOM_SCORE_METERS,
+    ROOM_SCORE_RADIUS, ROOM_SCORE_TEXT_COLOR,
 };
-use crate::sim::tuning::CUBE_HALF;
 
 /// The world panel above the room and the label it writes each frame.
 #[derive(Resource, Clone, Copy, Debug)]
@@ -32,7 +31,7 @@ pub fn spawn(world: &mut World, room: Entity) -> RoomScore {
         .get_resource::<CubePose>()
         .map(|pose| pose.rotation)
         .unwrap_or_default();
-    let at = up_in_room(rotation) * (CUBE_HALF + ROOM_SCORE_LIFT);
+    let at = up_in_room(rotation) * ROOM_SCORE_RADIUS;
     let root = world
         .spawn((
             UiPresenter::panel(ROOM_SCORE_CANVAS, ROOM_SCORE_METERS),
@@ -79,7 +78,7 @@ pub fn update(world: &mut World) {
         return;
     };
     let up = up_in_room(rotation);
-    let at = up * (CUBE_HALF + ROOM_SCORE_LIFT);
+    let at = up * ROOM_SCORE_RADIUS;
     let Some(mut transform) = world.get_mut::<Transform>(score.root) else {
         return;
     };

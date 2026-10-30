@@ -1,5 +1,6 @@
 use super::*;
-use crate::game::tuning::ROOM_SCORE_LIFT;
+use crate::game::tuning::ROOM_SCORE_RADIUS;
+use crate::sim::tuning::CUBE_HALF;
 use crate::sim::Sim;
 use draclyn::{Quat, UiText};
 
@@ -32,6 +33,10 @@ fn the_scoreboard_stays_world_up_above_the_room_as_it_rotates() {
     let mut world = world_with_score();
     let score = *world.resource::<RoomScore>();
     assert!(
+        (ROOM_SCORE_RADIUS - CUBE_HALF * 3.0_f32.sqrt()).abs() < 1e-5,
+        "the panel sits on the cube's circumscribed sphere"
+    );
+    assert!(
         world.get::<ChildOf>(score.root).is_some(),
         "the room carries the panel when it moves"
     );
@@ -51,7 +56,7 @@ fn the_scoreboard_stays_world_up_above_the_room_as_it_rotates() {
 
         let panel = *world.get::<Transform>(score.root).expect("score panel");
         let panel_at = pose.to_world(panel.translation);
-        let wanted = pose.translation + Vec3::Y * (CUBE_HALF + ROOM_SCORE_LIFT);
+        let wanted = pose.translation + Vec3::Y * ROOM_SCORE_RADIUS;
         assert!(
             (panel_at - wanted).length() < 1e-4,
             "the panel stays on the world-space vertical above the room centre: \
