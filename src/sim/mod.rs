@@ -341,7 +341,8 @@ impl Sim {
 
     /// Split a displayed total into the score banked before this round and the
     /// gain earned in it. A displayed total that lags the simulation can sit
-    /// below the standing score while earlier damage is still in flight.
+    /// below the standing score while an earlier block-hit point is still in
+    /// flight.
     pub fn score_parts_for(&self, shown: u64) -> (u64, u64) {
         let standing = self.score_before_round().min(shown);
         (standing, shown - standing)

@@ -34,6 +34,7 @@ fn the_window_is_the_face_the_gun_is_in_front_of() {
 #[test]
 fn a_round_is_one_ball_which_comes_home() {
     let mut sim = Sim::new(4);
+    let score = sim.score;
     assert_eq!(sim.state, State::Ready);
     assert!(sim.balls.is_empty());
 
@@ -51,7 +52,10 @@ fn a_round_is_one_ball_which_comes_home() {
     assert_eq!(sim.state, State::Ready);
     assert!(sim.balls.is_empty(), "every ball of the volley came home");
     assert_eq!(sim.round, 2);
-    assert!(sim.score > 0, "the round scored something");
+    assert_eq!(
+        sim.score, score,
+        "finishing a round does not score without hitting a block"
+    );
 }
 
 #[test]
@@ -518,7 +522,7 @@ fn restarting_clears_everything_the_last_run_left_behind() {
     let mut sim = Sim::new(4);
     play_at(&mut sim, Face::NegZ);
     play_at(&mut sim, Face::NegZ);
-    assert!(sim.score > 0);
+    sim.score = 42;
     sim.restart(8);
     assert_eq!(sim.round, 1);
     assert_eq!(sim.score, 0);

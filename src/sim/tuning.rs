@@ -172,7 +172,4 @@ pub const MAGAZINE_MAX: u32 = 99;
 pub const STREAM_INTERVAL: f32 = 0.12;
 
 /// Score awards.
-pub const SCORE_PER_DAMAGE: u64 = 1;
-pub const SCORE_PER_BLOCK_DESTROYED: u64 = 5;
-pub const SCORE_PER_LASER: u64 = 50;
-pub const SCORE_PER_ROUND: u64 = 100;
+pub const SCORE_PER_BLOCK_HIT: u64 = 1;

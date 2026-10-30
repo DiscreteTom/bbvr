@@ -70,3 +70,22 @@ fn a_hit_shard_uses_the_blocks_colour_before_damage() {
         "a destroyed block can only have been on its last hit point"
     );
 }
+
+#[test]
+fn damage_that_leaves_a_block_standing_still_starts_a_score_flight() {
+    let mut world = world();
+    world.insert_resource(crate::game::score_popup::ScorePopups::new());
+    let room = world.spawn(draclyn::Transform::default()).id();
+    let score = crate::game::room_score::spawn(&mut world, room);
+    world.insert_resource(score);
+
+    block_hit(&mut world, (4, 4, 4), false);
+
+    assert_eq!(
+        world
+            .resource::<crate::game::score_popup::ScorePopups>()
+            .active_len(),
+        1,
+        "every hit point earns a point and its +1 flight, even when the block survives"
+    );
+}

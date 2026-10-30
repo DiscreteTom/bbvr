@@ -149,7 +149,7 @@ shooting at whatever is nearest.
   at.
 - **It does not trigger other lasers.** A laser only does what its own lines say.
 - **It fires for every ball that reaches it.** A volley crossing a laser fires
-  it once per ball, and each shot scores.
+  it once per ball, and each firing deals its damage again.
 - A laser does not stop the ball: the shot passes straight through it and keeps
   going along its own line.
 - A laser that fired is removed at the end of that round. A laser that nothing
@@ -174,10 +174,10 @@ Presentation:
 - When a laser fires, a beam sweeps along its lines so the player can see what
   it hit.
 - Every block the beam reaches gets the same impact read as a ball hitting it:
-  the block lights up, a white flash pulses around its cell, and a small cube in
-  the block's colour starts flying to the scoreboard as the beam passes. It uses
-  the same block-impact sound, and a block whose last hit point the beam takes
-  also leaves the same compact spark burst as a ball breaking it.
+  the block lights up, a white flash pulses around its cell, and it uses the
+  same block-impact sound and starts its block-coloured `+1` flying to the
+  scoreboard. A block whose last hit point the beam takes also leaves the same
+  compact spark burst as a ball breaking it.
 - Ball damage and laser damage enter one shared block-hit feedback function, so
   a future hit channel cannot be added to one and forgotten by the other.
 - The beam is presentation only. The damage was already decided by the grid.

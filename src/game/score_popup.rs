@@ -1,10 +1,10 @@
-//! The block-coloured cube each hit makes on its way to the room score.
+//! The block-coloured cube each block hit makes on its way to the room score.
 //!
-//! A hit already flashes its block, but the score is often above the player's
-//! view. A small cube in the struck block's colour starts on the visible side
-//! of the cell, tumbles, grows once, then shrinks while flying to the scoreboard.
-//! Its arrival releases the one damage point the scoreboard held back when the
-//! hit happened.
+//! Every hit point taken off a block is worth one point, whether it leaves the
+//! block standing or destroys it. The score is often above the player's view,
+//! so a small cube in the block's colour starts on the visible side of the
+//! cell, tumbles, grows once, then shrinks while flying to the scoreboard. Its
+//! arrival releases the point the scoreboard held back when the hit happened.
 
 use draclyn::ecs::prelude::{ChildOf, Entity, Resource, World};
 use draclyn::{Color, Mesh3D, Quat, Transform, Vec3};
@@ -21,7 +21,7 @@ struct Popup {
     spin: Vec3,
 }
 
-/// The damage popups still flying toward the scoreboard.
+/// The hit-point popups still flying toward the scoreboard.
 #[derive(Resource)]
 pub struct ScorePopups {
     active: Vec<Popup>,
@@ -60,7 +60,7 @@ pub fn update(world: &mut World, dt: f32) {
         let progress = (popup.elapsed / ROOM_SCORE_POPUP_SECS).clamp(0.0, 1.0);
         if progress >= 1.0 {
             world.despawn(popup.entity);
-            super::room_score::credit_damage(world);
+            super::room_score::credit_score(world);
             continue;
         }
 
@@ -108,9 +108,9 @@ pub(crate) fn clear(world: &mut World) {
 
 /// Start the `+1` for one hit point taken off a block.
 ///
-/// This is called by the shared block-hit feedback, so every source of block
-/// damage gets the same flight and score credit.
-pub(crate) fn spawn_for_damage(world: &mut World, cell: (i32, i32, i32), color: Color) {
+/// This is called by the shared block-hit feedback for every hit, so balls and
+/// lasers award the same score flight whether or not the block breaks.
+pub(crate) fn spawn_for_block_hit(world: &mut World, cell: (i32, i32, i32), color: Color) {
     if world.get_resource::<ScorePopups>().is_none() {
         world.insert_resource(ScorePopups::new());
     }
@@ -155,7 +155,7 @@ pub(crate) fn spawn_for_damage(world: &mut World, cell: (i32, i32, i32), color: 
         color,
         spin: spin_for(cell),
     });
-    super::room_score::begin_damage(world);
+    super::room_score::begin_score(world);
 }
 
 /// A deterministic tumble for a shard from `cell`, so a row of hits does not

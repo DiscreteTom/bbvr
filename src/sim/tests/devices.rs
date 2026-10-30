@@ -95,7 +95,7 @@ fn a_laser_names_only_the_cells_whose_blocks_it_shatters() {
 }
 
 #[test]
-fn laser_damage_scores_every_block_like_a_ball_hit() {
+fn a_laser_scores_every_block_it_hits() {
     let mut sim = at_rest_sim();
     sim.field.clear();
     sim.field.set(
@@ -118,8 +118,8 @@ fn laser_damage_scores_every_block_like_a_ball_hit() {
     assert_eq!(sim.damage_this_round, 2, "both struck blocks take damage");
     assert_eq!(
         sim.score - before,
-        SCORE_PER_LASER + 2 * SCORE_PER_DAMAGE + SCORE_PER_BLOCK_DESTROYED,
-        "the laser awards its own bonus plus the same damage and break score as two ball hits"
+        2 * SCORE_PER_BLOCK_HIT,
+        "the surviving and shattered blocks each score one point, while the laser itself adds nothing"
     );
 }
 

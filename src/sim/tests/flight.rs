@@ -74,6 +74,7 @@ fn a_ball_that_leaves_the_room_comes_home() {
 fn a_ball_takes_a_hit_point_off_the_block_it_meets() {
     let mut sim = at_rest_sim();
     sim.field.set(4, 4, 4, block(3));
+    let score = sim.score;
     let (muzzle, dir) = shot_at(Face::NegZ);
     assert!(sim.fire(muzzle, dir));
 
@@ -99,6 +100,35 @@ fn a_ball_takes_a_hit_point_off_the_block_it_meets() {
         })
         .expect("the contact is reported as a hit");
     assert!(!hit);
+    assert_eq!(
+        sim.score,
+        score + SCORE_PER_BLOCK_HIT,
+        "a hit scores even while the block is still standing"
+    );
+}
+
+#[test]
+fn the_hit_that_destroys_a_block_awards_the_same_single_point() {
+    let mut sim = at_rest_sim();
+    sim.field.set(4, 4, 4, block(1));
+    let (muzzle, dir) = shot_at(Face::NegZ);
+    assert!(sim.fire(muzzle, dir));
+
+    let mut flight = Flight::default();
+    flight.step(&mut sim, STEP);
+    let (id, _) = flight.spawned[0];
+    flight.hits.push((id, (4, 4, 4)));
+    flight.step(&mut sim, STEP);
+
+    assert_eq!(
+        sim.score, SCORE_PER_BLOCK_HIT,
+        "the destroying hit scores once, with no extra break bonus"
+    );
+    assert_eq!(
+        sim.score_this_round(),
+        SCORE_PER_BLOCK_HIT,
+        "and that hit is the round's entire score gain"
+    );
 }
 
 #[test]

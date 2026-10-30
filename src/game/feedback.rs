@@ -43,7 +43,7 @@ pub(crate) fn block_hit(world: &mut World, cell: (i32, i32, i32), destroyed: boo
     if destroyed {
         super::effects::break_burst(world, cell);
     }
-    super::score_popup::spawn_for_damage(world, cell, hit_color(world, cell, destroyed));
+    super::score_popup::spawn_for_block_hit(world, cell, hit_color(world, cell, destroyed));
     super::audio::play_impact(world, super::effects::world_at(world, cell), destroyed);
 }
 

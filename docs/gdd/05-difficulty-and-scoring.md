@@ -11,9 +11,9 @@ leaderboard and end-of-run summary.
 
 **Endless** has no loss state. Every round scatters exactly 32 blocks plus the
 existing pickup and random-device generation. Once the inner room holds 900 or
-more blocks and devices, later rounds still end and score normally but add no
-new content until the player clears enough space. The 1000-cell capacity remains
-an engine limit, not an ending.
+more blocks and devices, later rounds still complete normally but add no new
+content until the player clears enough space. The 1000-cell capacity remains an
+engine limit, not an ending.
 
 Everything below describes the arcade pressure model unless a paragraph names
 endless explicitly.
@@ -133,8 +133,8 @@ as long as their volley keeps clearing what the rounds scatter.
 - Time from loss to the start of a new run: under three seconds.
 
 Endless never enters this loss state. If the 900-cell gate has stopped new
-content and the room is still full, the next completed round simply scores and
-advances with an empty scatter.
+content and the room is still full, the next completed round simply advances
+with an empty scatter.
 
 ## Scoring
 
@@ -142,10 +142,12 @@ Score exists to compare runs. It buys nothing.
 
 | Source | Weight |
 | --- | --- |
-| Damage dealt | Base: 1 point per hit point |
-| Blocks destroyed | 5 points each, on top of the damage |
-| Lasers triggered | 50 points each |
-| Rounds played | 100 points each |
+| Block hits | 1 point per hit point taken off a block |
+
+This is the only scoring source. A hit scores whether it leaves the block
+standing or destroys it; the destroying hit is still one hit and gets no extra
+break bonus. A laser scores once for every block its beam hits. Triggering the
+laser, collecting a pickup and completing a round do not score.
 
 Two comparisons should be available: total score, and damage dealt in a single
 round. The second is the one experienced players will chase, because it is the
@@ -153,19 +155,18 @@ one number that says whether the volley was any good.
 
 During a run, the score is also shown above the room as `standing +round`, for
 example `100 +123`. The first number is the score carried into the current
-round and the second is everything earned in it so far, including damage,
-destroyed-block and laser bonuses. When the round ends, its gain is banked into
-the standing score and the next round begins with the standing score alone; the
-`+gain` part appears only once points have been earned.
+round and the second is the number of hit points taken off blocks in it so far.
+When the round ends, its gain is banked into the standing score and the next
+round begins with the standing score alone; the `+gain` part appears only once a
+block has been hit.
 
-Each hit point taken off a block — by a ball or by a laser — also makes a small
-cube in that block's colour at the struck cell. The cube tumbles, grows, shrinks
-as it flies to the scoreboard, and releases its one damage point into the
-displayed score only when it arrives. Hits that arrive together therefore count
-onto the panel one point at a time rather than making the total jump ahead of
-the visible feedback. Each arrival also gives the score text a short
-grow-then-settle pulse so the increment is visible even when the player is
-watching the field.
+Each hit point taken off a block makes a small cube in that block's colour at
+its cell. The cube tumbles, grows, shrinks as it flies to the scoreboard, and
+releases its one point into the displayed score only when it arrives. Hits that
+arrive together therefore count onto the panel one point at a time rather than
+making the total jump ahead of the visible feedback. Each arrival also gives the
+score text a short grow-then-settle pulse so the increment is visible even when
+the player is watching the field.
 
 ## The arcade leaderboard
 

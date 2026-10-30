@@ -41,7 +41,7 @@ pub struct RoomScore {
     pub progress: Entity,
     /// The percentage over the room-fill bar.
     pub progress_text: Entity,
-    pending_damage: u32,
+    pending_score: u32,
     pulse_elapsed: Option<f32>,
     notice: Option<Notice>,
 }
@@ -171,7 +171,7 @@ pub fn spawn(world: &mut World, room: Entity) -> RoomScore {
         controls,
         progress,
         progress_text,
-        pending_damage: 0,
+        pending_score: 0,
         pulse_elapsed: None,
         notice: None,
     }
@@ -185,7 +185,7 @@ pub fn update(world: &mut World, dt: f32) {
     };
     let Some((shown, filled)) = world.get_resource::<Game>().map(|game| {
         (
-            game.0.score.saturating_sub(u64::from(score.pending_damage)),
+            game.0.score.saturating_sub(u64::from(score.pending_score)),
             game.0.field.count_filled(),
         )
     }) else {
@@ -319,25 +319,25 @@ pub(crate) fn anchor(world: &World) -> Option<Vec3> {
     Some(panel_base_in_room(rotation))
 }
 
-/// Hold one damage point back from the displayed score while its `+1` flies.
-pub(crate) fn begin_damage(world: &mut World) {
+/// Hold one block-hit point back from the displayed score while its `+1` flies.
+pub(crate) fn begin_score(world: &mut World) {
     if let Some(mut score) = world.get_resource_mut::<RoomScore>() {
-        score.pending_damage = score.pending_damage.saturating_add(1);
+        score.pending_score = score.pending_score.saturating_add(1);
     }
 }
 
-/// Let one arrived `+1` reach the displayed score.
-pub(crate) fn credit_damage(world: &mut World) {
+/// Let one arrived block-hit `+1` reach the displayed score.
+pub(crate) fn credit_score(world: &mut World) {
     if let Some(mut score) = world.get_resource_mut::<RoomScore>() {
-        score.pending_damage = score.pending_damage.saturating_sub(1);
+        score.pending_score = score.pending_score.saturating_sub(1);
         score.pulse_elapsed = Some(0.0);
     }
 }
 
-/// Forget held-back damage when a new run replaces the room.
+/// Forget held-back score when a new run replaces the room.
 pub(crate) fn reset_pending(world: &mut World) {
     if let Some(mut score) = world.get_resource_mut::<RoomScore>() {
-        score.pending_damage = 0;
+        score.pending_score = 0;
         score.pulse_elapsed = None;
     }
 }
