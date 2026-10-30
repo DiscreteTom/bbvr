@@ -421,6 +421,11 @@ mod tests {
     #[test]
     fn a_finished_round_banks_its_gain_into_the_next_rounds_standing_score() {
         let mut sim = Sim::new(1);
+        assert_eq!(
+            sim.room_score_text(),
+            "0",
+            "a score with no gain does not wear a +0 suffix"
+        );
         sim.score_at_round_start = 100;
         sim.score = 223;
         assert_eq!(sim.score_before_round(), 100);
@@ -431,6 +436,6 @@ mod tests {
 
         assert_eq!(sim.score_before_round(), sim.score);
         assert_eq!(sim.score_this_round(), 0);
-        assert_eq!(sim.room_score_text(), format!("{} +0", sim.score));
+        assert_eq!(sim.room_score_text(), sim.score.to_string());
     }
 }

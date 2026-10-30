@@ -329,8 +329,8 @@ Every block is the same material: what a block is, is its hit points.
 | Where it stands | Above the room centre on the world-space vertical, on the sphere circumscribing the cube: 72.75 cm from its centre (`sqrt(3) × 42 cm` half-edge). It moves and fades with the room, but its offset does not inherit the room's rotation |
 | Rotation | Rebuilt every frame from the camera position in room space, with its up kept on the world-space vertical, so rotating the room never carries the scoreboard to the side or rolls the text |
 | Canvas and size | 520 × 108 logical pixels over 46 × 9.55 cm |
-| Text | `standing +this-round`, for example `100 +123`, at 48 canvas pixels |
-| Round boundary | The completed round's gain is banked into the standing score and the new round starts at `+0` |
+| Text | `standing +this-round` while the round gain is non-zero, for example `100 +123`, at 48 canvas pixels. With no gain, only `standing` is shown |
+| Round boundary | The completed round's gain is banked into the standing score and the new round starts with the standing score alone; `+0` is omitted |
 | Look | Dark translucent slate, blue-steel border and near-white text; fades and hides with the run |
 
 The panel is placed in the hand's own frame, and that frame is the one OpenXR's

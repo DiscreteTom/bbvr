@@ -322,9 +322,16 @@ impl Sim {
         self.score.saturating_sub(self.score_at_round_start)
     }
 
-    /// The room scoreboard's line: the standing score, then this round's gain.
+    /// The room scoreboard's line: the standing score, followed by this round's
+    /// gain only while there is one.
     pub fn room_score_text(&self) -> String {
-        format!("{} +{}", self.score_before_round(), self.score_this_round())
+        let standing = self.score_before_round();
+        let gain = self.score_this_round();
+        if gain == 0 {
+            standing.to_string()
+        } else {
+            format!("{standing} +{gain}")
+        }
     }
 
     /// Call the whole volley home, wherever it has got to.
