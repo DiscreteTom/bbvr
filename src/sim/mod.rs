@@ -325,8 +325,15 @@ impl Sim {
     /// The room scoreboard's line: the standing score, followed by this round's
     /// gain only while there is one.
     pub fn room_score_text(&self) -> String {
+        self.room_score_text_for(self.score)
+    }
+
+    /// The room scoreboard's line for a displayed total that may deliberately
+    /// lag the simulation while damage gains are still flying to the panel.
+    pub fn room_score_text_for(&self, shown: u64) -> String {
         let standing = self.score_before_round();
-        let gain = self.score_this_round();
+        let standing = standing.min(shown);
+        let gain = shown - standing;
         if gain == 0 {
             standing.to_string()
         } else {

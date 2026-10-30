@@ -104,6 +104,7 @@ pub fn start_run_in(world: &mut World, mode: GameMode) {
     let mut sim = Sim::with_mode(super::input::fresh_seed(), ball, mode);
     sim.devices = devices;
     world.resource_mut::<Game>().0 = sim;
+    super::score_popup::clear(world);
     // The player has been reading the menu and looking about, and the room has
     // held its place in the world while they did. A fresh run opens with the
     // room in front of them rather than wherever the last one left it — or in a
@@ -169,6 +170,7 @@ pub fn resume_in(world: &mut World, mode: GameMode) -> bool {
     super::magazine::reset_round_bonus(world);
     super::sync::restore_the_room(world);
     world.resource_mut::<Game>().0 = restored;
+    super::score_popup::clear(world);
     // The saved room has never been in this player's hands, and a run opens
     // with the room in front of the player, so it is put there rather than left
     // wherever this session's own room happens to be.

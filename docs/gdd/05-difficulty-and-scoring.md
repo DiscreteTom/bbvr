@@ -158,6 +158,12 @@ destroyed-block and laser bonuses. When the round ends, its gain is banked into
 the standing score and the next round begins with the standing score alone; the
 `+gain` part appears only once points have been earned.
 
+Each hit point taken off a block by a ball also makes a `+1` at the struck cell.
+The popup grows, shrinks as it flies to the scoreboard, and releases its one
+damage point into the displayed score only when it arrives. Hits that arrive
+together therefore count onto the panel one point at a time rather than making
+the total jump ahead of the visible feedback.
+
 ## The arcade leaderboard
 
 The game keeps a leaderboard of the player's own runs: the best finished scores

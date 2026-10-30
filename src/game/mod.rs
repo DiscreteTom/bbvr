@@ -49,6 +49,7 @@ pub mod recall;
 pub mod recenter;
 pub mod room_score;
 pub mod rules;
+pub mod score_popup;
 pub mod scrambler_text;
 pub mod settings;
 pub mod spawn;
@@ -183,6 +184,7 @@ pub fn build_game(app: &mut App) {
     blocks::spawn(&mut app.world, room);
     hp_text::spawn(&mut app.world, room);
     app.world.insert_resource(pickup_text::PickupText::new());
+    app.world.insert_resource(score_popup::ScorePopups::new());
     app.world
         .insert_resource(scrambler_text::ScramblerIcon::new());
     app.world.insert_resource(Aim::default());

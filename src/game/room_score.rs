@@ -22,6 +22,7 @@ use crate::game::tuning::{
 pub struct RoomScore {
     pub root: Entity,
     pub text: Entity,
+    pending_damage: u32,
 }
 
 /// Attach the scoreboard to the room's draw subtree so it moves and fades with
@@ -53,7 +54,11 @@ pub fn spawn(world: &mut World, room: Entity) -> RoomScore {
         .colored(ROOM_SCORE_TEXT_COLOR)
         .aligned(TextAlign::Center)
         .spawn(world, UiNode::full_rect(), Some(root));
-    RoomScore { root, text }
+    RoomScore {
+        root,
+        text,
+        pending_damage: 0,
+    }
 }
 
 /// Write this frame's score and turn the panel toward the camera.
@@ -64,7 +69,8 @@ pub fn update(world: &mut World) {
     let Some(game) = world.get_resource::<Game>() else {
         return;
     };
-    let content = game.0.room_score_text();
+    let shown = game.0.score.saturating_sub(u64::from(score.pending_damage));
+    let content = game.0.room_score_text_for(shown);
     if let Some(mut text) = world.get_mut::<UiText>(score.text) {
         if text.content != content {
             text.content = content;
@@ -90,6 +96,33 @@ pub fn update(world: &mut World) {
 /// World up in the room's own frame.
 fn up_in_room(rotation: draclyn::Quat) -> Vec3 {
     rotation.inverse() * Vec3::Y
+}
+
+/// Where the score panel stands in the room's own space.
+pub(crate) fn anchor(world: &World) -> Option<Vec3> {
+    let rotation = world.get_resource::<CubePose>()?.rotation;
+    Some(up_in_room(rotation) * ROOM_SCORE_RADIUS)
+}
+
+/// Hold one damage point back from the displayed score while its `+1` flies.
+pub(crate) fn begin_damage(world: &mut World) {
+    if let Some(mut score) = world.get_resource_mut::<RoomScore>() {
+        score.pending_damage = score.pending_damage.saturating_add(1);
+    }
+}
+
+/// Let one arrived `+1` reach the displayed score.
+pub(crate) fn credit_damage(world: &mut World) {
+    if let Some(mut score) = world.get_resource_mut::<RoomScore>() {
+        score.pending_damage = score.pending_damage.saturating_sub(1);
+    }
+}
+
+/// Forget held-back damage when a new run replaces the room.
+pub(crate) fn reset_pending(world: &mut World) {
+    if let Some(mut score) = world.get_resource_mut::<RoomScore>() {
+        score.pending_damage = 0;
+    }
 }
 
 /// The camera in the room's own coordinates: the scoreboard can then face it

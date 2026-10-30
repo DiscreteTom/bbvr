@@ -94,6 +94,7 @@ pub fn drive_world(world: &mut World) {
 
     super::field::sync(world);
     super::hp_text::update(world);
+    super::score_popup::update(world, dt);
     super::room_score::update(world);
     super::pickup_text::update(world);
     super::scrambler_text::update(world);
@@ -226,6 +227,7 @@ fn handle_events(world: &mut World, walls: &[super::touches::WallHit]) {
     };
     super::audio::play(world, &events, walls);
     super::effects::on_events(world, &events);
+    super::score_popup::on_events(world, &events);
     super::wall_fx::on_hits(world, walls);
     // A refused trigger is answered on the readout as well as in the sound:
     // this is what turns the red aim line into a reason the player can read.

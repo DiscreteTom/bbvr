@@ -1,0 +1,129 @@
+use super::*;
+use draclyn::UiText;
+
+use crate::game::components::Game;
+use crate::game::flow;
+use crate::sim::Sim;
+
+fn popup_world() -> World {
+    let mut world = World::new();
+    let room = world.spawn(Transform::default()).id();
+    world.insert_resource(flow::Run::Playing);
+    world.insert_resource(Game(Sim::new(1)));
+    world.insert_resource(CubePose::default());
+    world.insert_resource(Aim {
+        head: Vec3::new(0.0, 1.6, 0.0),
+        ..Aim::default()
+    });
+    let score = super::super::room_score::spawn(&mut world, room);
+    world.insert_resource(score);
+    world.insert_resource(ScorePopups::new());
+    world
+}
+
+fn a_hit(cell: (i32, i32, i32)) -> Event {
+    Event::Hit {
+        cell,
+        destroyed: false,
+    }
+}
+
+fn shown_score(world: &mut World) -> String {
+    super::super::room_score::update(world);
+    world
+        .get::<UiText>(world.resource::<super::super::room_score::RoomScore>().text)
+        .expect("the score text")
+        .content
+        .clone()
+}
+
+#[test]
+fn every_damaged_block_starts_its_own_plus_one() {
+    let mut world = popup_world();
+    world.resource_mut::<Game>().0.score = 12;
+
+    on_events(&mut world, &[a_hit((4, 4, 4)), a_hit((5, 4, 4))]);
+
+    assert_eq!(
+        world.resource::<ScorePopups>().active.len(),
+        2,
+        "one collision makes one popup"
+    );
+    assert_eq!(
+        shown_score(&mut world),
+        "0 +10",
+        "both +1s are held back until they reach the scoreboard"
+    );
+}
+
+#[test]
+fn the_popup_grows_then_shrinks_while_flying_and_credits_one_point() {
+    let mut world = popup_world();
+    world.resource_mut::<Game>().0.score = 10;
+    assert_eq!(shown_score(&mut world), "0 +10");
+
+    world.resource_mut::<Game>().0.score = 11;
+    on_events(&mut world, &[a_hit((4, 4, 4))]);
+    let popup = world.resource::<ScorePopups>().active[0].entity;
+    let start = world.resource::<ScorePopups>().active[0].start;
+    assert_eq!(
+        shown_score(&mut world),
+        "0 +10",
+        "the UI waits for the popup"
+    );
+
+    update(&mut world, ROOM_SCORE_POPUP_SECS * 0.24);
+    let grown = *world.get::<Transform>(popup).expect("the popup");
+    assert!(
+        grown.scale.x > 1.4,
+        "the popup enlarges first: {:?}",
+        grown.scale
+    );
+    let target = super::super::room_score::anchor(&world).expect("the score anchor");
+    assert!(
+        grown.translation.distance(target) < start.distance(target),
+        "and it flies toward the scoreboard"
+    );
+
+    update(&mut world, ROOM_SCORE_POPUP_SECS * 0.45);
+    let shrunk = *world.get::<Transform>(popup).expect("the popup");
+    assert!(
+        shrunk.scale.x < grown.scale.x,
+        "then it shrinks: {:?} after {:?}",
+        shrunk.scale,
+        grown.scale
+    );
+    assert_eq!(shown_score(&mut world), "0 +10", "it has not arrived yet");
+
+    update(&mut world, ROOM_SCORE_POPUP_SECS);
+    assert!(world.resource::<ScorePopups>().active.is_empty());
+    assert_eq!(
+        shown_score(&mut world),
+        "0 +11",
+        "arrival releases exactly one damage point into the UI"
+    );
+}
+
+#[test]
+fn two_popups_credit_the_ui_one_at_a_time() {
+    let mut world = popup_world();
+    world.resource_mut::<Game>().0.score = 12;
+    on_events(&mut world, &[a_hit((4, 4, 4))]);
+    update(&mut world, ROOM_SCORE_POPUP_SECS * 0.85);
+    on_events(&mut world, &[a_hit((5, 4, 4))]);
+    assert_eq!(shown_score(&mut world), "0 +10");
+
+    update(&mut world, ROOM_SCORE_POPUP_SECS * 0.2);
+    assert_eq!(
+        shown_score(&mut world),
+        "0 +11",
+        "the first popup adds only its own point"
+    );
+
+    update(&mut world, ROOM_SCORE_POPUP_SECS);
+    assert_eq!(
+        shown_score(&mut world),
+        "0 +12",
+        "the second popup adds the next point"
+    );
+}
