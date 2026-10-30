@@ -10,7 +10,8 @@
 - At the start of a run the gun is in the right hand.
 - A round starts on the trigger: the gun hand's own trigger, and nothing else.
   The face buttons are the game's other verbs — `A` swaps the view between VR
-  and AR passthrough and confirms a menu, and `B` calls the volley home — so
+  and AR passthrough on every screen and also confirms a menu, and `B` calls the
+  volley home — so
   none of them fires. The headset's system-button long press is the separate
   play-space recenter.
 - The other hand's trigger takes the gun. That pull is spent on the handover and

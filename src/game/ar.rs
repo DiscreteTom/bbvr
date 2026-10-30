@@ -19,9 +19,8 @@ use draclyn::{InputState, KeyCode, XrControllerButton, XrHand, XrRuntime, XrTrac
 ///
 /// It is the interface's own button as well, which is what
 /// [`crate::game::build_game`] tells the engine's UI pointer: aiming at a menu
-/// and pressing it confirms, and the view it also swaps is the one under the
-/// panel. While a panel is up the button is the panel's, so the swap waits for a
-/// run (see [`update_mode`]).
+/// and pressing it confirms. The same press also swaps the view, whether the
+/// player is in a run or reading any screen of the interface.
 pub const VIEW_HAND: XrHand = XrHand::Right;
 pub const VIEW_BUTTON: XrControllerButton = XrControllerButton::A;
 
@@ -31,11 +30,10 @@ pub const VIEW_BUTTON: XrControllerButton = XrControllerButton::A;
 /// the player turns the cube or moves the gun: nothing in the game's own state
 /// changes, and nothing is stored across a run.
 ///
-/// `A` belongs to the interface while a panel is the interface: it confirms
-/// whatever the player is aiming at (see [`VIEW_BUTTON`]), so the view is the
-/// button's only when a run is being played and there is no panel to answer it.
-/// The desktop preview's own key has no such double duty and is read whatever
-/// the game is doing.
+/// `A` works on every screen: it swaps the view while a run is being played and
+/// while the title, pause or summary panel is up. It also remains the panel's
+/// confirm button (see [`VIEW_BUTTON`]). The desktop preview's key follows the
+/// same anywhere-in-the-game rule.
 pub fn update_mode(world: &mut World) {
     if !toggle_pressed(world) {
         return;
@@ -67,19 +65,15 @@ pub fn update_mode(world: &mut World) {
 }
 
 /// Whether the player asked for the other view this frame: `A` on the right
-/// controller while a run is being played, or `P` in the desktop preview
-/// whatever the game is doing.
+/// controller or `P` in the desktop preview, whatever the game is doing.
 ///
-/// The controller's button is the interface's too, so a panel takes it: a menu
-/// is confirmed by aiming at it and pressing `A`. The keyboard is read whichever
-/// platform is driving, so the desktop preview can swap the view while a headset
-/// is mirroring it.
+/// The controller's button also remains the interface's, so the same press may
+/// confirm the control under the ray. The keyboard is read whichever platform is
+/// driving, so the desktop preview can swap the view while a headset is
+/// mirroring it.
 fn toggle_pressed(world: &World) -> bool {
     if let Some(runtime) = world.get_resource::<XrRuntime>() {
-        if runtime.is_running()
-            && super::flow::playing(world)
-            && runtime.just_pressed(&XrTracker::Hand(VIEW_HAND), VIEW_BUTTON)
-        {
+        if runtime.is_running() && runtime.just_pressed(&XrTracker::Hand(VIEW_HAND), VIEW_BUTTON) {
             return true;
         }
     }
@@ -203,12 +197,16 @@ mod tests {
         );
     }
 
-    /// While a panel is the interface, `A` is that panel's click and not the
-    /// view's: a menu is confirmed with the button, and the view it would swap
-    /// is the one the player is reading the menu from.
+    /// The same right-hand A is the view's in every phase: neither the title nor
+    /// a pause or summary panel hides it from the view toggle.
     #[test]
-    fn a_panel_takes_the_button_for_itself() {
-        for phase in [flow::Run::Title, flow::Run::Paused, flow::Run::Over] {
+    fn the_face_button_swaps_the_view_on_every_screen() {
+        for phase in [
+            flow::Run::Title,
+            flow::Run::Playing,
+            flow::Run::Paused,
+            flow::Run::Over,
+        ] {
             let mut world = World::new();
             world.insert_resource(phase);
             world.insert_resource(pressing(
@@ -221,14 +219,13 @@ mod tests {
 
             assert_eq!(
                 mode_of(&world),
-                XrEnvironmentBlendMode::Opaque,
-                "the {phase:?} keeps the view it is read in"
+                XrEnvironmentBlendMode::AlphaBlend,
+                "A turns the real room on at the {phase:?} screen"
             );
         }
     }
 
-    /// The desktop preview's own key is not the interface's, so it swaps the
-    /// view at the title as well as over a run.
+    /// The desktop preview's own key follows the same global rule.
     #[test]
     fn the_desktop_key_is_read_whatever_the_game_is_doing() {
         let mut world = World::new();

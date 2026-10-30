@@ -481,7 +481,7 @@ impl I18nKey<Language> for Key {
                     "HEADSET\n\
                      GUN HAND TRIGGER      FIRE\n\
                      EMPTY HAND TRIGGER    TAKE THE GUN; NEXT PULL FIRES\n\
-                     A (RIGHT)             SWAP VR / AR; CONFIRM A MENU\n\
+                     A (RIGHT)             SWAP VR / AR ON EVERY SCREEN; CONFIRM A MENU\n\
                      B (RIGHT)             RECALL THE VOLLEY\n\
                      MENU (LEFT)           OPEN / CLOSE THE MENU\n\
                      SYSTEM BUTTON (HOLD)  RECENTER THE PLAY SPACE\n\
@@ -492,7 +492,7 @@ impl I18nKey<Language> for Key {
                     "头显\n\
                      持枪手扳机        射击\n\
                      空手扳机          接管枪；再次扣动射击\n\
-                     A（右手）         切换 VR / AR；确认菜单\n\
+                     A（右手）         所有界面切换 VR / AR；确认菜单\n\
                      B（右手）         召回小球\n\
                      菜单键（左手）     打开 / 关闭主菜单\n\
                      长按系统键        复位房间\n\
