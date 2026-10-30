@@ -95,6 +95,35 @@ fn a_laser_names_only_the_cells_whose_blocks_it_shatters() {
 }
 
 #[test]
+fn laser_damage_scores_every_block_like_a_ball_hit() {
+    let mut sim = at_rest_sim();
+    sim.field.clear();
+    sim.field.set(
+        4,
+        4,
+        4,
+        Entry::Device(Device::Laser {
+            axes: devices::AXIS_Z,
+            triggered: false,
+        }),
+    );
+    sim.field
+        .set(4, 4, 1, Entry::Block(crate::sim::Block { hp: 1 }));
+    sim.field
+        .set(4, 4, 10, Entry::Block(crate::sim::Block { hp: 2 }));
+    let before = sim.score;
+
+    volley_through(&mut sim, (4, 4, 4), 1);
+
+    assert_eq!(sim.damage_this_round, 2, "both struck blocks take damage");
+    assert_eq!(
+        sim.score - before,
+        SCORE_PER_LASER + 2 * SCORE_PER_DAMAGE + SCORE_PER_BLOCK_DESTROYED,
+        "the laser awards its own bonus plus the same damage and break score as two ball hits"
+    );
+}
+
+#[test]
 fn a_scrambler_sends_every_ball_that_reaches_it_somewhere_new() {
     let mut sim = at_rest_sim();
     sim.field.clear();

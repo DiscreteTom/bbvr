@@ -1,8 +1,8 @@
-//! Feedback shared by the title's ball and a run's balls.
+//! Feedback shared by every source of a block hit.
 //!
-//! The two screens have different event sources, but a ball leaving the muzzle,
-//! landing back in it, or striking a block should sound and feel the same in
-//! both. These entry points keep that policy in one place.
+//! Balls, menu shots and lasers have different event sources, but their
+//! moments should sound and look the same. These entry points keep that policy
+//! in one place.
 
 use draclyn::ecs::prelude::{Entity, World};
 use draclyn::Vec3;
@@ -26,10 +26,24 @@ pub(crate) fn home(world: &mut World, at: Vec3, parent: Option<Entity>) {
     super::haptics::home(world);
 }
 
-/// A ball striking a block. Impacts are heard, but the run does not buzz the
-/// hand for them, so neither does the menu.
+/// A menu ball striking a cube. Impacts are heard, but the run does not buzz
+/// the hand for them, so neither does the menu.
 pub(crate) fn impact(world: &mut World, at: Vec3, destroyed: bool) {
     super::audio::play_impact(world, at, destroyed);
+}
+
+/// One hit point taken off a block, whatever removed it.
+///
+/// This is the single feedback entry for block damage. Ball events and every
+/// cell reached by a laser sweep both land here, so a new channel added for
+/// one source is automatically shared by all of them.
+pub(crate) fn block_hit(world: &mut World, cell: (i32, i32, i32), destroyed: bool) {
+    super::effects::impact_cell(world, cell);
+    if destroyed {
+        super::effects::break_burst(world, cell);
+    }
+    super::score_popup::spawn_for_damage(world, cell);
+    super::audio::play_impact(world, super::effects::world_at(world, cell), destroyed);
 }
 
 #[cfg(test)]

@@ -5,12 +5,17 @@ use draclyn::{AudioStreamPlayer2D, PlaybackSettings};
 
 use super::*;
 use crate::game::audio::Sfx;
-use crate::game::components::Game;
-use crate::sim::{Event, Sim};
+use crate::game::components::{Aim, CubePose, Game, Views};
+use crate::game::effects::Effects;
+use crate::sim::Sim;
 
 fn world() -> World {
     let mut world = World::new();
     world.insert_resource(Sfx::new());
+    world.insert_resource(Effects::default());
+    world.insert_resource(Views::default());
+    world.insert_resource(CubePose::default());
+    world.insert_resource(Aim::default());
     world.insert_resource(Game(Sim::new(1)));
     world
 }
@@ -27,14 +32,7 @@ fn voices(world: &mut World) -> Vec<(Vec<u8>, f32)> {
 fn a_menu_impact_uses_the_run_s_collision_voice() {
     let at = Vec3::new(0.1, 0.2, -0.8);
     let mut run = world();
-    crate::game::audio::play(
-        &mut run,
-        &[Event::Hit {
-            cell: crate::sim::grid::cell_at(at),
-            destroyed: true,
-        }],
-        &[],
-    );
+    block_hit(&mut run, crate::sim::grid::cell_at(at), true);
 
     let mut menu = world();
     impact(&mut menu, at, true);

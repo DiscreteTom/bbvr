@@ -13,7 +13,6 @@ use crate::game::digits::NumberPage;
 use crate::game::hp_text::face_rotation;
 use crate::game::tuning::*;
 use crate::sim::grid::cell_center;
-use crate::sim::Event;
 
 struct Popup {
     entity: Entity,
@@ -35,20 +34,16 @@ impl ScorePopups {
             active: Vec::new(),
         }
     }
+
+    #[cfg(test)]
+    pub(crate) fn active_len(&self) -> usize {
+        self.active.len()
+    }
 }
 
 impl Default for ScorePopups {
     fn default() -> Self {
         Self::new()
-    }
-}
-
-/// Start one `+1` for every block damaged by a ball this frame.
-pub fn on_events(world: &mut World, events: &[Event]) {
-    for event in events {
-        if let Event::Hit { cell, .. } = event {
-            spawn_one(world, *cell);
-        }
     }
 }
 
@@ -117,7 +112,11 @@ pub(crate) fn clear(world: &mut World) {
     super::room_score::reset_pending(world);
 }
 
-fn spawn_one(world: &mut World, cell: (i32, i32, i32)) {
+/// Start the `+1` for one hit point taken off a block.
+///
+/// This is called by the shared block-hit feedback, so every source of block
+/// damage gets the same flight and score credit.
+pub(crate) fn spawn_for_damage(world: &mut World, cell: (i32, i32, i32)) {
     if world.get_resource::<ScorePopups>().is_none() {
         world.insert_resource(ScorePopups::new());
     }

@@ -18,6 +18,7 @@ hit is never missed.
 | --- | --- |
 | Surface | The struck block flashes, or the struck closed wall face lights |
 | Flash | A flash at the impact point |
+| Score flight | A `+1` leaves a damaged block and flies to the room score |
 | Break burst | A short radial spray of sparks where a block loses its last hit point |
 | Sound | A material-specific impact, pitch rising with the chain |
 
@@ -126,9 +127,12 @@ A laser firing is the largest event in the game and should be staged like one.
 - The beam sweeps its full line rather than appearing instantly. Target: 0.24
   seconds end to end.
 - Every block along the line gets the full impact read as the beam passes it, in
-  sequence: its surface flashes and a white flash pulses around its cell. The
-  laser hit therefore reads the same as a ball hit, and the sequence shows the
-  player which line was cleared.
+  sequence: its surface flashes, a white flash pulses around its cell, its `+1`
+  starts flying to the score, and the impact sound plays. The laser hit
+  therefore reads the same as a ball hit, and the sequence shows the player
+  which line was cleared.
+- Ball and laser damage call the same block-hit feedback function. New feedback
+  belongs in that function so the two damage sources cannot drift apart.
 - The cube's lighting peaks on the firing and falls back as the beam fades.
 
 ### Ball pickup
@@ -322,12 +326,13 @@ the list of the runs it is measured by.
   the cube, and turns square-on to the camera instead of inheriting the room's
   rotation. Turning the room therefore never carries the scoreboard around to
   its side or rolls the text.
-- Every ball-caused hit point starts a `+1` on the visible side of the struck
-  cell. It first scales up, then scales down and fades while flying to the score
-  panel. The panel holds that point back until the marker lands, then adds one
-  to its displayed score and pulses the score text up before settling it back
-  down. Multiple impacts keep their own popups and arrive independently, so the
-  displayed score advances one point at a time.
+- Every hit point removed from a block, whether by a ball or a laser, starts a
+  `+1` on the visible side of the struck cell. It first scales up, then scales
+  down and fades while flying to the score panel. The panel holds that point
+  back until the marker lands, then adds one to its displayed score and pulses
+  the score text up before settling it back down. Multiple impacts keep their
+  own popups and arrive independently, so the displayed score advances one
+  point at a time.
   The timer counts *up*, from the moment the run starts: it is a measurement of
   the run, not a budget to spend, and it goes on rising while the player thinks.
   There is no countdown to the end of the run, no name for the window, no

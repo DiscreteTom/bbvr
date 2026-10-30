@@ -185,7 +185,13 @@ impl Sim {
                 let Some(shot) = devices::trigger_laser(&mut self.field, at) else {
                     return;
                 };
-                self.score += SCORE_PER_LASER;
+                let damage = shot.cells.len() as u64;
+                self.damage_this_round = self
+                    .damage_this_round
+                    .saturating_add(shot.cells.len() as u32);
+                self.score += SCORE_PER_LASER
+                    + damage * SCORE_PER_DAMAGE
+                    + u64::from(shot.destroyed) * SCORE_PER_BLOCK_DESTROYED;
                 self.field_dirty = true;
                 events.push(Event::Laser { at, shot });
             }

@@ -9,7 +9,7 @@ use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{Mesh3D, Transform, Vec3};
 
 use crate::game::components::RigRefs;
-use crate::game::effects::{impact_cell, scaled};
+use crate::game::effects::scaled;
 use crate::game::tuning::*;
 use crate::sim::devices::{LaserShot, AXIS_X, AXIS_Y, AXIS_Z};
 use crate::sim::grid::cell_center;
@@ -17,8 +17,6 @@ use crate::sim::tuning::CUBE_SIDE;
 
 /// One laser firing, played back over a quarter of a second.
 struct Sweep {
-    /// The room the burst emitters are parented to.
-    room: Entity,
     /// Where the laser stood, in the cube's own space.
     origin: Vec3,
     /// The cells it damaged, how far along the sweep each one sits, and whether
@@ -72,7 +70,6 @@ pub fn start(world: &mut World, at: (i32, i32, i32), shot: &LaserShot) {
         }
     }
     lasers.sweeps.push(Sweep {
-        room: refs.cube.root,
         origin,
         reached,
         elapsed: 0.0,
@@ -128,10 +125,7 @@ fn flash_along_the_beam(world: &mut World, sweep: &mut Sweep, progress: f32) {
         if at > progress {
             break;
         }
-        impact_cell(world, cell);
-        if destroyed {
-            super::break_fx::start(world, sweep.room, cell);
-        }
+        super::feedback::block_hit(world, cell, destroyed);
         sweep.flashed += 1;
     }
 }
@@ -225,6 +219,8 @@ mod tests {
     #[test]
     fn a_laser_impact_lights_the_block_and_pulses_around_its_cell() {
         let mut world = test_support::world_with(11);
+        world.insert_resource(crate::game::audio::Sfx::new());
+        world.insert_resource(crate::game::score_popup::ScorePopups::new());
         let marker = world
             .spawn((
                 Mesh3D::cube(IMPACT_FLASH_SIZE, IMPACT_FLASH_COLOR).blended(),
@@ -248,6 +244,8 @@ mod tests {
                 Transform::default(),
             ))
             .id();
+        let score = crate::game::room_score::spawn(&mut world, marker);
+        world.insert_resource(score);
         {
             let mut views = world.resource_mut::<Views>();
             views.resize((crate::sim::tuning::GRID_N.pow(3)) as usize);
@@ -298,6 +296,20 @@ mod tests {
             emitters.iter(&world).count(),
             1,
             "the shattered block leaves a particle burst"
+        );
+        assert_eq!(
+            world
+                .resource::<crate::game::score_popup::ScorePopups>()
+                .active_len(),
+            1,
+            "the laser hit starts the same +1 flight as a ball hit"
+        );
+        let mut sounds =
+            draclyn::ecs::prelude::QueryState::<&draclyn::AudioStreamPlayer2D>::new(&mut world);
+        assert_eq!(
+            sounds.iter(&world).count(),
+            1,
+            "the laser hit plays the shared block-impact sound"
         );
     }
 

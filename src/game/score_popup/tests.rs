@@ -21,13 +21,6 @@ fn popup_world() -> World {
     world
 }
 
-fn a_hit(cell: (i32, i32, i32)) -> Event {
-    Event::Hit {
-        cell,
-        destroyed: false,
-    }
-}
-
 fn shown_score(world: &mut World) -> String {
     super::super::room_score::update(world, 0.0);
     world
@@ -42,7 +35,8 @@ fn every_damaged_block_starts_its_own_plus_one() {
     let mut world = popup_world();
     world.resource_mut::<Game>().0.score = 12;
 
-    on_events(&mut world, &[a_hit((4, 4, 4)), a_hit((5, 4, 4))]);
+    spawn_for_damage(&mut world, (4, 4, 4));
+    spawn_for_damage(&mut world, (5, 4, 4));
 
     assert_eq!(
         world.resource::<ScorePopups>().active.len(),
@@ -63,7 +57,7 @@ fn the_popup_grows_then_shrinks_while_flying_and_credits_one_point() {
     assert_eq!(shown_score(&mut world), "0 +10");
 
     world.resource_mut::<Game>().0.score = 11;
-    on_events(&mut world, &[a_hit((4, 4, 4))]);
+    spawn_for_damage(&mut world, (4, 4, 4));
     let popup = world.resource::<ScorePopups>().active[0].entity;
     let start = world.resource::<ScorePopups>().active[0].start;
     assert_eq!(
@@ -108,9 +102,9 @@ fn the_popup_grows_then_shrinks_while_flying_and_credits_one_point() {
 fn two_popups_credit_the_ui_one_at_a_time() {
     let mut world = popup_world();
     world.resource_mut::<Game>().0.score = 12;
-    on_events(&mut world, &[a_hit((4, 4, 4))]);
+    spawn_for_damage(&mut world, (4, 4, 4));
     update(&mut world, ROOM_SCORE_POPUP_SECS * 0.85);
-    on_events(&mut world, &[a_hit((5, 4, 4))]);
+    spawn_for_damage(&mut world, (5, 4, 4));
     assert_eq!(shown_score(&mut world), "0 +10");
 
     update(&mut world, ROOM_SCORE_POPUP_SECS * 0.2);
@@ -132,7 +126,7 @@ fn two_popups_credit_the_ui_one_at_a_time() {
 fn the_scoreboard_text_pulses_when_a_plus_one_arrives() {
     let mut world = popup_world();
     world.resource_mut::<Game>().0.score = 11;
-    on_events(&mut world, &[a_hit((4, 4, 4))]);
+    spawn_for_damage(&mut world, (4, 4, 4));
     let root = world.resource::<super::super::room_score::RoomScore>().root;
 
     update(&mut world, ROOM_SCORE_POPUP_SECS);

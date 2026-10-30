@@ -68,6 +68,8 @@ pub struct Sfx {
     /// Impacts in the current run of hits, for the rising pitch.
     chain: u32,
     last_impact: f32,
+    /// Impact voices started on this frame, shared by block and wall hits.
+    impacts_this_frame: u32,
 }
 
 impl Sfx {
@@ -89,6 +91,7 @@ impl Sfx {
             shot_rng: Rng::new(0x9E37_79B9),
             chain: 0,
             last_impact: -10.0,
+            impacts_this_frame: 0,
         }
     }
 
@@ -123,6 +126,15 @@ impl Sfx {
         let stray = (self.shot_rng.unit() * 2.0 - 1.0) * SHOT_PITCH_SPREAD;
         (self.impact.clone(), SHOT_BASE_SPEED * (1.0 + stray))
     }
+
+    /// Claim one of this frame's impact voices.
+    fn reserve_impact(&mut self) -> bool {
+        if self.impacts_this_frame >= IMPACT_BUDGET {
+            return false;
+        }
+        self.impacts_this_frame += 1;
+        true
+    }
 }
 
 impl Default for Sfx {
@@ -143,7 +155,6 @@ pub fn play(world: &mut World, events: &[Event], walls: &[WallHit]) {
         .get_resource::<Game>()
         .map(|game| game.0.state == crate::sim::State::Lost)
         .unwrap_or(false);
-    let mut impacts = 0;
     let mut queued: Vec<Play> = Vec::new();
 
     {
@@ -165,19 +176,9 @@ pub fn play(world: &mut World, events: &[Event], walls: &[WallHit]) {
                     volume: HOME_VOLUME,
                     speed: 1.0,
                 }),
-                Event::Hit { cell, destroyed } => {
-                    if impacts >= IMPACT_BUDGET {
-                        continue;
-                    }
-                    impacts += 1;
-                    let (clip, speed) = sfx.impact(now, *destroyed);
-                    queued.push(Play::At {
-                        clip,
-                        cell: *cell,
-                        volume: IMPACT_VOLUME,
-                        speed,
-                    });
-                }
+                // Block-impact sound belongs to the shared block-hit feedback,
+                // which runs before this batch and reserves the same budget.
+                Event::Hit { .. } => {}
                 Event::Laser { at, .. } => queued.push(Play::At {
                     clip: sfx.laser.clone(),
                     cell: *at,
@@ -259,10 +260,9 @@ pub fn play(world: &mut World, events: &[Event], walls: &[WallHit]) {
         // blocks: a bounce off the cube is an impact like any other, and the
         // player reads the volley by ear while they look elsewhere.
         for wall in walls {
-            if impacts >= IMPACT_BUDGET {
+            if !sfx.reserve_impact() {
                 break;
             }
-            impacts += 1;
             let (clip, speed) = sfx.impact(now, false);
             queued.push(Play::AtLocal {
                 clip,
@@ -303,6 +303,13 @@ pub fn play(world: &mut World, events: &[Event], walls: &[WallHit]) {
     }
 }
 
+/// Start a new frame's shared impact-voice budget.
+pub(crate) fn begin_frame(world: &mut World) {
+    if let Some(mut sfx) = world.get_resource_mut::<Sfx>() {
+        sfx.impacts_this_frame = 0;
+    }
+}
+
 /// Play the same shot sound the run uses, at a menu ball's muzzle.
 ///
 /// The title is not driven through the run's event queue, but its firing
@@ -331,7 +338,7 @@ pub(crate) fn play_impact(world: &mut World, at: Vec3, destroyed: bool) {
     let now = sound_clock(world);
     let Some((clip, speed)) = world
         .get_resource_mut::<Sfx>()
-        .map(|mut sfx| sfx.impact(now, destroyed))
+        .and_then(|mut sfx| sfx.reserve_impact().then(|| sfx.impact(now, destroyed)))
     else {
         return;
     };
@@ -546,8 +553,11 @@ mod tests {
     /// The walls and the blocks share the frame's impact budget: a volley that
     /// is ringing off the cube cannot swamp everything else in the same instant.
     #[test]
-    fn wall_bounces_share_the_frame_s_impact_budget() {
+    fn blocks_and_walls_share_the_frame_s_impact_budget() {
         let mut world = audio_world();
+        begin_frame(&mut world);
+        play_impact(&mut world, Vec3::ZERO, false);
+        play_impact(&mut world, Vec3::X, false);
         let walls: Vec<WallHit> = (0..10)
             .map(|i| WallHit {
                 face: crate::sim::Face::PosZ,
@@ -560,7 +570,7 @@ mod tests {
         assert_eq!(
             impact_players(&mut world),
             IMPACT_BUDGET as usize,
-            "the frame's budget caps the impacts"
+            "two blocks and then two walls fill the same four-voice budget"
         );
     }
 }

@@ -174,9 +174,12 @@ Presentation:
 - When a laser fires, a beam sweeps along its lines so the player can see what
   it hit.
 - Every block the beam reaches gets the same impact read as a ball hitting it:
-  the block lights up and a white flash pulses around its cell as the beam
-  passes. A block whose last hit point the beam takes also leaves the same
+  the block lights up, a white flash pulses around its cell, and its `+1` starts
+  flying to the scoreboard as the beam passes. It uses the same block-impact
+  sound, and a block whose last hit point the beam takes also leaves the same
   compact spark burst as a ball breaking it.
+- Ball damage and laser damage enter one shared block-hit feedback function, so
+  a future hit channel cannot be added to one and forgotten by the other.
 - The beam is presentation only. The damage was already decided by the grid.
 - The cube's lighting peaks on the firing and falls back as the beam fades.
 - A laser wears a bar for each axis it fires along, so the player can read what

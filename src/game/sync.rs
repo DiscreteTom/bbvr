@@ -225,9 +225,11 @@ fn handle_events(world: &mut World, walls: &[super::touches::WallHit]) {
         let mut game = world.resource_mut::<Game>();
         std::mem::take(&mut game.0.events)
     };
-    super::audio::play(world, &events, walls);
+    // Block hits and wall bounces share one impact-voice budget for the frame.
+    // Reset it before the events can start either kind of sound.
+    super::audio::begin_frame(world);
     super::effects::on_events(world, &events);
-    super::score_popup::on_events(world, &events);
+    super::audio::play(world, &events, walls);
     super::wall_fx::on_hits(world, walls);
     // A refused trigger is answered on the readout as well as in the sound:
     // this is what turns the red aim line into a reason the player can read.

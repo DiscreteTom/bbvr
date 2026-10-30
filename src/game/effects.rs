@@ -38,12 +38,7 @@ pub fn on_events(world: &mut World, events: &[Event]) {
         match event {
             Event::BallFired { at, dir } => muzzle_burst(world, MuzzleMoment::Fired, *at, *dir),
             Event::Collected { at } => muzzle_burst(world, MuzzleMoment::Home, *at, Vec3::ZERO),
-            Event::Hit { cell, destroyed } => {
-                impact_cell(world, *cell);
-                if *destroyed {
-                    break_burst(world, *cell);
-                }
-            }
+            Event::Hit { cell, destroyed } => super::feedback::block_hit(world, *cell, *destroyed),
             Event::Laser { at, shot } => super::laser_fx::start(world, *at, shot),
             Event::BallPickup { at } => super::flight::start(world, *at),
             Event::GoldenFound { at } => pulse_flash(world, *at),
@@ -89,7 +84,7 @@ fn muzzle_burst(world: &mut World, moment: MuzzleMoment, at: Vec3, dir: Vec3) {
 }
 
 /// A broken block's own moment: the impact read, then the sparks it leaves.
-fn break_burst(world: &mut World, cell: (i32, i32, i32)) {
+pub(super) fn break_burst(world: &mut World, cell: (i32, i32, i32)) {
     let Some(room) = world.get_resource::<RigRefs>().map(|refs| refs.cube.root) else {
         return;
     };
