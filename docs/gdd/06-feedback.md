@@ -271,8 +271,14 @@ the list of the runs it is measured by.
 ## The room's light
 
 - The key light is a lamp in the player's own space, not a part of the room:
-  turning the cube turns the cube under the light, so the lit side of the field
-  never swings around with the player's hand.
+  it follows the level heading of the XR origin/head and shines toward the
+  room. The face the player is looking at is the lit face; turning the room or
+  looking around carries side and back faces into the darker part of the light
+  rather than moving the light independently.
+- The environment fill and reflections use that same frame. Whether the player
+  turns the room with a hand or a stick, every surface light evaluates against
+  one player-relative basis instead of mixing a moving key with a room-fixed
+  fill.
 - The light carries the run's state as much as its look: it is steady while the
   run lasts, and it drops when the field runs out of room.
 

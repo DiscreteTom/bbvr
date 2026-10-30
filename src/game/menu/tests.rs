@@ -27,6 +27,7 @@ fn menu_app() -> App {
     app.add_module(UiModule);
     app.add_module(InputModule);
     app.add_module(draclyn::I18nModule::<Key, Language>::default());
+    let anchor = app.world.spawn(Transform::default()).id();
     let camera = app
         .world
         .spawn((
@@ -35,9 +36,9 @@ fn menu_app() -> App {
                 translation: Vec3::new(0.0, 1.6, 0.0),
                 ..Default::default()
             },
+            ChildOf(anchor),
         ))
         .id();
-    let anchor = app.world.spawn(Transform::default()).id();
     let gun = app
         .world
         .spawn(Transform {
@@ -111,6 +112,108 @@ fn menu_app() -> App {
     app.world
         .insert_resource(crate::game::balls::Balls::default());
     app
+}
+
+/// Place the rig as a room pose leaves it, with the head looking along the
+/// player's forward axis for the panel-placement math.
+fn place_rig_for_room(app: &mut App, room: Quat, head_yaw: f32) {
+    let pose = CubePose {
+        rotation: room,
+        ..*app.world.resource::<CubePose>()
+    };
+    app.world.insert_resource(pose);
+    let (translation, rotation) = pose.rig();
+    let refs = app.world.resource::<RigRefs>().clone();
+    *app.world
+        .get_mut::<Transform>(refs.origin)
+        .expect("the origin") = Transform {
+        translation,
+        rotation,
+        ..Default::default()
+    };
+    *app.world
+        .get_mut::<Transform>(refs.camera)
+        .expect("the camera") = Transform {
+        translation: Vec3::new(0.0, 1.6, 0.0),
+        rotation: Quat::from_rotation_y(head_yaw),
+        ..Default::default()
+    };
+    crate::game::cube::update(&mut app.world);
+}
+
+/// The title is player-authored content. Its surfaces must keep the same pose
+/// relative to the origin-fixed key light across room turns and menu rebuilds.
+#[test]
+fn the_title_keeps_its_lighting_when_the_room_is_turned() {
+    let mut app = menu_app();
+    let origin = app.world.resource::<RigRefs>().origin;
+    let light = crate::game::spawn::spawn_lighting(&mut app, origin);
+    app.world.resource_mut::<RigRefs>().light = light;
+
+    let title_pose_relative_to_player = |app: &mut App| {
+        app.update();
+        let title = app
+            .world
+            .resource::<MainMenu>()
+            .title_blocks
+            .first()
+            .expect("the mode screen carries the BBVR title")
+            .entity;
+        let title_world = app
+            .world
+            .get::<draclyn::GlobalTransform>(title)
+            .expect("the title block reaches the renderer")
+            .matrix()
+            .to_scale_rotation_translation()
+            .1;
+        let light_world = app
+            .world
+            .get::<draclyn::GlobalTransform>(light)
+            .expect("the key light reaches the renderer")
+            .matrix()
+            .to_scale_rotation_translation()
+            .1;
+        let camera_world = app
+            .world
+            .get::<draclyn::GlobalTransform>(app.world.resource::<RigRefs>().camera)
+            .expect("the camera reaches the renderer")
+            .matrix()
+            .to_scale_rotation_translation()
+            .1;
+        (
+            title_world.inverse() * light_world,
+            camera_world.inverse() * title_world,
+        )
+    };
+
+    place_rig_for_room(&mut app, Quat::IDENTITY, -0.4);
+    super::open(&mut app.world);
+    let before = title_pose_relative_to_player(&mut app);
+
+    // Starting a run lets the interface's old world place go. After the room is
+    // worked, returning to the title rebuilds it against the current player.
+    flow::set(&mut app.world, Run::Playing);
+    super::close(&mut app.world);
+    place_rig_for_room(
+        &mut app,
+        Quat::from_rotation_y(1.7) * Quat::from_rotation_x(-0.5),
+        0.8,
+    );
+    flow::set(&mut app.world, Run::Title);
+    super::open(&mut app.world);
+    let after = title_pose_relative_to_player(&mut app);
+    assert!(
+        before.0.dot(after.0).abs() > 1.0 - 1e-5,
+        "the title's light-space pose changed: {:?} -> {:?}",
+        before.0,
+        after.0
+    );
+    assert!(
+        before.1.dot(after.1).abs() > 1.0 - 1e-5,
+        "the title's view-space pose changed: {:?} -> {:?}",
+        before.1,
+        after.1
+    );
 }
 
 /// A recorder standing in for the controllers while the menu fires.

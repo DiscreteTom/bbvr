@@ -260,7 +260,8 @@ Every block is the same material: what a block is, is its hit points.
 | Constant | Value |
 | --- | --- |
 | Where it hangs | The player's own play space, not the room: the key light rides the play-space rig, so turning the room turns the room under it rather than swinging the light around with the hand |
-| Key light | 1.25 energy, warm white, from above and over the player's shoulder |
+| Environment | The analytic sky/IBL is sampled in the same player-relative frame as the key light, so its diffuse fill and specular reflections turn with the rig |
+| Key light | 1.25 energy, warm white, from the XR origin along the player's level view direction, so the face on screen is lit head-on |
 | End of a run | Drops to 0.25 energy, cold blue |
 
 ## The ammunition text on the gun

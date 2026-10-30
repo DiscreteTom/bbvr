@@ -83,8 +83,10 @@ pub fn spawn_lighting(app: &mut App, origin: Entity) -> Entity {
             },
             DirectionalLight3D::default(),
             Transform {
-                // Down and toward the player's end of the play space.
-                rotation: Quat::from_rotation_x(-1.05) * Quat::from_rotation_y(0.35),
+                // The play-space placement starts looking straight ahead. The
+                // rig update turns this with the player's horizontal heading,
+                // so the face on screen is always the lit face.
+                rotation: Quat::IDENTITY,
                 ..Default::default()
             },
             ChildOf(origin),
@@ -580,6 +582,69 @@ mod tests {
             assert!(
                 (seen - want).length() < 1e-4,
                 "the light turned with the room: {seen:?} against {want:?}"
+            );
+        }
+    }
+
+    /// The face a player looks at is the brightest one: the key light must
+    /// arrive from behind the eye along the player's forward axis, not from
+    /// above or off to one side.
+    #[test]
+    fn the_key_light_lights_the_player_facing_side_head_on() {
+        let mut app = App::new_frame_loop();
+        let (origin, _) = spawn_xr_rig(&mut app);
+        let light = spawn_lighting(&mut app, origin);
+        let transform = app.world.get::<Transform>(light).expect("a placed light");
+        let travel = transform.rotation * Vec3::NEG_Z;
+        let toward_light = -travel;
+
+        assert!(
+            toward_light.dot(Vec3::Z) > 1.0 - 1e-6,
+            "the player-facing side (+Z) must receive the key light head-on: {travel:?}"
+        );
+        assert!(
+            toward_light.x.abs() < 1e-6 && toward_light.y.abs() < 1e-6,
+            "the key light must not bias the bright side above or to one side: {travel:?}"
+        );
+    }
+
+    /// The test above composes the hierarchy itself. This one runs the engine's
+    /// real schedule and reads the light through the same collector the desktop
+    /// and XR renderers use, so a stale `GlobalTransform` cannot pass.
+    #[test]
+    fn the_renderer_collects_the_key_light_in_the_moving_origin_frame() {
+        let mut app = draclyn::AppBuilder::new().headless().build_3d();
+        app.add_module(draclyn::SceneModule);
+        let (origin, _) = spawn_xr_rig(&mut app);
+        let light = spawn_lighting(&mut app, origin);
+        let authored = *app.world.get::<Transform>(light).expect("a placed light");
+
+        for room in [
+            Quat::IDENTITY,
+            CubePose::default().rotation,
+            Quat::from_rotation_y(2.4) * Quat::from_rotation_x(-0.9),
+        ] {
+            let (translation, rotation) = CubePose {
+                rotation: room,
+                ..Default::default()
+            }
+            .rig();
+            *app.world.get_mut::<Transform>(origin).expect("the rig") = Transform {
+                translation,
+                rotation,
+                ..Default::default()
+            };
+            app.update();
+
+            let light = draclyn::collect_lights3d(&mut app.world)
+                .into_iter()
+                .next()
+                .expect("the key light reaches the renderer");
+            let seen = room * light.forward;
+            let want = authored.rotation * Vec3::NEG_Z;
+            assert!(
+                (seen - want).length() < 1e-4,
+                "the renderer read a stale light direction: {seen:?} against {want:?}"
             );
         }
     }

@@ -8,7 +8,9 @@
 //! desktop stand-in's mouse and keyboard.
 
 use draclyn::ecs::prelude::World;
-use draclyn::{InputState, KeyCode, MouseButton, Quat, Transform, Vec2, Vec3, XrRuntime};
+use draclyn::{
+    InputState, KeyCode, MouseButton, Quat, RenderEnvironment, Transform, Vec2, Vec3, XrRuntime,
+};
 
 use super::components::{CubePose, RigRefs};
 use super::hold;
@@ -201,6 +203,21 @@ fn place_rig(world: &mut World) {
         transform.translation = translation;
         transform.rotation = rotation;
     }
+    // The XR origin is the player's floor frame. Its heading follows the head
+    // around the vertical, while pitch and roll stay out of the room's axes.
+    let facing = head_pose(world)
+        .map(|head| Quat::from_rotation_y(yaw_of(head.rotation)))
+        .unwrap_or(Quat::IDENTITY);
+    if let Some(mut light) = world.get_mut::<Transform>(refs.light) {
+        light.rotation = facing;
+    }
+    // The overhead light and the environment are both authored in the player's
+    // horizontal view frame. The rig carries that frame in the room's fixed
+    // world, so the environment's diffuse and specular lookups turn with the
+    // directional light instead of staying room-aligned.
+    if let Some(mut environment) = world.get_resource_mut::<RenderEnvironment>() {
+        environment.rotation = rotation * facing;
+    }
 }
 
 /// Read the room's motion as standing still from here on.
@@ -306,9 +323,16 @@ mod tests {
         let mut world = World::new();
         world.insert_resource(draclyn::Time::default());
         world.insert_resource(CubePose::default());
+        world.insert_resource(RenderEnvironment::default());
         world.insert_resource(RoomMotion::default());
         world.insert_resource(phase);
         let anchor = world.spawn(Transform::default()).id();
+        let camera = world
+            .spawn((Transform::default(), draclyn::ChildOf(anchor)))
+            .id();
+        let light = world
+            .spawn((Transform::default(), draclyn::ChildOf(anchor)))
+            .id();
         let face = || FaceParts {
             glass: anchor,
             frame: Vec::new(),
@@ -316,7 +340,7 @@ mod tests {
         };
         world.insert_resource(RigRefs {
             origin: anchor,
-            camera: anchor,
+            camera,
             gun: anchor,
             aim_line: Vec::new(),
             barrel: anchor,
@@ -325,7 +349,7 @@ mod tests {
                 faces: [face(), face(), face(), face(), face(), face()],
             },
             cage: RoomCage { faces: [anchor; 6] },
-            light: anchor,
+            light,
             impact_flashes: Vec::new(),
             laser_beams: Vec::new(),
         });
@@ -484,6 +508,30 @@ mod tests {
             (placed.translation, placed.rotation),
             pose.rig(),
             "the rig wears the recentred room the same frame"
+        );
+    }
+
+    /// All lighting uses the player's frame, including the environment's
+    /// diffuse and specular lookups. When the room turns, the rig and the
+    /// environment therefore turn together while the room stays put.
+    #[test]
+    fn the_environment_turns_with_the_player_rig() {
+        let mut world = cube_world(Run::Playing);
+        world.insert_resource(middle_drag());
+
+        update(&mut world);
+
+        let origin = world.resource::<RigRefs>().origin;
+        let rig = world
+            .get::<Transform>(origin)
+            .copied()
+            .expect("the player rig");
+        let environment = world.resource::<RenderEnvironment>();
+        assert!(
+            environment.rotation.dot(rig.rotation).abs() > 1.0 - 1e-5,
+            "the environment frame differs from the player rig: {:?} vs {:?}",
+            environment.rotation,
+            rig.rotation
         );
     }
 }
