@@ -1,5 +1,5 @@
 use super::*;
-use crate::game::tuning::ROOM_SCORE_RADIUS;
+use crate::game::tuning::{ROOM_SCORE_METERS, ROOM_SCORE_RADIUS};
 use crate::sim::tuning::CUBE_HALF;
 use crate::sim::Sim;
 use draclyn::{Quat, UiText};
@@ -57,13 +57,14 @@ fn the_scoreboard_stays_world_up_above_the_room_as_it_rotates() {
         let panel = *world.get::<Transform>(score.root).expect("score panel");
         let panel_at = pose.to_world(panel.translation);
         let wanted = pose.translation + Vec3::Y * ROOM_SCORE_RADIUS;
+        let played_rotation = pose.rotation * panel.rotation;
+        let panel_bottom = panel_at - played_rotation * Vec3::Y * (ROOM_SCORE_METERS.y * 0.5);
         assert!(
-            (panel_at - wanted).length() < 1e-4,
-            "the panel stays on the world-space vertical above the room centre: \
-             {panel_at:?} vs {wanted:?}"
+            (panel_bottom - wanted).length() < 1e-4,
+            "the panel's bottom-centre stays on the world-space vertical above the \
+             room centre: {panel_bottom:?} vs {wanted:?}"
         );
 
-        let played_rotation = pose.rotation * panel.rotation;
         let to_eye = (eye - panel_at).normalize();
         assert!(
             (played_rotation * Vec3::Z).dot(to_eye) > 0.999,

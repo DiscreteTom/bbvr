@@ -327,7 +327,7 @@ Every block is the same material: what a block is, is its hit points.
 
 | Constant | Value |
 | --- | --- |
-| Where it stands | Above the room centre on the world-space vertical, on the sphere circumscribing the cube: 72.75 cm from its centre (`sqrt(3) × 42 cm` half-edge). It moves and fades with the room, but its offset does not inherit the room's rotation |
+| Where it stands | The centre of its **bottom edge** is the base position, above the room centre on the world-space vertical and on the sphere circumscribing the cube: 72.75 cm from its centre (`sqrt(3) × 42 cm` half-edge). The panel extends upward from that base. It moves and fades with the room, but its offset does not inherit the room's rotation |
 | Rotation | Rebuilt every frame from the camera position in room space, with its up kept on the world-space vertical, so rotating the room never carries the scoreboard to the side or rolls the text |
 | Canvas and size | 520 × 108 logical pixels over 46 × 9.55 cm |
 | Text | `standing +this-round` while the round gain is non-zero, for example `100 +123`, at 48 canvas pixels. With no gain, only `standing` is shown |

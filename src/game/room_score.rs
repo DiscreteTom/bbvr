@@ -33,7 +33,8 @@ pub fn spawn(world: &mut World, room: Entity) -> RoomScore {
         .get_resource::<CubePose>()
         .map(|pose| pose.rotation)
         .unwrap_or_default();
-    let at = up_in_room(rotation) * ROOM_SCORE_RADIUS;
+    let base = panel_base_in_room(rotation);
+    let at = base + Vec3::Y * (ROOM_SCORE_METERS.y * 0.5);
     let root = world
         .spawn((
             UiPresenter::panel(ROOM_SCORE_CANVAS, ROOM_SCORE_METERS),
@@ -87,14 +88,38 @@ pub fn update(world: &mut World, dt: f32) {
         return;
     };
     let up = up_in_room(rotation);
-    let at = up * ROOM_SCORE_RADIUS;
+    let base = panel_base_in_room(rotation);
+    let (at, panel_rotation) = score_panel_pose(base, up, eye);
     let Some(mut transform) = world.get_mut::<Transform>(score.root) else {
         return;
     };
     transform.translation = at;
-    let out = (eye - at).normalize_or(Vec3::Z);
-    transform.rotation = face_rotation(up, out);
+    transform.rotation = panel_rotation;
     transform.scale = Vec3::splat(pulse);
+}
+
+/// The middle of the score panel's bottom edge, in the room's own frame.
+fn panel_base_in_room(rotation: draclyn::Quat) -> Vec3 {
+    up_in_room(rotation) * ROOM_SCORE_RADIUS
+}
+
+/// Place a panel with its bottom-centre on `base`, upright toward the world-up
+/// direction, and facing `eye`. The panel transform is its centre, so the
+/// centre moves by half its local height as the facing direction settles.
+fn score_panel_pose(base: Vec3, up: Vec3, eye: Vec3) -> (Vec3, draclyn::Quat) {
+    let half_height = ROOM_SCORE_METERS.y * 0.5;
+    let mut normal = (eye - base).normalize_or(Vec3::Z);
+    let mut rotation = face_rotation(up, normal);
+    let mut center = base + rotation * Vec3::Y * half_height;
+    // Facing is defined from the centre, while the bottom stays on `base`.
+    // Two or three refinements settle the tilted centre for every useful
+    // viewing angle without an awkward closed-form special case.
+    for _ in 0..3 {
+        normal = (eye - center).normalize_or(Vec3::Z);
+        rotation = face_rotation(up, normal);
+        center = base + rotation * Vec3::Y * half_height;
+    }
+    (center, rotation)
 }
 
 /// World up in the room's own frame.
@@ -105,7 +130,7 @@ fn up_in_room(rotation: draclyn::Quat) -> Vec3 {
 /// Where the score panel stands in the room's own space.
 pub(crate) fn anchor(world: &World) -> Option<Vec3> {
     let rotation = world.get_resource::<CubePose>()?.rotation;
-    Some(up_in_room(rotation) * ROOM_SCORE_RADIUS)
+    Some(panel_base_in_room(rotation))
 }
 
 /// Hold one damage point back from the displayed score while its `+1` flies.

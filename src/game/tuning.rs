@@ -134,8 +134,7 @@ pub const MENU_HINT_DIM_SECS: f32 = 0.30;
 pub const MENU_HINT_FADE_SECS: f32 = 0.35;
 pub const MENU_HINT_BRIGHT_SECS: f32 = 0.80;
 
-/// The run score that stands above the room, on the sphere circumscribing the
-/// cube.
+/// The run score whose bottom edge stands on the sphere circumscribing the cube.
 pub const ROOM_SCORE_CANVAS: Vec2 = Vec2::new(520.0, 108.0);
 pub const ROOM_SCORE_METERS: Vec2 = Vec2::new(0.46, 0.0955);
 /// `sqrt(3) * CUBE_HALF`: the distance from the cube's centre to any corner.

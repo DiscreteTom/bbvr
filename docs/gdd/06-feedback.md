@@ -327,11 +327,12 @@ the list of the runs it is measured by.
 
 - A second score readout stands above the room itself, showing
   `standing +this-round` (for example `100 +123`). While this round's gain is
-  zero, it shows only the standing score rather than a `+0` suffix. It stays on
-  the world-space vertical above the room centre, on the sphere circumscribing
-  the cube, and turns square-on to the camera instead of inheriting the room's
-  rotation. Turning the room therefore never carries the scoreboard around to
-  its side or rolls the text.
+  zero, it shows only the standing score rather than a `+0` suffix. Its bottom
+  centre is the base anchor: that point stays on the world-space vertical above
+  the room centre, on the sphere circumscribing the cube, while the panel grows
+  upward from it. It turns square-on to the camera instead of inheriting the
+  room's rotation. Turning the room therefore never carries the scoreboard
+  around to its side or rolls the text.
 - Every hit point removed from a block, whether by a ball or a laser, starts a
   small cube in the struck block's colour on the visible side of the cell. It
   tumbles, first scales up, then scales down and fades while flying to the score
