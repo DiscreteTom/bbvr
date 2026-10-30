@@ -43,3 +43,30 @@ fn a_menu_impact_uses_the_run_s_collision_voice() {
         "the menu reuses the run's collision clip and pitch"
     );
 }
+
+#[test]
+fn a_hit_shard_uses_the_blocks_colour_before_damage() {
+    let mut world = world();
+    let cell = (4, 4, 4);
+    {
+        let mut game = world.resource_mut::<Game>();
+        game.0.field.clear();
+        game.0.field.set(
+            cell.0,
+            cell.1,
+            cell.2,
+            crate::sim::grid::Entry::Block(crate::sim::grid::Block { hp: 7 }),
+        );
+    }
+
+    assert_eq!(
+        hit_color(&world, cell, false),
+        crate::game::tuning::block_color(8),
+        "one hit leaves seven points, so the shard wears the colour the block had on contact"
+    );
+    assert_eq!(
+        hit_color(&world, cell, true),
+        crate::game::tuning::block_color(1),
+        "a destroyed block can only have been on its last hit point"
+    );
+}

@@ -1,7 +1,7 @@
 use super::*;
 use draclyn::UiText;
 
-use crate::game::components::Game;
+use crate::game::components::{Aim, Game};
 use crate::game::flow;
 use crate::sim::Sim;
 
@@ -31,22 +31,22 @@ fn shown_score(world: &mut World) -> String {
 }
 
 #[test]
-fn every_damaged_block_starts_its_own_plus_one() {
+fn every_damaged_block_starts_its_own_shard() {
     let mut world = popup_world();
     world.resource_mut::<Game>().0.score = 12;
 
-    spawn_for_damage(&mut world, (4, 4, 4));
-    spawn_for_damage(&mut world, (5, 4, 4));
+    spawn_for_damage(&mut world, (4, 4, 4), block_color(4));
+    spawn_for_damage(&mut world, (5, 4, 4), block_color(7));
 
     assert_eq!(
         world.resource::<ScorePopups>().active.len(),
         2,
-        "one collision makes one popup"
+        "one collision makes one cube"
     );
     assert_eq!(
         shown_score(&mut world),
         "0 +10",
-        "both +1s are held back until they reach the scoreboard"
+        "both damage cubes are held back until they reach the scoreboard"
     );
 }
 
@@ -57,7 +57,7 @@ fn the_popup_grows_then_shrinks_while_flying_and_credits_one_point() {
     assert_eq!(shown_score(&mut world), "0 +10");
 
     world.resource_mut::<Game>().0.score = 11;
-    spawn_for_damage(&mut world, (4, 4, 4));
+    spawn_for_damage(&mut world, (4, 4, 4), block_color(4));
     let popup = world.resource::<ScorePopups>().active[0].entity;
     let start = world.resource::<ScorePopups>().active[0].start;
     assert_eq!(
@@ -102,9 +102,9 @@ fn the_popup_grows_then_shrinks_while_flying_and_credits_one_point() {
 fn two_popups_credit_the_ui_one_at_a_time() {
     let mut world = popup_world();
     world.resource_mut::<Game>().0.score = 12;
-    spawn_for_damage(&mut world, (4, 4, 4));
+    spawn_for_damage(&mut world, (4, 4, 4), block_color(4));
     update(&mut world, ROOM_SCORE_POPUP_SECS * 0.85);
-    spawn_for_damage(&mut world, (5, 4, 4));
+    spawn_for_damage(&mut world, (5, 4, 4), block_color(9));
     assert_eq!(shown_score(&mut world), "0 +10");
 
     update(&mut world, ROOM_SCORE_POPUP_SECS * 0.2);
@@ -126,7 +126,7 @@ fn two_popups_credit_the_ui_one_at_a_time() {
 fn the_scoreboard_text_pulses_when_a_plus_one_arrives() {
     let mut world = popup_world();
     world.resource_mut::<Game>().0.score = 11;
-    spawn_for_damage(&mut world, (4, 4, 4));
+    spawn_for_damage(&mut world, (4, 4, 4), block_color(4));
     let root = world.resource::<super::super::room_score::RoomScore>().root;
 
     update(&mut world, ROOM_SCORE_POPUP_SECS);
@@ -146,4 +146,32 @@ fn the_scoreboard_text_pulses_when_a_plus_one_arrives() {
         Vec3::ONE,
         "and it settles back to its normal size"
     );
+}
+
+#[test]
+fn a_damage_popup_is_a_small_cube_in_the_struck_blocks_colour() {
+    let mut world = popup_world();
+    let color = block_color(13);
+
+    spawn_for_damage(&mut world, (4, 4, 4), color);
+
+    let popup = world.resource::<ScorePopups>().active[0].entity;
+    let mesh = world.get::<Mesh3D>(popup).expect("the popup mesh");
+    assert!(
+        mesh.texture.is_none(),
+        "the popup is geometry, not a +1 bitmap"
+    );
+    assert_eq!(
+        (mesh.color.r, mesh.color.g, mesh.color.b, mesh.color.a),
+        (color.r, color.g, color.b, 1.0),
+        "the shard keeps the colour of the block it came from"
+    );
+    assert_eq!(
+        mesh.vertices.len(),
+        24,
+        "the popup is a cube rather than a flat card"
+    );
+    assert!(!mesh.unlit, "the shard uses the field's lit PBR material");
+    assert_eq!(mesh.metallic, 0.0);
+    assert_eq!(mesh.roughness, 0.5);
 }

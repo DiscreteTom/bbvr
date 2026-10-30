@@ -5,8 +5,9 @@
 //! in one place.
 
 use draclyn::ecs::prelude::{Entity, World};
-use draclyn::Vec3;
+use draclyn::{Color, Vec3};
 
+use super::components::Game;
 use super::muzzle_fx::{self, Moment as MuzzleMoment};
 
 /// A ball leaving the muzzle.
@@ -42,8 +43,28 @@ pub(crate) fn block_hit(world: &mut World, cell: (i32, i32, i32), destroyed: boo
     if destroyed {
         super::effects::break_burst(world, cell);
     }
-    super::score_popup::spawn_for_damage(world, cell);
+    super::score_popup::spawn_for_damage(world, cell, hit_color(world, cell, destroyed));
     super::audio::play_impact(world, super::effects::world_at(world, cell), destroyed);
+}
+
+/// The colour the struck block wore when the hit landed.
+///
+/// Damage is applied before events reach the view. A surviving block therefore
+/// shows the colour of its new hit-point total plus the one just removed; a
+/// destroyed block is always the one-hit-point colour. Reading the field rather
+/// than the already-updated surface mesh keeps the debris colour the same for a
+/// ball hit and a later point on a laser sweep.
+fn hit_color(world: &World, cell: (i32, i32, i32), destroyed: bool) -> Color {
+    let hp_before = if destroyed {
+        1
+    } else {
+        world
+            .get_resource::<Game>()
+            .and_then(|game| game.0.field.get(cell.0, cell.1, cell.2).block())
+            .map(|block| block.hp.saturating_add(1))
+            .unwrap_or(1)
+    };
+    super::tuning::block_color(hp_before)
 }
 
 #[cfg(test)]

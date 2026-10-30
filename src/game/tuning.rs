@@ -141,7 +141,7 @@ pub const ROOM_SCORE_METERS: Vec2 = Vec2::new(0.46, 0.0955);
 /// `sqrt(3) * CUBE_HALF`: the distance from the cube's centre to any corner.
 pub const ROOM_SCORE_RADIUS: f32 = crate::sim::tuning::CUBE_HALF * 1.732_050_8;
 pub const ROOM_SCORE_FONT: f32 = 48.0;
-pub const ROOM_SCORE_POPUP_HEIGHT: f32 = 0.055;
+pub const ROOM_SCORE_POPUP_CUBE_SIZE: f32 = 0.032;
 pub const ROOM_SCORE_POPUP_LIFT: f32 = 0.012;
 pub const ROOM_SCORE_POPUP_SECS: f32 = 0.55;
 pub const ROOM_SCORE_POPUP_PEAK: f32 = 1.55;

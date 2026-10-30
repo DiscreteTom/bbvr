@@ -331,7 +331,7 @@ Every block is the same material: what a block is, is its hit points.
 | Canvas and size | 520 × 108 logical pixels over 46 × 9.55 cm |
 | Text | `standing +this-round` while the round gain is non-zero, for example `100 +123`, at 48 canvas pixels. With no gain, only `standing` is shown |
 | Round boundary | The completed round's gain is banked into the standing score and the new round starts with the standing score alone; `+0` is omitted |
-| Damage popup | One `+1` per hit point removed from a block by either a ball or a laser. It starts 1.2 cm off the visible face of the struck block, is 5.5 cm tall at its page aspect, begins at 100% scale, reaches 155% at 24% of its flight, then shrinks to 72% and fades over the final 18% |
+| Damage popup | One 3.2 cm block-coloured cube per hit point removed by either a ball or a laser. It starts 1.2 cm off the visible face of the struck block, tumbles in flight, begins at 100% scale, reaches 155% at 24% of its flight, then shrinks to 72% and fades over the final 18% |
 | Damage flight | 0.55 s to the room score panel, eased from the struck cell with a 1.2 cm-room-local arc. The score panel holds each point back until its popup arrives, then advances by exactly 1 |
 | Score arrival pulse | Each arriving point grows the scoreboard to 116% over 30% of a 0.22 s pulse, then eases back to 100%. A later arrival restarts the pulse |
 | Look | Dark 92%-opaque slate, blue-steel border and near-white text; fades and hides with the run |

@@ -1,16 +1,15 @@
-//! The `+1` each block damage makes on its way to the room score.
+//! The block-coloured cube each hit makes on its way to the room score.
 //!
 //! A hit already flashes its block, but the score is often above the player's
-//! view. The popup starts on the visible side of the struck cell, grows once,
-//! then shrinks while flying to the scoreboard. Its arrival releases the one
-//! damage point the scoreboard held back when the hit happened.
+//! view. A small cube in the struck block's colour starts on the visible side
+//! of the cell, tumbles, grows once, then shrinks while flying to the scoreboard.
+//! Its arrival releases the one damage point the scoreboard held back when the
+//! hit happened.
 
 use draclyn::ecs::prelude::{ChildOf, Entity, Resource, World};
-use draclyn::{Color, Mesh3D, Quat, Transform, Vec2, Vec3};
+use draclyn::{Color, Mesh3D, Quat, Transform, Vec3};
 
-use crate::game::components::{Aim, CubePose};
-use crate::game::digits::NumberPage;
-use crate::game::hp_text::face_rotation;
+use crate::game::components::CubePose;
 use crate::game::tuning::*;
 use crate::sim::grid::cell_center;
 
@@ -18,21 +17,19 @@ struct Popup {
     entity: Entity,
     start: Vec3,
     elapsed: f32,
+    color: Color,
+    spin: Vec3,
 }
 
 /// The damage popups still flying toward the scoreboard.
 #[derive(Resource)]
 pub struct ScorePopups {
-    page: NumberPage,
     active: Vec<Popup>,
 }
 
 impl ScorePopups {
     pub fn new() -> Self {
-        Self {
-            page: NumberPage::build(),
-            active: Vec::new(),
-        }
+        Self { active: Vec::new() }
     }
 
     #[cfg(test)]
@@ -75,7 +72,9 @@ pub fn update(world: &mut World, dt: f32) {
             .unwrap_or(Vec3::Y);
         let arc = (progress * core::f32::consts::PI).sin() * ROOM_SCORE_POPUP_LIFT;
         let at = popup.start + (target - popup.start) * eased + up * arc;
-        let rotation = face_eye(world, at);
+        let rotation = Quat::from_rotation_x(popup.spin.x * popup.elapsed)
+            * Quat::from_rotation_y(popup.spin.y * popup.elapsed)
+            * Quat::from_rotation_z(popup.spin.z * popup.elapsed);
         let scale = scale_at(progress);
         let alpha = if progress > 0.82 {
             (1.0 - progress) / 0.18
@@ -88,12 +87,7 @@ pub fn update(world: &mut World, dt: f32) {
             transform.scale = Vec3::splat(scale);
         }
         if let Some(mut mesh) = world.get_mut::<Mesh3D>(popup.entity) {
-            mesh.color = Color::rgba(
-                ROOM_SCORE_TEXT_COLOR.r,
-                ROOM_SCORE_TEXT_COLOR.g,
-                ROOM_SCORE_TEXT_COLOR.b,
-                alpha,
-            );
+            mesh.color = Color::rgba(popup.color.r, popup.color.g, popup.color.b, alpha);
         }
         live.push(popup);
     }
@@ -116,7 +110,7 @@ pub(crate) fn clear(world: &mut World) {
 ///
 /// This is called by the shared block-hit feedback, so every source of block
 /// damage gets the same flight and score credit.
-pub(crate) fn spawn_for_damage(world: &mut World, cell: (i32, i32, i32)) {
+pub(crate) fn spawn_for_damage(world: &mut World, cell: (i32, i32, i32), color: Color) {
     if world.get_resource::<ScorePopups>().is_none() {
         world.insert_resource(ScorePopups::new());
     }
@@ -128,34 +122,27 @@ pub(crate) fn spawn_for_damage(world: &mut World, cell: (i32, i32, i32)) {
         return;
     };
     let center = cell_center(cell.0, cell.1, cell.2);
-    let (offset, rotation) = super::marker::facing(world)
-        .map(|facing| facing.place(center, block_size() * 0.5 + ROOM_SCORE_POPUP_LIFT))
+    let (offset, _) = super::marker::facing(world)
+        .map(|facing| {
+            facing.place(
+                center,
+                block_size() * 0.5 + ROOM_SCORE_POPUP_CUBE_SIZE * 0.5 + ROOM_SCORE_POPUP_LIFT,
+            )
+        })
         .unwrap_or((
-            Vec3::Y * (block_size() * 0.5 + ROOM_SCORE_POPUP_LIFT),
+            Vec3::Y
+                * (block_size() * 0.5 + ROOM_SCORE_POPUP_CUBE_SIZE * 0.5 + ROOM_SCORE_POPUP_LIFT),
             Quat::IDENTITY,
         ));
     let start = center + offset;
-    let (size, tile) = {
-        let popups = world.resource::<ScorePopups>();
-        (
-            Vec2::new(
-                ROOM_SCORE_POPUP_HEIGHT * popups.page.aspect(),
-                ROOM_SCORE_POPUP_HEIGHT,
-            ),
-            popups.page.plus_one(),
-        )
-    };
-    let mut mesh = Mesh3D::quad(size, ROOM_SCORE_TEXT_COLOR)
-        .textured(tile)
+    let mesh = Mesh3D::cube(ROOM_SCORE_POPUP_CUBE_SIZE, color)
         .blended()
         .single_sided();
-    mesh.unlit = true;
     let entity = world
         .spawn((
             mesh,
             Transform {
                 translation: start,
-                rotation,
                 ..Default::default()
             },
             ChildOf(room),
@@ -165,20 +152,17 @@ pub(crate) fn spawn_for_damage(world: &mut World, cell: (i32, i32, i32)) {
         entity,
         start,
         elapsed: 0.0,
+        color,
+        spin: spin_for(cell),
     });
     super::room_score::begin_damage(world);
 }
 
-fn face_eye(world: &World, at: Vec3) -> Quat {
-    let Some(pose) = world.get_resource::<CubePose>() else {
-        return Quat::IDENTITY;
-    };
-    let eye = world
-        .get_resource::<Aim>()
-        .map(|aim| aim.head)
-        .unwrap_or(pose.to_world(at) + Vec3::Z);
-    let out = (eye - pose.to_world(at)).normalize_or(Vec3::NEG_Z);
-    pose.rotation.inverse() * face_rotation(Vec3::Y, out)
+/// A deterministic tumble for a shard from `cell`, so a row of hits does not
+/// move as one rigid block.
+fn spin_for(cell: (i32, i32, i32)) -> Vec3 {
+    let phase = cell.0 as f32 * 0.37 + cell.1 as f32 * 0.61 + cell.2 as f32 * 0.83;
+    Vec3::new(4.0 + phase, 5.2 + phase * 0.7, 6.4 + phase * 1.3)
 }
 
 fn smoothstep(t: f32) -> f32 {
