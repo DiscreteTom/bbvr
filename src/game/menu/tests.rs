@@ -188,6 +188,16 @@ fn label_text(world: &World, presenter: Entity) -> String {
         .expect("the presenter owns engine-rendered text")
 }
 
+fn label_style(world: &World, presenter: Entity) -> &UiText {
+    let children = world
+        .get::<Children>(presenter)
+        .expect("the presenter owns its label");
+    children
+        .iter()
+        .find_map(|child| world.get::<UiText>(*child))
+        .expect("the presenter owns engine-rendered text")
+}
+
 fn aim_at(app: &mut App, item: Item) {
     let menu = app.world.resource::<MainMenu>();
     let root = menu.root.expect("an open menu");
@@ -1432,6 +1442,47 @@ fn every_menu_label_is_reachable_from_the_layout_root() {
             app.world
                 .get::<ChildOf>(app.world.resource::<MainMenu>().root.expect("root"))
                 .map(|parent| parent.0),
+        );
+    }
+}
+
+#[test]
+fn every_floating_word_has_an_outline_but_no_panel() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    let menu = app.world.resource::<MainMenu>();
+    let presenters = menu
+        .items
+        .iter()
+        .map(|cube| cube.visual.label)
+        .chain(std::iter::once(
+            menu.hint.expect("the title instruction").presenter,
+        ));
+
+    for presenter in presenters {
+        let text = label_style(&app.world, presenter);
+        assert!(
+            text.outline_size >= crate::game::tuning::MENU_TEXT_OUTLINE,
+            "a floating word needs a readable outline in AR: {text:?}"
+        );
+        let outline = text
+            .outline_color
+            .expect("the menu sets its outline colour");
+        assert!(
+            outline.a == 1.0 && outline.r < 0.1 && outline.g < 0.1 && outline.b < 0.15,
+            "the outline is a dark glyph-shaped contrast edge, not a pale card: {outline:?}"
+        );
+        let children = app
+            .world
+            .get::<Children>(presenter)
+            .expect("the presenter owns its label");
+        assert_eq!(
+            children
+                .iter()
+                .filter(|child| app.world.get::<UiText>(**child).is_none())
+                .count(),
+            0,
+            "the word does not get a panel or other backing quad"
         );
     }
 }

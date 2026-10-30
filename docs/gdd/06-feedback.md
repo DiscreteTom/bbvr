@@ -312,6 +312,8 @@ the list of the runs it is measured by.
   from behind.
 - The panel is the whole of the interface, and it is deliberately thin: the
   round, the score and the run's own timer, and nothing else but the controls.
+  Its slate is 90% opaque in both views, so passthrough cannot soften the
+  contrast around the glyphs.
 
 - A second score readout stands above the room itself, showing
   `standing +this-round` (for example `100 +123`). While this round's gain is

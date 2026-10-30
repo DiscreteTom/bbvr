@@ -119,6 +119,13 @@ pub const UI_LANGUAGE_ZH_COLOR: Color = Color::rgb(0.90, 0.45, 0.72);
 pub const UI_GALLERY_BALL_COLOR: Color = Color::rgb(0.32, 0.82, 0.90);
 pub const UI_GALLERY_GUN_COLOR: Color = Color::rgb(0.70, 0.50, 1.0);
 pub const UI_GALLERY_DEVICE_COLOR: Color = Color::rgb(0.95, 0.70, 0.24);
+/// The outline behind a floating menu word.
+///
+/// The cube labels stand directly in the player's room in AR passthrough. A
+/// dark outline follows the glyph shapes and keeps their edges above the
+/// camera feed without putting a rectangular card behind every word.
+pub const MENU_TEXT_OUTLINE: f32 = 2.0;
+pub const MENU_TEXT_OUTLINE_COLOR: Color = Color::rgb(0.015, 0.025, 0.04);
 /// The title instruction's relaxed pulse: a short dark beat, smooth fades, and
 /// a longer rest at full brightness.
 pub const MENU_HINT_DIM_SECS: f32 = 0.30;
@@ -139,7 +146,7 @@ pub const ROOM_SCORE_POPUP_PEAK: f32 = 1.55;
 pub const ROOM_SCORE_POPUP_END: f32 = 0.72;
 pub const ROOM_SCORE_PULSE_SECS: f32 = 0.22;
 pub const ROOM_SCORE_PULSE_PEAK: f32 = 1.16;
-pub const ROOM_SCORE_BACKDROP: Color = Color::rgba(0.025, 0.04, 0.065, 0.84);
+pub const ROOM_SCORE_BACKDROP: Color = Color::rgba(0.025, 0.04, 0.065, 0.92);
 pub const ROOM_SCORE_BORDER: Color = Color::rgba(0.42, 0.70, 0.95, 0.9);
 pub const ROOM_SCORE_TEXT_COLOR: Color = Color::rgb(0.94, 0.98, 1.0);
 /// Where the barrel's centre sits along the gun's own axis, in meters behind the
@@ -221,8 +228,8 @@ pub const READOUT_WEB_OUT: f32 = 0.09;
 pub const READOUT_WEB_UP: f32 = 0.03;
 /// The readout's own look: a dark slate the light text reads on, wherever the
 /// hand is and whatever the room's light is doing.
-pub const READOUT_BACKDROP: Color = Color::rgba(0.03, 0.05, 0.08, 0.78);
-pub const READOUT_BORDER: Color = Color::rgba(0.30, 0.38, 0.50, 0.85);
+pub const READOUT_BACKDROP: Color = Color::rgba(0.03, 0.05, 0.08, 0.90);
+pub const READOUT_BORDER: Color = Color::rgba(0.30, 0.38, 0.50, 0.92);
 pub const READOUT_BORDER_WIDTH: f32 = 2.0;
 pub const READOUT_CORNER: f32 = 18.0;
 pub const READOUT_TEXT_COLOR: Color = Color::rgb(0.88, 0.94, 1.0);

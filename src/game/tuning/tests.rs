@@ -104,3 +104,16 @@ fn the_particle_moments_use_three_distinct_colours() {
         );
     }
 }
+
+#[test]
+fn panel_backed_passthrough_text_stays_opaque() {
+    for (name, color) in [
+        ("room score", ROOM_SCORE_BACKDROP),
+        ("hand readout", READOUT_BACKDROP),
+    ] {
+        assert!(
+            color.a >= 0.90,
+            "{name} must keep their contrast over an arbitrary camera feed: {color:?}"
+        );
+    }
+}
