@@ -260,13 +260,13 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   between the player and the text. Stepping aside is a fade on the run's side,
   not a cut (see
   [The interface fades, and one layer moves at a time](#the-interface-fades-and-one-layer-moves-at-a-time)).
-- The title is the exception that makes the menu playable: the room and readout
+- The title is the exception that makes the menu playable: the room and its panel
   step aside, but the gun stays in the player's hand and the ammunition counter
   is hidden. The floating cubes and the gun's straight laser are the title
   interface.
 - **The pause menu is the one panel that does not put the room aside**, because
   the run it stands over is the thing the player is deciding about: the room, the
-  gun and the readout on their hands go on being drawn behind it, and a paused
+  gun and the panel above the room go on being drawn behind it, and a paused
   run is read at a glance as a game that is still there (see
   [The pause menu](#the-pause-menu)).
 - The room is also held still: the squeeze, the thumbsticks and the desktop
@@ -345,9 +345,9 @@ stand is the phase's own word:
   drawn over the frame with the swap hidden behind it, is the one thing this game
   cannot do: in passthrough AR the app is drawn over the player's own room, and a
   black veil is a black veil stretched across it.
-- What fades on the run's side is everything the run *is*: the room and its
-  field, the numbers on the blocks, the gun, the balls in the air, and the readout
-  on the player's hands. They arrive and leave as one thing. The title keeps the
+- What fades on the run's side is everything the run *is*: the room, its panel,
+  its field, the numbers on the blocks, the gun and the balls in the air. They
+  arrive and leave as one thing. The title keeps the
   gun visible as the menu's input, while hiding the magazine count that belongs
   to a run.
 - **The interface's own screens fade through a transparent seam.** Opening the

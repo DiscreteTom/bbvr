@@ -170,7 +170,7 @@ pub struct Sim {
     ///
     /// This is the run's own clock, not [`Sim::elapsed`]: it ticks on every
     /// frame the run is live, whether the player is aiming or a volley is out,
-    /// and it stops with the run. The readout is what shows it.
+    /// and it stops with the run. The room panel is what shows it.
     pub run_secs: f32,
     /// Simulated seconds the round that just ended took, volley included.
     pub last_round_secs: f32,
@@ -331,14 +331,20 @@ impl Sim {
     /// The room scoreboard's line for a displayed total that may deliberately
     /// lag the simulation while damage gains are still flying to the panel.
     pub fn room_score_text_for(&self, shown: u64) -> String {
-        let standing = self.score_before_round();
-        let standing = standing.min(shown);
-        let gain = shown - standing;
+        let (standing, gain) = self.score_parts_for(shown);
         if gain == 0 {
             standing.to_string()
         } else {
             format!("{standing} +{gain}")
         }
+    }
+
+    /// Split a displayed total into the score banked before this round and the
+    /// gain earned in it. A displayed total that lags the simulation can sit
+    /// below the standing score while earlier damage is still in flight.
+    pub fn score_parts_for(&self, shown: u64) -> (u64, u64) {
+        let standing = self.score_before_round().min(shown);
+        (standing, shown - standing)
     }
 
     /// Call the whole volley home, wherever it has got to.

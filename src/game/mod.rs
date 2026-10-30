@@ -44,7 +44,6 @@ pub mod pause;
 pub mod perf;
 pub mod physics;
 pub mod pickup_text;
-pub mod readout;
 pub mod recall;
 pub mod recenter;
 pub mod room_score;
@@ -111,7 +110,6 @@ pub fn build_game(app: &mut App) {
     let (gun_ghost, ghost_styles) = spawn::spawn_gun_ghost(app, cube.root);
     let aim_highlight = highlight::spawn(&mut app.world);
     let magazine = magazine::spawn(&mut app.world, gun.root);
-    let readout = readout::spawn(&mut app.world);
 
     app.world.insert_resource(RigRefs {
         origin,
@@ -180,7 +178,6 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(ghost::Ghost::new(gun_ghost));
     app.world.insert_resource(growth::Growth::default());
     app.world.insert_resource(aim_highlight);
-    app.world.insert_resource(readout);
     app.world.insert_resource(room_score);
     app.world.insert_resource(Views::default());
     app.world.insert_resource(hp_text::HpText::new());

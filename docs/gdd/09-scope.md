@@ -57,8 +57,8 @@ In:
   magazine and the numbers — so *continue* picks it back up from the title
   screen and a run outlives the session that played it. A finished run leaves
   nothing behind.
-- A readout panel riding each of the player's hands, standing in for the readouts
-  that have no physical form yet.
+- A run panel above the cube room carrying the round, score, timer and controls;
+  the player's hands carry no UI.
 - A laser's beam sweeping the lines it cleared, and a collected pickup flying to
   the player.
 - Either hand can aim the gun, and either hand can hold the cube.
@@ -79,7 +79,7 @@ Out:
 - A shop and a currency, if the game needs a meta layer.
 - Additional device types beyond the golden mystery placeholder.
 - More ball appearances and impact sound families beyond the first catalogue.
-- A readout built out of objects in the room rather than a panel on the hand.
+- A run readout built out of objects in the room rather than a panel above it.
 
 ## Constraints that apply to every phase
 

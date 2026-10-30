@@ -103,8 +103,6 @@ pub fn drive_world(world: &mut World) {
     sync_gun(world, dt);
     super::magazine::update(world);
     super::ghost::update(world);
-    // The readout last: it shows the frame everything else has already settled.
-    super::readout::update(world, dt);
     // And the meter closes: a second of frames is written down as it goes by.
     super::perf::end(world);
 }
@@ -133,7 +131,7 @@ fn step_aside(world: &mut World) {
     };
     let alpha = super::fade::run_alpha(world);
     // The floating-cube title uses the run's own gun as its pointer, so the gun
-    // stays in hand while the rest of the run (the room, balls and readouts)
+    // stays in hand while the rest of the run (the room and balls)
     // steps aside.
     let gun_alpha = if super::menu::is_open(world) || super::block_ui::is_active(world) {
         1.0
@@ -231,9 +229,9 @@ fn handle_events(world: &mut World, walls: &[super::touches::WallHit]) {
     super::effects::on_events(world, &events);
     super::audio::play(world, &events, walls);
     super::wall_fx::on_hits(world, walls);
-    // A refused trigger is answered on the readout as well as in the sound:
+    // A refused trigger is answered on the room panel as well as in the sound:
     // this is what turns the red aim line into a reason the player can read.
-    super::readout::on_events(world, &events);
+    super::room_score::on_events(world, &events);
     // And the same events in the gun hand: the one channel that reaches the
     // player with their eyes on the cube.
     super::haptics::on_events(world, &events);

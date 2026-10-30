@@ -109,7 +109,7 @@ fn the_particle_moments_use_three_distinct_colours() {
 fn panel_backed_passthrough_text_stays_opaque() {
     for (name, color) in [
         ("room score", ROOM_SCORE_BACKDROP),
-        ("hand readout", READOUT_BACKDROP),
+        ("room panel", ROOM_SCORE_BACKDROP),
     ] {
         assert!(
             color.a >= 0.90,

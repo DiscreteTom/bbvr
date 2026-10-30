@@ -303,56 +303,25 @@ Every block is the same material: what a block is, is its hit points.
 | Window frame | Bright cyan, lit; closed faces dark steel |
 | Desktop stand-in | Middle mouse drag turns it, `R` recentres it |
 
-## The readout
+## The room panel
 
 | Constant | Value |
 | --- | --- |
-| Where it is | On each of the player's hands, one panel apiece, standing in the **web between the thumb and the index finger** — the crook a fist closed around the gun's grip leaves open. 9 cm out past the pose's own palm centre (measured from the middle of the hand, not the skin) toward the finger bases, and 3 cm up the hand, which is what keeps it clear of the barrel the gun is drawn along; it is centred across the hand |
-| How it is turned | The turn the counter on the gun wears, worn off the **aim pose of the hand carrying it**: the panel **stands across the view** rather than lying on the hand. Its long edge runs across, its top edge up, and its face leans back up toward the eye by the counter's own tilt. So the run is read off the hand already holding the gun, with no wrist turned for it |
-| Tilt | **The ammunition text's own turn** on the gun (`MAGAZINE_TEXT_TILT`, 0.6 rad up toward the eye looking along the gun), worn off each hand's own aim pose. The run's numbers lean the way the balls left in the gun lean — on the gun hand exactly like the text beside it, which is worn in that same pose — and each panel follows the hand it is on, so working one hand never turns the other hand's readout. The lean cannot be written in the *grip* frame instead: the base transform a runtime puts between a hand's grip pose and its wand's aim pose, per controller profile, would lean the panel off from the counter by that much. The place is the hand's web; the tilt is the wand's of the hand wearing it |
-| Which way round | The line of numbers reads left to right across the hand on both hands. `+Y` and `-Z` are the same physical directions on the two hands' grip poses, and `X` is the way round that reads the same on either: the pair are one fitting, not two copies |
-| Panel size | 0.36 × 0.075 m, laid out on a 960 × 200 pixel canvas: wide enough for the longest line it ever wears, the English controls |
-| Text height | 26 canvas pixels, which is 9.7 mm of panel: arm's-length reading |
-| Line | The round, the score and the run's timer, at 26 canvas pixels |
+| Where it stands | One panel above the room. The centre of its **bottom edge** is the base position, above the room centre on the world-space vertical and on the sphere circumscribing the cube: 72.75 cm from its centre (`sqrt(3) × 42 cm` half-edge). The panel extends upward from that base. It moves and fades with the room, but its offset does not inherit the room's rotation |
+| Rotation | Rebuilt every frame from the camera position in room space, with its up kept on the world-space vertical, so rotating the room never carries the panel to the side or rolls the text |
+| Canvas and size | 960 × 200 logical pixels over 46 × 9.58 cm |
+| Run line | The round, score and run timer at 36 canvas pixels |
+| Score | `standing +this-round` while the round gain is non-zero, for example `100 +123`. With no gain, only `standing` is shown, so `+0` is omitted |
 | Run timer | The run's own clock, `m:ss`, counting up from the first frame: wall-clock seconds, aiming included, and it stops when an arcade room fills. Endless never stops for a loss. Minutes are not capped, so a long run reads `123:45` rather than wrapping |
 | Controls rows | Three rows under the numbers, at 22 canvas pixels, one per group of controls: the gun (the trigger fires, the empty hand's trigger takes it, and `A` swaps between the VR view and AR passthrough), the hand's other controls (`B` calls all the balls home, and a system-button long press recentres the room) and the room (either stick turns it, squeeze moves it). Each row is centred on the panel rather than left-aligned to the one above it |
-| Refused trigger | The run's numbers give way for 1.4 s to a warning naming why the shot did not happen — aim into the room, or take the gun out of it — worn in the refused red, then the numbers come back |
-| Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
-| Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing. The slate is 90% opaque so passthrough cannot wash out the glyph edges |
-| Back | A blank slate, never the numbers mirrored: the panel's own back is a flat fill of the front's slate at full opacity (`PanelBack::Fill`), so turning the hand over shows the panel's colour rather than the canvas drawn from behind |
-| While a panel is up | Not drawn: the title, gallery, help, the leaderboard, the settings, the credits and the end of a run are the interface while they are up. It is part of the run rather than of the panel, so it fades out with the run and back in with it. **The pause menu is the exception**: it stands over a run that is still being looked at, so the readout stays drawn, and readable, under it |
-| Desktop stand-in | A hand held 20 cm out to the side its arm is on, 24 cm below the eye and 60 cm in front, **holding the wand the way the gun hand holds it** — the handle pointing the way the player is looking, the palm turned in, the fingers wrapped down the far side of the grip — so the panel it carries stands where a hand on the gun carries it: below the eye, flipped up out of the flat |
-
-## The room score
-
-| Constant | Value |
-| --- | --- |
-| Where it stands | The centre of its **bottom edge** is the base position, above the room centre on the world-space vertical and on the sphere circumscribing the cube: 72.75 cm from its centre (`sqrt(3) × 42 cm` half-edge). The panel extends upward from that base. It moves and fades with the room, but its offset does not inherit the room's rotation |
-| Rotation | Rebuilt every frame from the camera position in room space, with its up kept on the world-space vertical, so rotating the room never carries the scoreboard to the side or rolls the text |
-| Canvas and size | 520 × 108 logical pixels over 46 × 9.55 cm |
-| Text | `standing +this-round` while the round gain is non-zero, for example `100 +123`, at 48 canvas pixels. With no gain, only `standing` is shown |
+| Refused trigger | The run's numbers give way for 1.4 s to a warning naming why the shot did not happen — aim into the room, or take the gun out of it — worn in the refused red, then the numbers come back. The controls stay in place |
 | Round boundary | The completed round's gain is banked into the standing score and the new round starts with the standing score alone; `+0` is omitted |
+| Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
+| Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing. The slate is 92% opaque so passthrough cannot wash out the glyph edges |
+| While a panel is up | Not drawn: the title, gallery, help, the leaderboard, the settings, the credits and the end of a run are the interface while they are up. It is part of the run rather than of the panel, so it fades out with the run and back in with it. **The pause menu is the exception**: it stands over a run that is still being looked at, so the room panel stays drawn, and readable, under it |
 | Damage popup | One 3.2 cm block-coloured cube per hit point removed by either a ball or a laser. It starts 1.2 cm off the visible face of the struck block, tumbles in flight, begins at 100% scale, reaches 155% at 24% of its flight, then shrinks to 72% and fades over the final 18% |
-| Damage flight | 0.55 s to the room score panel, eased from the struck cell with a 1.2 cm-room-local arc. The score panel holds each point back until its popup arrives, then advances by exactly 1 |
-| Score arrival pulse | Each arriving point grows the scoreboard to 116% over 30% of a 0.22 s pulse, then eases back to 100%. A later arrival restarts the pulse |
-| Look | Dark 92%-opaque slate, blue-steel border and near-white text; fades and hides with the run |
-
-The panel is placed in the hand's own frame, and that frame is the one OpenXR's
-grip pose defines: `X` is the ray normal to the palm (away from the left hand's
-palm and into the right hand's), `-Y` is the way the fingers point, and `-Z` runs
-from the little finger to the index finger — the way up for a hand closed around
-the gun. A panel in the plane of that hand — out of the palm, as a watch worn
-face-in is, or out of the back of the hand — faces along the grip instead: on the
-hand holding the gun it looks out across the barrel, and its line of numbers runs
-down the barrel, so it would be read edge-on and sideways. This one stands in the
-web instead, turned the way the counter on the gun is turned — off the wand of the
-hand that is wearing it, so each panel follows its own hand: its long edge runs
-across the view, its top edge up it, and its face leaning back up toward the eye.
-
-The panel's own place and turn are written once, in the frame's own axes, and the
-two hands' grip poses are mirror images of each other: the same fitting on the
-other hand is the mirrored one, so the pair read as one panel worn twice rather
-than two copies of it, and neither reads right to left.
+| Damage flight | 0.55 s to the room panel, eased from the struck cell with a 1.2 cm-room-local arc. The panel holds each point back until its popup arrives, then advances by exactly 1 |
+| Score arrival pulse | Each arriving point grows the panel to 116% over 30% of a 0.22 s pulse, then eases back to 100%. A later arrival restarts the pulse |
 
 ## The hands
 
@@ -366,7 +335,7 @@ than two copies of it, and neither reads right to left.
 | Call the volley home | `B` on the right controller; `C` in the desktop preview. Every ball still out, and every ball the magazine has not fired, goes home at once, and the round is over when the last one is caught |
 | Reset the room | Long-press the headset's system button; `R` in the desktop stand-in |
 | The menu | The left controller's menu button; `O` or `Esc` in the desktop preview. A screen opened from the menu closes back to the menu first |
-| The readout's hands | Both: a panel on each, so either hand can be read off and swapping the gun's hand moves neither |
+| The run panel | One panel above the room; the hands carry no UI and swapping the gun's hand moves nothing |
 
 ## Content and gallery
 
@@ -429,7 +398,7 @@ screens keep the instruction above their compact grid without the title.
 ## The pause menu
 
 A small panel standing **over** a stopped run, rather than the full-size screens
-that are read instead of one. The room, the gun and the readout go on being
+that are read instead of one. The room, its panel and the gun go on being
 drawn behind it, so it is sized to leave the room readable around and below it.
 
 | Constant | Value |
@@ -439,7 +408,7 @@ drawn behind it, so it is sized to leave the room readable around and below it.
 | Canvas and size | 800 × 340 pixels over 0.72 × 0.306 m: 0.9 mm of panel per canvas pixel, so a 30 px word is 27 mm, and a little over a third of the width and a third of the height of the full-size screens |
 | Entries | Continue, main menu — side by side in one horizontal row; continue is positive green and main menu is navigation slate |
 | Title | `PAUSED` / `已暂停`, 34 px, at the head of the panel |
-| The run under it | Drawn at full: the room, the field's numbers, the gun, the balls in the air and the readout on the hands. Held still — no squeeze, no sticks, no trigger, no `B`, no clock |
+| The run under it | Drawn at full: the room, its panel, the field's numbers, the gun and the balls in the air. Held still — no squeeze, no sticks, no trigger, no `B`, no clock |
 | Main menu | Leaves the run and returns to the title. The run survives as the save written at its last round end, which is what the menu's *continue* offers |
 
 ## The save

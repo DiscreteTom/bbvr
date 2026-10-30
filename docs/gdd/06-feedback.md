@@ -107,7 +107,7 @@ player has to be able to tell before they pull, not only after.
 - A refused pull still makes a sound — the growth's knock — so a player who
   pulls without watching the line hears that no shot happened rather than
   hearing a shot go somewhere.
-- A refused pull also says *why* on the readout: the run's numbers give way for
+- A refused pull also says *why* on the room panel: the run's numbers give way for
   a moment to a short line naming the refusal — aiming into the room, or taking
   the gun back out of it — and then come back. The red line answers a look; the
   warning answers a pull.
@@ -306,33 +306,21 @@ the list of the runs it is measured by.
   gun, together with its catch feedback, showing the temporary `+1` before it
   joins the next round's magazine. The remaining side counts down one ball at a
   time as the stream leaves and back up as each ball is caught.
-- The run's numbers — the round, the score and how long the run has been going —
-  are on a panel riding each of the player's hands, one apiece, standing in the
-  **web between the thumb and the index finger**: the crook a hand closed around
-  the gun's grip leaves open, which is where that hand looks back at the player.
-  The run is read by glancing down at the hand that is already holding the gun,
-  with no wrist turned for it, and either hand will do.
-- The panels move and turn with the hands, standing in the web and clear of the
-  barrel the gun is drawn with: reading one costs a glance, not a turned wrist.
-  It is an object with a place in the room, not a label on the player's face, and
-  nothing the player has to read ever follows their head.
-- Turning the hand over puts the readout away, so its back is the same slate as
-  its front and never the numbers mirrored: a world panel is a card, and this
-  one's back is a flat fill of the panel's own slate rather than the canvas drawn
-  from behind.
-- The panel is the whole of the interface, and it is deliberately thin: the
-  round, the score and the run's own timer, and nothing else but the controls.
-  Its slate is 90% opaque in both views, so passthrough cannot soften the
-  contrast around the glyphs.
-
-- A second score readout stands above the room itself, showing
-  `standing +this-round` (for example `100 +123`). While this round's gain is
-  zero, it shows only the standing score rather than a `+0` suffix. Its bottom
-  centre is the base anchor: that point stays on the world-space vertical above
-  the room centre, on the sphere circumscribing the cube, while the panel grows
-  upward from it. It turns square-on to the camera instead of inheriting the
-  room's rotation. Turning the room therefore never carries the scoreboard
-  around to its side or rolls the text.
+- One panel above the cube room carries the run's numbers — the round, the score
+  and how long the run has been going — and the controls. The player's hands
+  carry no UI, so that interface stays with the object being played rather than
+  moving with either controller.
+- The score is written as `standing +this-round` (for example `100 +123`). While
+  this round's gain is zero, it shows only the standing score rather than a
+  `+0` suffix. Its bottom centre is the base anchor: that point stays on the
+  world-space vertical above the room centre, on the sphere circumscribing the
+  cube, while the panel grows upward from it. It turns square-on to the camera
+  instead of inheriting the room's rotation, so turning the room never carries
+  the panel around to its side or rolls the text.
+- The panel's slate is 92% opaque in both views, so passthrough cannot soften
+  the contrast around the glyphs. It is the whole of the run interface and is
+  deliberately thin: the three run numbers, their current-round score gain, and
+  the controls.
 - Every hit point removed from a block, whether by a ball or a laser, starts a
   small cube in the struck block's colour on the visible side of the cell. It
   tumbles, first scales up, then scales down and fades while flying to the score

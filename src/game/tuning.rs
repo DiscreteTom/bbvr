@@ -134,12 +134,22 @@ pub const MENU_HINT_DIM_SECS: f32 = 0.30;
 pub const MENU_HINT_FADE_SECS: f32 = 0.35;
 pub const MENU_HINT_BRIGHT_SECS: f32 = 0.80;
 
-/// The run score whose bottom edge stands on the sphere circumscribing the cube.
-pub const ROOM_SCORE_CANVAS: Vec2 = Vec2::new(520.0, 108.0);
-pub const ROOM_SCORE_METERS: Vec2 = Vec2::new(0.46, 0.0955);
+/// The run panel whose bottom edge stands on the sphere circumscribing the cube.
+///
+/// It carries the run's numbers and the controls. The canvas and the presented
+/// size keep the same aspect, so no text is stretched.
+pub const ROOM_SCORE_CANVAS: Vec2 = Vec2::new(960.0, 200.0);
+pub const ROOM_SCORE_METERS: Vec2 = Vec2::new(0.46, 0.095_833_33);
 /// `sqrt(3) * CUBE_HALF`: the distance from the cube's centre to any corner.
 pub const ROOM_SCORE_RADIUS: f32 = crate::sim::tuning::CUBE_HALF * 1.732_050_8;
-pub const ROOM_SCORE_FONT: f32 = 48.0;
+/// The run's numbers, and the rows of controls under them.
+pub const ROOM_SCORE_FONT: f32 = 36.0;
+pub const ROOM_SCORE_LINE_Y: f32 = 12.0;
+pub const ROOM_SCORE_LINE_HEIGHT: f32 = 64.0;
+pub const ROOM_SCORE_HINT_FONT: f32 = 22.0;
+pub const ROOM_SCORE_HINT_Y: f32 = 86.0;
+pub const ROOM_SCORE_HINT_HEIGHT: f32 = 96.0;
+pub const ROOM_SCORE_HINT_COLOR: Color = Color::rgb(0.62, 0.72, 0.86);
 pub const ROOM_SCORE_POPUP_CUBE_SIZE: f32 = 0.032;
 pub const ROOM_SCORE_POPUP_LIFT: f32 = 0.012;
 pub const ROOM_SCORE_POPUP_SECS: f32 = 0.55;
@@ -150,6 +160,10 @@ pub const ROOM_SCORE_PULSE_PEAK: f32 = 1.16;
 pub const ROOM_SCORE_BACKDROP: Color = Color::rgba(0.025, 0.04, 0.065, 0.92);
 pub const ROOM_SCORE_BORDER: Color = Color::rgba(0.42, 0.70, 0.95, 0.9);
 pub const ROOM_SCORE_TEXT_COLOR: Color = Color::rgb(0.94, 0.98, 1.0);
+/// The warning a refused trigger wears in place of the run's numbers, and how
+/// long it stays there.
+pub const ROOM_SCORE_NOTICE_SECS: f32 = 1.4;
+pub const ROOM_SCORE_NOTICE_COLOR: Color = Color::rgb(1.0, 0.42, 0.34);
 /// Where the barrel's centre sits along the gun's own axis, in meters behind the
 /// muzzle.
 ///
@@ -181,74 +195,6 @@ pub const EYE_HEIGHT: f32 = 1.60;
 /// placement waits for the same thing: a room and a menu put in front of such a
 /// head are put in front of nobody, and the game only gets to place them once.
 pub const TRUSTED_EYE_HEIGHT: f32 = 0.3;
-/// Where the desktop stand-in puts a hand: below the eye and out to the side its
-/// arm is on, and out in front, so the readout it carries sits beside the view
-/// rather than over the middle of it.
-pub const DESKTOP_HAND_OFFSET: Vec3 = Vec3::new(-0.20, -0.24, -0.60);
-
-/// The readout on the player's hands: a panel of `READOUT_CANVAS` logical pixels
-/// presented over `READOUT_METERS` meters, worn by one hand each.
-///
-/// The canvas is the layout, in pixels; the meters are the size the panel is
-/// presented at, and they are what the player sees — the engine draws a world
-/// panel through the camera in the headset and in the desktop preview alike. The
-/// two must keep the same shape, or the text is stretched, and the width is set
-/// by the longest line the panel ever wears — the English controls, at about
-/// 610 px — with room either side of it.
-pub const READOUT_CANVAS: Vec2 = Vec2::new(960.0, 200.0);
-pub const READOUT_METERS: Vec2 = Vec2::new(0.36, 0.075);
-/// Height of the readout's text, in canvas pixels. 26 px at the panel's
-/// 0.375 mm to the pixel is a line 9.7 mm tall: arm's-length reading, not a
-/// label on a wall.
-pub const READOUT_FONT: f32 = 26.0;
-/// Where the line of the run's numbers sits in the canvas, and how tall its row
-/// is.
-pub const READOUT_LINE_Y: f32 = 20.0;
-pub const READOUT_ROW_HEIGHT: f32 = 64.0;
-/// The rows under them, carrying the game's controls: the gun's own line, the
-/// hand's other buttons, and the line for working the room. They are read once
-/// where the run's numbers are read every round, so they are written smaller
-/// and dimmer.
-pub const READOUT_HINT_FONT: f32 = 22.0;
-pub const READOUT_HINT_Y: f32 = 98.0;
-pub const READOUT_HINT_HEIGHT: f32 = 84.0;
-pub const READOUT_HINT_COLOR: Color = Color::rgb(0.62, 0.72, 0.86);
-/// Where the panel stands in the hand's own frame, in meters: out past the
-/// palm's centre toward the finger bases, and a little way **up the hand** — the
-/// way the back of a fist closed around the wand faces. That is the **web between
-/// the thumb and the index finger**: the crook a fist closed around the gun's
-/// grip leaves open, clear of the barrel the gun is drawn along, and the one
-/// place on a hand holding the gun that looks back at the player.
-///
-/// The grip pose's origin is the centre of the palm, so both are measured from
-/// the middle of the hand rather than from the skin.
-///
-/// The two sit on different axes of the hand's frame, so they are kept as the
-/// lengths they are here and turned into an offset where those axes are named.
-pub const READOUT_WEB_OUT: f32 = 0.09;
-pub const READOUT_WEB_UP: f32 = 0.03;
-/// The readout's own look: a dark slate the light text reads on, wherever the
-/// hand is and whatever the room's light is doing.
-pub const READOUT_BACKDROP: Color = Color::rgba(0.03, 0.05, 0.08, 0.90);
-pub const READOUT_BORDER: Color = Color::rgba(0.30, 0.38, 0.50, 0.92);
-pub const READOUT_BORDER_WIDTH: f32 = 2.0;
-pub const READOUT_CORNER: f32 = 18.0;
-pub const READOUT_TEXT_COLOR: Color = Color::rgb(0.88, 0.94, 1.0);
-/// The readout's own back: the front's slate at full opacity. The canvas is worn
-/// face-out at the web, so the player turns its back to themselves whenever they
-/// turn the hand over, and the panel's back is this flat fill rather than the
-/// numbers mirrored (see [`crate::game::readout`]). Fully opaque, so nothing of
-/// the front reads through it.
-pub const READOUT_BACK: Color = Color::rgb(0.03, 0.05, 0.08);
-/// The warning a refused trigger wears on the readout, and how long it stands
-/// in place of the run's numbers before they come back.
-///
-/// The red aim line already says *that* the shot would be refused, before the
-/// trigger is pulled; this says *why* a trigger that was pulled did nothing. It
-/// wears the same red, so the two read as one message.
-pub const READOUT_NOTICE_SECS: f32 = 1.4;
-pub const READOUT_NOTICE_COLOR: Color = Color::rgb(1.0, 0.42, 0.34);
-
 /// Mouse look sensitivity, radians per pixel.
 pub const MOUSE_SENS: f32 = 0.0032;
 

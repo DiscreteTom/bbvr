@@ -1,29 +1,65 @@
-//! The run score that floats above the room.
+//! The run's panel above the room.
 //!
-//! It is part of the room rather than the player's hand, but it is a readout
-//! rather than a block: it stays on the world-space vertical above the room
-//! centre while turning square-on to the camera, so rotating the room never
-//! carries the numbers around to its side or lays them on their side.
+//! It carries the round, the room score, the run timer and the controls. It is
+//! part of the room rather than the player's hand: it stays on the world-space
+//! vertical above the room centre while turning square-on to the camera, so
+//! rotating the room never carries the panel around to its side or lays the
+//! text on its side.
 
 use draclyn::ecs::prelude::{ChildOf, Entity, Resource, World};
 use draclyn::{
-    LabelBuilder, PanelBuilder, TextAlign, Transform, UiNode, UiPresenter, UiText, Vec3,
+    I18nKey, LabelBuilder, PanelBuilder, TextAlign, Transform, Translated, UiNode, UiPresenter,
+    UiText, Vec3,
 };
 
 use crate::game::components::{Aim, CubePose, Game, RigRefs};
 use crate::game::hp_text::face_rotation;
+use crate::game::i18n::{self, Key};
 use crate::game::tuning::{
-    ROOM_SCORE_BACKDROP, ROOM_SCORE_BORDER, ROOM_SCORE_CANVAS, ROOM_SCORE_FONT, ROOM_SCORE_METERS,
-    ROOM_SCORE_PULSE_PEAK, ROOM_SCORE_PULSE_SECS, ROOM_SCORE_RADIUS, ROOM_SCORE_TEXT_COLOR,
+    ROOM_SCORE_BACKDROP, ROOM_SCORE_BORDER, ROOM_SCORE_CANVAS, ROOM_SCORE_FONT,
+    ROOM_SCORE_HINT_COLOR, ROOM_SCORE_HINT_FONT, ROOM_SCORE_HINT_HEIGHT, ROOM_SCORE_HINT_Y,
+    ROOM_SCORE_LINE_HEIGHT, ROOM_SCORE_LINE_Y, ROOM_SCORE_METERS, ROOM_SCORE_NOTICE_COLOR,
+    ROOM_SCORE_NOTICE_SECS, ROOM_SCORE_PULSE_PEAK, ROOM_SCORE_PULSE_SECS, ROOM_SCORE_RADIUS,
+    ROOM_SCORE_TEXT_COLOR,
 };
+use crate::sim::options::Language;
+use crate::sim::{Event, Refusal, Sim};
 
-/// The world panel above the room and the label it writes each frame.
+/// The world panel above the room and the labels it writes.
 #[derive(Resource, Clone, Copy, Debug)]
 pub struct RoomScore {
     pub root: Entity,
+    /// The run's numbers, or the reason a refused trigger did nothing.
     pub text: Entity,
+    /// The controls under the numbers.
+    pub controls: Entity,
     pending_damage: u32,
     pulse_elapsed: Option<f32>,
+    notice: Option<Notice>,
+}
+
+/// A refusal warning and how long it has left.
+#[derive(Clone, Copy, Debug)]
+struct Notice {
+    key: Key,
+    left: f32,
+}
+
+/// The run's numbers as the room panel writes them.
+///
+/// The score uses the room scoreboard's `standing +gain` form. The gain is left
+/// off at zero, and a displayed total may lag the simulation while damage gains
+/// are flying to the panel.
+pub fn text(sim: &Sim, shown: u64, language: Language) -> String {
+    let (standing_score, score_gain) = sim.score_parts_for(shown);
+    Key::Readout {
+        round: sim.round,
+        standing_score,
+        score_gain,
+        secs: sim.run_secs.max(0.0) as u32,
+    }
+    .tr(language)
+    .into_owned()
 }
 
 /// Attach the scoreboard to the room's draw subtree so it moves and fades with
@@ -55,28 +91,66 @@ pub fn spawn(world: &mut World, room: Entity) -> RoomScore {
         .font_size(ROOM_SCORE_FONT)
         .colored(ROOM_SCORE_TEXT_COLOR)
         .aligned(TextAlign::Center)
-        .spawn(world, UiNode::full_rect(), Some(root));
+        .spawn(
+            world,
+            UiNode::bar(
+                draclyn::Vec2::new(ROOM_SCORE_CANVAS.x, ROOM_SCORE_LINE_HEIGHT),
+                ROOM_SCORE_LINE_Y,
+            ),
+            Some(root),
+        );
+    let controls = LabelBuilder::new(i18n::tr(world, Key::Controls))
+        .font_size(ROOM_SCORE_HINT_FONT)
+        .colored(ROOM_SCORE_HINT_COLOR)
+        .aligned(TextAlign::Center)
+        .spawn(
+            world,
+            UiNode::bar(
+                draclyn::Vec2::new(ROOM_SCORE_CANVAS.x, ROOM_SCORE_HINT_HEIGHT),
+                ROOM_SCORE_HINT_Y,
+            ),
+            Some(root),
+        );
+    world.entity_mut(controls).insert(Translated(Key::Controls));
     RoomScore {
         root,
         text,
+        controls,
         pending_damage: 0,
         pulse_elapsed: None,
+        notice: None,
     }
 }
 
-/// Write this frame's score and turn the panel toward the camera.
+/// Write this frame's numbers, or a refusal in their place, and turn the panel
+/// toward the camera.
 pub fn update(world: &mut World, dt: f32) {
     let Some(score) = world.get_resource::<RoomScore>().copied() else {
         return;
     };
-    let Some(game) = world.get_resource::<Game>() else {
+    let Some(shown) = world
+        .get_resource::<Game>()
+        .map(|game| game.0.score.saturating_sub(u64::from(score.pending_damage)))
+    else {
         return;
     };
-    let shown = game.0.score.saturating_sub(u64::from(score.pending_damage));
-    let content = game.0.room_score_text_for(shown);
+    let notice = tick_notice(world, dt);
+    let language = i18n::language_of(world);
+    let content = match notice {
+        Some(key) => key.tr(language).into_owned(),
+        None => text(&world.resource::<Game>().0, shown, language),
+    };
+    let colour = if notice.is_some() {
+        ROOM_SCORE_NOTICE_COLOR
+    } else {
+        ROOM_SCORE_TEXT_COLOR
+    };
     if let Some(mut text) = world.get_mut::<UiText>(score.text) {
         if text.content != content {
             text.content = content;
+        }
+        if text.color != Some(colour) {
+            text.color = Some(colour);
         }
     }
     let pulse = advance_pulse(world, dt);
@@ -96,6 +170,48 @@ pub fn update(world: &mut World, dt: f32) {
     transform.translation = at;
     transform.rotation = panel_rotation;
     transform.scale = Vec3::splat(pulse);
+}
+
+/// Take a refused trigger as a warning on the room panel.
+pub fn refuse(world: &mut World, reason: Refusal) {
+    let key = match reason {
+        Refusal::Inside => Key::RefusedInside,
+        Refusal::Outside => Key::RefusedOutside,
+    };
+    let Some(mut score) = world.get_resource_mut::<RoomScore>() else {
+        return;
+    };
+    score.notice = Some(Notice {
+        key,
+        left: ROOM_SCORE_NOTICE_SECS,
+    });
+}
+
+/// Answer the frame's last refused trigger on the room panel.
+pub fn on_events(world: &mut World, events: &[Event]) {
+    let mut refusal = None;
+    for event in events {
+        if let Event::Refused { reason } = event {
+            refusal = Some(*reason);
+        }
+    }
+    if let Some(reason) = refusal {
+        refuse(world, reason);
+    }
+}
+
+fn tick_notice(world: &mut World, dt: f32) -> Option<Key> {
+    let mut score = world.resource_mut::<RoomScore>();
+    let Some(mut notice) = score.notice else {
+        return None;
+    };
+    notice.left -= dt;
+    if notice.left > 0.0 {
+        score.notice = Some(notice);
+        return Some(notice.key);
+    }
+    score.notice = None;
+    None
 }
 
 /// The middle of the score panel's bottom edge, in the room's own frame.

@@ -1,7 +1,7 @@
 //! The fade between a run and the panel standing in front of it.
 //!
 //! Every phase of the game is two layers: the **run** — the room, its field, its
-//! numbers, the gun, the balls and the readout on the player's hands — and the
+//! numbers, the gun and the balls — and the
 //! **panel** over it, which is the pause menu, the menu at the title or the
 //! summary. Which of the two is drawn is the phase's word (see [`super::flow`]),
 //! and a change of phase is a fade rather than a cut (see [`FADE_SECS`]).
@@ -17,7 +17,7 @@
 //! player deciding whether to carry on is looking at it, so it stays drawn
 //! behind the panel. The title and the summary are the other case: nothing is
 //! being played there, so the run steps aside rather than sitting between the
-//! player and the text (see [`super::sync::step_aside`] and [`super::readout`]).
+//! player and the text (see [`super::sync::step_aside`]).
 //!
 //! **One of the two moves at a time, and the one going out moves first.** A
 //! switch that moves both at once puts two half-drawn layers on screen in the
@@ -207,8 +207,7 @@ pub fn update(world: &mut World, dt: f32) {
         flow_panel_target
     };
     // The run's own share is not put on here: whoever draws the run reads
-    // [`run_alpha`] and applies it (see [`super::sync::step_aside`] and
-    // [`super::readout`]).
+    // [`run_alpha`] and applies it (see [`super::sync::step_aside`]).
     let (_, panel) = {
         let mut fade = world.resource_mut::<Fade>();
         // One layer moves at a time, and the one on its way *out* goes first:

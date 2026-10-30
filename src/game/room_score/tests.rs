@@ -24,8 +24,106 @@ fn the_scoreboard_shows_the_standing_score_and_the_current_round_gain() {
     let score = *world.resource::<RoomScore>();
     assert_eq!(
         world.get::<UiText>(score.text).expect("score text").content,
-        "0 +123"
+        "ROUND 1    SCORE 0 +123    TIME 0:00"
     );
+}
+
+#[test]
+fn the_room_panel_omits_a_zero_round_gain() {
+    let mut world = world_with_score();
+    update(&mut world, 0.0);
+
+    let score = *world.resource::<RoomScore>();
+    assert_eq!(
+        world.get::<UiText>(score.text).expect("run text").content,
+        "ROUND 1    SCORE 0    TIME 0:00",
+        "a score with no current-round gain does not wear a +0 suffix"
+    );
+}
+
+#[test]
+fn the_room_panel_carries_the_controls_too() {
+    let world = world_with_score();
+    let panel = *world.resource::<RoomScore>();
+
+    assert_eq!(
+        world
+            .get::<UiText>(panel.controls)
+            .expect("control text")
+            .content,
+        Key::Controls.tr(Language::En)
+    );
+    assert!(
+        world.get::<Translated<Key>>(panel.controls).is_some(),
+        "the controls stay translated when the player changes language"
+    );
+}
+
+#[test]
+fn a_refused_trigger_warns_on_the_room_panel_and_then_the_numbers_come_back() {
+    let mut world = world_with_score();
+    update(&mut world, 0.0);
+    let panel = *world.resource::<RoomScore>();
+    let numbers = world
+        .get::<UiText>(panel.text)
+        .expect("run text")
+        .content
+        .clone();
+
+    on_events(
+        &mut world,
+        &[Event::Refused {
+            reason: Refusal::Inside,
+        }],
+    );
+    update(&mut world, 1.0 / 60.0);
+
+    let warning = world.get::<UiText>(panel.text).expect("warning");
+    assert_eq!(warning.content, Key::RefusedInside.tr(Language::En));
+    assert_eq!(warning.color, Some(ROOM_SCORE_NOTICE_COLOR));
+    assert_eq!(
+        world
+            .get::<UiText>(panel.controls)
+            .expect("control text")
+            .content,
+        Key::Controls.tr(Language::En),
+        "the warning replaces the numbers, not the controls"
+    );
+
+    update(&mut world, ROOM_SCORE_NOTICE_SECS);
+    let restored = world.get::<UiText>(panel.text).expect("restored text");
+    assert_eq!(restored.content, numbers);
+    assert_eq!(restored.color, Some(ROOM_SCORE_TEXT_COLOR));
+}
+
+#[test]
+fn the_run_line_uses_the_room_score_format_in_every_language() {
+    let mut sim = Sim::new(1);
+    sim.score = 223;
+    sim.run_secs = 754.0;
+
+    assert_eq!(
+        text(&sim, sim.score, Language::En),
+        "ROUND 1    SCORE 0 +223    TIME 12:34"
+    );
+    assert_eq!(
+        text(&sim, sim.score, Language::Zh),
+        "回合 1    得分 0 +223    时间 12:34"
+    );
+}
+
+#[test]
+fn the_run_line_uses_the_room_score_item_without_drifting() {
+    let mut sim = Sim::new(1);
+    sim.score = 223;
+
+    for shown in [0, 37, 123, 223] {
+        let line = text(&sim, shown, Language::En);
+        assert!(
+            line.contains(&format!("SCORE {}", sim.room_score_text_for(shown))),
+            "the panel's score item is the room scoreboard's own line at {shown}: {line}"
+        );
+    }
 }
 
 #[test]

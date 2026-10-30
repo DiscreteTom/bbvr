@@ -47,19 +47,20 @@ pub fn tr(world: &World, key: Key) -> String {
 /// Every word the game says.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Key {
-    /// The three controls, under the run's numbers on the readout.
+    /// The three controls, under the run's numbers on the room panel.
     Controls,
-    /// The run's numbers themselves: the round, the score, and how long the run
-    /// has been going.
+    /// The run's numbers themselves: the round, the score in the room panel's
+    /// `standing +gain` form, and how long the run has been going.
     Readout {
         round: u32,
-        score: u64,
+        standing_score: u64,
+        score_gain: u64,
         secs: u32,
     },
     /// The one-line instruction under the BBVR title blocks.
     MenuHint,
-    /// The warning a refused trigger wears on the readout — why the shot did
-    /// not happen — one key per way the room refuses a shot.
+    /// The warning a refused trigger wears on the room panel — why the shot
+    /// did not happen — one key per way the room refuses a shot.
     RefusedOutside,
     RefusedInside,
 
@@ -162,16 +163,28 @@ impl I18nKey<Language> for Key {
                      摇杆旋转房间   抓握移动房间",
                 ),
             },
-            Key::Readout { round, score, secs } => match locale {
-                En => Cow::Owned(format!(
-                    "ROUND {round}    SCORE {score}    TIME {}",
-                    clock(secs)
-                )),
-                Zh => Cow::Owned(format!(
-                    "回合 {round}    得分 {score}    时间 {}",
-                    clock(secs)
-                )),
-            },
+            Key::Readout {
+                round,
+                standing_score,
+                score_gain,
+                secs,
+            } => {
+                let score = if score_gain == 0 {
+                    standing_score.to_string()
+                } else {
+                    format!("{standing_score} +{score_gain}")
+                };
+                match locale {
+                    En => Cow::Owned(format!(
+                        "ROUND {round}    SCORE {score}    TIME {}",
+                        clock(secs)
+                    )),
+                    Zh => Cow::Owned(format!(
+                        "回合 {round}    得分 {score}    时间 {}",
+                        clock(secs)
+                    )),
+                }
+            }
             Key::MenuHint => match locale {
                 En => Cow::Borrowed("- PRESS THE TRIGGER TO FIRE THE BALL -"),
                 Zh => Cow::Borrowed("- 按下扳机键发射小球 -"),
@@ -607,7 +620,8 @@ mod tests {
         Key::Controls,
         Key::Readout {
             round: 3,
-            score: 1200,
+            standing_score: 1000,
+            score_gain: 200,
             secs: 83,
         },
         Key::MenuHint,
@@ -741,20 +755,33 @@ mod tests {
         assert_eq!(
             Key::Readout {
                 round: 7,
-                score: 2400,
+                standing_score: 2000,
+                score_gain: 400,
                 secs: 5
             }
             .tr(Language::En),
-            "ROUND 7    SCORE 2400    TIME 0:05"
+            "ROUND 7    SCORE 2000 +400    TIME 0:05"
         );
         assert_eq!(
             Key::Readout {
                 round: 7,
-                score: 2400,
+                standing_score: 2000,
+                score_gain: 400,
                 secs: 754
             }
             .tr(Language::Zh),
-            "回合 7    得分 2400    时间 12:34"
+            "回合 7    得分 2000 +400    时间 12:34"
+        );
+        assert_eq!(
+            Key::Readout {
+                round: 7,
+                standing_score: 2400,
+                score_gain: 0,
+                secs: 5
+            }
+            .tr(Language::En),
+            "ROUND 7    SCORE 2400    TIME 0:05",
+            "a zero round gain does not add a +0 suffix"
         );
         assert_eq!(
             Key::RoundsAndBest {

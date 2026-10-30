@@ -252,7 +252,7 @@ fn the_last_available_pickup_is_scattered_while_one_ball_still_fits() {
 }
 
 /// The run's own clock counts every live frame — aiming included — and stops
-/// with the run. It is the readout's timer, not the round's flight time.
+/// with the run. It is the room panel's timer, not the round's flight time.
 #[test]
 fn the_run_clock_counts_every_live_frame() {
     let mut sim = Sim::new(4);
@@ -307,7 +307,7 @@ fn the_event_names_the_round_that_was_played() {
         sim.rounds_survived(),
         "and it is the round the summary counts"
     );
-    assert_eq!(sim.round, 2, "while the readout is on the next round");
+    assert_eq!(sim.round, 2, "while the room panel is on the next round");
 }
 
 /// Every round the field grows by one scatter: the round's own batch of blocks,

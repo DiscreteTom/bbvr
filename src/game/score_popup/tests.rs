@@ -23,11 +23,16 @@ fn popup_world() -> World {
 
 fn shown_score(world: &mut World) -> String {
     super::super::room_score::update(world, 0.0);
-    world
+    let line = world
         .get::<UiText>(world.resource::<super::super::room_score::RoomScore>().text)
-        .expect("the score text")
+        .expect("the room panel's run text")
         .content
-        .clone()
+        .clone();
+    line.split("SCORE ")
+        .nth(1)
+        .and_then(|rest| rest.split("    TIME").next())
+        .expect("the score item in the run line")
+        .to_string()
 }
 
 #[test]
