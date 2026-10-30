@@ -49,6 +49,8 @@ pub fn tr(world: &World, key: Key) -> String {
 pub enum Key {
     /// The three controls, under the run's numbers on the room panel.
     Controls,
+    /// The label beside the room's fill bar.
+    RoomFill,
     /// The run's numbers themselves: the round, the score in the room panel's
     /// `standing +gain` form, and how long the run has been going.
     Readout {
@@ -162,6 +164,10 @@ impl I18nKey<Language> for Key {
                      A 切换 AR / VR   B 召回小球   长按系统键复位\n\
                      摇杆旋转房间   抓握移动房间",
                 ),
+            },
+            Key::RoomFill => match locale {
+                En => Cow::Borrowed("ROOM FILLED"),
+                Zh => Cow::Borrowed("房间填充"),
             },
             Key::Readout {
                 round,
@@ -616,8 +622,9 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 83] = [
+    const ALL: [Key; 84] = [
         Key::Controls,
+        Key::RoomFill,
         Key::Readout {
             round: 3,
             standing_score: 1000,

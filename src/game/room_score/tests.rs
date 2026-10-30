@@ -1,7 +1,7 @@
 use super::*;
 use crate::game::tuning::{ROOM_SCORE_METERS, ROOM_SCORE_RADIUS};
-use crate::sim::tuning::CUBE_HALF;
-use crate::sim::Sim;
+use crate::sim::tuning::{CUBE_HALF, INNER_MAX, INNER_MIN, ROOM_CAPACITY};
+use crate::sim::{Block, Entry, Sim};
 use draclyn::{Quat, UiText};
 
 fn world_with_score() -> World {
@@ -127,7 +127,7 @@ fn the_run_line_uses_the_room_score_item_without_drifting() {
 }
 
 #[test]
-fn the_enlarged_panel_keeps_its_aspect_and_fits_both_text_rows() {
+fn the_enlarged_panel_keeps_its_aspect_and_fits_every_row() {
     let canvas_aspect = ROOM_SCORE_CANVAS.x / ROOM_SCORE_CANVAS.y;
     let physical_aspect = ROOM_SCORE_METERS.x / ROOM_SCORE_METERS.y;
     assert!(
@@ -135,8 +135,12 @@ fn the_enlarged_panel_keeps_its_aspect_and_fits_both_text_rows() {
         "the enlarged canvas must not stretch: {canvas_aspect} vs {physical_aspect}"
     );
     assert!(
-        ROOM_SCORE_LINE_Y + ROOM_SCORE_LINE_HEIGHT <= ROOM_SCORE_HINT_Y,
-        "the run line and controls must not overlap"
+        ROOM_SCORE_LINE_Y + ROOM_SCORE_LINE_HEIGHT <= ROOM_SCORE_PROGRESS_Y,
+        "the run line and room-fill row must not overlap"
+    );
+    assert!(
+        ROOM_SCORE_PROGRESS_Y + ROOM_SCORE_PROGRESS_HEIGHT <= ROOM_SCORE_HINT_Y,
+        "the room-fill row and controls must not overlap"
     );
     assert!(
         ROOM_SCORE_HINT_Y + ROOM_SCORE_HINT_HEIGHT <= ROOM_SCORE_CANVAS.y,
@@ -144,6 +148,75 @@ fn the_enlarged_panel_keeps_its_aspect_and_fits_both_text_rows() {
     );
     assert!(ROOM_SCORE_FONT < ROOM_SCORE_LINE_HEIGHT);
     assert!(ROOM_SCORE_HINT_FONT < ROOM_SCORE_HINT_HEIGHT);
+    assert!(ROOM_SCORE_CANVAS.x > ROOM_SCORE_PROGRESS_X);
+}
+
+#[test]
+fn the_room_fill_bar_follows_the_occupied_inner_cells() {
+    let mut world = world_with_score();
+    world.resource_mut::<Game>().0.field.clear();
+    update(&mut world, 0.0);
+
+    let panel = *world.resource::<RoomScore>();
+    let mut progress = world.get::<ProgressBar>(panel.progress).expect("fill bar");
+    assert_eq!(progress.value, 0.0);
+    assert_eq!(progress.max, ROOM_CAPACITY as f32);
+    let progress_text = world
+        .get::<UiText>(panel.progress_text)
+        .expect("fill percentage");
+    assert_eq!(progress_text.content, "0%");
+    assert_eq!(
+        progress_text.font_size,
+        Some(ROOM_SCORE_PROGRESS_FONT),
+        "the percentage uses the panel's readable text size"
+    );
+    assert_eq!(
+        ROOM_SCORE_PROGRESS_FONT, ROOM_SCORE_HINT_FONT,
+        "the fill row and controls share one text size"
+    );
+
+    world
+        .resource_mut::<Game>()
+        .0
+        .field
+        .set(5, 5, 5, Entry::Block(Block { hp: 1 }));
+    update(&mut world, 0.0);
+    progress = world.get::<ProgressBar>(panel.progress).expect("fill bar");
+    assert_eq!(progress.value, 1.0);
+
+    world
+        .resource_mut::<Game>()
+        .0
+        .field
+        .set(0, 0, 0, Entry::Block(Block { hp: 1 }));
+    update(&mut world, 0.0);
+    progress = world.get::<ProgressBar>(panel.progress).expect("fill bar");
+    assert_eq!(
+        progress.value, 1.0,
+        "the outer ball-flight layer does not count toward room fill"
+    );
+
+    for k in INNER_MIN..=INNER_MAX {
+        for j in INNER_MIN..=INNER_MAX {
+            for i in INNER_MIN..=INNER_MAX {
+                world
+                    .resource_mut::<Game>()
+                    .0
+                    .field
+                    .set(i, j, k, Entry::Block(Block { hp: 1 }));
+            }
+        }
+    }
+    update(&mut world, 0.0);
+    progress = world.get::<ProgressBar>(panel.progress).expect("fill bar");
+    assert_eq!(progress.value, ROOM_CAPACITY as f32);
+    assert_eq!(
+        world
+            .get::<UiText>(panel.progress_text)
+            .expect("fill percentage")
+            .content,
+        "100%"
+    );
 }
 
 #[test]

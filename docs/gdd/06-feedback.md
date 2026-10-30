@@ -307,9 +307,9 @@ the list of the runs it is measured by.
   joins the next round's magazine. The remaining side counts down one ball at a
   time as the stream leaves and back up as each ball is caught.
 - One panel above the cube room carries the run's numbers — the round, the score
-  and how long the run has been going — and the controls. The player's hands
-  carry no UI, so that interface stays with the object being played rather than
-  moving with either controller.
+  and how long the run has been going — a room-fill progress bar and the
+  controls. The player's hands carry no UI, so that interface stays with the
+  object being played rather than moving with either controller.
 - The score is written as `standing +this-round` (for example `100 +123`). While
   this round's gain is zero, it shows only the standing score rather than a
   `+0` suffix. Its bottom centre is the base anchor: that point stays on the

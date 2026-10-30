@@ -1,15 +1,15 @@
 //! The run's panel above the room.
 //!
-//! It carries the round, the room score, the run timer and the controls. It is
-//! part of the room rather than the player's hand: it stays on the world-space
-//! vertical above the room centre while turning square-on to the camera, so
-//! rotating the room never carries the panel around to its side or lays the
-//! text on its side.
+//! It carries the round, the room score, the run timer, how full the room is and
+//! the controls. It is part of the room rather than the player's hand: it stays
+//! on the world-space vertical above the room centre while turning square-on to
+//! the camera, so rotating the room never carries the panel around to its side
+//! or lays the text on its side.
 
 use draclyn::ecs::prelude::{ChildOf, Entity, Resource, World};
 use draclyn::{
-    I18nKey, LabelBuilder, PanelBuilder, TextAlign, Transform, Translated, UiNode, UiPresenter,
-    UiText, Vec3,
+    I18nKey, LabelBuilder, PanelBuilder, ProgressBar, ProgressBarBuilder, TextAlign, Transform,
+    Translated, UiNode, UiPresenter, UiText, Vec2, Vec3,
 };
 
 use crate::game::components::{Aim, CubePose, Game, RigRefs};
@@ -19,10 +19,14 @@ use crate::game::tuning::{
     ROOM_SCORE_BACKDROP, ROOM_SCORE_BORDER, ROOM_SCORE_CANVAS, ROOM_SCORE_FONT,
     ROOM_SCORE_HINT_COLOR, ROOM_SCORE_HINT_FONT, ROOM_SCORE_HINT_HEIGHT, ROOM_SCORE_HINT_Y,
     ROOM_SCORE_LINE_HEIGHT, ROOM_SCORE_LINE_Y, ROOM_SCORE_METERS, ROOM_SCORE_NOTICE_COLOR,
-    ROOM_SCORE_NOTICE_SECS, ROOM_SCORE_PULSE_PEAK, ROOM_SCORE_PULSE_SECS, ROOM_SCORE_RADIUS,
+    ROOM_SCORE_NOTICE_SECS, ROOM_SCORE_PROGRESS_CORNER, ROOM_SCORE_PROGRESS_FILL,
+    ROOM_SCORE_PROGRESS_FONT, ROOM_SCORE_PROGRESS_HEIGHT, ROOM_SCORE_PROGRESS_LABEL_WIDTH,
+    ROOM_SCORE_PROGRESS_LABEL_X, ROOM_SCORE_PROGRESS_TRACK, ROOM_SCORE_PROGRESS_X,
+    ROOM_SCORE_PROGRESS_Y, ROOM_SCORE_PULSE_PEAK, ROOM_SCORE_PULSE_SECS, ROOM_SCORE_RADIUS,
     ROOM_SCORE_TEXT_COLOR,
 };
 use crate::sim::options::Language;
+use crate::sim::tuning::ROOM_CAPACITY;
 use crate::sim::{Event, Refusal, Sim};
 
 /// The world panel above the room and the labels it writes.
@@ -33,6 +37,10 @@ pub struct RoomScore {
     pub text: Entity,
     /// The controls under the numbers.
     pub controls: Entity,
+    /// The room-fill bar.
+    pub progress: Entity,
+    /// The percentage over the room-fill bar.
+    pub progress_text: Entity,
     pending_damage: u32,
     pulse_elapsed: Option<f32>,
     notice: Option<Notice>,
@@ -112,10 +120,57 @@ pub fn spawn(world: &mut World, room: Entity) -> RoomScore {
             Some(root),
         );
     world.entity_mut(controls).insert(Translated(Key::Controls));
+    let progress_label = LabelBuilder::new(i18n::tr(world, Key::RoomFill))
+        .font_size(ROOM_SCORE_PROGRESS_FONT)
+        .colored(ROOM_SCORE_HINT_COLOR)
+        .aligned(TextAlign::Left)
+        .spawn(
+            world,
+            UiNode::at(
+                Vec2::new(ROOM_SCORE_PROGRESS_LABEL_X, ROOM_SCORE_PROGRESS_Y),
+                Vec2::new(ROOM_SCORE_PROGRESS_LABEL_WIDTH, ROOM_SCORE_PROGRESS_HEIGHT),
+            ),
+            Some(root),
+        );
+    world
+        .entity_mut(progress_label)
+        .insert(Translated(Key::RoomFill));
+    let progress = ProgressBarBuilder::new(0.0, ROOM_CAPACITY as f32)
+        .background(ROOM_SCORE_PROGRESS_TRACK)
+        .fill(ROOM_SCORE_PROGRESS_FILL)
+        .corner_radius(ROOM_SCORE_PROGRESS_CORNER)
+        .spawn(
+            world,
+            UiNode::at(
+                Vec2::new(ROOM_SCORE_PROGRESS_X, ROOM_SCORE_PROGRESS_Y),
+                Vec2::new(
+                    ROOM_SCORE_CANVAS.x - ROOM_SCORE_PROGRESS_X - ROOM_SCORE_PROGRESS_LABEL_X,
+                    ROOM_SCORE_PROGRESS_HEIGHT,
+                ),
+            ),
+            Some(root),
+        );
+    let progress_text = LabelBuilder::new("0%")
+        .font_size(ROOM_SCORE_PROGRESS_FONT)
+        .colored(ROOM_SCORE_TEXT_COLOR)
+        .aligned(TextAlign::Center)
+        .spawn(
+            world,
+            UiNode::at(
+                Vec2::new(ROOM_SCORE_PROGRESS_X, ROOM_SCORE_PROGRESS_Y),
+                Vec2::new(
+                    ROOM_SCORE_CANVAS.x - ROOM_SCORE_PROGRESS_X - ROOM_SCORE_PROGRESS_LABEL_X,
+                    ROOM_SCORE_PROGRESS_HEIGHT,
+                ),
+            ),
+            Some(root),
+        );
     RoomScore {
         root,
         text,
         controls,
+        progress,
+        progress_text,
         pending_damage: 0,
         pulse_elapsed: None,
         notice: None,
@@ -128,12 +183,27 @@ pub fn update(world: &mut World, dt: f32) {
     let Some(score) = world.get_resource::<RoomScore>().copied() else {
         return;
     };
-    let Some(shown) = world
-        .get_resource::<Game>()
-        .map(|game| game.0.score.saturating_sub(u64::from(score.pending_damage)))
-    else {
+    let Some((shown, filled)) = world.get_resource::<Game>().map(|game| {
+        (
+            game.0.score.saturating_sub(u64::from(score.pending_damage)),
+            game.0.field.count_filled(),
+        )
+    }) else {
         return;
     };
+    if let Some(mut progress) = world.get_mut::<ProgressBar>(score.progress) {
+        let value = filled as f32;
+        if progress.value != value {
+            progress.value = value;
+        }
+    }
+    let percent = (filled.saturating_mul(100) / ROOM_CAPACITY).min(100);
+    let progress_content = format!("{percent}%");
+    if let Some(mut progress_text) = world.get_mut::<UiText>(score.progress_text) {
+        if progress_text.content != progress_content {
+            progress_text.content = progress_content;
+        }
+    }
     let notice = tick_notice(world, dt);
     let language = i18n::language_of(world);
     let content = match notice {
