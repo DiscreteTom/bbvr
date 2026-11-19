@@ -30,13 +30,16 @@ pub fn drive_world(world: &mut World) {
     // The empty hand's trigger takes the gun before the gun is placed: the pull
     // that takes it is spent on the handover, so it cannot also fire this frame.
     let took_gun = super::aim::take_gun(world);
-    super::ar::update_mode(world);
+    // A/B/X/Y share one tap-versus-hold state, so a long press means recall and
+    // a tap means the view toggle on every face button.
+    let face_actions = super::face_buttons::sample(world, dt);
+    super::ar::update_mode(world, face_actions.toggle_view);
     super::aim::update_aim(world);
     super::input::update_fire(world, took_gun);
     // And the button that calls the volley home, before the rules are stepped:
     // the balls it sends home are on their way on this frame rather than the
     // next one, and a round it ends has its last ball already flying.
-    super::recall::update(world);
+    super::recall::update(world, face_actions.recall);
     // Hold the physical world still whenever a run is not being played, before
     // anything reads it.
     super::flow::enforce(world);

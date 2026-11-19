@@ -9,10 +9,11 @@
   it never passes the gun to the other hand.
 - At the start of a run the gun is in the right hand.
 - A round starts on the trigger: the gun hand's own trigger, and nothing else.
-  The face buttons are the game's other verbs — `A` swaps the view between VR
-  and AR passthrough on every screen and also confirms a menu, and `B` calls the
-  volley home — so
-  none of them fires. The headset's system-button long press is the separate
+  The face buttons are the game's other verbs: tapping `A`, `B`, `X` or `Y`
+  swaps between VR and AR passthrough on every screen, while holding any of them
+  for 0.6 seconds calls the volley home. A long press is consumed by the recall,
+  so letting go does not also swap the view. None of the face buttons fires or
+  confirms a menu. The headset's system-button long press is the separate
   play-space recenter.
 - The other hand's trigger takes the gun. That pull is spent on the handover and
   does not fire; the next pull from the hand now holding the gun does. There is
@@ -245,9 +246,9 @@ the outside.
 The room can close around a ball faster than the ball can work its way out. The
 round is the player's to end, so it does not have to be waited on.
 
-- `B` on the right controller, or `C` in the desktop preview, calls the volley
-  home: every ball still out goes home at once, whichever leg of its journey it
-  is on.
+- Holding `A`, `B`, `X` or `Y`, or pressing `C` in the desktop preview, calls
+  the volley home: every ball still out goes home at once, whichever leg of its
+  journey it is on.
 - The whole volley is called, not only the balls in the air: the balls the
   magazine has not fired yet never leave the muzzle, so a round called home is
   over rather than carried on with a thinner volley.

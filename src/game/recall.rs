@@ -1,12 +1,13 @@
-//! Calling the volley home: the button that gets a round moving again.
+//! Calling the volley home: the hold that gets a round moving again.
 //!
 //! A shot is meant to play itself out. A ball that has stopped reaching anything
 //! is nudged by the room, and a ball trapped in the material grinds its way out
 //! of it, so a round ends on its own however badly it was aimed. This is the
-//! player's answer to the round that does not: `B` calls every ball still out
-//! home at once — the ones in the air and the ones the magazine has not fired
-//! yet, because the volley it calls home is the whole of it — and the round then
-//! ends the way any round does, when the last ball is caught.
+//! player's answer to the round that does not: holding `A`, `B`, `X` or `Y`
+//! calls every ball still out home at once — the ones in the air and the ones
+//! the magazine has not fired yet, because the volley it calls home is the whole
+//! of it — and the round then ends the way any round does, when the last ball is
+//! caught.
 //!
 //! A ball called home flies the last leg every ball flies, because it is the
 //! same flight: it leaves the room still going the way it was, is bent onto the
@@ -19,22 +20,18 @@
 //! button is the way out of a round that has stopped paying, not a free one.
 
 use draclyn::ecs::prelude::World;
-use draclyn::{InputState, KeyCode, XrControllerButton, XrHand, XrRuntime, XrTracker};
+use draclyn::{InputState, KeyCode};
 
 use crate::game::components::Game;
 
-/// The button that calls the volley home, and the hand it is on.
-const HAND: XrHand = XrHand::Right;
-const BUTTON: XrControllerButton = XrControllerButton::B;
-
-/// Call the volley home when the player asks for it.
+/// Call the volley home when a face-button hold or the desktop key asks for it.
 ///
 /// A run the player is not playing is not theirs to change: the pause holds the
 /// volley exactly where it is, and the title and the end of a run have no volley
 /// at all, so the button does nothing there. The rules are the ones that know
 /// whether a volley is out, so they are the ones that answer for it.
-pub fn update(world: &mut World) {
-    if !super::flow::playing(world) || !recall_pressed(world) {
+pub fn update(world: &mut World, held: bool) {
+    if !super::flow::playing(world) || (!held && !desktop_recall_pressed(world)) {
         return;
     }
     if world.resource_mut::<Game>().0.recall() {
@@ -42,17 +39,11 @@ pub fn update(world: &mut World) {
     }
 }
 
-/// Whether the player asked for the volley this frame: `B` on the right
-/// controller, or `C` in the desktop preview.
+/// Whether the desktop preview asked for the volley this frame with `C`.
 ///
 /// The keyboard is read whichever platform is driving, so the desktop preview
 /// can call a volley home while a headset is mirroring it.
-fn recall_pressed(world: &World) -> bool {
-    if let Some(runtime) = world.get_resource::<XrRuntime>() {
-        if runtime.is_running() {
-            return runtime.just_pressed(&XrTracker::Hand(HAND), BUTTON);
-        }
-    }
+fn desktop_recall_pressed(world: &World) -> bool {
     world
         .get_resource::<InputState>()
         .is_some_and(|input| input.keyboard.just_pressed(KeyCode::KeyC))
@@ -64,7 +55,7 @@ mod tests {
     use crate::game::flow;
     use crate::sim::{Sim, State};
     use draclyn::ecs::prelude::World as EcsWorld;
-    use draclyn::{Vec3, XrControllerInput, XrFrame, XrSessionState};
+    use draclyn::Vec3;
 
     /// A world playing a run, with a volley in it and the gun out in front of
     /// the -Z face.
@@ -81,18 +72,6 @@ mod tests {
         world
     }
 
-    /// A running session in which `button` went down on `hand` this frame.
-    fn pressing(hand: XrHand, button: XrControllerButton) -> XrRuntime {
-        let mut input = XrControllerInput::default();
-        input.buttons.insert(button, true);
-        let mut frame = XrFrame::default();
-        frame.controller_input.insert(XrTracker::Hand(hand), input);
-        let mut runtime = XrRuntime::default();
-        runtime.state = XrSessionState::Focused;
-        runtime.frame = Some(frame);
-        runtime
-    }
-
     /// The preview's own recall key, down this frame.
     fn pressing_c() -> InputState {
         let mut input = InputState::default();
@@ -100,14 +79,13 @@ mod tests {
         input
     }
 
-    /// `B` calls the whole volley home, on the frame it is pressed: every ball
-    /// is on its way to the gun before the rules are stepped again.
+    /// A hold calls the whole volley home on the frame it reaches the threshold:
+    /// every ball is on its way to the gun before the rules are stepped again.
     #[test]
-    fn the_face_button_calls_the_volley_home() {
+    fn a_face_button_hold_calls_the_volley_home() {
         let mut world = playing_world();
-        world.insert_resource(pressing(HAND, BUTTON));
 
-        update(&mut world);
+        update(&mut world, true);
 
         let sim = &world.resource::<Game>().0;
         assert_eq!(
@@ -142,36 +120,22 @@ mod tests {
         world.insert_resource(InputState::default());
         world.insert_resource(pressing_c());
 
-        update(&mut world);
+        update(&mut world, false);
 
         assert_eq!(world.resource::<Game>().0.pending, 0);
     }
 
-    /// The other buttons are not the recall: `A` swaps the view, and the rest of
-    /// the frame the volley is left exactly where it was.
+    /// A short tap is the view's, not the recall's.
     #[test]
-    fn the_other_buttons_leave_the_volley_alone() {
-        for button in [XrControllerButton::A, XrControllerButton::X] {
-            let mut world = playing_world();
-            let magazine = world.resource::<Game>().0.pending;
-            world.insert_resource(pressing(XrHand::Right, button.clone()));
-
-            update(&mut world);
-
-            assert_eq!(
-                world.resource::<Game>().0.pending,
-                magazine,
-                "{button:?} is not the recall button"
-            );
-        }
+    fn a_face_button_tap_leaves_the_volley_alone() {
         let mut world = playing_world();
         let magazine = world.resource::<Game>().0.pending;
         world.insert_resource(InputState::default());
-        update(&mut world);
+        update(&mut world, false);
         assert_eq!(
             world.resource::<Game>().0.pending,
             magazine,
-            "and a frame with no press does nothing"
+            "a tap is handled by the view, and a frame with no press does nothing"
         );
     }
 
@@ -184,9 +148,7 @@ mod tests {
             let mut world = playing_world();
             let magazine = world.resource::<Game>().0.pending;
             world.insert_resource(phase);
-            world.insert_resource(pressing(HAND, BUTTON));
-
-            update(&mut world);
+            update(&mut world, true);
 
             assert_eq!(
                 world.resource::<Game>().0.pending,

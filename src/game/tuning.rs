@@ -207,6 +207,11 @@ pub const EYE_HEIGHT: f32 = 1.60;
 pub const TRUSTED_EYE_HEIGHT: f32 = 0.3;
 /// Mouse look sensitivity, radians per pixel.
 pub const MOUSE_SENS: f32 = 0.0032;
+/// How long `A`, `B`, `X` or `Y` must be held before it recalls the volley.
+///
+/// A shorter press swaps between VR and AR on release. A long press fires once
+/// at this threshold and its release does not also swap the view.
+pub const FACE_BUTTON_HOLD_SECS: f32 = 0.60;
 
 /// How long one layer of the interface takes to fade out, or to fade in: the
 /// leg of a switch between the run and the panel standing over it.

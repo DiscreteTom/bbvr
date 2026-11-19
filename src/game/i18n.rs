@@ -156,12 +156,12 @@ impl I18nKey<Language> for Key {
             Key::Controls => match locale {
                 En => Cow::Borrowed(
                     "TRIGGER FIRES   EMPTY HAND'S TRIGGER TAKES THE GUN\n\
-                     A SWAPS AR / VR   B RECALLS THE BALLS   HOLD SYSTEM TO RECENTER\n\
+                     TAP A/B/X/Y TO SWAP AR / VR   HOLD TO RECALL   HOLD SYSTEM TO RECENTER\n\
                      STICK TURNS THE ROOM   SQUEEZE MOVES THE ROOM",
                 ),
                 Zh => Cow::Borrowed(
                     "扳机开火   空手扳机接管枪\n\
-                     A 切换 AR / VR   B 召回小球   长按系统键复位\n\
+                     面键短按切换 AR / VR   长按面键召回小球   长按系统键复位\n\
                      摇杆旋转房间   抓握移动房间",
                 ),
             },
@@ -500,8 +500,8 @@ impl I18nKey<Language> for Key {
                     "HEADSET\n\
                      GUN HAND TRIGGER      FIRE\n\
                      EMPTY HAND TRIGGER    TAKE THE GUN; NEXT PULL FIRES\n\
-                     A (RIGHT)             SWAP VR / AR ON EVERY SCREEN; CONFIRM A MENU\n\
-                     B (RIGHT)             RECALL THE VOLLEY\n\
+                     A / B / X / Y (TAP)   SWAP VR / AR ON EVERY SCREEN\n\
+                     A / B / X / Y (HOLD)  RECALL THE VOLLEY\n\
                      MENU (LEFT)           OPEN / CLOSE THE MENU\n\
                      SYSTEM BUTTON (HOLD)  RECENTER THE PLAY SPACE\n\
                      SQUEEZE               MOVE THE ROOM\n\
@@ -511,8 +511,8 @@ impl I18nKey<Language> for Key {
                     "头显\n\
                      持枪手扳机        射击\n\
                      空手扳机          接管枪；再次扣动射击\n\
-                     A（右手）         所有界面切换 VR / AR；确认菜单\n\
-                     B（右手）         召回小球\n\
+                     A / B / X / Y 短按  所有界面切换 VR / AR\n\
+                     A / B / X / Y 长按  召回小球\n\
                      菜单键（左手）     打开 / 关闭主菜单\n\
                      长按系统键        复位房间\n\
                      抓握              移动房间\n\

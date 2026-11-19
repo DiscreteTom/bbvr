@@ -64,8 +64,8 @@ fn the_help_panel_names_every_headset_operation_and_offers_a_way_back() {
     );
     for control in [
         "TRIGGER",
-        "A (RIGHT)",
-        "B (RIGHT)",
+        "A / B / X / Y (TAP)",
+        "A / B / X / Y (HOLD)",
         "MENU (LEFT)",
         "SYSTEM BUTTON",
         "SQUEEZE",

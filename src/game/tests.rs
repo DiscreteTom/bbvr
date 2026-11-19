@@ -66,16 +66,13 @@ fn the_whole_game_builds() {
         );
     }
     {
-        // `A` is the interface's button as well as the view's: the engine's UI
-        // pointer has to answer to it, or aiming at a menu and pressing it does
-        // nothing.
-        let click = app.world.resource::<draclyn::XrUiClick>();
+        // Face buttons do not have a second path into menus: the trigger is the
+        // only button that clicks engine panels.
+        let click = app.world.get_resource::<draclyn::XrUiClick>();
         assert!(
-            click
-                .0
-                .contains(&(super::ar::VIEW_HAND, super::ar::VIEW_BUTTON)),
-            "`A` answers a panel as the trigger does: {:?}",
-            click.0
+            click.is_none_or(|click| click.0.is_empty()),
+            "no face button is registered as a UI click: {:?}",
+            click.map(|click| &click.0)
         );
     }
 }

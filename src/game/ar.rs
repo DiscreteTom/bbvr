@@ -1,5 +1,4 @@
-//! AR / VR: the button that swaps the headset between an opaque view and
-//! passthrough.
+//! AR / VR: changing the headset between an opaque view and passthrough.
 //!
 //! VR is the app owning the whole view. AR passthrough blends the app with the
 //! real room, which shows through wherever the scene drew nothing — the cube
@@ -13,16 +12,7 @@
 //! applying: the player is told, and the view does not change.
 
 use draclyn::ecs::prelude::World;
-use draclyn::{InputState, KeyCode, XrControllerButton, XrHand, XrRuntime, XrTracker};
-
-/// The button that swaps the views, and the hand it is on.
-///
-/// It is the interface's own button as well, which is what
-/// [`crate::game::build_game`] tells the engine's UI pointer: aiming at a menu
-/// and pressing it confirms. The same press also swaps the view, whether the
-/// player is in a run or reading any screen of the interface.
-pub const VIEW_HAND: XrHand = XrHand::Right;
-pub const VIEW_BUTTON: XrControllerButton = XrControllerButton::A;
+use draclyn::{InputState, KeyCode, XrRuntime};
 
 /// Swap the session between VR and AR passthrough when the player asks.
 ///
@@ -30,12 +20,11 @@ pub const VIEW_BUTTON: XrControllerButton = XrControllerButton::A;
 /// the player turns the cube or moves the gun: nothing in the game's own state
 /// changes, and nothing is stored across a run.
 ///
-/// `A` works on every screen: it swaps the view while a run is being played and
-/// while the title, pause or summary panel is up. It also remains the panel's
-/// confirm button (see [`VIEW_BUTTON`]). The desktop preview's key follows the
-/// same anywhere-in-the-game rule.
-pub fn update_mode(world: &mut World) {
-    if !toggle_pressed(world) {
+/// Every face button works on every screen: tapping one swaps the view while a
+/// run is being played and while the title, pause or summary panel is up. The
+/// desktop preview's key follows the same anywhere-in-the-game rule.
+pub fn update_mode(world: &mut World, tapped: bool) {
+    if !tapped && !desktop_toggle_pressed(world) {
         return;
     }
     let Some(mut runtime) = world.get_resource_mut::<XrRuntime>() else {
@@ -64,19 +53,11 @@ pub fn update_mode(world: &mut World) {
     }
 }
 
-/// Whether the player asked for the other view this frame: `A` on the right
-/// controller or `P` in the desktop preview, whatever the game is doing.
+/// Whether the desktop preview asked for the other view this frame.
 ///
-/// The controller's button also remains the interface's, so the same press may
-/// confirm the control under the ray. The keyboard is read whichever platform is
-/// driving, so the desktop preview can swap the view while a headset is
-/// mirroring it.
-fn toggle_pressed(world: &World) -> bool {
-    if let Some(runtime) = world.get_resource::<XrRuntime>() {
-        if runtime.is_running() && runtime.just_pressed(&XrTracker::Hand(VIEW_HAND), VIEW_BUTTON) {
-            return true;
-        }
-    }
+/// The keyboard is read whichever platform is driving, so the desktop preview
+/// can swap the view while a headset is mirroring it.
+fn desktop_toggle_pressed(world: &World) -> bool {
     world
         .get_resource::<InputState>()
         .is_some_and(|input| input.keyboard.just_pressed(KeyCode::KeyP))
@@ -85,9 +66,7 @@ fn toggle_pressed(world: &World) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use draclyn::{
-        XrControllerInput, XrEnvironmentBlendMode, XrError, XrFrame, XrInterface, XrSessionState,
-    };
+    use draclyn::{XrEnvironmentBlendMode, XrError, XrFrame, XrInterface, XrSessionState};
 
     use crate::game::flow;
 
@@ -140,67 +119,50 @@ mod tests {
         runtime
     }
 
-    /// A session in which `button` went down on `hand` this frame.
-    fn pressing(
-        hand: XrHand,
-        button: XrControllerButton,
-        mode: XrEnvironmentBlendMode,
-    ) -> XrRuntime {
-        let mut input = XrControllerInput::default();
-        input.buttons.insert(button, true);
-        let mut frame = XrFrame::default();
-        frame.controller_input.insert(XrTracker::Hand(hand), input);
-        let mut runtime = headset(
-            vec![
-                XrEnvironmentBlendMode::Opaque,
-                XrEnvironmentBlendMode::AlphaBlend,
-            ],
-            mode,
-        );
-        runtime.frame = Some(frame);
-        runtime
-    }
-
     fn mode_of(world: &World) -> XrEnvironmentBlendMode {
         world.resource::<XrRuntime>().environment_blend_mode()
     }
 
     #[test]
-    fn the_face_button_swaps_between_vr_and_passthrough() {
+    fn a_face_button_tap_swaps_between_vr_and_passthrough() {
         let mut world = World::new();
         world.insert_resource(flow::Run::Playing);
-        world.insert_resource(pressing(
-            XrHand::Right,
-            XrControllerButton::A,
+        world.insert_resource(headset(
+            vec![
+                XrEnvironmentBlendMode::Opaque,
+                XrEnvironmentBlendMode::AlphaBlend,
+            ],
             XrEnvironmentBlendMode::Opaque,
         ));
-        update_mode(&mut world);
+        update_mode(&mut world, true);
         assert_eq!(
             mode_of(&world),
             XrEnvironmentBlendMode::AlphaBlend,
-            "A turns the real room on"
+            "a tap turns the real room on"
         );
 
-        // The same button turns it back off: the view toggle is `A`'s own.
+        // The next tap turns it back off.
         let mut world = World::new();
         world.insert_resource(flow::Run::Playing);
-        world.insert_resource(pressing(
-            XrHand::Right,
-            XrControllerButton::A,
+        world.insert_resource(headset(
+            vec![
+                XrEnvironmentBlendMode::Opaque,
+                XrEnvironmentBlendMode::AlphaBlend,
+            ],
             XrEnvironmentBlendMode::AlphaBlend,
         ));
-        update_mode(&mut world);
+        update_mode(&mut world, true);
         assert_eq!(
             mode_of(&world),
             XrEnvironmentBlendMode::Opaque,
-            "and A turns it off again"
+            "and another tap turns it off again"
         );
     }
 
-    /// The same right-hand A is the view's in every phase: neither the title nor
-    /// a pause or summary panel hides it from the view toggle.
+    /// The face buttons are the view's in every phase: neither the title nor a
+    /// pause or summary panel hides the view toggle.
     #[test]
-    fn the_face_button_swaps_the_view_on_every_screen() {
+    fn a_face_button_tap_swaps_the_view_on_every_screen() {
         for phase in [
             flow::Run::Title,
             flow::Run::Playing,
@@ -209,18 +171,20 @@ mod tests {
         ] {
             let mut world = World::new();
             world.insert_resource(phase);
-            world.insert_resource(pressing(
-                XrHand::Right,
-                XrControllerButton::A,
+            world.insert_resource(headset(
+                vec![
+                    XrEnvironmentBlendMode::Opaque,
+                    XrEnvironmentBlendMode::AlphaBlend,
+                ],
                 XrEnvironmentBlendMode::Opaque,
             ));
 
-            update_mode(&mut world);
+            update_mode(&mut world, true);
 
             assert_eq!(
                 mode_of(&world),
                 XrEnvironmentBlendMode::AlphaBlend,
-                "A turns the real room on at the {phase:?} screen"
+                "a tap turns the real room on at the {phase:?} screen"
             );
         }
     }
@@ -241,7 +205,7 @@ mod tests {
         input.keyboard.press(KeyCode::KeyP);
         world.insert_resource(input);
 
-        update_mode(&mut world);
+        update_mode(&mut world, false);
 
         assert_eq!(
             mode_of(&world),
@@ -250,24 +214,25 @@ mod tests {
         );
     }
 
-    /// The other face button is not the view's: `B` calls the volley home, and
-    /// a run with no volley out is not a reason to leave the view.
+    /// A recall action does not double as a view toggle.
     #[test]
-    fn the_other_face_button_leaves_the_view_alone() {
+    fn a_recall_action_leaves_the_view_alone() {
         let mut world = World::new();
         world.insert_resource(flow::Run::Playing);
-        world.insert_resource(pressing(
-            XrHand::Right,
-            XrControllerButton::B,
+        world.insert_resource(headset(
+            vec![
+                XrEnvironmentBlendMode::Opaque,
+                XrEnvironmentBlendMode::AlphaBlend,
+            ],
             XrEnvironmentBlendMode::Opaque,
         ));
 
-        update_mode(&mut world);
+        update_mode(&mut world, false);
 
         assert_eq!(
             mode_of(&world),
             XrEnvironmentBlendMode::Opaque,
-            "B is the recall button, not the view's"
+            "the hold action is not also a tap"
         );
     }
 
@@ -285,7 +250,7 @@ mod tests {
         input.keyboard.press(KeyCode::KeyP);
         world.insert_resource(input);
 
-        update_mode(&mut world);
+        update_mode(&mut world, false);
 
         assert_eq!(
             mode_of(&world),
@@ -307,7 +272,7 @@ mod tests {
         ));
         world.insert_resource(InputState::default());
 
-        update_mode(&mut world);
+        update_mode(&mut world, false);
 
         assert_eq!(
             mode_of(&world),
@@ -320,9 +285,8 @@ mod tests {
     fn a_headset_without_passthrough_keeps_its_vr_view() {
         let mut world = World::new();
         world.insert_resource(flow::Run::Playing);
-        let mut runtime = pressing(
-            XrHand::Right,
-            XrControllerButton::A,
+        let mut runtime = headset(
+            vec![XrEnvironmentBlendMode::Opaque],
             XrEnvironmentBlendMode::Opaque,
         );
         // The device only ever offered an opaque view.
@@ -332,7 +296,7 @@ mod tests {
         }));
         world.insert_resource(runtime);
 
-        update_mode(&mut world);
+        update_mode(&mut world, true);
 
         assert_eq!(
             mode_of(&world),

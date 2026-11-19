@@ -31,7 +31,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Stream interval | 0.12 s between balls |
 | Damage per impact | 1, never changes |
 | A shot the room will not take | Refused: the growth's knock plays, and no ball is spent. The room will not take a line that misses the cube, or a muzzle already inside it |
-| Calling the volley home | `B` on the right controller, `C` in the desktop preview. Every ball still out, and every ball the magazine has not fired, goes home at once; the round ends when the last one is caught, and the field grows as it does at the end of any round. A called ball is done with the room as it is called, so nothing in the way can turn it around |
+| Calling the volley home | Hold `A`, `B`, `X` or `Y` for 0.6 s on a controller, or press `C` in the desktop preview. Every ball still out, and every ball the magazine has not fired, goes home at once; the round ends when the last one is caught, and the field grows as it does at the end of any round. A called ball is done with the room as it is called, so nothing in the way can turn it around |
 | Round-growth animation | 0.28 s per scatter. Every newly landed block starts at 8% of its full size and eases out to 100%; existing blocks do not shrink. Firing, the aim line and target highlight are withheld until it finishes |
 | Quitting | Removes the struck quit cube, its word and numbers immediately. The remaining menu fades out over 0.5 s while the ball returns to the gun; exit waits for the fade, any live block-break burst and the ball's return |
 | A volley that touches nothing | Wall bounces do not complete a round. When the last ball comes home, the round stays open with no score change and no scatter, and the player can aim again |
@@ -314,7 +314,7 @@ Every block is the same material: what a block is, is its hit points.
 | Score | `standing +this-round` while the round gain is non-zero, for example `100 +123`. With no gain, only `standing` is shown, so `+0` is omitted |
 | Run timer | The run's own clock, `m:ss`, counting up from the first frame: wall-clock seconds, aiming included, and it stops when an arcade room fills. Endless never stops for a loss. Minutes are not capped, so a long run reads `123:45` rather than wrapping |
 | Room fill | A full-width rectangular progress bar under the run line, labelled `ROOM FILLED` / `房间填充`. Its fill is the occupied cells of the 10 × 10 × 10 inner room over the 1000-cell capacity; the outer ball-flight layer does not count. The label and percentage use the same 52 px text height as the controls, never the widget's smaller default |
-| Controls rows | Three rows under the numbers, at 52 canvas pixels, one per group of controls: the gun (the trigger fires, the empty hand's trigger takes it, and `A` swaps between the VR view and AR passthrough), the hand's other controls (`B` calls all the balls home, and a system-button long press recentres the room) and the room (either stick turns it, squeeze moves it). Each row is centred on the panel rather than left-aligned to the one above it |
+| Controls rows | Three rows under the numbers, at 52 canvas pixels, one per group of controls: the gun (the trigger fires and the empty hand's trigger takes it), the hand's other controls (tapping any face button swaps between VR and AR passthrough, holding any face button calls all the balls home, and a system-button long press recentres the room) and the room (either stick turns it, squeeze moves it). Each row is centred on the panel rather than left-aligned to the one above it |
 | Refused trigger | The run's numbers give way for 1.4 s to a warning naming why the shot did not happen — aim into the room, or take the gun out of it — worn in the refused red, then the numbers come back. The controls stay in place |
 | Round boundary | The completed round's gain is banked into the standing score and the new round starts with the standing score alone; `+0` is omitted |
 | Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
@@ -332,8 +332,8 @@ Every block is the same material: what a block is, is its hit points.
 | A helper screen's control | Every button on the gallery, help, the leaderboard, the settings, the credits, the pause menu and the summary is a 1-HP cube. The gun fires the same single menu ball as the title; the first cube it crosses activates that control |
 | The gun's hand | The right hand at the start of a run |
 | Take the gun | The empty hand's trigger. The pull that takes it does not fire; the next pull from the new holding hand does. There is no dedicated swap button |
-| Swap the view | `A` on the right controller; `P` in the desktop preview. Both work in every phase: a run, the title and its screens, the pause menu and the end-of-run summary. `A` also confirms the panel control it is aimed at. VR is the app's own view, and AR passthrough shows the player's own room through it; a device that cannot composite the two refuses the swap and keeps the view it had |
-| Call the volley home | `B` on the right controller; `C` in the desktop preview. Every ball still out, and every ball the magazine has not fired, goes home at once, and the round is over when the last one is caught |
+| Swap the view | Tapping `A`, `B`, `X` or `Y` on a controller; `P` in the desktop preview. Both work in every phase: a run, the title and its screens, the pause menu and the end-of-run summary. Face buttons only switch the view; the trigger alone confirms a panel control. VR is the app's own view, and AR passthrough shows the player's own room through it; a device that cannot composite the two refuses the swap and keeps the view it had |
+| Hold to call the volley home | Holding `A`, `B`, `X` or `Y` for 0.60 s; `C` in the desktop preview. Every ball still out, and every ball the magazine has not fired, goes home at once, and the round is over when the last one is caught. Releasing a press that recalled the volley does not also swap the view |
 | Reset the room | Long-press the headset's system button; `R` in the desktop stand-in |
 | The menu | The left controller's menu button; `O` or `Esc` in the desktop preview. A screen opened from the menu closes back to the menu first |
 | The run panel | One panel above the room; the hands carry no UI and swapping the gun's hand moves nothing |
@@ -409,7 +409,7 @@ drawn behind it, so it is sized to leave the room readable around and below it.
 | Canvas and size | 800 × 340 pixels over 0.72 × 0.306 m: 0.9 mm of panel per canvas pixel, so a 30 px word is 27 mm, and a little over a third of the width and a third of the height of the full-size screens |
 | Entries | Continue, main menu — side by side in one horizontal row; continue is positive green and main menu is navigation slate |
 | Title | `PAUSED` / `已暂停`, 34 px, at the head of the panel |
-| The run under it | Drawn at full: the room, its panel, the field's numbers, the gun and the balls in the air. Held still — no squeeze, no sticks, no trigger, no `B`, no clock |
+| The run under it | Drawn at full: the room, its panel, the field's numbers, the gun and the balls in the air. Held still — no squeeze, no sticks, no trigger, no face-button recall, no clock |
 | Main menu | Leaves the run and returns to the title. The run survives as the save written at its last round end, which is what the menu's *continue* offers |
 
 ## The save

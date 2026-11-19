@@ -14,6 +14,7 @@ pub mod credits;
 pub mod cube;
 pub mod digits;
 pub mod effects;
+pub mod face_buttons;
 pub mod fade;
 pub mod feedback;
 pub mod field;
@@ -63,7 +64,7 @@ pub mod wall_fx;
 mod tests;
 
 use draclyn::ecs::schedule::IntoScheduleConfigs;
-use draclyn::{App, AudioBusLayout, I18n, I18nModule, PhysicsSet3D, UiTheme, XrUiClick};
+use draclyn::{App, AudioBusLayout, I18n, I18nModule, PhysicsSet3D, UiTheme};
 
 use crate::sim::options::Language;
 use crate::sim::Sim;
@@ -195,14 +196,10 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(Aim::default());
     app.world.insert_resource(PreferredHand::default());
     app.world.insert_resource(DesktopRig::default());
-    // `A` answers a panel as well as the trigger does: the engine's UI pointer —
-    // the trigger is its click — is told about it too, so aiming at a menu
-    // button and pressing `A` opens it, in the headset and in the preview's own
-    // ray alike. The same press also swaps AR/VR on every screen (see
-    // [`ar::update_mode`]); the trigger remains the engine's own click, in
-    // whichever hand's ray.
     app.world
-        .insert_resource(XrUiClick(vec![(ar::VIEW_HAND, ar::VIEW_BUTTON)]));
+        .insert_resource(face_buttons::FaceButtons::default());
+    // The trigger is the interface's only extra click on engine panels. Face
+    // buttons have their own shared tap/hold actions and never confirm a menu.
     app.world.insert_resource(Recoil::default());
     app.world.insert_resource(Effects::default());
     app.world.insert_resource(wall_fx::WallFlashes::default());
