@@ -92,7 +92,7 @@ pub fn open(world: &mut World) {
     let mut credits = world.resource_mut::<Credits>();
     credits.root = Some(root);
     credits.back = Some(back);
-    log::info!("credits opened");
+    log::debug!("credits opened");
 }
 
 /// The version tag the panel wears: `v` and the version of the running build.

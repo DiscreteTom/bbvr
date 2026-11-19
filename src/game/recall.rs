@@ -35,7 +35,7 @@ pub fn update(world: &mut World, held: bool) {
         return;
     }
     if world.resource_mut::<Game>().0.recall() {
-        log::info!("the player called the volley home");
+        log::debug!("the player called the volley home");
     }
 }
 

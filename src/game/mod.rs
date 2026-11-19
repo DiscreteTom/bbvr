@@ -212,8 +212,8 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(balls::Balls::default());
     app.world.insert_resource(block_ui::BlockUi::default());
     app.world.insert_resource(Sfx::new());
-    // The frame meter: one line a second, so a run read off a headset's logcat
-    // says where the frame went (see [`perf`]).
+    // The frame meter: one debug line a second when diagnostics are enabled, so
+    // a run says where the frame went without adding routine INFO noise.
     app.world.insert_resource(perf::Perf::default());
     // The game's background music: the intro and its loop, played across the
     // session (see [`music`]).

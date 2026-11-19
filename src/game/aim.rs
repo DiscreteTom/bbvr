@@ -95,7 +95,7 @@ pub fn take_gun(world: &mut World) -> bool {
         return false;
     }
     world.insert_resource(PreferredHand(free));
-    log::info!("the gun is taken in the {free:?} hand");
+    log::debug!("the gun is taken in the {free:?} hand");
     true
 }
 

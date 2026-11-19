@@ -78,7 +78,7 @@ pub fn open(world: &mut World) {
     let mut help = world.resource_mut::<Help>();
     help.root = Some(root);
     help.back = Some(back);
-    log::info!("help opened");
+    log::debug!("help opened");
 }
 
 /// Close the help panel.

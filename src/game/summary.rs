@@ -211,7 +211,7 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
     };
     drop(summary);
     refresh_text(world);
-    log::info!("run summary up");
+    log::debug!("run summary up");
 }
 
 /// Put the open panel back in front of the player.
@@ -257,7 +257,7 @@ fn play_again(world: &mut World) {
 fn back_to_menu(world: &mut World) {
     flow::set(world, Run::Title);
     close(world);
-    log::info!("back to the main menu");
+    log::debug!("back to the main menu");
 }
 
 /// Keep the records line in step, and act on whatever was clicked.

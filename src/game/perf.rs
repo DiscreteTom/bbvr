@@ -9,7 +9,8 @@
 //!
 //! It is a measuring instrument, not a rule: nothing reads it back, and every
 //! number it writes is a measurement rather than a decision. The line is
-//! `bbvr::perf` at `info`, so a run read off a headset's logcat carries it.
+//! `bbvr::perf` at `debug`, so it is available when per-frame diagnostics are
+//! explicitly enabled without making every session carry a line every second.
 
 use std::time::{Duration, Instant};
 
@@ -304,7 +305,7 @@ pub fn end(world: &mut World) {
         return;
     };
     let counts = counts(world);
-    log::info!(target: "bbvr::perf", "{}", line(&summary, &counts));
+    log::debug!(target: "bbvr::perf", "{}", line(&summary, &counts));
 }
 
 /// A render system, ordered after the engine's own: the frame's draws, planned

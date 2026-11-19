@@ -113,7 +113,7 @@ fn back_to_menu(world: &mut World) {
     // This is a phase change rather than a page change: the title takes the
     // pause panel's place while the run fades out from under both.
     close(world);
-    log::info!("back to the main menu from a pause");
+    log::debug!("back to the main menu from a pause");
 }
 
 /// Put the panel up when the run is held, and take it down when it is not.
@@ -189,7 +189,7 @@ fn open(world: &mut World) {
         pause.resume = Some(resume);
         pause.menu = Some(menu);
     }
-    log::info!("the pause menu is up");
+    log::debug!("the pause menu is up");
 }
 
 fn close(world: &mut World) {

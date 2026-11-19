@@ -48,7 +48,7 @@ pub(super) fn activate(world: &mut World, item: GalleryItem) {
             world.resource_mut::<Game>().0.devices = devices;
             super::super::spawn::apply_gun_type(world, selected_gun);
             flush(world);
-            log::info!("gallery selection: {item:?}");
+            log::debug!("gallery selection: {item:?}");
             return;
         }
     }

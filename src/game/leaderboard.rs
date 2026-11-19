@@ -113,7 +113,7 @@ pub(crate) fn open(world: &mut World) {
     let mut panel = world.resource_mut::<Leaderboard>();
     panel.root = Some(root);
     panel.back = Some(back);
-    log::info!("leaderboard opened");
+    log::debug!("leaderboard opened");
 }
 
 /// Close the leaderboard.
@@ -124,7 +124,7 @@ pub(crate) fn close(world: &mut World) {
         super::fade::dismiss(world, root);
     }
     world.resource_mut::<Leaderboard>().back = None;
-    log::info!("leaderboard closed");
+    log::debug!("leaderboard closed");
 }
 
 /// Act on the way out, and keep the desktop pointer aimed at the panel.

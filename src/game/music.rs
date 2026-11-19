@@ -128,7 +128,7 @@ fn restart(world: &mut World) {
     }
     let intro = spawn(world, Part::Intro);
     world.resource_mut::<Music>().playing = Some((intro, Part::Intro));
-    log::info!("the music starts");
+    log::debug!("the music starts");
 }
 
 /// Pause the music with the paused run, and let it go when the run resumes, so
@@ -154,9 +154,9 @@ fn apply_hold(world: &mut World, held: bool, changed: bool) {
     }
     if changed {
         if held {
-            log::info!("the music holds with the pause");
+            log::debug!("the music holds with the pause");
         } else {
-            log::info!("the music resumes");
+            log::debug!("the music resumes");
         }
     }
 }
@@ -192,7 +192,7 @@ fn hand_off_to_the_body(world: &mut World) {
     world.despawn(entity);
     let entity = spawn(world, next);
     world.resource_mut::<Music>().playing = Some((entity, next));
-    log::info!("the music loops");
+    log::debug!("the music loops");
 }
 
 /// Spawn one part of the track on the music bus, returning its entity.

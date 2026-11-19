@@ -187,7 +187,7 @@ pub(crate) fn open(world: &mut World) {
         displays,
         hovered: None,
     };
-    log::info!("gallery opened");
+    log::debug!("gallery opened");
 }
 
 pub(crate) fn close(world: &mut World) {
@@ -204,7 +204,7 @@ pub(crate) fn close(world: &mut World) {
     gallery.hint = None;
     gallery.displays.clear();
     gallery.hovered = None;
-    log::info!(
+    log::debug!(
         "gallery closed in {:.1} ms",
         started.elapsed().as_secs_f64() * 1000.0
     );

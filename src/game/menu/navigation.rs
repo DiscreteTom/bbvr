@@ -88,7 +88,7 @@ fn continuable(world: &World, mode: GameMode) -> bool {
 
 /// Carry out one menu entry.
 pub(crate) fn select(world: &mut World, item: Item) {
-    log::info!("menu selection: {item:?}");
+    log::debug!("menu selection: {item:?}");
     match item {
         Item::Arcade => set_screen(world, Screen::Mode(GameMode::Arcade)),
         Item::Endless => set_screen(world, Screen::Mode(GameMode::Endless)),

@@ -414,7 +414,7 @@ pub(super) fn open(world: &mut World) {
         language: Some(language),
         laser_end: None,
     };
-    log::info!(
+    log::debug!(
         "floating-cube main menu opened in {:.1} ms (build {:.1}, place {:.1})",
         started.elapsed().as_secs_f64() * 1000.0,
         built_at.as_secs_f64() * 1000.0,
@@ -452,7 +452,7 @@ pub(super) fn close(world: &mut World) {
     menu.hint = None;
     menu.language = None;
     menu.laser_end = None;
-    log::info!(
+    log::debug!(
         "floating-cube main menu closed in {:.1} ms",
         started.elapsed().as_secs_f64() * 1000.0
     );

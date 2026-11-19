@@ -274,7 +274,7 @@ pub(crate) fn open(world: &mut World) {
         panel.close = Some(close_button);
     }
     refresh(world, &settings.0);
-    log::info!("settings panel opened");
+    log::debug!("settings panel opened");
 }
 
 /// Close the panel.
@@ -288,7 +288,7 @@ pub(crate) fn close(world: &mut World) {
     panel.buttons.clear();
     panel.levels.clear();
     panel.close = None;
-    log::info!("settings panel closed");
+    log::debug!("settings panel closed");
 }
 
 /// Open the panel straight away, for iterating on its layout.
@@ -317,7 +317,7 @@ pub fn update(world: &mut World) {
                 if let Some(mut i18n) = world.get_resource_mut::<I18n<Language>>() {
                     i18n.set_locale(*language);
                 }
-                log::info!("settings: {}", describe(*language));
+                log::debug!("settings: {}", describe(*language));
             }
         } else if let Some(control) = levels
             .iter()
@@ -332,7 +332,7 @@ pub fn update(world: &mut World) {
                 .set(&mut world.resource_mut::<Settings>().0, value)
             {
                 changed = true;
-                log::info!("settings: {} -> {}", control.level.name(), percent(value));
+                log::debug!("settings: {} -> {}", control.level.name(), percent(value));
             }
         }
     }

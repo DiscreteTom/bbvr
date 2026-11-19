@@ -47,8 +47,12 @@ pub fn load(world: &World) -> Profile {
     };
     match fs.read_user(PROFILE_KEY) {
         Ok(text) => Profile::from_text(&text),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            log::debug!("no profile saved; starting a fresh one");
+            fresh()
+        }
         Err(err) => {
-            log::info!("no profile yet ({err}); starting a fresh one");
+            log::warn!("could not read the profile: {err}; starting a fresh one");
             fresh()
         }
     }
@@ -73,7 +77,7 @@ pub fn save(world: &World, profile: &Profile) {
         return;
     }
     match fs.write_user(PROFILE_KEY, profile.to_text()) {
-        Ok(()) => log::info!(
+        Ok(()) => log::debug!(
             "profile saved: best score {}, best round {} damage",
             profile.best_score,
             profile.best_round_damage
@@ -106,7 +110,7 @@ pub fn load_runs(world: &World) -> [Option<RunSave>; 2] {
         load_run(world, mode).or_else(|| {
             // Builds before mode selection kept exactly one arcade save.
             (mode == GameMode::Arcade)
-                .then(|| load_key(world, LEGACY_RUN_KEY))
+                .then(|| load_key(world, mode, LEGACY_RUN_KEY))
                 .flatten()
         })
     })
@@ -114,22 +118,27 @@ pub fn load_runs(world: &World) -> [Option<RunSave>; 2] {
 
 /// Read one mode's saved run.
 pub fn load_run(world: &World, mode: GameMode) -> Option<RunSave> {
-    load_key(world, run_key(mode)).filter(|save| save.mode == mode)
+    load_key(world, mode, run_key(mode)).filter(|save| save.mode == mode)
 }
 
-fn load_key(world: &World, key: &str) -> Option<RunSave> {
+fn load_key(world: &World, mode: GameMode, key: &str) -> Option<RunSave> {
     let fs = world.get_resource::<Fs>()?;
     let text = match fs.read_user(key) {
         Ok(text) => text,
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            log::debug!("no {} run saved ({key})", mode.name());
+            return None;
+        }
         Err(err) => {
-            log::info!("no run saved ({err})");
+            log::warn!("could not read the {} run save ({key}): {err}", mode.name());
             return None;
         }
     };
     match RunSave::from_text(&text) {
         Some(save) => {
             log::info!(
-                "a run is saved: round {}, score {}, {} balls in the gun, {} cells standing",
+                "loaded {} run: round {}, score {}, {} balls in the gun, {} cells standing",
+                mode.name(),
                 save.round,
                 save.score,
                 save.magazine,
@@ -138,7 +147,10 @@ fn load_key(world: &World, key: &str) -> Option<RunSave> {
             Some(save)
         }
         None => {
-            log::warn!("the saved run could not be read; there is nothing to continue");
+            log::warn!(
+                "the saved {} run ({key}) could not be read; there is nothing to continue",
+                mode.name(),
+            );
             None
         }
     }
