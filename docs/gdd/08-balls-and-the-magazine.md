@@ -81,8 +81,9 @@ never changes how well the player does.
 ### Appearance
 
 Purely cosmetic: the world model, material, colour, and the sound family of the
-impacts. A selected ball keeps that model in play, in the recalled return, and
-on a collected `+1` pickup's flight home.
+impacts. A selected ball keeps that model in play, on the title and
+helper-screen menu ball, in the recalled return, and on a collected `+1`
+pickup's flight home.
 
 ## Design rules for the catalogue
 

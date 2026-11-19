@@ -69,10 +69,6 @@ pub const CUBE_HOME: Vec3 = Vec3::new(
 pub const BARREL_LEN: f32 = 0.26;
 /// How far in front of the hand the ball leaves the muzzle.
 pub const MUZZLE_OFFSET: f32 = 0.30;
-/// The one projectile the title menu fires. It is deliberately a little larger
-/// than a gameplay ball so a cube target is easy to read and hit at the menu's
-/// short range.
-pub const MENU_BALL_RADIUS: f32 = 0.024;
 /// Speed of the menu ball, and how long a miss keeps flying before it turns
 /// around and returns to the muzzle.
 pub const MENU_SHOT_SPEED: f32 = 5.0;

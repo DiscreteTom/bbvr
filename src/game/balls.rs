@@ -13,10 +13,12 @@
 //! Every ball is drawn the same size and in the same colour: how a shot is
 //! going is read from where the balls are, never from what they look like.
 
+mod model;
+
 use draclyn::ecs::prelude::{Component, Entity, Resource, World};
 use draclyn::{
-    despawn_recursive, Collider3D, ColliderShape3D, Color, FixedStepInterpolation, LayerSet,
-    Mesh3D, PhysicsWorld3D, Quat, RigidBody3D, RigidBodyType3D, Transform, Vec3,
+    despawn_recursive, Collider3D, ColliderShape3D, FixedStepInterpolation, LayerSet, Mesh3D,
+    PhysicsWorld3D, Quat, RigidBody3D, RigidBodyType3D, Transform, Vec3,
 };
 
 use crate::sim::BallType;
@@ -24,6 +26,13 @@ use crate::sim::BallType;
 use super::components::Game;
 use super::physics::{ball_mask, Layer};
 use super::tuning::*;
+
+pub use model::spawn_recalled;
+pub use model::BallVisual;
+use model::{ball_mesh, dress_ball_model, scaled};
+pub(crate) use model::{
+    current_type, dim_interface_ball, equip_live, spawn_display, spawn_interface_ball,
+};
 
 /// Marks the physics body the run's ball with this id.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
@@ -74,6 +83,7 @@ pub fn spawn(world: &mut World, id: u32, muzzle: Vec3, aim: Vec3, ball: BallType
         .spawn((
             BallBody(id),
             ball_mesh(ball, radius),
+            BallVisual(ball),
             RigidBody3D {
                 body_type: RigidBodyType3D::Dynamic,
                 // A ball is a mirror, not a spinning top: the lock keeps the
@@ -108,125 +118,6 @@ pub fn spawn(world: &mut World, id: u32, muzzle: Vec3, aim: Vec3, ball: BallType
     dress_ball_model(world, entity, ball, false);
     world.resource_mut::<Balls>().live.push((id, entity));
     super::trails::attach(world, entity, super::tuning::ball_trail_color(ball));
-    entity
-}
-
-/// The mesh a ball is drawn with: a sphere of the ball's own radius, so what
-/// the player sees is the body the physics world flies.
-///
-/// The engine builds a UV sphere whose vertices sit exactly on that radius, and
-/// uses its own default tessellation. A coarse sphere's faces are chords inside
-/// the radius, so the silhouette reads as a ball a little smaller than the
-/// collider that actually bounces; the default is fine enough for that to be
-/// under half a millimetre, which is what makes the mesh and the collision line
-/// up. The test `the_drawn_ball_keeps_the_collider_it_flew_with` holds it.
-fn ball_mesh(ball: BallType, radius: f32) -> Mesh3D {
-    Mesh3D::sphere(radius, ball_color(ball))
-        .single_sided()
-        .emissive_color(ball_glow_color(ball))
-}
-
-/// Add the ball's own model details around its collision sphere.
-fn dress_ball_model(world: &mut World, entity: Entity, ball: BallType, dimmed: bool) {
-    let radius = ball.diameter() * 0.5;
-    let accent = if dimmed {
-        recalled_ball_color(ball)
-    } else {
-        ball_glow_color(ball)
-    };
-    let mut part = |size: Vec3, translation: Vec3, color: Color| {
-        world
-            .spawn((
-                Mesh3D::cuboid(size, color).single_sided(),
-                Transform {
-                    translation,
-                    ..Default::default()
-                },
-                draclyn::ChildOf(entity),
-            ))
-            .id()
-    };
-    match ball {
-        BallType::Standard | BallType::Pebble => {}
-        BallType::Drift => {
-            part(
-                Vec3::new(radius * 2.25, radius * 0.12, radius * 0.35),
-                Vec3::ZERO,
-                accent,
-            );
-            part(
-                Vec3::new(radius * 0.35, radius * 0.12, radius * 2.25),
-                Vec3::ZERO,
-                accent,
-            );
-        }
-        BallType::Dart => {
-            for side in [-1.0, 1.0] {
-                part(
-                    Vec3::new(radius * 0.18, radius * 0.7, radius * 1.8),
-                    Vec3::new(side * radius * 0.48, 0.0, radius * 0.55),
-                    accent,
-                );
-            }
-        }
-        BallType::Cannon => {
-            for z in [-0.38, 0.38] {
-                part(
-                    Vec3::new(radius * 2.12, radius * 0.10, radius * 0.28),
-                    Vec3::new(0.0, 0.0, radius * z),
-                    accent,
-                );
-            }
-        }
-        BallType::Draclyn => {
-            for (size, at) in [
-                (
-                    Vec3::new(radius * 2.18, radius * 0.10, radius * 0.10),
-                    Vec3::ZERO,
-                ),
-                (
-                    Vec3::new(radius * 0.10, radius * 2.18, radius * 0.10),
-                    Vec3::ZERO,
-                ),
-                (
-                    Vec3::new(radius * 0.10, radius * 0.10, radius * 2.18),
-                    Vec3::ZERO,
-                ),
-            ] {
-                part(size, at, Color::rgb(0.18, 0.82, 1.0));
-            }
-        }
-    }
-}
-
-/// A recalled ball for the pickup's flight home: the current ball's full model,
-/// already in the dim colour every returning ball wears.
-pub fn spawn_recalled(world: &mut World, ball: BallType, at: Vec3) -> Entity {
-    spawn_model(world, ball, at, true)
-}
-
-/// A ball model for a menu or gallery, with no physics body.
-pub(crate) fn spawn_display(world: &mut World, ball: BallType, at: Vec3) -> Entity {
-    spawn_model(world, ball, at, false)
-}
-
-fn spawn_model(world: &mut World, ball: BallType, at: Vec3, dimmed: bool) -> Entity {
-    let radius = ball.diameter() * 0.5;
-    let mut mesh = ball_mesh(ball, radius);
-    if dimmed {
-        mesh.color = recalled_ball_color(ball);
-        mesh.emissive = scaled(ball_glow_color(ball), BALL_RECALL_DIM);
-    }
-    let entity = world
-        .spawn((
-            mesh,
-            Transform {
-                translation: at,
-                ..Default::default()
-            },
-        ))
-        .id();
-    dress_ball_model(world, entity, ball, dimmed);
     entity
 }
 
@@ -296,10 +187,6 @@ pub fn update_recall_look(world: &mut World) {
         }
         super::trails::recolor(world, entity, trail);
     }
-}
-
-fn scaled(color: draclyn::Color, k: f32) -> draclyn::Color {
-    draclyn::Color::rgb(color.r * k, color.g * k, color.b * k)
 }
 
 /// Set a ball's velocity outright, in the cube's own space.
@@ -431,224 +318,4 @@ impl Default for SpeedCheck {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::sim::tuning::CUBE_HALF;
-    use crate::sim::{Ball, Phase, Sim};
-    use draclyn::ecs::prelude::World;
-
-    fn world_with_pose() -> World {
-        let mut world = World::new();
-        world.insert_resource(Balls::default());
-        world
-    }
-
-    #[test]
-    fn a_ball_is_a_body_at_the_muzzle_it_was_fired_from() {
-        let mut world = world_with_pose();
-        let muzzle = Vec3::new(0.0, 0.0, -CUBE_HALF - 0.3);
-        let entity = spawn(&mut world, 7, muzzle, Vec3::Z, BallType::Standard);
-
-        let body = world.get::<RigidBody3D>(entity).expect("a body");
-        assert_eq!(body.body_type, RigidBodyType3D::Dynamic);
-        assert!(body.lock_rotation, "a ball never spins");
-        assert!(body.ccd, "and never steps past a face unnoticed");
-        let velocity = body.initial_linear_velocity;
-        assert!(
-            velocity.z > 0.0 && (velocity.length() - BallType::Standard.speed()).abs() < 1e-5,
-            "launched along the shot at the ball's own speed: {velocity:?}"
-        );
-
-        let radius = BallType::Standard.diameter() * 0.5;
-        let collider = world.get::<Collider3D>(entity).expect("a collider");
-        assert_eq!(collider.shape, ColliderShape3D::Ball(radius));
-        assert_eq!(collider.friction, 0.0);
-        assert_eq!(collider.restitution, 1.0);
-        assert_eq!(collider.mask, ball_mask());
-        assert!(
-            world.get::<FixedStepInterpolation>(entity).is_some(),
-            "a ball renders from the interpolated pose, not the stepped one"
-        );
-        assert!(
-            world.get::<crate::game::trails::Trail3D>(entity).is_some(),
-            "and leaves a trail through the path it flies"
-        );
-
-        let transform = world.get::<Transform>(entity).expect("a place");
-        assert!(
-            (transform.translation - muzzle).length() < 1e-5,
-            "the ball starts at the muzzle, in the cube's own space"
-        );
-        assert_eq!(world.resource::<Balls>().entity(7), Some(entity));
-    }
-
-    #[test]
-    fn a_ball_that_comes_home_leaves_nothing_behind() {
-        let mut world = world_with_pose();
-        let entity = spawn(&mut world, 1, Vec3::ZERO, Vec3::Z, BallType::Standard);
-        despawn(&mut world, 1);
-        assert!(world.get_entity(entity).is_err());
-        assert_eq!(world.resource::<Balls>().entity(1), None);
-    }
-
-    #[test]
-    fn a_ball_dims_only_once_it_is_on_its_way_home() {
-        let mut world = world_with_pose();
-        let mut sim = Sim::new(1);
-        sim.balls.push(Ball::with_ball_type(
-            7,
-            Vec3::ZERO,
-            Vec3::Z,
-            BallType::Standard,
-        ));
-        world.insert_resource(Game(sim));
-        let entity = spawn(&mut world, 7, Vec3::ZERO, Vec3::Z, BallType::Standard);
-
-        let bright = world.get::<Mesh3D>(entity).expect("the ball mesh").color;
-        world.resource_mut::<Game>().0.balls[0].phase = Phase::Home;
-        update_recall_look(&mut world);
-        let dim = world.get::<Mesh3D>(entity).expect("the ball mesh").color;
-        assert!(dim.r < bright.r && dim.g < bright.g && dim.b < bright.b);
-        assert_eq!(dim, recalled_ball_color(BallType::Standard));
-
-        world.resource_mut::<Game>().0.balls[0].phase = Phase::Inside;
-        update_recall_look(&mut world);
-        assert_eq!(
-            world.get::<Mesh3D>(entity).expect("the ball mesh").color,
-            bright,
-            "only the returned leg wears the dimmed colour"
-        );
-    }
-
-    #[test]
-    fn the_speed_is_checked_twice_a_second() {
-        let mut check = SpeedCheck::new();
-        let dt = 1.0 / 60.0;
-        let mut checks = 0;
-        for _ in 0..600 {
-            if check.tick(dt) {
-                checks += 1;
-            }
-        }
-        assert_eq!(checks, 20, "ten seconds of flight, two checks a second");
-    }
-
-    /// A ball on its way home leaves the room flying the way it arrived, and is
-    /// bent onto the run at the gun a little at a time rather than turned on the
-    /// spot: that is the difference between a corner in its path and a curve.
-    #[test]
-    fn a_ball_leaving_the_room_is_bent_round_onto_the_gun() {
-        let launch = Vec3::Z;
-        let way = Vec3::X;
-        let corner = launch.angle_between(way);
-        let bend = |along: f32| {
-            let mut coming = ComingHome::leaving(launch);
-            coming.turn(way, HOME_TURN_SECS * along)
-        };
-
-        assert_eq!(
-            bend(0.0),
-            launch,
-            "the bend starts from the flight the ball arrived on"
-        );
-        assert!(
-            bend(1.0).angle_between(way) < 1e-4,
-            "and ends on the run at the gun: {:?}",
-            bend(1.0)
-        );
-
-        // Eased in and out: a tenth of the way through the bend has turned a
-        // fraction of the corner, and no single step of it is a corner of its
-        // own.
-        let early = launch.angle_between(bend(0.1)).abs();
-        assert!(
-            early < corner * 0.05,
-            "a tenth of the way round is {early} rad of a {corner} rad corner"
-        );
-        let mut last = launch;
-        for step in 1..=24 {
-            let now = bend(step as f32 / 24.0);
-            let turned = last.angle_between(now);
-            assert!(
-                turned < corner * 0.15,
-                "step {step} of the bend turns {turned} rad of {corner}"
-            );
-            assert!(
-                now.angle_between(launch) >= last.angle_between(launch) - 1e-4,
-                "and it never turns back"
-            );
-            last = now;
-        }
-    }
-
-    /// A ball that has to turn right about — the gun directly behind the way it
-    /// is flying — still comes round onto it, and keeps flying the whole way
-    /// round rather than stopping dead on the spot.
-    #[test]
-    fn a_ball_turned_right_about_still_finds_its_way_home() {
-        let mut coming = ComingHome::leaving(Vec3::Z);
-        let mut last = Vec3::Z;
-        for _ in 1..=24 {
-            let now = coming.turn(Vec3::NEG_Z, HOME_TURN_SECS / 24.0);
-            assert!(
-                (now.length() - 1.0).abs() < 1e-4,
-                "the ball is flying somewhere the whole way round: {now:?}"
-            );
-            assert!(
-                last.angle_between(now) < 0.5,
-                "and never jumps: {last:?} to {now:?}"
-            );
-            last = now;
-        }
-        assert!(
-            last.angle_between(Vec3::NEG_Z) < 1e-3,
-            "and it comes round onto the gun: {last:?}"
-        );
-    }
-
-    /// What the player sees is the ball the physics world flies: the mesh and
-    /// the collider are the same sphere.
-    ///
-    /// A UV sphere's vertices sit on its radius, but its flat faces are chords
-    /// inside it, so a coarse one reads as a ball smaller than the collider that
-    /// bounces it. The mesh is fine enough that the worst direction is within a
-    /// couple of percent of the collider — under half a millimetre for every
-    /// ball in the catalogue.
-    #[test]
-    fn the_drawn_ball_keeps_the_collider_it_flew_with() {
-        for ball in BallType::ALL {
-            let radius = ball.diameter() * 0.5;
-            let mesh = ball_mesh(ball, radius);
-
-            let mut nearest = f32::MAX;
-            let mut farthest = 0.0f32;
-            for vertex in &mesh.vertices {
-                let at = Vec3::from(vertex.position).length();
-                nearest = nearest.min(at);
-                farthest = farthest.max(at);
-            }
-            assert!(
-                (nearest - radius).abs() < 1e-5 && (farthest - radius).abs() < 1e-5,
-                "{ball:?} is drawn between {nearest} and {farthest} m for a {radius} m collider"
-            );
-
-            // The closest a face plane comes to the centre: the worst the drawn
-            // silhouette can read against the perfect sphere the collider is.
-            let mut insphere = f32::MAX;
-            for triangle in mesh.indices.chunks_exact(3) {
-                let at = |i: u32| Vec3::from(mesh.vertices[i as usize].position);
-                let (a, b, c) = (at(triangle[0]), at(triangle[1]), at(triangle[2]));
-                let normal = (b - a).cross(c - a).normalize_or_zero();
-                if normal != Vec3::ZERO {
-                    insphere = insphere.min(normal.dot(a).abs());
-                }
-            }
-            assert!(
-                insphere > radius * 0.98,
-                "{ball:?} is drawn {:.1}% of its {} m collider: the mesh is too coarse",
-                100.0 * insphere / radius,
-                radius
-            );
-        }
-    }
-}
+mod tests;

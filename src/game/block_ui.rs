@@ -7,19 +7,19 @@
 
 use draclyn::ecs::prelude::{ChildOf, Component, Entity, QueryState, Resource, World};
 use draclyn::{
-    despawn_recursive, Color, I18nKey, Mesh3D, Quat, SpriteTexture, Transform, Translated, Vec2,
-    Vec3,
+    despawn_recursive, Color, I18nKey, Quat, SpriteTexture, Transform, Translated, Vec2, Vec3,
 };
 
 use crate::game::components::CubePose;
 use crate::game::i18n::Key;
 use crate::game::menu_cube::{self, CubeVisual, LabelStyle};
 use crate::game::tuning::{
-    block_size, MENU_BALL_RADIUS, MENU_MISS_SECS, MENU_RETURN_SECS, MENU_SHOT_SPEED,
-    UI_ARCADE_COLOR, UI_CONFIGURE_COLOR, UI_CREDITS_COLOR, UI_DESTRUCTIVE_COLOR, UI_ENDLESS_COLOR,
-    UI_FEATURE_COLOR, UI_INFO_COLOR, UI_LANGUAGE_EN_COLOR, UI_LANGUAGE_ZH_COLOR,
-    UI_NAVIGATION_COLOR, UI_POSITIVE_COLOR, UI_PRIMARY_COLOR, UI_REWARD_COLOR,
+    block_size, MENU_MISS_SECS, MENU_RETURN_SECS, MENU_SHOT_SPEED, UI_ARCADE_COLOR,
+    UI_CONFIGURE_COLOR, UI_CREDITS_COLOR, UI_DESTRUCTIVE_COLOR, UI_ENDLESS_COLOR, UI_FEATURE_COLOR,
+    UI_INFO_COLOR, UI_LANGUAGE_EN_COLOR, UI_LANGUAGE_ZH_COLOR, UI_NAVIGATION_COLOR,
+    UI_POSITIVE_COLOR, UI_PRIMARY_COLOR, UI_REWARD_COLOR,
 };
+use crate::sim::BallType;
 
 const LABEL_CANVAS: Vec2 = Vec2::new(640.0, 112.0);
 const LABEL_METERS: Vec2 = Vec2::new(0.42, 0.0735);
@@ -42,6 +42,7 @@ enum Phase {
 
 struct Shot {
     entity: Entity,
+    ball: BallType,
     phase: Phase,
     elapsed: f32,
     position: Vec3,
@@ -291,7 +292,7 @@ pub fn update(world: &mut World, dt: f32) {
                     super::feedback::impact(world, at, true);
                     super::break_fx::start_at(world, None, at, seed);
                     begin_return(&mut shot, at);
-                    dim_ball(world, shot.entity);
+                    super::balls::dim_interface_ball(world, shot.entity, shot.ball);
                     world.resource_mut::<BlockUi>().pressed = Some(cube);
                     if let Some(mut transform) = world.get_mut::<Transform>(shot.entity) {
                         transform.translation = shot.position;
@@ -303,7 +304,7 @@ pub fn update(world: &mut World, dt: f32) {
                 if shot.elapsed >= MENU_MISS_SECS {
                     let from = shot.position;
                     begin_return(&mut shot, from);
-                    dim_ball(world, shot.entity);
+                    super::balls::dim_interface_ball(world, shot.entity, shot.ball);
                 }
             }
             Phase::Returning => {
@@ -346,13 +347,7 @@ pub fn update(world: &mut World, dt: f32) {
     if !super::input::fire_pressed(world, hand) {
         return;
     }
-    let entity = world
-        .spawn((
-            Mesh3D::sphere(MENU_BALL_RADIUS, Color::rgb(0.90, 0.98, 1.0)),
-            Transform::from_translation(origin),
-        ))
-        .id();
-    super::trails::attach(world, entity, Color::rgb(0.90, 0.98, 1.0));
+    let (entity, ball) = super::balls::spawn_interface_ball(world, origin);
     super::muzzle_fx::start_burst(
         world,
         None,
@@ -363,6 +358,7 @@ pub fn update(world: &mut World, dt: f32) {
     super::feedback::fired(world, origin);
     shot = Some(Shot {
         entity,
+        ball,
         phase: Phase::Flying,
         elapsed: 0.0,
         position: origin,
@@ -465,6 +461,8 @@ fn hit_segment(world: &mut World, from: Vec3, to: Vec3) -> Option<(Entity, Vec3)
     if delta.length_squared() <= f32::EPSILON {
         return None;
     }
+    let ball = super::balls::current_type(world);
+    let radius = ball.diameter() * 0.5;
     let mut buttons = QueryState::<(Entity, &BlockButton)>::new(world);
     let mut nearest: Option<(Entity, f32)> = None;
     for (entity, button) in buttons.iter(world) {
@@ -475,7 +473,7 @@ fn hit_segment(world: &mut World, from: Vec3, to: Vec3) -> Option<(Entity, Vec3)
             local_from,
             local_to - local_from,
             button.0.side * 0.5,
-            MENU_BALL_RADIUS,
+            radius,
         ) {
             if nearest.map(|(_, at)| t < at).unwrap_or(true) {
                 nearest = Some((entity, t));
@@ -540,15 +538,6 @@ fn begin_return(shot: &mut Shot, from: Vec3) {
     shot.return_from = from;
     shot.return_velocity = shot.velocity;
     shot.return_elapsed = 0.0;
-}
-
-fn dim_ball(world: &mut World, entity: Entity) {
-    let dim = crate::game::tuning::BALL_RECALL_DIM;
-    let color = Color::rgb(0.90 * dim, 0.98 * dim, dim);
-    if let Some(mut mesh) = world.get_mut::<Mesh3D>(entity) {
-        mesh.color = color;
-    }
-    super::trails::recolor(world, entity, color);
 }
 
 #[cfg(test)]

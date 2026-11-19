@@ -1,9 +1,10 @@
 //! The single ball used to select a floating menu entry.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{despawn_recursive, Mesh3D, Transform, Vec3};
+use draclyn::{despawn_recursive, Transform, Vec3};
 
-use crate::game::tuning::{MENU_BALL_RADIUS, MENU_MISS_SECS, MENU_RETURN_SECS, MENU_SHOT_SPEED};
+use crate::game::tuning::{MENU_MISS_SECS, MENU_RETURN_SECS, MENU_SHOT_SPEED};
+use crate::sim::BallType;
 
 use super::super::muzzle_fx::{self, Moment as MuzzleMoment};
 use super::scene::MenuCube;
@@ -16,6 +17,7 @@ enum Phase {
 
 struct Shot {
     entity: Entity,
+    ball: BallType,
     phase: Phase,
     elapsed: f32,
     position: Vec3,
@@ -69,17 +71,12 @@ pub(super) fn fire(world: &mut World, _root: Entity, origin: Vec3, direction: Ve
     {
         return;
     }
-    let entity = world
-        .spawn((
-            Mesh3D::sphere(MENU_BALL_RADIUS, draclyn::Color::rgb(0.90, 0.98, 1.0)),
-            Transform::from_translation(origin),
-        ))
-        .id();
-    super::super::trails::attach(world, entity, draclyn::Color::rgb(0.90, 0.98, 1.0));
+    let (entity, ball) = super::super::balls::spawn_interface_ball(world, origin);
     muzzle_fx::start_burst(world, None, MuzzleMoment::Fired, origin, direction);
     super::super::feedback::fired(world, origin);
     world.resource_mut::<MenuShot>().shot = Some(Shot {
         entity,
+        ball,
         phase: Phase::Flying,
         elapsed: 0.0,
         position: origin,
@@ -119,7 +116,7 @@ pub(super) fn update(
                 super::super::feedback::impact(world, at, true);
                 super::super::break_fx::start_at(world, None, at, seed);
                 begin_return(&mut shot, at);
-                dim_ball(world, shot.entity);
+                super::super::balls::dim_interface_ball(world, shot.entity, shot.ball);
                 if let Some(mut transform) = world.get_mut::<Transform>(shot.entity) {
                     transform.translation = shot.position;
                 }
@@ -134,7 +131,7 @@ pub(super) fn update(
             if shot.elapsed >= MENU_MISS_SECS {
                 let from = shot.position;
                 begin_return(&mut shot, from);
-                dim_ball(world, shot.entity);
+                super::super::balls::dim_interface_ball(world, shot.entity, shot.ball);
             }
         }
         Phase::Returning => {
@@ -161,7 +158,7 @@ pub(super) fn return_home(world: &mut World, dt: f32) {
     if shot.phase != Phase::Returning {
         let from = shot.position;
         begin_return(&mut shot, from);
-        dim_ball(world, shot.entity);
+        super::super::balls::dim_interface_ball(world, shot.entity, shot.ball);
     }
     if step_return(world, &mut shot, dt) {
         return;
@@ -213,15 +210,6 @@ fn begin_return(shot: &mut Shot, from: Vec3) {
     shot.return_from = from;
     shot.return_velocity = shot.velocity;
     shot.return_elapsed = 0.0;
-}
-
-fn dim_ball(world: &mut World, entity: Entity) {
-    let dim = crate::game::tuning::BALL_RECALL_DIM;
-    let color = draclyn::Color::rgb(0.90 * dim, 0.98 * dim, dim);
-    if let Some(mut mesh) = world.get_mut::<Mesh3D>(entity) {
-        mesh.color = color;
-    }
-    super::super::trails::recolor(world, entity, color);
 }
 
 fn step_return(world: &mut World, shot: &mut Shot, dt: f32) -> bool {

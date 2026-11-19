@@ -23,8 +23,8 @@ Every tunable number in these documents, in one place. Change the value here and
 | --- | --- |
 | Starting magazine | 1 ball |
 | Ball pickup bonus | +1 ball, live from the next round |
-| Ball trail | A blended crossed ribbon through up to 16 recent positions, sampled every 12 mm and expiring after 0.18 s. It is 21 mm wide at the ball — half the standard ball's radius on each side — tapers to 12% of that at the tail, and fades toward transparent. Run balls use their own glow colour; the menu ball uses its pale blue |
-| Recalled ball colour | The ball's normal body, glow and trail are multiplied by 0.58 while it is returning to the gun. The menu ball uses the same dimmed value once its miss timer begins the return |
+| Ball trail | A blended crossed ribbon through up to 16 recent positions, sampled every 12 mm and expiring after 0.18 s. It is 21 mm wide at the ball — half the standard ball's radius on each side — tapers to 12% of that at the tail, and fades toward transparent. Run balls and the menu ball use the equipped ball's trail colour |
+| Recalled ball colour | The ball's normal body, glow and trail are multiplied by 0.58 while it is returning to the gun. The menu ball uses the equipped model and the same dimmed value once its miss timer begins the return |
 | Ball pickups per round | 1 while the magazine plus pickups still waiting in the room is below 99 |
 | Maximum magazine | 99 balls: the opening ball plus 98 generated pickups |
 | Balls in flight | None: the whole magazine streams out, one ball every 0.12 s, whether or not the earlier balls are still in the air |
@@ -327,7 +327,7 @@ Every block is the same material: what a block is, is its hit points.
 | Constant | Value |
 | --- | --- |
 | Fire | The gun hand's trigger, and nothing else: the face buttons are the game's other verbs |
-| A helper screen's control | Every button on the gallery, help, the leaderboard, the settings, the credits, the pause menu and the summary is a 1-HP cube. The gun fires the same single menu ball as the title; the first cube it crosses activates that control |
+| A helper screen's control | Every button on the gallery, help, the leaderboard, the settings, the credits, the pause menu and the summary is a 1-HP cube. The gun fires the same single equipped-ball model as the title; the first cube it crosses activates that control |
 | The gun's hand | The right hand at the start of a run |
 | Take the gun | The empty hand's trigger. The pull that takes it does not fire; the next pull from the new holding hand does. There is no dedicated swap button |
 | Swap the view | Tapping `A`, `B`, `X` or `Y` on a controller. It works in every phase: a run, the title and its screens, the pause menu and the end-of-run summary. Face buttons only switch the view; the trigger alone confirms a panel control. VR is the app's own view, and AR passthrough shows the player's own room through it; a device that cannot composite the two refuses the swap and keeps the view it had |
@@ -383,7 +383,7 @@ screens keep the instruction above their compact grid without the title.
 | Labels | Engine text below each cube; 4.5 cm tall, 46 cm wide, with its centre 10.4 cm below the cube centre and always turned square-on to the player. A 2 px dark glyph outline keeps the white word clear of an arbitrary camera feed in AR passthrough without a rectangular plate. The top-level menu's `BBVR` is built from breakable blocks; mode action screens use a compact grid without it |
 | Continue | The first cube on either mode screen, and only present when that mode has a saved run. Arcade and endless save slots are independent |
 | Gun | The same gun used in a run, with the magazine counter hidden. Its always-blue laser begins at the visible barrel tip with no start gap and stops on the first cube it reaches. No pointer cursor dot is drawn on cubes or helper panels |
-| Selection | The gun hand's trigger always fires one 2.4 cm ball at 5 m/s when none is already out. Hitting a cube selects it; the laser does not select. The hit ball does not disappear: it dims to the recalled colour and bends back from the impact point, and a missed ball turns home after the miss delay. The laser is hidden until it is caught |
+| Selection | The gun hand's trigger always fires one ball of the equipped model at 5 m/s when none is already out. Hitting a cube selects it; the laser does not select. The hit ball does not disappear: it dims to the recalled colour and bends back from the impact point, and a missed ball turns home after the miss delay. The laser is hidden until it is caught |
 | Effects | The same feedback as a run: the shot sound and controller tick when the menu ball leaves, the home sound and controller tick when it returns, the block-impact sound on a cube hit, yellow firing burst at the muzzle, blue home burst on the catch, and the block-break burst on a cube hit |
 | Miss | The ball keeps flying for 0.5 s, then takes a smooth Hermite bend to the current muzzle over 0.35 s. The curve starts with the outgoing velocity and ends with zero velocity, so there is no speed or direction jump. No second ball can be fired until it has landed |
 | Screens | Gallery, help, settings and credits replace the mode-selection cubes. Leaderboard replaces the arcade action cubes. Their buttons, including back, are one-hit-point cubes hit by the same menu ball and coloured by action: positive green, negative orange, primary blue, reward gold, navigation slate and destructive red; text remains engine-rendered text |

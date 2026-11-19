@@ -49,6 +49,8 @@ pub struct Ball {
     pub speed: f32,
     /// Diameter in meters. Decides which openings the ball fits through.
     pub diameter: f32,
+    /// The catalogue entry this ball is using.
+    pub ball_type: BallType,
     /// Which leg of the journey this ball is on.
     pub phase: Phase,
     /// The scrambler this ball last crossed, and the clear run it owes it.
@@ -87,6 +89,7 @@ impl Ball {
             entry: dir,
             speed: ball.speed(),
             diameter: ball.diameter(),
+            ball_type: ball,
             phase: if Face::contains_point(pos) {
                 Phase::Inside
             } else {
@@ -94,6 +97,17 @@ impl Ball {
             },
             scatter: ScatterLock::default(),
         }
+    }
+
+    /// Change the catalogue entry of a ball already in the run.
+    ///
+    /// The gallery applies a selection immediately, so a ball that is out when
+    /// the player equips another size starts flying at the new ball's speed and
+    /// uses its diameter from that moment on.
+    pub fn equip(&mut self, ball: BallType) {
+        self.ball_type = ball;
+        self.speed = ball.speed();
+        self.diameter = ball.diameter();
     }
 
     /// Whether the ball is inside the cube.

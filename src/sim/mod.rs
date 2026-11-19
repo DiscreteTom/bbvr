@@ -254,6 +254,18 @@ impl Sim {
         *self = Sim::with_mode(seed, ball, mode);
     }
 
+    /// Equip a ball immediately, including every ball already in flight.
+    ///
+    /// A selection is not queued for the next run: the gallery writes it into
+    /// this run as soon as the player chooses it, and each ball that is out
+    /// adopts the new catalogue entry's size and speed.
+    pub fn select_ball(&mut self, ball: BallType) {
+        self.ball_type = ball;
+        for flying in &mut self.balls {
+            flying.equip(ball);
+        }
+    }
+
     /// Follow the gun, in the cube's own space.
     ///
     /// The muzzle is remembered every frame, because a ball on its way home

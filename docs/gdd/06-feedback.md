@@ -56,8 +56,8 @@ hit is never missed.
   sparks follow the locked shot direction, so a long volley reads as a stream
   of separate muzzle flashes rather than one flash for the trigger pull.
 - Every ball also carries a short luminous trail through the path it has just
-  flown. The menu ball uses the same trail, so the projectile stays readable
-  against both the room and the floating menu cubes.
+  flown. The menu ball uses the equipped ball's trail, so the projectile stays
+  readable against both the room and the floating menu cubes.
 - A ball on its way home dims its body, glow and trail together. The menu's
   returning ball uses the same dimmed look, making the outbound and recalled
   states distinct without adding a new effect.

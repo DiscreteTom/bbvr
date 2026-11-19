@@ -1,7 +1,8 @@
 use super::*;
-use crate::game::components::Aim;
+use crate::game::components::{Aim, Game};
+use crate::sim::{BallType, Sim};
 use draclyn::{
-    Time, UiText, XrControllerInput, XrFrame, XrHand, XrRuntime, XrSessionState, XrTracker,
+    Mesh3D, Time, UiText, XrControllerInput, XrFrame, XrHand, XrRuntime, XrSessionState, XrTracker,
 };
 
 #[test]
@@ -127,6 +128,58 @@ fn the_trigger_fires_one_ball_and_a_hit_selects_the_control() {
 
     update(&mut world, MENU_RETURN_SECS + 0.01);
     assert!(!shot_in_flight(&world), "the ball comes home after the hit");
+}
+
+#[test]
+fn a_helper_screen_ball_wears_the_selected_catalogue_model() {
+    let mut world = World::new();
+    let root = world.spawn(Transform::default()).id();
+    open(&mut world, root);
+    world.insert_resource(Game(Sim::with_ball(1, BallType::Draclyn)));
+    world.insert_resource(Aim {
+        muzzle: Vec3::ZERO,
+        dir: Vec3::Z,
+        ..Default::default()
+    });
+    world.insert_resource(CubePose {
+        translation: Vec3::ZERO,
+        rotation: Quat::IDENTITY,
+        home: Vec3::ZERO,
+        grab: None,
+    });
+    let mut input = XrControllerInput::default();
+    input.trigger = 1.0;
+    let mut frame = XrFrame::default();
+    frame
+        .controller_input
+        .insert(XrTracker::Hand(XrHand::Right), input);
+    let mut runtime = XrRuntime::default();
+    runtime.state = XrSessionState::Focused;
+    runtime.frame = Some(frame);
+    world.insert_resource(runtime);
+
+    update(&mut world, 0.01);
+
+    let ball = world
+        .resource::<BlockUi>()
+        .shot
+        .as_ref()
+        .expect("the helper screen's ball")
+        .entity;
+    assert_eq!(
+        world.get::<crate::game::balls::BallVisual>(ball),
+        Some(&crate::game::balls::BallVisual(BallType::Draclyn))
+    );
+    let mesh = world.get::<Mesh3D>(ball).expect("the helper ball mesh");
+    let radius = mesh
+        .vertices
+        .iter()
+        .map(|vertex| Vec3::from(vertex.position).length())
+        .fold(0.0, f32::max);
+    assert!(
+        (radius - BallType::Draclyn.diameter() * 0.5).abs() < 1e-5,
+        "the gallery and helper screens fire the equipped model: {radius}"
+    );
 }
 
 #[test]

@@ -44,7 +44,8 @@ pub(super) fn activate(world: &mut World, item: GalleryItem) {
             let devices = profile.enabled_devices();
             meta.dirty = true;
             drop(meta);
-            world.resource_mut::<Game>().0.ball_type = selected_ball;
+            world.resource_mut::<Game>().0.select_ball(selected_ball);
+            super::super::balls::equip_live(world, selected_ball);
             world.resource_mut::<Game>().0.devices = devices;
             super::super::spawn::apply_gun_type(world, selected_gun);
             flush(world);

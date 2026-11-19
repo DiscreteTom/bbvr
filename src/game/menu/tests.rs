@@ -10,7 +10,7 @@ use crate::game::meta::Meta;
 use crate::game::panel::DISTANCE;
 use crate::sim::options::Language;
 use crate::sim::GameMode;
-use crate::sim::{RunSave, Sim};
+use crate::sim::{BallType, RunSave, Sim};
 use draclyn::ecs::prelude::{Children, QueryState, With};
 use draclyn::{
     App, AudioStreamPlayer2D, Camera, ChildOf, Color, ComputedRect, Haptic, InputModule, Mesh3D,
@@ -1123,7 +1123,8 @@ fn the_trigger_fires_one_ball_and_a_hit_selects_the_option() {
     assert_eq!(places.len(), 2, "the shot and the cube impact are heard");
     assert!(
         places.iter().any(|at| {
-            at.distance(center) <= scene::CUBE_RADIUS + crate::game::tuning::MENU_BALL_RADIUS + 1e-4
+            at.distance(center)
+                <= scene::CUBE_RADIUS + crate::sim::BallType::Standard.diameter() * 0.5 + 1e-4
         }),
         "the collision sound is placed at the menu cube: {places:?}"
     );
@@ -1149,6 +1150,44 @@ fn the_trigger_fires_one_ball_and_a_hit_selects_the_option() {
     assert!(
         !app.world.resource::<MenuShot>().in_flight(),
         "and reaches the muzzle before another ball can be fired"
+    );
+}
+
+#[test]
+fn the_menu_ball_wears_the_selected_catalogue_model() {
+    let mut app = menu_app();
+    app.world
+        .resource_mut::<Game>()
+        .0
+        .select_ball(BallType::Draclyn);
+    update(&mut app.world);
+    app.world.resource_mut::<Aim>().dir = Vec3::Z;
+
+    press_trigger(&mut app);
+    tick(&mut app, 0.01);
+
+    let ball = app
+        .world
+        .resource::<MenuShot>()
+        .entity()
+        .expect("the selected model is fired");
+    assert_eq!(
+        app.world.get::<crate::game::balls::BallVisual>(ball),
+        Some(&crate::game::balls::BallVisual(BallType::Draclyn))
+    );
+    let mesh = app.world.get::<Mesh3D>(ball).expect("the menu ball mesh");
+    let radius = mesh
+        .vertices
+        .iter()
+        .map(|vertex| Vec3::from(vertex.position).length())
+        .fold(0.0, f32::max);
+    assert!(
+        (radius - BallType::Draclyn.diameter() * 0.5).abs() < 1e-5,
+        "the menu fires the equipped ball's own model: {radius}"
+    );
+    assert_eq!(
+        mesh.color,
+        crate::game::tuning::ball_color(BallType::Draclyn)
     );
 }
 

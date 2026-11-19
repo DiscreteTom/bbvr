@@ -6,7 +6,7 @@ use crate::game::i18n::Key;
 use crate::game::meta::Meta;
 use crate::game::tuning::EYE_HEIGHT;
 use crate::sim::options::Language;
-use crate::sim::{BallType, GalleryItem, GunType, Sim};
+use crate::sim::{Ball, BallType, GalleryItem, GunType, Sim};
 use draclyn::{App, Camera, InputModule, InputState, SceneModule, Time, Transform, UiModule, Vec3};
 
 fn gallery_app() -> App {
@@ -27,6 +27,8 @@ fn gallery_app() -> App {
     app.world.insert_resource(CubePose::default());
     app.world.insert_resource(Aim::default());
     app.world.insert_resource(Game(Sim::new(1)));
+    app.world
+        .insert_resource(crate::game::balls::Balls::default());
     app.world.insert_resource(Meta::default());
     app.world.insert_resource(Gallery::default());
     app.world
@@ -200,6 +202,23 @@ fn choosing_content_equips_it_and_device_buttons_toggle() {
         meta.profile.laser_enabled = true;
         meta.profile.scrambler_enabled = true;
     }
+    let flying = {
+        let mut sim = app.world.resource_mut::<Game>();
+        sim.0.balls.push(Ball::with_ball_type(
+            7,
+            Vec3::ZERO,
+            Vec3::Z,
+            BallType::Standard,
+        ));
+        sim.0.balls[0].id
+    };
+    let entity = crate::game::balls::spawn(
+        &mut app.world,
+        flying,
+        Vec3::ZERO,
+        Vec3::Z,
+        BallType::Standard,
+    );
     open(&mut app.world);
 
     let button = |app: &App, item| {
@@ -221,6 +240,43 @@ fn choosing_content_equips_it_and_device_buttons_toggle() {
         BallType::Draclyn
     );
     assert_eq!(app.world.resource::<Game>().0.ball_type, BallType::Draclyn);
+    let sim_ball = app
+        .world
+        .resource::<Game>()
+        .0
+        .balls
+        .iter()
+        .find(|ball| ball.id == flying)
+        .expect("the flying ball stays in the run");
+    assert_eq!(sim_ball.ball_type, BallType::Draclyn);
+    assert_eq!(sim_ball.diameter, BallType::Draclyn.diameter());
+    assert_eq!(sim_ball.speed, BallType::Draclyn.speed());
+    assert_eq!(
+        app.world.get::<crate::game::balls::BallVisual>(entity),
+        Some(&crate::game::balls::BallVisual(BallType::Draclyn)),
+        "the ball already out adopts the selected model"
+    );
+    let mesh = app
+        .world
+        .get::<draclyn::Mesh3D>(entity)
+        .expect("the flying ball's model");
+    let radius = mesh
+        .vertices
+        .iter()
+        .map(|vertex| Vec3::from(vertex.position).length())
+        .fold(0.0, f32::max);
+    assert!(
+        (radius - BallType::Draclyn.diameter() * 0.5).abs() < 1e-5,
+        "the model takes the selected ball's diameter: {radius}"
+    );
+    assert_eq!(
+        app.world
+            .get::<draclyn::Collider3D>(entity)
+            .expect("the flying ball's collider")
+            .shape,
+        draclyn::ColliderShape3D::Ball(BallType::Draclyn.diameter() * 0.5),
+        "the body remains the model the player sees"
+    );
     assert!(
         app.world.get_entity(draclyn_ball).is_err(),
         "the selected item's button is removed after the hit"

@@ -368,18 +368,15 @@ pub(super) fn hit_segment(
     if length <= f32::EPSILON {
         return None;
     }
+    let ball = crate::game::balls::current_type(world);
+    let radius = ball.diameter() * 0.5;
     let mut nearest: Option<(Target, f32)> = None;
     for cube in items {
         let local = *world.get::<Transform>(cube.visual.entity)?;
         let placed = world_of(root_pose, local);
         let local_from = placed.rotation.inverse() * (from - placed.translation);
         let local_to = placed.rotation.inverse() * (to - placed.translation);
-        if let Some(t) = ray_box(
-            local_from,
-            local_to - local_from,
-            CUBE_SIDE * 0.5,
-            crate::game::tuning::MENU_BALL_RADIUS,
-        ) {
+        if let Some(t) = ray_box(local_from, local_to - local_from, CUBE_SIDE * 0.5, radius) {
             if nearest.map(|(_, at)| t < at).unwrap_or(true) {
                 nearest = Some((Target::Item(cube.item), t));
             }
@@ -393,12 +390,7 @@ pub(super) fn hit_segment(
         let placed = world_of(root_pose, local);
         let local_from = placed.rotation.inverse() * (from - placed.translation);
         let local_to = placed.rotation.inverse() * (to - placed.translation);
-        if let Some(t) = ray_box(
-            local_from,
-            local_to - local_from,
-            TITLE_BLOCK * 0.5,
-            crate::game::tuning::MENU_BALL_RADIUS,
-        ) {
+        if let Some(t) = ray_box(local_from, local_to - local_from, TITLE_BLOCK * 0.5, radius) {
             if nearest.map(|(_, at)| t < at).unwrap_or(true) {
                 nearest = Some((Target::Title(block.entity), t));
             }

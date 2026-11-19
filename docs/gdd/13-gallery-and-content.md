@@ -54,8 +54,10 @@ the description shown in the gallery.
 | Cannon | 98 mm | 1.6 m/s | Wider than a cell; needs two-cell openings | Finish 5 arcade runs |
 | Draclyn | 46 mm | 2.3 m/s | Black engine ball with cyan axis rails | Break every block in the title's `BBVR` |
 
-The equipped ball is used for the next run and for the recalled pickup's return
-flight.
+A ball selection takes effect immediately. The equipped ball's own model, size,
+speed and trail are used by the menu and helper-screen balls, by future shots,
+by a ball already in flight when the selection changes, and by the recalled
+pickup's return flight.
 
 ## Guns
 

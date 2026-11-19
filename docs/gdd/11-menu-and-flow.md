@@ -122,9 +122,9 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   player, one per local axis, while the text label follows the bob but stays
   square-on and readable.
 - The gun keeps its straight menu laser over these screens. The trigger fires
-  the same single menu ball, and the first cube it crosses activates that one
-  control. A miss flies for 0.5 s and then bends home over 0.35 s; a second ball
-  cannot be fired until the first is home.
+  the same single menu ball, wearing the equipped ball's model, and the first
+  cube it crosses activates that one control. A miss flies for 0.5 s and then
+  bends home over 0.35 s; a second ball cannot be fired until the first is home.
 - The helper-screen laser is always drawn while the trigger is ready. A cube
   under it stops the beam at the cube's surface; with no cube under it, the beam
   continues along the aim direction for the same six-metre reach instead of
@@ -158,10 +158,11 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
 - The laser is the gun's ready state: pulling the trigger hides it for the
   whole flight, including the return, and raising it again when the ball lands
   in the muzzle.
-- The trigger fires the menu's one small ball. Striking a cube selects that
-  entry; the laser is only the aim read, not the selection itself. A hit ball
-  stays visible, dims immediately and flies back from the cube just as a missed
-  ball does, including when selecting another screen closes the old one.
+- The trigger fires the menu's one ball, using the ball equipped in the gallery.
+  Striking a cube selects that entry; the laser is only the aim read, not the
+  selection itself. A hit ball stays visible, dims immediately and flies back
+  from the cube just as a missed ball does, including when selecting another
+  screen closes the old one.
 - A miss keeps flying for **0.5 s**, then bends home to the current muzzle over
   **0.35 s**. The bend starts from the ball's outgoing velocity and eases to a
   stop at the muzzle, like the run's own ball turning home from the room, so
