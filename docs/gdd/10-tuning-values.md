@@ -13,7 +13,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Cube edge | 84 cm |
 | Room | 12 × 12 × 12 = 1728 cells |
 | Inner room | 10 × 10 × 10 = 1000 cells, one cell in from every face of the room |
-| Seed core | 2 × 2 × 2 cells in the middle, solid: 8 blocks, all on 1 hit point |
+| Seed core | 8 blocks at the corners of a 4 × 4 × 4-cell envelope in the middle, with 2 empty cells between neighbours on every axis; all on 1 hit point |
 | Blocks scattered per round | Arcade: 8, doubling every 10 rounds to 128. Endless: a fixed 32 |
 | Cells the inner room holds | 10 × 10 × 10 = 1000. Arcade ends when every one is taken; endless stops adding content at 900 |
 

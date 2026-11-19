@@ -16,37 +16,58 @@ fn every_axis_of_the_room_is_the_same_length() {
     assert!((grid::cell_center(0, 0, GRID_N - 1).z - x).abs() < 1e-6);
 }
 
-/// The run starts as it always has: a solid 2 × 2 × 2 core of blocks in the
-/// middle of the inner room, eight of them, all on one hit point.
+/// Both modes open with the same centred eight-block lattice, with two empty
+/// cells between neighbouring blocks on every axis.
 #[test]
-fn the_seed_core_is_eight_one_hit_point_blocks_in_the_middle_of_the_room() {
-    let mut field = Field::new();
-    field.seed_core();
-
-    assert_eq!(
-        field.count_blocks(),
-        SEED_BLOCKS as usize,
-        "the room starts with eight blocks"
-    );
-    let blocks: Vec<(i32, i32, i32)> = (0..GRID_N)
-        .flat_map(|k| (0..GRID_N).flat_map(move |j| (0..GRID_N).map(move |i| (i, j, k))))
-        .filter(|(i, j, k)| field.get(*i, *j, *k).block().is_some())
-        .collect();
-    assert_eq!(blocks.len(), SEED_BLOCKS as usize);
-
-    let lo = blocks.iter().map(|c| c.0).min().unwrap();
-    let hi = blocks.iter().map(|c| c.0).max().unwrap();
-    assert_eq!(hi - lo + 1, SEED_SIDE, "the core is SEED_SIDE cells a side");
-    assert!(
-        (lo + hi - (INNER_MIN + INNER_MAX)).abs() <= 1,
-        "and it sits in the middle of the inner room"
-    );
-    for cell in blocks {
+fn both_game_modes_open_with_eight_one_hit_point_blocks_two_cells_apart() {
+    for mode in GameMode::ALL {
+        let sim = Sim::with_mode(1, BallType::Standard, mode);
+        let field = &sim.field;
         assert_eq!(
-            field.get(cell.0, cell.1, cell.2).block().map(|b| b.hp),
-            Some(1),
-            "every seed block is one hit point"
+            field.count_blocks(),
+            SEED_BLOCKS as usize,
+            "{mode:?} starts with eight blocks"
         );
+        let blocks: Vec<(i32, i32, i32)> = (0..GRID_N)
+            .flat_map(|k| (0..GRID_N).flat_map(move |j| (0..GRID_N).map(move |i| (i, j, k))))
+            .filter(|(i, j, k)| field.get(*i, *j, *k).block().is_some())
+            .collect();
+
+        let mut axis: Vec<i32> = blocks.iter().map(|cell| cell.0).collect();
+        axis.sort_unstable();
+        axis.dedup();
+        assert_eq!(axis.len(), SEED_SIDE as usize);
+        assert_eq!(
+            axis[1] - axis[0] - 1,
+            SEED_GAP,
+            "there are two empty cells between the seed's rows"
+        );
+        let (lo, hi) = (axis[0], axis[1]);
+        assert!(
+            (lo + hi - (INNER_MIN + INNER_MAX)).abs() <= 1,
+            "{mode:?}'s seed sits in the middle of the inner room"
+        );
+
+        let expected = SEED_BLOCKS as usize;
+        let mut found = 0;
+        for k in INNER_MIN..=INNER_MAX {
+            for j in INNER_MIN..=INNER_MAX {
+                for i in INNER_MIN..=INNER_MAX {
+                    let occupied = field.get(i, j, k).block();
+                    let should_exist = axis.contains(&i) && axis.contains(&j) && axis.contains(&k);
+                    assert_eq!(
+                        occupied.is_some(),
+                        should_exist,
+                        "{mode:?} has a seed block exactly on the lattice at ({i}, {j}, {k})"
+                    );
+                    if let Some(block) = occupied {
+                        assert_eq!(block.hp, 1, "every seed block is one hit point");
+                        found += 1;
+                    }
+                }
+            }
+        }
+        assert_eq!(found, expected);
     }
 }
 

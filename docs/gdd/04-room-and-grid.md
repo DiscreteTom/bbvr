@@ -70,9 +70,11 @@ Endless holds the batch at 32.
 - The field sits on a grid filling the inner room: cell to cell on every axis.
 - Every axis has the same number of cells, so the inner room is a cube too.
 - A cell is either empty, or holds one block, or holds one device.
-- The field starts as a small seed core in the middle of the inner room, and
-  every round scatters its batch of blocks into empty cells wherever they are:
-  eight at the start and doubling every ten rounds in arcade, or 32 in endless.
+- The field starts as a small seed core in the middle of the inner room: eight
+  blocks at the corners of a 4 × 4 × 4-cell envelope, with two empty cells
+  between neighbouring blocks on every axis. Every round then scatters its
+  batch of blocks into empty cells wherever they are: eight at the start and
+  doubling every ten rounds in arcade, or 32 in endless.
 - In arcade the run's measure is how many cells are taken: it ends the moment
   no cell of the inner room is empty. Endless uses the same occupancy but stops
   adding new content at 900 cells and never enters a loss state.

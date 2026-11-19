@@ -105,8 +105,9 @@ space, and its 900-cell gate caps how much new material the room can gain.
 
 ## Run structure
 
-- A run starts with a 2 × 2 × 2 solid core of blocks in the middle of the room,
-  one ball in the magazine, and a gun in the player's hand.
+- A run starts with eight blocks in the middle of the room, arranged as the
+  corners of a 4 × 4 × 4-cell envelope with two empty cells between neighbours
+  on every axis, one ball in the magazine, and a gun in the player's hand.
 - Every arcade round scatters its batch of blocks and carries one ball pickup.
   The batch doubles every ten rounds, from eight up to 128. Every endless round
   scatters 32 blocks instead. Striking the pickup adds one ball to the magazine,

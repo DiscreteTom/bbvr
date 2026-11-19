@@ -23,15 +23,21 @@ pub struct RoundGen {
 }
 
 impl Field {
-    /// Put the seed core down: a solid [`SEED_SIDE`]-cells-on-a-side block of
-    /// material in the middle of the inner room, the first thing the run has to
-    /// shoot. Every block of it is [`batch_hit_points`] for batch 1.
+    /// Put the seed core down: a [`SEED_SIDE`]-blocks-on-a-side lattice in the
+    /// middle of the inner room, with [`SEED_GAP`] empty cells between its
+    /// blocks on every axis. It is the first thing the run has to shoot, and
+    /// every block of it is [`batch_hit_points`] for batch 1.
     pub fn seed_core(&mut self) {
-        let low = INNER_MIN + (INNER_N - SEED_SIDE) / 2;
+        let span = SEED_SIDE + (SEED_SIDE - 1) * SEED_GAP;
+        let low = INNER_MIN + (INNER_N - span) / 2;
+        let step = SEED_GAP + 1;
         let hp = batch_hit_points(1);
-        for k in low..low + SEED_SIDE {
-            for j in low..low + SEED_SIDE {
-                for i in low..low + SEED_SIDE {
+        for k in 0..SEED_SIDE {
+            let k = low + k * step;
+            for j in 0..SEED_SIDE {
+                let j = low + j * step;
+                for i in 0..SEED_SIDE {
+                    let i = low + i * step;
                     self.set(i, j, k, Entry::Block(Block { hp }));
                 }
             }

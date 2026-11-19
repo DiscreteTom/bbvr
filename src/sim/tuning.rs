@@ -39,11 +39,13 @@ pub const INNER_MIN: i32 = SHELL;
 /// High cell of the inner room, on every axis.
 pub const INNER_MAX: i32 = GRID_N - 1 - SHELL;
 
-/// The core the field starts from, in cells on a side.
+/// Seed blocks along one axis.
 ///
-/// The core is solid, so it is [`SEED_BLOCKS`] blocks in the middle of the room
-/// on the first round.
+/// The seed is a lattice rather than a solid core: each axis holds this many
+/// blocks, spaced apart by [`SEED_GAP`] empty cells.
 pub const SEED_SIDE: i32 = 2;
+/// Empty cells between neighbouring seed blocks along every axis.
+pub const SEED_GAP: i32 = 2;
 /// Blocks the seed core holds: `SEED_SIDE^3` of them, in the middle of the room.
 pub const SEED_BLOCKS: i32 = SEED_SIDE * SEED_SIDE * SEED_SIDE;
 
