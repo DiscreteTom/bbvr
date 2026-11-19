@@ -12,7 +12,7 @@
 //! which every hand's ray answers.
 
 use draclyn::ecs::prelude::World;
-use draclyn::{InputState, MouseButton, XrHand, XrRuntime};
+use draclyn::XrHand;
 
 use crate::game::components::{Aim, Game};
 use crate::sim::grid::cell_center;
@@ -26,15 +26,7 @@ use crate::sim::{trace, Face, State};
 /// hand, and the shot comes from the hand that holds it, so the other hand's
 /// trigger is not a second gun.
 pub(crate) fn fire_pressed(world: &World, hand: XrHand) -> bool {
-    if let Some(runtime) = world.get_resource::<XrRuntime>() {
-        if runtime.is_running() {
-            return super::aim::hand_trigger_just_pressed(world, hand);
-        }
-    }
-    world
-        .get_resource::<InputState>()
-        .map(|input| input.mouse_buttons.just_pressed(MouseButton::Left))
-        .unwrap_or(false)
+    super::aim::hand_trigger_just_pressed(world, hand)
 }
 
 /// Fire the round's ball, if the player asked for one and the gun is in hand.
@@ -170,7 +162,10 @@ mod tests {
     use crate::game::components::PreferredHand;
     use crate::game::flow::Run;
     use crate::sim::Sim;
-    use draclyn::{XrControllerButton, XrControllerInput, XrFrame, XrSessionState, XrTracker};
+    use draclyn::{
+        InputState, MouseButton, XrControllerButton, XrControllerInput, XrFrame, XrRuntime,
+        XrSessionState, XrTracker,
+    };
 
     /// A running session whose `hand` is holding the trigger down.
     fn trigger_down(hand: XrHand) -> XrRuntime {
@@ -229,13 +224,16 @@ mod tests {
         );
     }
 
-    /// With no session the desktop preview drives, and its trigger is the left
-    /// mouse button: a controller button means nothing there.
+    /// A mouse click is not a fallback trigger: without an XR session there is
+    /// no gun hand to pull.
     #[test]
-    fn a_desktop_frame_fires_on_the_mouse_alone() {
+    fn a_desktop_mouse_does_not_fire_without_a_session() {
         let mut world = World::new();
         world.insert_resource(XrRuntime::default());
-        world.insert_resource(InputState::default());
+        let mut input = InputState::default();
+        input.mouse_buttons.press(MouseButton::Left);
+        world.insert_resource(input);
+
         assert!(!fire_pressed(&mut world, XrHand::Right));
     }
 
@@ -276,9 +274,7 @@ mod tests {
         world.insert_resource(Game(Sim::new(1)));
         world.insert_resource(Aim::default());
         crate::game::growth::begin(&mut world, vec![(4, 4, 4)]);
-        let mut input = InputState::default();
-        input.mouse_buttons.press(MouseButton::Left);
-        world.insert_resource(input);
+        world.insert_resource(trigger_down(XrHand::Right));
 
         update_fire(&mut world, false);
         assert_eq!(
@@ -288,9 +284,7 @@ mod tests {
         );
 
         crate::game::growth::update(&mut world, crate::game::tuning::ROUND_GROWTH_SECS);
-        let mut input = InputState::default();
-        input.mouse_buttons.press(MouseButton::Left);
-        world.insert_resource(input);
+        world.insert_resource(trigger_down(XrHand::Right));
         update_fire(&mut world, false);
         assert_eq!(
             world.resource::<Game>().0.state,

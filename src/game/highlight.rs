@@ -4,7 +4,7 @@
 //! so the target is visible even when the line runs through a busy part of the
 //! field. It is a blended, unlit shell around the cell, pulsed in size and
 //! alpha. No bloom is involved, which keeps the cue on the OpenGL headset path
-//! as well as the desktop renderer.
+//! as well as the other XR renderers.
 
 use draclyn::ecs::prelude::{Component, Entity, Resource, World};
 use draclyn::{Color, Mesh3D, Transform, Vec3};

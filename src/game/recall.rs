@@ -20,33 +20,22 @@
 //! button is the way out of a round that has stopped paying, not a free one.
 
 use draclyn::ecs::prelude::World;
-use draclyn::{InputState, KeyCode};
 
 use crate::game::components::Game;
 
-/// Call the volley home when a face-button hold or the desktop key asks for it.
+/// Call the volley home when a face-button hold asks for it.
 ///
 /// A run the player is not playing is not theirs to change: the pause holds the
 /// volley exactly where it is, and the title and the end of a run have no volley
 /// at all, so the button does nothing there. The rules are the ones that know
 /// whether a volley is out, so they are the ones that answer for it.
 pub fn update(world: &mut World, held: bool) {
-    if !super::flow::playing(world) || (!held && !desktop_recall_pressed(world)) {
+    if !super::flow::playing(world) || !held {
         return;
     }
     if world.resource_mut::<Game>().0.recall() {
         log::debug!("the player called the volley home");
     }
-}
-
-/// Whether the desktop preview asked for the volley this frame with `C`.
-///
-/// The keyboard is read whichever platform is driving, so the desktop preview
-/// can call a volley home while a headset is mirroring it.
-fn desktop_recall_pressed(world: &World) -> bool {
-    world
-        .get_resource::<InputState>()
-        .is_some_and(|input| input.keyboard.just_pressed(KeyCode::KeyC))
 }
 
 #[cfg(test)]
@@ -70,13 +59,6 @@ mod tests {
         world.insert_resource(Game(sim));
         world.insert_resource(flow::Run::Playing);
         world
-    }
-
-    /// The preview's own recall key, down this frame.
-    fn pressing_c() -> InputState {
-        let mut input = InputState::default();
-        input.keyboard.press(KeyCode::KeyC);
-        input
     }
 
     /// A hold calls the whole volley home on the frame it reaches the threshold:
@@ -113,24 +95,11 @@ mod tests {
         );
     }
 
-    /// The same button in the desktop preview.
-    #[test]
-    fn the_desktop_key_calls_the_volley_home_the_same_way() {
-        let mut world = playing_world();
-        world.insert_resource(InputState::default());
-        world.insert_resource(pressing_c());
-
-        update(&mut world, false);
-
-        assert_eq!(world.resource::<Game>().0.pending, 0);
-    }
-
     /// A short tap is the view's, not the recall's.
     #[test]
     fn a_face_button_tap_leaves_the_volley_alone() {
         let mut world = playing_world();
         let magazine = world.resource::<Game>().0.pending;
-        world.insert_resource(InputState::default());
         update(&mut world, false);
         assert_eq!(
             world.resource::<Game>().0.pending,

@@ -13,13 +13,13 @@ use crate::sim::GameMode;
 use crate::sim::{RunSave, Sim};
 use draclyn::ecs::prelude::{Children, QueryState, With};
 use draclyn::{
-    App, AudioStreamPlayer2D, Camera, ChildOf, Color, ComputedRect, Haptic, InputModule,
-    InputState, KeyCode, Mesh3D, Modulate, MouseButton, Particles3D, Quat, SceneModule, Time,
-    Transform, UiModule, UiNode, UiPresenter, UiText, Vec3, XrError, XrFrame, XrHand, XrInterface,
-    XrRuntime, XrSessionState,
+    App, AudioStreamPlayer2D, Camera, ChildOf, Color, ComputedRect, Haptic, InputModule, Mesh3D,
+    Modulate, Particles3D, Quat, SceneModule, Time, Transform, UiModule, UiNode, UiPresenter,
+    UiText, Vec3, XrControllerButton, XrControllerInput, XrError, XrFrame, XrHand, XrInterface,
+    XrRuntime, XrSessionState, XrTracker,
 };
 
-use crate::game::tuning::{BARREL_Z, DESKTOP_GUN_OFFSET};
+use crate::game::tuning::BARREL_Z;
 
 fn menu_app() -> App {
     let mut app = App::new_frame_loop();
@@ -50,7 +50,7 @@ fn menu_app() -> App {
         .world
         .spawn((
             Transform {
-                translation: DESKTOP_GUN_OFFSET + Vec3::Z * BARREL_Z,
+                translation: Vec3::Z * BARREL_Z,
                 ..Default::default()
             },
             ChildOf(gun),
@@ -78,7 +78,6 @@ fn menu_app() -> App {
     });
     app.world.insert_resource(RoomMotion::default());
     app.world.insert_resource(Time::default());
-    app.world.insert_resource(InputState::default());
     app.world.insert_resource(crate::game::audio::Sfx::new());
     app.world.insert_resource(MainMenu::default());
     app.world.insert_resource(MenuShot::default());
@@ -332,13 +331,40 @@ fn aim_at(app: &mut App, item: Item) {
 }
 
 fn press_trigger(app: &mut App) {
-    let mut input = InputState::default();
-    input.mouse_buttons.press(MouseButton::Left);
-    app.world.insert_resource(input);
+    let mut input = XrControllerInput::default();
+    input.trigger = 1.0;
+    let mut frame = XrFrame::default();
+    frame
+        .controller_input
+        .insert(XrTracker::Hand(XrHand::Right), input);
+    if let Some(mut runtime) = app.world.get_resource_mut::<XrRuntime>() {
+        runtime.state = XrSessionState::Focused;
+        runtime.frame = Some(frame);
+    } else {
+        let mut runtime = XrRuntime::default();
+        runtime.state = XrSessionState::Focused;
+        runtime.frame = Some(frame);
+        app.world.insert_resource(runtime);
+    }
 }
 
 fn release_trigger(app: &mut App) {
-    app.world.insert_resource(InputState::default());
+    if let Some(mut runtime) = app.world.get_resource_mut::<XrRuntime>() {
+        runtime.frame = None;
+    }
+}
+
+fn press_menu_button(world: &mut draclyn::ecs::prelude::World) {
+    let mut input = XrControllerInput::default();
+    input.buttons.insert(XrControllerButton::Menu, true);
+    let mut frame = XrFrame::default();
+    frame
+        .controller_input
+        .insert(XrTracker::Hand(XrHand::Left), input);
+    let mut runtime = XrRuntime::default();
+    runtime.state = XrSessionState::Focused;
+    runtime.frame = Some(frame);
+    world.insert_resource(runtime);
 }
 
 fn particles(world: &mut World) -> Vec<(Color, Vec3)> {
@@ -1445,18 +1471,14 @@ fn starting_a_run_keeps_the_menu_ball_in_the_same_visual_place() {
 fn the_menu_button_still_pauses_a_run_and_resumes_it() {
     let mut app = menu_app();
     flow::set(&mut app.world, Run::Playing);
-    let mut input = InputState::default();
-    input.keyboard.press(KeyCode::KeyO);
-    app.world.insert_resource(input);
+    press_menu_button(&mut app.world);
 
     toggle(&mut app.world);
     assert_eq!(get(&app.world), Run::Paused);
     update(&mut app.world);
     assert!(!is_open(&app.world));
 
-    let mut input = InputState::default();
-    input.keyboard.press(KeyCode::KeyO);
-    app.world.insert_resource(input);
+    press_menu_button(&mut app.world);
     toggle(&mut app.world);
     assert_eq!(get(&app.world), Run::Playing);
 }

@@ -8,11 +8,8 @@
 //! right number is the round's magazine.
 
 use draclyn::ecs::prelude::{ChildOf, Entity, Resource, World};
-use draclyn::{
-    LabelBuilder, Quat, TextAlign, Transform, UiNode, UiPresenter, UiText, Vec3, XrHand, XrRuntime,
-};
+use draclyn::{LabelBuilder, Quat, TextAlign, Transform, UiNode, UiPresenter, UiText, Vec3};
 
-use crate::game::aim::preferred_hand;
 use crate::game::components::Game;
 use crate::game::tuning::*;
 
@@ -87,15 +84,14 @@ pub fn update(world: &mut World) {
         world.resource_mut::<Magazine>().drawn = Some((remaining, total));
     }
 
-    // The readout rides the gun, so the desktop stand-in moves it out of the
-    // middle of the view while the headset keeps it on the real barrel.
-    let at = counter_offset(world);
+    // The readout rides the gun's real barrel.
     let menu_open = super::menu::is_open(world);
     let block_screen_open = super::block_ui::is_active(world);
     let gun_pose = world_pose(world, gun).unwrap_or_default();
     let local_rotation = Quat::from_rotation_x(MAGAZINE_TEXT_TILT);
     if let Some(mut transform) = world.get_mut::<Transform>(root) {
-        transform.translation = gun_pose.translation + gun_pose.rotation * (gun_pose.scale * at);
+        transform.translation =
+            gun_pose.translation + gun_pose.rotation * (gun_pose.scale * MAGAZINE_TEXT_OFFSET);
         transform.rotation = gun_pose.rotation * local_rotation;
         transform.scale = if menu_open || block_screen_open {
             Vec3::ZERO
@@ -150,22 +146,6 @@ fn world_pose(world: &World, entity: Entity) -> Option<Transform> {
     Some(placed)
 }
 
-/// Where the readout sits on the gun, in the gun's own frame.
-fn counter_offset(world: &World) -> Vec3 {
-    let tracked = world
-        .get_resource::<XrRuntime>()
-        .map(|runtime| runtime.is_running())
-        .unwrap_or(false);
-    if tracked {
-        return MAGAZINE_TEXT_OFFSET;
-    }
-    let side = match preferred_hand(world) {
-        XrHand::Right => 1.0,
-        XrHand::Left => -1.0,
-    };
-    MAGAZINE_TEXT_OFFSET + MAGAZINE_DESKTOP_OFFSET * Vec3::new(side, 1.0, 1.0)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -205,7 +185,7 @@ mod tests {
         let transform = *world
             .get::<Transform>(magazine.root)
             .expect("a placed panel");
-        assert!((transform.translation - counter_offset(&world)).length() < 1e-5);
+        assert!((transform.translation - MAGAZINE_TEXT_OFFSET).length() < 1e-5);
         let face = transform.rotation * Vec3::Z;
         let want = Quat::from_rotation_x(MAGAZINE_TEXT_TILT) * Vec3::Z;
         assert!((face - want).length() < 1e-5, "it looks up the gun");
@@ -268,40 +248,5 @@ mod tests {
             "and every returned ball is counted back into the gun"
         );
         assert_eq!(written(&world), "8/8");
-    }
-
-    #[test]
-    fn the_stand_in_keeps_the_readout_out_of_the_view_middle() {
-        use draclyn::{XrFrame, XrSessionState};
-
-        let (mut world, root, gun) = world_with_counter();
-        world.insert_resource(crate::game::components::PreferredHand(XrHand::Right));
-        *world.get_mut::<Transform>(gun).expect("the gun") = Transform {
-            translation: Vec3::new(0.2, 1.1, -0.4),
-            rotation: Quat::from_rotation_y(0.3),
-            ..Default::default()
-        };
-        update(&mut world);
-        let placed = world
-            .get::<Transform>(root)
-            .expect("a placed panel")
-            .translation;
-        let gun_pose = *world.get::<Transform>(gun).expect("the gun");
-        let local = gun_pose.rotation.inverse() * (placed - gun_pose.translation);
-        assert!(local.y < MAGAZINE_TEXT_OFFSET.y);
-        assert!(local.x > MAGAZINE_TEXT_OFFSET.x);
-
-        let mut runtime = XrRuntime::default();
-        runtime.state = XrSessionState::Focused;
-        runtime.frame = Some(XrFrame::default());
-        world.insert_resource(runtime);
-        update(&mut world);
-        assert_eq!(
-            world
-                .get::<Transform>(root)
-                .expect("a placed panel")
-                .translation,
-            gun_pose.translation + gun_pose.rotation * MAGAZINE_TEXT_OFFSET
-        );
     }
 }

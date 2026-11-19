@@ -4,55 +4,14 @@
 //! axis-aligned space. Everything here is about where that space is in the play
 //! space — the "play with the cube" half of the game's core loop. How the player
 //! *works* the room, with a squeeze or a thumbstick, is [`super::hold`]; this
-//! module keeps the room's own place, turns and recentres it, and drives the
-//! desktop stand-in's mouse and keyboard.
+//! module keeps the room's own place, turns and recentres it.
 
 use draclyn::ecs::prelude::World;
-use draclyn::{
-    InputState, KeyCode, MouseButton, Quat, RenderEnvironment, Transform, Vec2, Vec3, XrRuntime,
-};
+use draclyn::{Quat, RenderEnvironment, Transform, Vec3, XrRuntime};
 
 use super::components::{CubePose, RigRefs};
 use super::hold;
 use super::tuning::*;
-
-/// The desktop stand-in's own input: how far the mouse dragged with the middle
-/// button down this frame, and whether the recentre key was pressed.
-fn desktop_input(world: &World) -> (Vec2, bool) {
-    match world.get_resource::<InputState>() {
-        Some(input) => (
-            if input.mouse_buttons.pressed(MouseButton::Middle) {
-                input.mouse_motion.delta
-            } else {
-                Vec2::ZERO
-            },
-            input.keyboard.just_pressed(KeyCode::KeyR),
-        ),
-        None => (Vec2::ZERO, false),
-    }
-}
-
-/// The desktop stand-in: the middle mouse button turns the cube where it
-/// stands, and `R` puts it back in front of the player.
-fn desktop_pose(drag: Vec2, reset: bool, head: Option<HeadPose>, pose: &mut CubePose) {
-    pose.grab = None;
-    if drag != Vec2::ZERO {
-        // Turning in the player's own level frame, so the same drag always turns
-        // the cube the way the player pushes it, whatever they are looking at
-        // and however the cube is already turned. In the play space's fixed axes
-        // a drag up rolls the cube sideways as soon as the player looks off the
-        // play space's forward — the same bug the thumbsticks had.
-        let facing = head
-            .as_ref()
-            .map(|head| Quat::from_rotation_y(yaw_of(head.rotation)))
-            .unwrap_or(Quat::IDENTITY);
-        let tip = facing * Quat::from_rotation_x(-drag.y * DESKTOP_SPIN) * facing.inverse();
-        pose.rotation = Quat::from_rotation_y(-drag.x * DESKTOP_SPIN) * tip * pose.rotation;
-    }
-    if reset {
-        recentre(pose, head);
-    }
-}
 
 /// Where the player's head is, in the play space, and which way it is turned:
 /// what a recentre puts the room in front of.
@@ -105,9 +64,8 @@ pub(crate) fn yaw_of(rotation: Quat) -> f32 {
 /// it meets one standing at the origin. With no head to read it lands on its
 /// plain home.
 ///
-/// The desktop stand-in's `R` key lands here, and so does a headset recentre
-/// (see [`super::recenter`]): both mean "I have lost the room, put it back where
-/// I can reach it".
+/// A headset recentre lands here (see [`super::recenter`]): it means "I have
+/// lost the room, put it back where I can reach it".
 fn recentre(pose: &mut CubePose, head: Option<HeadPose>) {
     let Some(head) = head else {
         pose.translation = pose.home;
@@ -247,7 +205,6 @@ pub fn update(world: &mut World) {
         .get_resource::<draclyn::Time>()
         .map(|time| time.delta_secs)
         .unwrap_or(0.0);
-    let (drag, reset) = desktop_input(world);
     // A panel is the interface while the run is not being played, and the room
     // is not something to work under one: the squeeze and the sticks are not
     // read, so the room — and the play space it turns — holds still while the
@@ -255,23 +212,17 @@ pub fn update(world: &mut World) {
     // world from swinging away, since it is the rig that would move, not the
     // panel.
     let working = super::flow::playing(world);
-    {
+    if working && tracked {
         let mut pose = world.resource_mut::<CubePose>();
-        if !working {
-            // Held still: the room is not worked under a panel.
-        } else if tracked {
-            hold::update_grab(&hands, &squeeze, &mut pose);
-            // The sticks turn the room in the player's own frame (see
-            // [`hold::update_sticks`]): the player's level yaw, dropped from the
-            // head's pose so a look up or down does not tip the room's axes.
-            let facing = head
-                .as_ref()
-                .map(|head| Quat::from_rotation_y(yaw_of(head.rotation)))
-                .unwrap_or(Quat::IDENTITY);
-            hold::update_sticks(&sticks, facing, dt, &mut pose);
-        } else {
-            desktop_pose(drag, reset, head, &mut pose);
-        }
+        hold::update_grab(&hands, &squeeze, &mut pose);
+        // The sticks turn the room in the player's own frame (see
+        // [`hold::update_sticks`]): the player's level yaw, dropped from the
+        // head's pose so a look up or down does not tip the room's axes.
+        let facing = head
+            .as_ref()
+            .map(|head| Quat::from_rotation_y(yaw_of(head.rotation)))
+            .unwrap_or(Quat::IDENTITY);
+        hold::update_sticks(&sticks, facing, dt, &mut pose);
     }
     // The room stays in its own space, at the origin; what moves is the player
     // The play-space rig wears the *inverse* of where the cube is being held, so
@@ -280,27 +231,13 @@ pub fn update(world: &mut World) {
     // instead would make every static body's world pose stale and rewrite them
     // all every frame; this is one `Transform`.
     place_rig(world);
-    // The desktop stand-in's `R` is its own recentre, and it means the same
-    // "I have lost it, put it back" wherever the game is: any open panel goes
-    // back in front of the player, whether or not the room itself follows — and
-    // it goes back against the rig the room has *just* been given, so a reset
-    // that also moved the room (the `R` key while playing) does not leave the
-    // panel a frame stale either.
-    if reset && !tracked {
-        super::recenter::replace_panels(world);
-    }
     // Note how the room moved this frame, for the ball on its way home: its
     // flight is measured in the play space, and the room's own motion is taken
     // out of it.
     let pose = *world.resource::<CubePose>();
-    if reset && !tracked && working {
-        // `R` is a recentre: the room jumped, it did not fly.
-        settle_motion(world);
-    } else {
-        world
-            .resource_mut::<super::components::RoomMotion>()
-            .record(pose, dt);
-    }
+    world
+        .resource_mut::<super::components::RoomMotion>()
+        .record(pose, dt);
 }
 
 #[cfg(test)]
@@ -312,8 +249,8 @@ mod tests {
     use crate::game::spawn::{CubeParts, FaceParts};
     use crate::sim::tuning::CUBE_HALF;
     use draclyn::{
-        InputState, MouseButton, Vec2, Vec3, XrControllerButton, XrControllerInput, XrFrame,
-        XrHand, XrSessionState, XrTracker,
+        Vec2, Vec3, XrControllerButton, XrControllerInput, XrFrame, XrHand, XrSessionState,
+        XrTracker,
     };
 
     /// A world with just enough of the view for `update` to place the room: a
@@ -321,7 +258,9 @@ mod tests {
     /// Nothing else exists, so nothing else can move the room.
     fn cube_world(phase: Run) -> World {
         let mut world = World::new();
-        world.insert_resource(draclyn::Time::default());
+        let mut time = draclyn::Time::default();
+        time.delta_secs = 1.0 / 60.0;
+        world.insert_resource(time);
         world.insert_resource(CubePose::default());
         world.insert_resource(RenderEnvironment::default());
         world.insert_resource(RoomMotion::default());
@@ -356,12 +295,18 @@ mod tests {
         world
     }
 
-    /// The desktop stand-in's middle-mouse drag, held this frame.
-    fn middle_drag() -> InputState {
-        let mut input = InputState::default();
-        input.mouse_buttons.press(MouseButton::Middle);
-        input.mouse_motion.delta = Vec2::new(24.0, 0.0);
-        input
+    /// A running session with both thumbsticks pushed to the right.
+    fn turning() -> XrRuntime {
+        let mut input = XrControllerInput::default();
+        input.thumbstick = Vec2::X;
+        let mut frame = XrFrame::default();
+        frame
+            .controller_input
+            .insert(XrTracker::Hand(XrHand::Right), input);
+        let mut runtime = XrRuntime::default();
+        runtime.state = XrSessionState::Focused;
+        runtime.frame = Some(frame);
+        runtime
     }
 
     #[test]
@@ -388,7 +333,7 @@ mod tests {
     #[test]
     fn the_room_turns_while_the_run_is_played() {
         let mut world = cube_world(Run::Playing);
-        world.insert_resource(middle_drag());
+        world.insert_resource(turning());
         let before = world.resource::<CubePose>().rotation;
 
         update(&mut world);
@@ -396,7 +341,7 @@ mod tests {
         assert_ne!(
             world.resource::<CubePose>().rotation,
             before,
-            "a middle-drag turns the room while the run is being played"
+            "the thumbstick turns the room while the run is being played"
         );
     }
 
@@ -435,13 +380,13 @@ mod tests {
     }
 
     /// A panel is the interface while the run is not being played, and the room
-    /// is not worked under one: the middle-drag is not read, so the room — and
+    /// is not worked under one: the thumbsticks are not read, so the room — and
     /// the play space it would turn — holds still.
     #[test]
     fn the_room_holds_still_while_a_panel_is_the_interface() {
         for phase in [Run::Title, Run::Paused, Run::Over] {
             let mut world = cube_world(phase);
-            world.insert_resource(middle_drag());
+            world.insert_resource(turning());
             let before = *world.resource::<CubePose>();
 
             update(&mut world);
@@ -453,35 +398,6 @@ mod tests {
                 "{phase:?}: the room is not worked under a panel"
             );
         }
-    }
-
-    /// The desktop stand-in reads its drag in the player's own frame too: with
-    /// the stand-in looking off the play space's forward, a drag up must still
-    /// tip the room the way they see it instead of rolling it about the play
-    /// space's fixed X.
-    #[test]
-    fn the_desktop_drag_turns_the_room_in_the_player_s_frame() {
-        let mut world = cube_world(Run::Playing);
-        // The stand-in looks a quarter turn off the play space's forward: their
-        // own right is the play space's +Z.
-        let camera = world.resource::<RigRefs>().camera;
-        *world.get_mut::<Transform>(camera).expect("the camera") = Transform {
-            rotation: Quat::from_rotation_y(-core::f32::consts::FRAC_PI_2),
-            ..Default::default()
-        };
-        let mut input = InputState::default();
-        input.mouse_buttons.press(MouseButton::Middle);
-        input.mouse_motion.delta = Vec2::new(0.0, 24.0);
-        world.insert_resource(input);
-        let before = world.resource::<CubePose>().rotation;
-
-        update(&mut world);
-
-        let (axis, _) = (world.resource::<CubePose>().rotation * before.inverse()).to_axis_angle();
-        assert!(
-            axis.z.abs() > 0.9 && axis.x.abs() < 0.15,
-            "a drag up tips about the player's right, not the play space's X: {axis:?}"
-        );
     }
 
     /// A recentre moves the room and the rig it wears in the *same* frame, so
@@ -517,7 +433,7 @@ mod tests {
     #[test]
     fn the_environment_turns_with_the_player_rig() {
         let mut world = cube_world(Run::Playing);
-        world.insert_resource(middle_drag());
+        world.insert_resource(turning());
 
         update(&mut world);
 

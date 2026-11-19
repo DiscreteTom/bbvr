@@ -57,8 +57,6 @@ pub struct Aim {
     pub local_muzzle: Vec3,
     /// The same direction in the cube's own space.
     pub local_dir: Vec3,
-    /// True when a real headset or controller is driving the view.
-    pub tracked: bool,
     /// True when the gun is in the player's hand and can fire.
     pub armed: bool,
     /// Where the player's head is this frame, in world space.
@@ -73,7 +71,6 @@ impl Default for Aim {
             dir: Vec3::NEG_Z,
             local_muzzle: muzzle - super::tuning::CUBE_HOME,
             local_dir: Vec3::NEG_Z,
-            tracked: false,
             armed: true,
             head: Vec3::new(0.0, super::tuning::EYE_HEIGHT, 0.0),
         }
@@ -201,27 +198,6 @@ impl RoomMotion {
             return Vec3::ZERO;
         }
         ((now.rotation * at + now.translation) - (prev.rotation * at + prev.translation)) / self.dt
-    }
-}
-
-/// The desktop-only stand-in for a tracked head and hand.
-///
-/// Used when no OpenXR session is running, so the game is playable and
-/// inspectable in the preview window without a headset.
-#[derive(Resource)]
-pub struct DesktopRig {
-    pub yaw: f32,
-    pub pitch: f32,
-    pub pos: Vec3,
-}
-
-impl Default for DesktopRig {
-    fn default() -> Self {
-        Self {
-            yaw: 0.0,
-            pitch: -0.22,
-            pos: Vec3::new(0.0, super::tuning::EYE_HEIGHT, 0.0),
-        }
     }
 }
 

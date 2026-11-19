@@ -9,9 +9,6 @@
 //! while its rotation can only be changed by the **thumbsticks**. The sticks
 //! turn the room where it stands, whether or not a hand is holding it. Moving
 //! the room is the squeeze's job alone: it is what a hand that has it does.
-//! Both are the headset's; the desktop stand-in reads the mouse and keyboard
-//! instead, because a window has no hands — that half lives in
-//! [`super::cube`] with the room's own pose.
 
 use draclyn::ecs::prelude::World;
 use draclyn::{Quat, Vec2, Vec3, XrControllerInput, XrHand, XrRuntime, XrTracker};

@@ -269,14 +269,12 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   gun and the panel above the room go on being drawn behind it, and a paused
   run is read at a glance as a game that is still there (see
   [The pause menu](#the-pause-menu)).
-- The room is also held still: the squeeze, the thumbsticks and the desktop
-  stand-in's own controls are all part of *playing* the room, so a panel over
-  the game leaves it exactly where it was. Working the room under a menu would
-  also swing the menu — a thing standing in the world — out of the player's
-  view.
+- The room is also held still: the squeeze and thumbsticks are part of *playing*
+  the room, so a panel over the game leaves it exactly where it was. Working the
+  room under a menu would also swing the menu — a thing standing in the world —
+  out of the player's view.
 - The menu and its helper screens stand in the world. Every selectable control
-  on every screen is hit directly by the gun's one menu ball. One interface
-  works the same way in a headset and in the desktop preview.
+  on every screen is hit directly by the gun's one menu ball.
 - The cube menu is summoned in front of the player and then holds its place: it
   has all six degrees of freedom, and looking around never carries it along. It
   is something the player can look away from and look back to, not a label glued
@@ -294,10 +292,10 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   run, and the summary at the end of one, are summoned in front of the player
   again.
 - Only what moves the *player* out from under a panel puts it back in front: a
-  recentred play space, the desktop stand-in's own reset key, or the game's own
-  opening — the first frame the session reports a head it can place the
-  interface against, which is what keeps an app opened from off the play space's
-  base from opening on a menu behind the player who launched it.
+  recentred play space, or the game's own opening — the first frame the session
+  reports a head it can place the interface against, which is what keeps an app
+  opened from off the play space's base from opening on a menu behind the player
+  who launched it.
 - **Starting a run puts the room back in front of the player.** The title's
   menu and the summary's *play again* both reset the room — out of a hand still
   carrying it, if that is where it was — so a run never opens on a room the
@@ -373,7 +371,6 @@ stand is the phase's own word:
 - The left controller's **menu button** stops a run and puts the pause menu up
   over it; pressed again, it puts the run back. At the title the menu is already
   what is up, so the button does nothing there.
-- `O` and `Esc` are the desktop stand-in's own keys.
 - When a screen opened from the menu is up, the menu button closes that screen
   and returns to the menu first.
 

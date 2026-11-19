@@ -24,9 +24,9 @@
 //! deliberately *not* used. It moves the player rather than the room, and this
 //! game reads the raw controller poses to place the cube and the gun, so a
 //! reference frame would have to be threaded through those reads too. The room's
-//! own recentre - `R` in the desktop stand-in, the game's own opening, and the
-//! reaction to the system recentre in [`follow`] - says the same thing without
-//! disturbing how the player's own body maps onto the room.
+//! own recentre - the game's own opening, and the reaction to the system
+//! recentre in [`follow`] - says the same thing without disturbing how the
+//! player's own body maps onto the room.
 
 use draclyn::ecs::prelude::{Resource, World};
 use draclyn::XrRuntime;
@@ -120,10 +120,9 @@ pub fn follow(world: &mut World) {
 ///
 /// The panels stand in the world and hold the place they were summoned to, so
 /// only something that leaves the player somewhere other than where a panel was
-/// placed for needs this: a recentred play space, the desktop stand-in's own
-/// reset key (see [`super::cube`]), or the game's own opening, which is a
-/// recentre the game makes for the player on the first frame it can see them
-/// (see [`settle_in`]).
+/// placed for needs this: a recentred play space, or the game's own opening,
+/// which is a recentre the game makes for the player on the first frame it can
+/// see them (see [`settle_in`]).
 pub(crate) fn replace_panels(world: &mut World) {
     menu::replace_in_front(world);
     pause::replace_in_front(world);
@@ -438,10 +437,8 @@ mod tests {
         assert!(world.resource::<Opening>().0, "and the game has opened");
     }
 
-    /// The desktop stand-in has no session and no head to read: the room's own
-    /// home is where the stand-in's own eye already is, so the game places
-    /// nothing — and it is still waiting to, rather than having spent its one
-    /// placement on a world it could not see the player in.
+    /// A runtime with no session has no head to read, so the game places nothing
+    /// yet and waits for the first tracked frame.
     #[test]
     fn the_game_opens_on_the_player_the_first_frame_it_can_see_one() {
         let mut world = opening_world(

@@ -14,9 +14,8 @@
 //! The whole feature is one level. A pulse is scaled by the player's vibration
 //! setting before it goes anywhere, so *nothing* is a pulse of zero rather than
 //! a second code path — and the engine drops a pulse on a machine with no
-//! controllers, so the desktop preview and the headset run exactly the same
-//! code. The barrel is not a pulse: it is part of how the gun looks, so it moves
-//! whether or not the player wants to feel anything.
+//! controllers. The barrel is not a pulse: it is part of how the gun looks, so
+//! it moves whether or not the player wants to feel anything.
 
 use draclyn::ecs::prelude::World;
 use draclyn::{Haptic, XrHand, XrRuntime};
@@ -124,8 +123,7 @@ fn kick(world: &mut World, hand: XrHand, moment: Kick) {
 /// Buzz one hand, if the player wants to feel it.
 ///
 /// A pulse the player turned off never leaves here, and a world with no XR
-/// runtime — the desktop preview, and every test that is not about haptics —
-/// simply drops it.
+/// runtime simply drops it.
 pub(crate) fn buzz(world: &mut World, hand: XrHand, pulse: Haptic) {
     let scale = world
         .get_resource::<Settings>()

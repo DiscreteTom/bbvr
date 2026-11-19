@@ -1,6 +1,8 @@
 use super::*;
 use crate::game::components::Aim;
-use draclyn::{InputState, MouseButton, Time, UiText};
+use draclyn::{
+    Time, UiText, XrControllerInput, XrFrame, XrHand, XrRuntime, XrSessionState, XrTracker,
+};
 
 #[test]
 fn a_button_is_a_one_hit_point_cube_with_text_and_three_numbers() {
@@ -86,9 +88,16 @@ fn the_trigger_fires_one_ball_and_a_hit_selects_the_control() {
         home: Vec3::ZERO,
         grab: None,
     });
-    let mut input = InputState::default();
-    input.mouse_buttons.press(MouseButton::Left);
-    world.insert_resource(input);
+    let mut input = XrControllerInput::default();
+    input.trigger = 1.0;
+    let mut frame = XrFrame::default();
+    frame
+        .controller_input
+        .insert(XrTracker::Hand(XrHand::Right), input);
+    let mut runtime = XrRuntime::default();
+    runtime.state = XrSessionState::Focused;
+    runtime.frame = Some(frame);
+    world.insert_resource(runtime);
 
     update(&mut world, 0.01);
     assert!(shot_in_flight(&world), "the trigger sends one ball out");

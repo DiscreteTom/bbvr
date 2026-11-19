@@ -136,8 +136,8 @@ pub fn update(world: &mut World) {
 ///
 /// Like the menu it is drawn from, the panel holds the place the interface was
 /// summoned to — and it stands there from then on, so the screen that replaces
-/// the credits stands there too. Only a play-space recentre — or the desktop
-/// stand-in's own reset key — moves it back (see [`super::recenter`]).
+/// the credits stands there too. Only a play-space recentre moves it back (see
+/// [`super::recenter`]).
 pub(crate) fn replace_in_front(world: &mut World) {
     let root = world
         .get_resource::<Credits>()

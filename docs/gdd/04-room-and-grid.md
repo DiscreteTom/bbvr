@@ -131,13 +131,11 @@ Endless holds the batch at 32.
   same time.
 - Moving the room is the squeeze's job alone: it is what a hand that holds the
   room does, and no stick translates it.
-- The desktop stand-in turns the cube with the middle mouse button and puts it
-  back in front of the player with `R`. In a headset the player recentres the
-  play space with the system button's long press, and the room comes back in
-  front with it. Resetting puts the room in front of the player's own head — out
-  past the eye and below it, turned to meet them — rather than back at the play
-  space's origin, because a headset recentre resets the play space's base and
-  leaves the player wherever they are standing in it.
+- The player recentres the play space with the system button's long press, and
+  the room comes back in front with it. Resetting puts the room in front of the
+  player's own head — out past the eye and below it, turned to meet them — rather
+  than back at the play space's origin, because a headset recentre resets the
+  play space's base and leaves the player wherever they are standing in it.
 - Starting a run resets the room the same way, and lets go of any hand holding
   it: the title's menu and the summary's *play again* both open with the room in
   front of the player, wherever the last run left it. A fresh run is not a

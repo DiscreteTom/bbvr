@@ -10,8 +10,8 @@ use crate::game::panel::{DISTANCE, HEIGHT, METERS};
 use crate::sim::options::Language;
 use draclyn::ecs::prelude::QueryState;
 use draclyn::{
-    App, Camera, I18nKey, I18nModule, InputModule, InputState, KeyCode, Quat, SceneModule,
-    UiModule, UiTarget, Vec3,
+    App, Camera, I18nKey, I18nModule, InputModule, Quat, SceneModule, UiModule, UiTarget, Vec3,
+    XrControllerButton, XrControllerInput, XrFrame, XrHand, XrRuntime, XrSessionState, XrTracker,
 };
 
 /// A world with a camera and everything the pause menu reads, and nothing that
@@ -53,11 +53,18 @@ fn click(world: &mut World, entity: Entity) {
     update(world);
 }
 
-/// The menu button, as the desktop stand-in reads it.
+/// The left controller's menu button, pressed this frame.
 fn press_the_menu_button(world: &mut World) {
-    let mut input = InputState::default();
-    input.keyboard.press(KeyCode::KeyO);
-    world.insert_resource(input);
+    let mut input = XrControllerInput::default();
+    input.buttons.insert(XrControllerButton::Menu, true);
+    let mut frame = XrFrame::default();
+    frame
+        .controller_input
+        .insert(XrTracker::Hand(XrHand::Left), input);
+    let mut runtime = XrRuntime::default();
+    runtime.state = XrSessionState::Focused;
+    runtime.frame = Some(frame);
+    world.insert_resource(runtime);
     menu::toggle(world);
 }
 

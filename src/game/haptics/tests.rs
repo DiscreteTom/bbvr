@@ -310,8 +310,7 @@ fn a_vibration_level_scales_every_pulse() {
     );
 }
 
-/// The desktop preview has no controllers: a pulse is dropped rather than
-/// panicking, so the same gameplay code runs with and without a headset.
+/// A pulse is dropped rather than panicking when there is no XR runtime.
 #[test]
 fn a_world_with_no_headset_drops_its_pulses() {
     let (mut world, _probe) = world_with_hands(1.0);

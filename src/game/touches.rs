@@ -25,7 +25,7 @@
 //!
 //! The transitions are read per physics step, in the fixed update, so the count
 //! is the physics world's rather than the display's: the same contact is one hit
-//! on a 90 Hz headset and in the 60 Hz preview.
+//! however often the display is drawn.
 //!
 //! A ball touching one of the room's **own faces** is the same kind of contact,
 //! and it is collected here too — but for a different reader. A wall takes no

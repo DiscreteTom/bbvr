@@ -9,12 +9,11 @@ fn main() -> draclyn::AppExit {
     let _ = env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"))
         .try_init();
 
-    // The preview window mirrors the headset, but it also draws the whole scene
-    // a third time (window plus one pass per eye). Set `BBVR_NO_PREVIEW=1` to
-    // stop drawing the window while a session is running.
-    let config = bbvr::game_config(std::env::var_os("BBVR_NO_PREVIEW").is_none());
+    // PC XR presents through OpenXR. The game has no desktop preview or
+    // keyboard/mouse stand-in; a PC OpenXR runtime supplies the head and hands.
     let mut app = draclyn::AppBuilder::new()
-        .game_config(config)
+        .game_config(bbvr::game_config())
+        .without_window()
         .build_xr_with(bbvr::build_game);
     app.run()
 }

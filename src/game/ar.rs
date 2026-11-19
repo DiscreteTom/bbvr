@@ -12,7 +12,7 @@
 //! applying: the player is told, and the view does not change.
 
 use draclyn::ecs::prelude::World;
-use draclyn::{InputState, KeyCode, XrRuntime};
+use draclyn::XrRuntime;
 
 /// Swap the session between VR and AR passthrough when the player asks.
 ///
@@ -21,10 +21,9 @@ use draclyn::{InputState, KeyCode, XrRuntime};
 /// changes, and nothing is stored across a run.
 ///
 /// Every face button works on every screen: tapping one swaps the view while a
-/// run is being played and while the title, pause or summary panel is up. The
-/// desktop preview's key follows the same anywhere-in-the-game rule.
+/// run is being played and while the title, pause or summary panel is up.
 pub fn update_mode(world: &mut World, tapped: bool) {
-    if !tapped && !desktop_toggle_pressed(world) {
+    if !tapped {
         return;
     }
     let Some(mut runtime) = world.get_resource_mut::<XrRuntime>() else {
@@ -51,16 +50,6 @@ pub fn update_mode(world: &mut World, tapped: bool) {
         ),
         Err(err) => log::warn!("the view could not change: {err}"),
     }
-}
-
-/// Whether the desktop preview asked for the other view this frame.
-///
-/// The keyboard is read whichever platform is driving, so the desktop preview
-/// can swap the view while a headset is mirroring it.
-fn desktop_toggle_pressed(world: &World) -> bool {
-    world
-        .get_resource::<InputState>()
-        .is_some_and(|input| input.keyboard.just_pressed(KeyCode::KeyP))
 }
 
 #[cfg(test)]
@@ -189,31 +178,6 @@ mod tests {
         }
     }
 
-    /// The desktop preview's own key follows the same global rule.
-    #[test]
-    fn the_desktop_key_is_read_whatever_the_game_is_doing() {
-        let mut world = World::new();
-        world.insert_resource(flow::Run::Title);
-        world.insert_resource(headset(
-            vec![
-                XrEnvironmentBlendMode::Opaque,
-                XrEnvironmentBlendMode::AlphaBlend,
-            ],
-            XrEnvironmentBlendMode::Opaque,
-        ));
-        let mut input = InputState::default();
-        input.keyboard.press(KeyCode::KeyP);
-        world.insert_resource(input);
-
-        update_mode(&mut world, false);
-
-        assert_eq!(
-            mode_of(&world),
-            XrEnvironmentBlendMode::AlphaBlend,
-            "P has no panel to answer to"
-        );
-    }
-
     /// A recall action does not double as a view toggle.
     #[test]
     fn a_recall_action_leaves_the_view_alone() {
@@ -237,29 +201,6 @@ mod tests {
     }
 
     #[test]
-    fn the_desktop_key_swaps_the_same_way() {
-        let mut world = World::new();
-        world.insert_resource(headset(
-            vec![
-                XrEnvironmentBlendMode::Opaque,
-                XrEnvironmentBlendMode::AlphaBlend,
-            ],
-            XrEnvironmentBlendMode::Opaque,
-        ));
-        let mut input = InputState::default();
-        input.keyboard.press(KeyCode::KeyP);
-        world.insert_resource(input);
-
-        update_mode(&mut world, false);
-
-        assert_eq!(
-            mode_of(&world),
-            XrEnvironmentBlendMode::AlphaBlend,
-            "P swaps the view from the keyboard"
-        );
-    }
-
-    #[test]
     fn a_frame_with_no_press_leaves_the_view_where_it_is() {
         let mut world = World::new();
         world.insert_resource(flow::Run::Playing);
@@ -270,8 +211,6 @@ mod tests {
             ],
             XrEnvironmentBlendMode::AlphaBlend,
         ));
-        world.insert_resource(InputState::default());
-
         update_mode(&mut world, false);
 
         assert_eq!(

@@ -9,8 +9,6 @@ The game has no artificial movement of any kind.
   for the loss.
 - There is no stick locomotion, no teleportation, no snap turn, no smooth turn
   and no camera shake.
-- The desktop stand-in walks, because a window has no hands; that is a
-  development convenience and not part of the game.
 
 This removes the entire class of discomfort that comes from moving the world
 while the player stands still. It also means the game needs almost no floor
@@ -30,11 +28,10 @@ space: the cube is held in front of the player, not walked to.
   than labels on the player's face: they are summoned in front of the player and
   hold that place, so looking around never carries them along, and they are
   placed level with the ground, so a look up or down or a cocked head never
-  leaves one hanging crooked. Only a play-space recentre, or the desktop
-  stand-in's own reset key, puts an open one back in front. The pause menu is the
-  small one: it stands over a room that is still drawn and still where the
-  player left it, so a pause never takes the game away from them, and it is read
-  on the panel rather than by a word on a wall.
+  leaves one hanging crooked. Only a play-space recentre puts an open one back in
+  front. The pause menu is the small one: it stands over a room that is still
+  drawn and still where the player left it, so a pause never takes the game away
+  from them, and it is read on the panel rather than by a word on a wall.
 - Taking hold of the cube is a squeeze: the cube follows the hand's position
   with no spring, no drift and no rubber banding, while its rotation stays
   locked. Turning the wrist does not turn the room.
@@ -47,9 +44,9 @@ space: the cube is held in front of the player, not walked to.
   the squeeze already is, and add no locomotion to lose balance over.
 - Letting go leaves the cube where it is. It never flies away, never falls and
   never has to be chased.
-- In a headset, the system button's long press recentres the play space and puts
-  the cube back in front of the player from wherever it has got to; `R` does the
-  same in the desktop stand-in. Re-grabbing the cube is always enough as well.
+- The system button's long press recentres the play space and puts the cube back
+  in front of the player from wherever it has got to. Re-grabbing the cube is
+  always enough as well.
 - Recentring the headset's play space (the system button's long press) also puts
   a cube that was left standing back in front of the player, since that moves
   the player rather than the room. The player ends up wherever they are standing
@@ -61,8 +58,8 @@ space: the cube is held in front of the player, not walked to.
   session reports a head it can place things against, the room and the menu come
   to the player, so a session opened from off the play space's own base never
   starts with the board behind them. It happens once: from then on the room is
-  the player's to move, and the headset's system-button long press — or `R` in
-  the desktop stand-in — is there for whenever they want it back.
+  the player's to move, and the headset's system-button long press is there for
+  whenever they want it back.
 
 ## Nothing has a physical presence except the cube
 

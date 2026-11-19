@@ -246,9 +246,8 @@ the outside.
 The room can close around a ball faster than the ball can work its way out. The
 round is the player's to end, so it does not have to be waited on.
 
-- Holding `A`, `B`, `X` or `Y`, or pressing `C` in the desktop preview, calls
-  the volley home: every ball still out goes home at once, whichever leg of its
-  journey it is on.
+- Holding `A`, `B`, `X` or `Y` calls the volley home: every ball still out goes
+  home at once, whichever leg of its journey it is on.
 - The whole volley is called, not only the balls in the air: the balls the
   magazine has not fired yet never leave the muzzle, so a round called home is
   over rather than carried on with a thinner volley.

@@ -11,8 +11,7 @@ mod shot;
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    despawn_recursive, AppExit, InputState, KeyCode, Transform, Vec3, XrControllerButton, XrHand,
-    XrRuntime, XrTracker,
+    despawn_recursive, AppExit, Transform, Vec3, XrControllerButton, XrHand, XrRuntime, XrTracker,
 };
 
 use crate::game::components::{Aim, CubePose, RigRefs};
@@ -132,14 +131,10 @@ pub fn toggle(world: &mut World) {
 
 /// Whether the player asked for the menu this frame.
 fn pressed(world: &World) -> bool {
-    let headset = world.get_resource::<XrRuntime>().is_some_and(|runtime| {
+    world.get_resource::<XrRuntime>().is_some_and(|runtime| {
         runtime.is_running()
             && runtime.just_pressed(&XrTracker::Hand(XrHand::Left), XrControllerButton::Menu)
-    });
-    let keyboard = world.get_resource::<InputState>().is_some_and(|input| {
-        input.keyboard.just_pressed(KeyCode::KeyO) || input.keyboard.just_pressed(KeyCode::Escape)
-    });
-    headset || keyboard
+    })
 }
 
 /// Keep the menu in step with the flow and drive its shot and laser.
@@ -250,9 +245,9 @@ pub(crate) fn aim_ray(world: &World) -> Option<(Vec3, Vec3)> {
 
 /// The tip of the barrel the player can see, in world space.
 ///
-/// The gun root is the logical muzzle used by the simulation. In the desktop
-/// stand-in the drawn gun hangs below and to the side of that root, so drawing
-/// the menu laser from the root leaves a visible gap between beam and barrel.
+/// The gun root is the logical muzzle used by the simulation. The menu laser
+/// starts at the barrel tip the player can see, rather than leaving a gap
+/// between the beam and the drawn gun.
 fn visual_muzzle(world: &World) -> Option<Vec3> {
     let refs = world.get_resource::<RigRefs>()?;
     if refs.barrel == refs.gun {

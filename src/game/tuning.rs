@@ -61,9 +61,6 @@ pub const CUBE_HOME: Vec3 = Vec3::new(
     EYE_HEIGHT + CUBE_HOME_OFFSET.y,
     CUBE_HOME_OFFSET.z,
 );
-/// How far the desktop stand-in may take the camera from the cube's centre.
-pub const DESKTOP_REACH: f32 = 3.5;
-
 /// Length of the gun barrel, and how far in front of the hand it reaches.
 ///
 /// The gun's root stands at the muzzle (0.30 m out: see [`MUZZLE_OFFSET`]), and
@@ -181,9 +178,6 @@ pub const ROOM_SCORE_NOTICE_COLOR: Color = Color::rgb(1.0, 0.42, 0.34);
 /// barrel back from the muzzle puts the barrel's tip on the muzzle and its
 /// breech against the hand that holds it.
 pub const BARREL_Z: f32 = BARREL_LEN * 0.5;
-/// Where the gun art sits below and right of the muzzle in the desktop
-/// stand-in, so it reads as a held weapon instead of a wall in front of the eye.
-pub const DESKTOP_GUN_OFFSET: Vec3 = Vec3::new(0.16, -0.20, 0.0);
 /// Longest aim line drawn, in meters.
 pub const AIM_LINE_LEN: f32 = 6.0;
 /// How many beams the reflected aim line can be drawn with: the first run plus
@@ -193,7 +187,7 @@ pub const AIM_LINE_SEGMENTS: usize = crate::sim::tuning::AIM_LINE_REFLECTIONS as
 pub const AIM_LINE_RADIUS: f32 = 0.007;
 /// How far in front of the muzzle the aim line starts drawing.
 pub const AIM_LINE_START: f32 = 0.08;
-/// Eye height used by the desktop rig, in meters.
+/// Default standing eye height, in meters.
 pub const EYE_HEIGHT: f32 = 1.60;
 /// The least height a tracked head has to report before the game places
 /// anything against it, in meters.
@@ -205,8 +199,6 @@ pub const EYE_HEIGHT: f32 = 1.60;
 /// placement waits for the same thing: a room and a menu put in front of such a
 /// head are put in front of nobody, and the game only gets to place them once.
 pub const TRUSTED_EYE_HEIGHT: f32 = 0.3;
-/// Mouse look sensitivity, radians per pixel.
-pub const MOUSE_SENS: f32 = 0.0032;
 /// How long `A`, `B`, `X` or `Y` must be held before it recalls the volley.
 ///
 /// A shorter press swaps between VR and AR on release. A long press fires once
@@ -222,17 +214,12 @@ pub const FACE_BUTTON_HOLD_SECS: f32 = 0.60;
 /// its way out going first and the one coming in after it, so starting a run
 /// from the title is twice this end to end.
 pub const FADE_SECS: f32 = 0.16;
-/// How fast the desktop stand-in turns the cube, radians per pixel of drag.
-pub const DESKTOP_SPIN: f32 = 0.008;
 /// How fast a thumbstick turns the room, radians per second at a full push in
 /// one axis. Both sticks turn it, and doing the same on both is capped at a
 /// full push, so this is the top rate however they are worked.
 pub const STICK_TURN_SPEED: f32 = 2.5;
 /// How far a thumbstick may sit from the middle before it does anything.
 pub const STICK_DEADZONE: f32 = 0.05;
-/// How fast the desktop rig walks, m/s.
-pub const WALK_SPEED: f32 = 2.2;
-
 /// How long a laser's beam takes to sweep its lines, and how long it takes to
 /// fade out afterwards.
 pub const LASER_SWEEP_SECS: f32 = 0.24;
@@ -372,10 +359,6 @@ pub const MAGAZINE_TEXT_FONT: f32 = 52.0;
 pub const MAGAZINE_TEXT_OFFSET: Vec3 = Vec3::new(0.0, 0.055, 0.075);
 pub const MAGAZINE_TEXT_TILT: f32 = -0.6;
 pub const MAGAZINE_TEXT_COLOR: Color = Color::rgb(0.85, 0.97, 1.0);
-/// Where the desktop stand-in moves the counter: that stand-in holds the gun at
-/// the eye, so its counter would sit in the middle of the view — it goes down
-/// and out to the side of the hand instead, where the gun is meant to read.
-pub const MAGAZINE_DESKTOP_OFFSET: Vec3 = Vec3::new(0.13, -0.11, 0.0);
 /// The cube: the five closed faces are a dark cage, the window is bright.
 pub const CUBE_FRAME_COLOR: Color = Color::rgb(0.42, 0.48, 0.60);
 pub const CUBE_RIB_COLOR: Color = Color::rgb(0.30, 0.35, 0.45);

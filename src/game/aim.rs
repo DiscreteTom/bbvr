@@ -4,18 +4,14 @@
 //! The line the shot would follow is worked out here as well: it is the gun's
 //! own aim, reflected off the faces it meets inside the cube.
 //!
-//! One system covers both platforms. With a headset running, the gun pose comes
-//! from a controller and the head from the tracked camera; with no session, a
-//! mouse-and-keyboard stand-in drives the same values. Either way the shot is
-//! handed to the simulation in the cube's own space, because that is the only
-//! space the rules know about.
+//! The gun pose comes from a tracked controller and the head from the tracked
+//! camera. The shot is handed to the simulation in the cube's own space,
+//! because that is the only space the rules know about.
 
 use draclyn::ecs::prelude::World;
-use draclyn::{
-    InputState, KeyCode, MouseButton, Quat, Transform, Vec3, XrHand, XrRuntime, XrTracker,
-};
+use draclyn::{Quat, Transform, Vec3, XrHand, XrRuntime, XrTracker};
 
-use crate::game::components::{Aim, CubePose, DesktopRig, Game, PreferredHand, RigRefs};
+use crate::game::components::{Aim, CubePose, Game, PreferredHand, RigRefs};
 use crate::game::tuning::*;
 use crate::sim::tuning::AIM_LINE_REFLECTIONS;
 use crate::sim::{trace, Face, Sim};
@@ -115,16 +111,7 @@ pub fn update_aim(world: &mut World) {
     let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
         return;
     };
-    let tracked = world
-        .get_resource::<XrRuntime>()
-        .map(|runtime| runtime.is_running())
-        .unwrap_or(false);
-
-    let placed = if tracked {
-        aim_from_headset(world, &refs)
-    } else {
-        aim_from_desktop(world, &refs)
-    };
+    let placed = aim_from_headset(world, &refs);
     let Some(Placed {
         muzzle,
         dir,
@@ -133,9 +120,8 @@ pub fn update_aim(world: &mut World) {
     }) = placed
     else {
         // A running session with no controller pose yet: hold fire rather than
-        // falling back to the mouse, which would be a phantom gun.
+        // draw a gun with nothing driving it.
         let mut aim = world.resource_mut::<Aim>();
-        aim.tracked = tracked;
         aim.armed = false;
         set_gun_visible(world, false);
         return;
@@ -157,7 +143,6 @@ pub fn update_aim(world: &mut World) {
         aim.dir = dir;
         aim.local_muzzle = local_muzzle;
         aim.local_dir = local_dir;
-        aim.tracked = tracked;
         aim.armed = true;
         aim.head = head;
     }
@@ -166,7 +151,7 @@ pub fn update_aim(world: &mut World) {
         transform.rotation = rotation;
         transform.scale = Vec3::ONE;
     }
-    place_gun_art(world, !tracked, preferred_hand(world));
+    place_gun_art(world);
     set_gun_visible(world, true);
 }
 
@@ -217,76 +202,6 @@ fn aim_from_headset(world: &World, refs: &RigRefs) -> Option<Placed> {
     })
 }
 
-/// Drive the stand-in head and hand from the mouse and keyboard.
-fn aim_from_desktop(world: &mut World, refs: &RigRefs) -> Option<Placed> {
-    // Read the raw input first: holding an `InputState` borrow blocks the
-    // mutable borrow of the rig below.
-    let (motion, looking, keys) = match world.get_resource::<InputState>() {
-        Some(input) => (
-            input.mouse_motion.delta,
-            input.mouse_buttons.pressed(MouseButton::Right),
-            (
-                input.keyboard.pressed(KeyCode::KeyW),
-                input.keyboard.pressed(KeyCode::KeyS),
-                input.keyboard.pressed(KeyCode::KeyA),
-                input.keyboard.pressed(KeyCode::KeyD),
-            ),
-        ),
-        None => (draclyn::Vec2::ZERO, false, (false, false, false, false)),
-    };
-
-    let dt = world
-        .get_resource::<draclyn::Time>()
-        .map(|time| time.delta_secs)
-        .unwrap_or(0.0);
-
-    let (yaw, pitch, pos) = {
-        let mut rig = world.resource_mut::<DesktopRig>();
-        if looking {
-            rig.yaw -= motion.x * MOUSE_SENS;
-            rig.pitch = (rig.pitch - motion.y * MOUSE_SENS).clamp(-1.35, 1.35);
-        }
-        if dt > 0.0 {
-            let forward = Vec3::new(-rig.yaw.sin(), 0.0, -rig.yaw.cos());
-            let right = Vec3::new(rig.yaw.cos(), 0.0, -rig.yaw.sin());
-            let mut step = Vec3::ZERO;
-            if keys.0 {
-                step += forward;
-            }
-            if keys.1 {
-                step -= forward;
-            }
-            if keys.3 {
-                step += right;
-            }
-            if keys.2 {
-                step -= right;
-            }
-            if step != Vec3::ZERO {
-                rig.pos += step.normalize() * WALK_SPEED * dt;
-            }
-            rig.pos.x = rig.pos.x.clamp(-DESKTOP_REACH, DESKTOP_REACH);
-            rig.pos.z = rig.pos.z.clamp(-DESKTOP_REACH, DESKTOP_REACH);
-            rig.pos.y = EYE_HEIGHT;
-        }
-        (rig.yaw, rig.pitch, rig.pos)
-    };
-
-    let rotation = Quat::from_rotation_y(yaw) * Quat::from_rotation_x(pitch);
-    let (muzzle, dir, rotation) = gun_from_hand(pos, rotation);
-
-    if let Some(mut transform) = world.get_mut::<Transform>(refs.camera) {
-        transform.translation = pos;
-        transform.rotation = rotation;
-    }
-    Some(Placed {
-        muzzle,
-        dir,
-        head: pos,
-        rotation,
-    })
-}
-
 fn set_gun_visible(world: &mut World, visible: bool) {
     let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
         return;
@@ -297,32 +212,14 @@ fn set_gun_visible(world: &mut World, visible: bool) {
 }
 
 /// Hang the gun's art off the muzzle, so the barrel runs from it back into the
-/// hand holding it. In VR the art sits on the muzzle's own axis; in the desktop
-/// stand-in it moves down and to the right so it reads as a held weapon instead
-/// of a wall in front of the eye, on the side of the hand the gun is in.
-fn place_gun_art(world: &mut World, desktop: bool, hand: XrHand) {
+/// hand holding it.
+fn place_gun_art(world: &mut World) {
     let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
         return;
     };
-    let offset = gun_art_offset(desktop, hand);
     if let Some(mut transform) = world.get_mut::<Transform>(refs.barrel) {
-        transform.translation = offset + Vec3::new(0.0, 0.0, BARREL_Z);
+        transform.translation = Vec3::new(0.0, 0.0, BARREL_Z);
     }
-}
-
-/// Where the gun's art sits relative to the muzzle: on the muzzle's own axis
-/// when a headset is driving the view, and down and out to the side the gun is
-/// held on when the desktop stand-in is.
-fn gun_art_offset(desktop: bool, hand: XrHand) -> Vec3 {
-    if !desktop {
-        return Vec3::ZERO;
-    }
-    let side = match hand {
-        XrHand::Right => 1.0,
-        XrHand::Left => -1.0,
-    };
-    // Only the side of the hand changes: the art still hangs below the muzzle.
-    DESKTOP_GUN_OFFSET * Vec3::new(side, 1.0, 1.0)
 }
 
 /// Which face of the cube a shot from this muzzle would enter through, in the
@@ -425,22 +322,6 @@ mod tests {
             preferred_hand(&world),
             XrHand::Right,
             "the menu keeps the trigger for itself"
-        );
-    }
-
-    /// The desktop stand-in's gun hangs off the hand the gun is in, so the art
-    /// follows the swap; in a headset the art is on the muzzle's own axis,
-    /// because there the hand is really under it.
-    #[test]
-    fn the_gun_art_hangs_off_the_hand_the_gun_is_in() {
-        let left = gun_art_offset(true, XrHand::Left);
-        let right = gun_art_offset(true, XrHand::Right);
-
-        assert!(left.x < 0.0 && right.x > 0.0, "{left:?} {right:?}");
-        assert!(left.y < 0.0 && right.y < 0.0, "both hang below the muzzle");
-        assert!(
-            (gun_art_offset(false, XrHand::Left) - Vec3::ZERO).length() < 1e-6,
-            "a headset puts the art on the muzzle, wherever the muzzle is"
         );
     }
 

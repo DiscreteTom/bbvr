@@ -57,31 +57,20 @@ carries the inverse of the cube's pose, so turning the room turns the player
 around it and nothing inside the world is ever re-posed. `src/sim` asks for
 balls and reads back where they are; the engine flies them.
 
-## Desktop
+## PC / OpenXR
 
 ```sh
 cargo run
 ```
 
-With an OpenXR runtime running (SteamVR, Virtual Desktop) the headset is driven
-and the window mirrors it; without one, the window is a playable stand-in:
+PC builds are headset-only. Run an OpenXR runtime or simulator first; BBVR
+opens no desktop preview window and has no mouse-and-keyboard stand-in. The
+first frames are spent starting OpenXR, so presentation may wait a few seconds
+before anything appears. When the runtime ends the OpenXR instance, the app
+shuts down cleanly rather than remaining alive without an output.
 
-| Input | Action |
-| --- | --- |
-| Right mouse drag | Look |
-| Left click | Fire |
-| Middle mouse drag | Turn the cube |
-| O or Esc | Open the main menu: continue, start new game, help, settings, credits, quit |
-| P | Swap between the VR view and AR passthrough (with a headset running) |
-| C | Call every ball of the volley home |
-| R | Put the cube back in front of you |
-| W A S D | Walk |
-
-The first frames are spent starting OpenXR, so the window may sit idle for a few
-seconds before anything moves.
-
-The game opens on the main menu — `O`/`Esc`, or the left controller's menu
-button. It is where a run is started or continued, and where the help panel
+The game opens on the main menu with the left controller's menu button. It is
+where a run is started or continued, and where the help panel
 (every headset operation), the settings panel (the language, the controller
 vibration and the rest), the leaderboard of the machine's best runs, and the
 credits live. Moving between the menu, its mode screens and those panels fades
@@ -110,11 +99,8 @@ end-of-run summary shows beside the run's numbers.
 
 The controllers buzz with the game at two moments: the trigger taking and the
 ball landing back in the gun, both felt in the hand holding the gun. It can be
-turned off in the settings, and the desktop preview (no controllers) simply
-drops every pulse.
+turned off in the settings, and a runtime with no controllers drops every pulse.
 
-`BBVR_NO_PREVIEW=1` stops drawing the window while a session is running, which
-removes the third scene draw (the window plus one pass per eye) when measuring.
 `BBVR_AUTOPLAY=1` plays the run by itself, which is the quickest way to watch a
 whole run. It starts the run at launch rather than stopping on the menu.
 
@@ -195,14 +181,11 @@ The APK lands in `target/xr-apk/com.discretetom.bbvr.apk`. Install it with:
 adb install -r target/xr-apk/com.discretetom.bbvr.apk
 ```
 
-The desktop preview draws through the host (wgpu) pass, and since the engine
-moved UI onto one shared vertex layout and shader the headset draws the room panel
-and the menus with the host's own UI pipeline: what the window shows for UI is
-what the headset shows. The world pass is still the headset's own, so a good
-window frame does not prove the headset's world pass draws. Check the world in
-the headset whenever the engine's XR renderer changes — the room panel and the
-menus drawing over a flat grey world means the world pass submitted its draws
-and the driver rejected every one of them. A device run reads back like:
+The headset draws the room panel and the menus through the engine's shared UI
+pipeline. Check the world in the headset whenever the engine's XR renderer
+changes — the room panel and the menus drawing over a flat grey world means the
+world pass submitted its draws and the driver rejected every one of them. A
+device run reads back like:
 
 ```sh
 adb logcat -c && adb shell am start -n com.discretetom.bbvr/android.app.NativeActivity

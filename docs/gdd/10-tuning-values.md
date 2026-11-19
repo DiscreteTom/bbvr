@@ -31,7 +31,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Stream interval | 0.12 s between balls |
 | Damage per impact | 1, never changes |
 | A shot the room will not take | Refused: the growth's knock plays, and no ball is spent. The room will not take a line that misses the cube, or a muzzle already inside it |
-| Calling the volley home | Hold `A`, `B`, `X` or `Y` for 0.6 s on a controller, or press `C` in the desktop preview. Every ball still out, and every ball the magazine has not fired, goes home at once; the round ends when the last one is caught, and the field grows as it does at the end of any round. A called ball is done with the room as it is called, so nothing in the way can turn it around |
+| Calling the volley home | Hold `A`, `B`, `X` or `Y` for 0.6 s on a controller. Every ball still out, and every ball the magazine has not fired, goes home at once; the round ends when the last one is caught, and the field grows as it does at the end of any round. A called ball is done with the room as it is called, so nothing in the way can turn it around |
 | Round-growth animation | 0.28 s per scatter. Every newly landed block starts at 8% of its full size and eases out to 100%; existing blocks do not shrink. Firing, the aim line and target highlight are withheld until it finishes |
 | Quitting | Removes the struck quit cube, its word and numbers immediately. The remaining menu fades out over 0.5 s while the ball returns to the gun; exit waits for the fade, any live block-break burst and the ball's return |
 | A volley that touches nothing | Wall bounces do not complete a round. When the last ball comes home, the round stays open with no score change and no scatter, and the player can aim again |
@@ -214,7 +214,7 @@ the player sees and what they feel are always the same moment.
 
 - Which hand feels it: the gun hand, and only the gun hand. The other hand is
   silent, whatever the frame contains.
-- A world with no controllers (the desktop preview) drops every pulse rather
+- A runtime with no controllers drops every pulse rather
   than failing, so the same gameplay code runs with and without a headset.
 
 ## Material
@@ -273,7 +273,6 @@ Every block is the same material: what a block is, is its hit points.
 | Where it is | Above the barrel, 5.5 cm off the gun's axis and 7.5 cm back toward the hand |
 | How it is turned | Tipped 0.6 rad up toward the eye looking along the gun |
 | Panel | 300 × 96 logical pixels over 0.12 × 0.0384 m, 52 px text in the ball's own pale blue |
-| Desktop stand-in | Moved 13 cm out and 11 cm down, because that stand-in holds the gun at the eye and the text would otherwise sit in the middle of the view |
 
 ## The mark a shot leaves
 
@@ -294,14 +293,13 @@ Every block is the same material: what a block is, is its hit points.
 | Either stick | The only way to turn the room. It turns about its own middle, its near face going the way the stick is pushed: right swings it right, up tips it up. The push is read in the player's own frame, so the room tips the way they see it however they are turned and a push up is never a roll. 2.5 rad/s at a full push. Both sticks do the same, and working them together is capped at a full push |
 | Moving the room | The squeeze alone: a hand holding the room carries it by position while the room's rotation changes only when a stick turns it. Twisting the wrist does not move or turn it, and no stick translates it |
 | Stick dead zone | 0.05 of a full push: below it a stick reads as resting, and a resting stick never drifts the room. The sticks are read whether or not a hand is holding the room, so a held room can be moved and turned at the same time |
-| Reset | The headset's system-button long press, or `R` in the desktop stand-in, puts the room back in front of the player's own head, wherever the recentred base has left them: 1.05 m ahead of the eye and 38 cm below it, turned to meet them. A room a hand is holding is left alone, and with no head pose to read the room falls back to the play space's own home. Starting a run resets it too, and lets go of any hand holding it |
+| Reset | The headset's system-button long press puts the room back in front of the player's own head, wherever the recentred base has left them: 1.05 m ahead of the eye and 38 cm below it, turned to meet them. A room a hand is holding is left alone, and with no head pose to read the room falls back to the play space's own home. Starting a run resets it too, and lets go of any hand holding it |
 | Reset with an interface ball out | The ball, its return start and velocity, and every recorded trail point are transformed by the rig's old-to-new world delta in the same frame, preserving its camera-local visual position |
 | Opening the app | The game's own recentre, and the one placement it makes for the player: the first frame the session reports a tracked head higher than **0.3 m** — the height a runtime can report a valid pose at while 6DoF tracking settles, and the height below which the engine's own camera refuses to follow the head — the room and the menu come to the player, exactly where a long press of the system button would leave them. Once: after that the room is the player's to move |
 | Face bars | 12 mm square |
 | Face ribs | 2 each way on a closed face; the window's stand aside |
 | Glass alpha | 0.30 on a closed face, 0.08 on the window |
 | Window frame | Bright cyan, lit; closed faces dark steel |
-| Desktop stand-in | Middle mouse drag turns it, `R` recentres it |
 
 ## The room panel
 
@@ -332,10 +330,10 @@ Every block is the same material: what a block is, is its hit points.
 | A helper screen's control | Every button on the gallery, help, the leaderboard, the settings, the credits, the pause menu and the summary is a 1-HP cube. The gun fires the same single menu ball as the title; the first cube it crosses activates that control |
 | The gun's hand | The right hand at the start of a run |
 | Take the gun | The empty hand's trigger. The pull that takes it does not fire; the next pull from the new holding hand does. There is no dedicated swap button |
-| Swap the view | Tapping `A`, `B`, `X` or `Y` on a controller; `P` in the desktop preview. Both work in every phase: a run, the title and its screens, the pause menu and the end-of-run summary. Face buttons only switch the view; the trigger alone confirms a panel control. VR is the app's own view, and AR passthrough shows the player's own room through it; a device that cannot composite the two refuses the swap and keeps the view it had |
-| Hold to call the volley home | Holding `A`, `B`, `X` or `Y` for 0.60 s; `C` in the desktop preview. Every ball still out, and every ball the magazine has not fired, goes home at once, and the round is over when the last one is caught. Releasing a press that recalled the volley does not also swap the view |
-| Reset the room | Long-press the headset's system button; `R` in the desktop stand-in |
-| The menu | The left controller's menu button; `O` or `Esc` in the desktop preview. A screen opened from the menu closes back to the menu first |
+| Swap the view | Tapping `A`, `B`, `X` or `Y` on a controller. It works in every phase: a run, the title and its screens, the pause menu and the end-of-run summary. Face buttons only switch the view; the trigger alone confirms a panel control. VR is the app's own view, and AR passthrough shows the player's own room through it; a device that cannot composite the two refuses the swap and keeps the view it had |
+| Hold to call the volley home | Holding `A`, `B`, `X` or `Y` for 0.60 s. Every ball still out, and every ball the magazine has not fired, goes home at once, and the round is over when the last one is caught. Releasing a press that recalled the volley does not also swap the view |
+| Reset the room | Long-press the headset's system button |
+| The menu | The left controller's menu button. A screen opened from the menu closes back to the menu first |
 | The run panel | One panel above the room; the hands carry no UI and swapping the gun's hand moves nothing |
 
 ## Content and gallery
@@ -404,7 +402,7 @@ drawn behind it, so it is sized to leave the room readable around and below it.
 
 | Constant | Value |
 | --- | --- |
-| Summoned by | The left controller's menu button in a headset, `O` or `Esc` in the desktop stand-in. Pressed again, it resumes the run |
+| Summoned by | The left controller's menu button. Pressed again, it resumes the run |
 | Where it stands | Where the interface stands: in front of the player when a run is paused for the first time, and where the panel already was if one is up. 1.10 m in front of the eye and 0.10 m below it, level with the ground |
 | Canvas and size | 800 × 340 pixels over 0.72 × 0.306 m: 0.9 mm of panel per canvas pixel, so a 30 px word is 27 mm, and a little over a third of the width and a third of the height of the full-size screens |
 | Entries | Continue, main menu — side by side in one horizontal row; continue is positive green and main menu is navigation slate |
