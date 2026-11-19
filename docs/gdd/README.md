@@ -62,7 +62,7 @@ never scarce; the only thing that runs out is room.
 | [10-tuning-values.md](./10-tuning-values.md) | Every tunable number in one table |
 | [11-menu-and-flow.md](./11-menu-and-flow.md) | The main menu, the pause menu, and the phases between the title and a run |
 | [12-music.md](./12-music.md) | The background music: the intro, the loop, and when it plays |
-| [13-gallery-and-content.md](./13-gallery-and-content.md) | Unlockable balls and guns, device switches, the gallery, and the golden mystery ball |
+| [13-gallery-and-content.md](./13-gallery-and-content.md) | Unlockable balls, the 3 × 3 gallery, and the golden mystery ball |
 
 ## Writing rules
 

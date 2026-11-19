@@ -97,10 +97,10 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
 - Gallery, help, settings and credits are drawn **instead of** the
   mode-selection cubes. The leaderboard is drawn instead of the arcade screen.
   The screen that opened the panel comes back when it closes.
-- The **gallery** splits a curved exhibition wall into left-to-right ball, gun,
-  and device bays. Locked items show a padlock instead of their model. The
-  gun's laser hovering over an item brings up a separate information panel.
-  Ball and gun cubes equip; device cubes toggle lasers and scramblers. See
+- The **gallery** is a curved exhibition wall with three rows of three ball
+  positions. Locked balls show a padlock instead of their model. The gun's laser
+  hovering over a ball brings up a separate information panel, and a ball cube
+  equips that ball. Guns and devices are not shown here. See
   [13-gallery-and-content.md](./13-gallery-and-content.md).
 - Selecting *quit* fires the usual cube break burst. The app waits for that
   burst to finish before standing the menu down and requesting exit, so the
@@ -212,6 +212,10 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   player was in — as its last round left it, which is what a save is. Only what
   was played since that round end is left out of it, exactly as it would be if
   the session had been closed mid-round.
+- Leaving the game for the title, or ending the run at the summary, resets the
+  room's play-space pose before the menu is shown. Menus use their own interface
+  coordinates and never inherit the turn the room had during play. A pause is
+  different: it stands over the live run and keeps the room exactly as it was.
 - The panel stands where the interface stands (see
   [What the menu does with the room](#what-the-menu-does-with-the-room)), and a
   run being played lets that place go — so the first pause of a run puts the

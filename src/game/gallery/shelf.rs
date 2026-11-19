@@ -9,7 +9,7 @@ use crate::game::tuning::{
 };
 use crate::sim::{DeviceKind, GalleryItem};
 
-const SLOT_SIDE: f32 = 0.225;
+pub(super) const SLOT_SIDE: f32 = 0.17;
 const MODEL_LIFT: f32 = 0.045;
 
 /// Marks the placeholder shown instead of a locked item's model.
@@ -54,17 +54,6 @@ pub(super) fn spawn_slot(world: &mut World, slot: Entity) {
             ChildOf(slot),
         ));
     }
-}
-
-pub(super) fn spawn_divider(world: &mut World, root: Entity, x: f32) {
-    world.spawn((
-        Mesh3D::cuboid(Vec3::new(0.008, 0.48, 0.008), Color::rgb(0.18, 0.42, 0.58)).single_sided(),
-        Transform {
-            translation: Vec3::new(x, -0.02, -0.27),
-            ..Default::default()
-        },
-        ChildOf(root),
-    ));
 }
 
 pub(super) fn spawn_item_model(

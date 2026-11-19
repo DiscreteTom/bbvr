@@ -4,18 +4,31 @@ mod content;
 mod shelf;
 
 use draclyn::ecs::prelude::{ChildOf, Entity, Resource, World};
-use draclyn::{Color, PanelBuilder, Transform, UiNode, UiPresenter, Vec2, Vec3};
+use draclyn::{
+    Color, LabelBuilder, PanelBuilder, RenderGroup, TextAlign, TextWrap, Transform, UiNode,
+    UiPresenter, Vec2, Vec3,
+};
 
 use crate::game::components::PanelRoot;
 use crate::game::i18n::{self, Key};
 use crate::game::meta::Meta;
 use crate::game::panel::{self, CANVAS, METERS};
 use crate::game::tuning::{UI_GALLERY_BALL_COLOR, UI_GALLERY_DEVICE_COLOR, UI_GALLERY_GUN_COLOR};
-use crate::sim::{DeviceKind, GalleryItem, GallerySection, Profile};
+use crate::sim::{DeviceKind, GalleryItem, Profile};
 
 const WALL_Z: f32 = -0.34;
 const MODEL_LIFT: f32 = 0.045;
 const BUTTON_DROP: f32 = 0.078;
+const GRID_COLUMNS: usize = 3;
+const GRID_ROWS: usize = 3;
+const GRID_COLUMN_SPACING: f32 = 0.40;
+const GRID_ROW_SPACING: f32 = 0.23;
+const GRID_TOP: f32 = 0.20;
+const INFO_CANVAS: Vec2 = Vec2::new(400.0, 120.0);
+const INFO_METERS: Vec2 = Vec2::new(0.40, 0.12);
+const INFO_GAP: f32 = 0.012;
+/// Bring the hover card in front of the gallery plane and every world control.
+const INFO_Z: f32 = 0.12;
 
 struct Display {
     item: GalleryItem,
@@ -35,6 +48,7 @@ pub struct Gallery {
     info: Option<Entity>,
     hint: Option<Entity>,
     displays: Vec<Display>,
+    slots: Vec<Entity>,
     hovered: Option<GalleryItem>,
 }
 
@@ -57,39 +71,24 @@ pub(crate) fn open(world: &mut World) {
         ))
         .id();
 
-    // The wall is a shallow concave arc split into three bays: balls left,
-    // guns centre, devices right.
-    let items = GalleryItem::all();
+    // The wall is a shallow concave arc and every slot is one ball. The fixed
+    // 3 × 3 layout leaves the rows clear for the catalogue to grow.
+    let items = GalleryItem::all()
+        .into_iter()
+        .filter(|item| matches!(item, GalleryItem::Ball(_)))
+        .collect::<Vec<_>>();
+    debug_assert!(items.len() <= GRID_COLUMNS * GRID_ROWS);
+    let ball_count = items.len();
     let profile = world.resource::<Meta>().profile.clone();
     let mut displays = Vec::with_capacity(items.len());
-    let mut section_slots = [0usize; 3];
+    let mut slots = Vec::with_capacity(GRID_COLUMNS * GRID_ROWS);
     for (slot, item) in items.into_iter().enumerate() {
-        let section = item.section();
-        let section_index = section_slots[match section {
-            GallerySection::Balls => 0,
-            GallerySection::Guns => 1,
-            GallerySection::Devices => 2,
-        }];
-        section_slots[match section {
-            GallerySection::Balls => 0,
-            GallerySection::Guns => 1,
-            GallerySection::Devices => 2,
-        }] += 1;
-        let (x, y) = slot_position(section, section_index);
+        let (x, y) = slot_position(slot);
+        let slot_entity = spawn_slot(world, root, slot);
+        slots.push(slot_entity);
+
         let z = WALL_Z - x.abs() * 0.12;
         let rotation = draclyn::Quat::from_rotation_y(-x * 1.15);
-        let slot_entity = world
-            .spawn((
-                Transform {
-                    translation: Vec3::new(x, y, z),
-                    rotation,
-                    ..Default::default()
-                },
-                ChildOf(root),
-            ))
-            .id();
-        shelf::spawn_slot(world, slot_entity);
-
         let model =
             shelf::spawn_item_model(world, slot_entity, item, !content::unlocked(&profile, item));
         let button_at = Vec3::new(x, y - BUTTON_DROP, z + 0.025);
@@ -100,32 +99,13 @@ pub(crate) fn open(world: &mut World) {
             model,
             button,
             button_at,
-            center: Vec3::new(x, y + MODEL_LIFT, z + 0.025),
+            center: Vec3::new(x, y, z) + rotation * Vec3::new(0.0, MODEL_LIFT, 0.045),
             phase: slot as f32 * 0.67,
         });
     }
-    shelf::spawn_divider(world, root, -0.17);
-    shelf::spawn_divider(world, root, 0.22);
-
-    spawn_section_label(
-        world,
-        root,
-        Key::GalleryBalls,
-        UiNode::at(Vec2::new(320.0, 278.0), Vec2::new(300.0, 38.0)),
-    );
-    spawn_section_label(
-        world,
-        root,
-        Key::GalleryGuns,
-        UiNode::at(Vec2::new(800.0, 278.0), Vec2::new(260.0, 38.0)),
-    );
-    spawn_section_label(
-        world,
-        root,
-        Key::GalleryDevices,
-        UiNode::at(Vec2::new(1260.0, 278.0), Vec2::new(340.0, 38.0)),
-    );
-
+    for slot in ball_count..GRID_COLUMNS * GRID_ROWS {
+        slots.push(spawn_slot(world, root, slot));
+    }
     panel::translated_label(
         world,
         root,
@@ -144,11 +124,8 @@ pub(crate) fn open(world: &mut World) {
     );
     let info_panel = world
         .spawn((
-            UiPresenter::panel(Vec2::new(1180.0, 210.0), Vec2::new(0.88, 0.157)),
-            Transform {
-                translation: super::block_ui::local(CANVAS, METERS, Vec2::new(645.0, 790.0), -0.02),
-                ..Default::default()
-            },
+            UiPresenter::panel(INFO_CANVAS, INFO_METERS).render_group(RenderGroup::overlay(50)),
+            Transform::default(),
             ChildOf(root),
             draclyn::Visibility::Hidden,
         ))
@@ -159,18 +136,23 @@ pub(crate) fn open(world: &mut World) {
         .border(Color::rgba(0.30, 0.50, 0.68, 0.95))
         .border_width(2.0)
         .spawn(world, UiNode::full_rect(), Some(info_panel));
-    let info = panel::label(
-        world,
-        info_panel,
-        "",
-        UiNode::full_rect(),
-        22.0,
-        Color::rgb(0.84, 0.92, 1.0),
-    );
+    let info = LabelBuilder::new("")
+        .font_size(15.0)
+        .colored(Color::rgb(0.84, 0.92, 1.0))
+        .aligned(TextAlign::Center)
+        .wrapping(TextWrap::Word)
+        .spawn(
+            world,
+            UiNode::at(
+                Vec2::new(14.0, 10.0),
+                Vec2::new(INFO_CANVAS.x - 28.0, INFO_CANVAS.y - 20.0),
+            ),
+            Some(info_panel),
+        );
     let back = super::block_ui::button(
         world,
         root,
-        super::block_ui::local(CANVAS, METERS, Vec2::new(1460.0, 790.0), 0.08),
+        super::block_ui::local(CANVAS, METERS, Vec2::new(CANVAS.x * 0.5, 825.0), 0.08),
         &super::block_ui::number_tile(),
         Key::Back,
     )
@@ -185,6 +167,7 @@ pub(crate) fn open(world: &mut World) {
         info: Some(info),
         hint: Some(hint),
         displays,
+        slots,
         hovered: None,
     };
     log::debug!("gallery opened");
@@ -203,6 +186,7 @@ pub(crate) fn close(world: &mut World) {
     gallery.info = None;
     gallery.hint = None;
     gallery.displays.clear();
+    gallery.slots.clear();
     gallery.hovered = None;
     log::debug!(
         "gallery closed in {:.1} ms",
@@ -254,24 +238,30 @@ pub(crate) fn replace_in_front(world: &mut World) {
     }
 }
 
-fn slot_position(section: GallerySection, index: usize) -> (f32, f32) {
-    match section {
-        GallerySection::Balls => {
-            let column = index % 3;
-            let row = index / 3;
-            (-0.76 + column as f32 * 0.24, 0.13 - row as f32 * 0.24)
-        }
-        GallerySection::Guns => (-0.08 + index as f32 * 0.18, 0.01),
-        GallerySection::Devices => {
-            let column = index % 2;
-            let row = index / 2;
-            (0.34 + column as f32 * 0.24, 0.13 - row as f32 * 0.24)
-        }
-    }
+fn slot_position(index: usize) -> (f32, f32) {
+    let column = index % GRID_COLUMNS;
+    let row = index / GRID_COLUMNS;
+    let x = (column as f32 - (GRID_COLUMNS - 1) as f32 * 0.5) * GRID_COLUMN_SPACING;
+    let y = GRID_TOP - row as f32 * GRID_ROW_SPACING;
+    (x, y)
 }
 
-fn spawn_section_label(world: &mut World, root: Entity, key: Key, node: UiNode) {
-    panel::translated_label(world, root, key, node, 25.0, Color::rgb(0.55, 0.92, 1.0));
+fn spawn_slot(world: &mut World, root: Entity, index: usize) -> Entity {
+    let (x, y) = slot_position(index);
+    let z = WALL_Z - x.abs() * 0.12;
+    let rotation = draclyn::Quat::from_rotation_y(-x * 1.15);
+    let slot = world
+        .spawn((
+            Transform {
+                translation: Vec3::new(x, y, z),
+                rotation,
+                ..Default::default()
+            },
+            ChildOf(root),
+        ))
+        .id();
+    shelf::spawn_slot(world, slot);
+    slot
 }
 
 fn spawn_button(
@@ -401,12 +391,25 @@ fn hover(world: &mut World) {
 
 fn refresh(world: &mut World) {
     let hovered = world.resource::<Gallery>().hovered;
-    let (entity, info_panel, hint) = {
+    let (entity, info_panel, hint, info_at) = {
         let gallery = world.resource::<Gallery>();
-        (gallery.info, gallery.info_panel, gallery.hint)
+        let info_at = gallery
+            .hovered
+            .and_then(|hovered| {
+                gallery
+                    .displays
+                    .iter()
+                    .find(|display| display.item == hovered)
+            })
+            .map(info_position);
+        (gallery.info, gallery.info_panel, gallery.hint, info_at)
     };
     if let Some(panel) = info_panel {
-        if hovered.is_some() {
+        if let Some(at) = info_at {
+            if let Some(mut transform) = world.get_mut::<Transform>(panel) {
+                transform.translation = at;
+                transform.rotation = draclyn::Quat::IDENTITY;
+            }
             world.entity_mut(panel).remove::<draclyn::Visibility>();
         } else {
             world.entity_mut(panel).insert(draclyn::Visibility::Hidden);
@@ -432,6 +435,15 @@ fn refresh(world: &mut World) {
             label.content = text;
         }
     }
+}
+
+fn info_position(display: &Display) -> Vec3 {
+    let radius = match display.item {
+        GalleryItem::Ball(ball) => ball.diameter() * 0.5,
+        _ => 0.0,
+    };
+    let y = display.center.y + radius + INFO_GAP + INFO_METERS.y * 0.5;
+    Vec3::new(display.center.x, y, INFO_Z)
 }
 
 #[cfg(test)]

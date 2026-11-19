@@ -140,6 +140,10 @@ Endless holds the batch at 32.
   it: the title's menu and the summary's *play again* both open with the room in
   front of the player, wherever the last run left it. A fresh run is not a
   resume, so it never begins on a room behind the player or still in their grip.
+- Leaving the game for the title, or ending the run at the summary, also resets
+  the room pose. The title, gallery, and helper screens use interface space and
+  do not inherit the room's gameplay rotation. Pausing does not reset it because
+  the pause is still standing over the live room.
 - **The game does it by itself when it opens.** The play space's base is fixed
   and the player is standing somewhere in it, so an app opened by a player off
   that base — or turned away from it — opens with the room behind them and the

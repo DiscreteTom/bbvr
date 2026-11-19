@@ -63,6 +63,62 @@ fn a_pause_is_a_live_run_that_is_not_being_played() {
 }
 
 #[test]
+fn leaving_the_game_resets_the_room_pose_for_the_menu() {
+    let room = CubePose {
+        translation: Vec3::new(0.9, 0.7, 0.4),
+        rotation: Quat::from_rotation_y(2.0),
+        ..Default::default()
+    };
+    let (mut world, head) = world_with_a_room(room);
+
+    set(&mut world, Run::Playing);
+    let playing = *world.resource::<CubePose>();
+    assert_eq!(playing.translation, room.translation);
+    assert_eq!(playing.rotation, room.rotation);
+
+    set(&mut world, Run::Paused);
+    assert_eq!(
+        world.resource::<CubePose>().rotation,
+        room.rotation,
+        "the pause keeps the room the run was using"
+    );
+
+    set(&mut world, Run::Title);
+    let reset = *world.resource::<CubePose>();
+    assert!(
+        (reset.translation - room_in_front_of(head)).length() < 1e-4,
+        "leaving the run puts the room back in front of the player"
+    );
+    assert_eq!(
+        reset.rotation,
+        Quat::from_rotation_y(crate::game::cube::yaw_of(head.rotation))
+            * CubePose::default().rotation,
+        "the menu does not inherit the game's room rotation"
+    );
+}
+
+#[test]
+fn ending_the_game_resets_the_room_before_the_summary() {
+    let room = CubePose {
+        translation: Vec3::new(0.2, 1.1, -0.5),
+        rotation: Quat::from_rotation_y(1.4),
+        ..Default::default()
+    };
+    let (mut world, head) = world_with_a_room(room);
+
+    set(&mut world, Run::Playing);
+    set(&mut world, Run::Over);
+
+    let reset = *world.resource::<CubePose>();
+    assert!((reset.translation - room_in_front_of(head)).length() < 1e-4);
+    assert_eq!(
+        reset.rotation,
+        Quat::from_rotation_y(crate::game::cube::yaw_of(head.rotation))
+            * CubePose::default().rotation
+    );
+}
+
+#[test]
 fn starting_a_run_replaces_whatever_run_there_was() {
     let mut world = world();
     {

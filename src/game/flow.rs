@@ -72,8 +72,14 @@ pub fn live(world: &World) -> bool {
 
 /// Move to `phase`, if that is not where the game already is.
 pub fn set(world: &mut World, phase: Run) {
-    if get(world) == phase {
+    let before = get(world);
+    if before == phase {
         return;
+    }
+    let leaving_game = matches!(phase, Run::Title | Run::Over)
+        && matches!(before, Run::Playing | Run::Paused | Run::Over);
+    if leaving_game {
+        super::cube::reset_room(world);
     }
     *world.resource_mut::<Run>() = phase;
     // A run that is being played has no panel over it, so the interface's place

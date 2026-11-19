@@ -95,6 +95,9 @@ pub(crate) fn recentre_room(world: &mut World) {
 /// would leave alone. The room is set down where the player is looking, so no
 /// run ever opens on a room behind them or in their grip.
 pub(crate) fn reset_room(world: &mut World) {
+    if world.get_resource::<CubePose>().is_none() {
+        return;
+    }
     world.resource_mut::<CubePose>().grab = None;
     place_back(world);
 }

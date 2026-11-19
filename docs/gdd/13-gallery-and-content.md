@@ -4,41 +4,42 @@
 
 The gun and the room stay the same from one run to the next; the content that
 goes into them is earned by playing. The **gallery** is the title screen's
-collection and loadout view. It shows every ball, gun, and device in the
-catalogue, whether it is unlocked, and what the player currently has equipped or
-switched on.
+ball collection and loadout view. It shows every ball in the catalogue, whether
+it is unlocked, and which ball the player currently has equipped. Guns and
+devices are no longer displayed here; future gallery content is balls only.
 
 ## The exhibition wall
 
 - The gallery is opened from the mode-selection screen.
 - It stands where the title interface stood and returns there when closed.
-- The displays form a shallow concave arc in front of the player, split from
-  left to right into three bays: **balls**, **guns**, and **devices**.
-- Each bay has its own heading and a clear horizontal gap from its neighbours.
-  The split is by item type so a future category can add another bay without
-  mixing its contents into an existing one.
+- The displays form a shallow concave arc in front of the player as three rows
+  of three positions.
 - Every display is one recessed cell with a world-space model in it and the
   same one-hit-point cube control used by the rest of the menu below it.
-- The gun's laser doubles as the hover readout. Pointing it at an item brings
-  up a separate information panel; it does not change the gallery title.
-- The panel shows the name, description, current state, and either how to unlock
-  the item or the action its switch performs.
+- The six balls in the current catalogue occupy the first six positions. The
+  remaining positions stay as empty, recessed cells so later balls can be added
+  without changing the gallery layout.
+- The gun's laser doubles as the hover readout. Pointing it at a ball brings up
+  a separate information panel centered directly above that exhibit and in front
+  of the gallery plane. The panel draws after the world with a cleared depth
+  range, so exhibits cannot cover it. Its orientation is frozen when the gallery
+  opens toward the player's initial head position, assumed to be 1.6 m high,
+  rather than following later head or room movement.
+- The panel shows the ball's name, description, current state, and how to unlock
+  it.
 - Ball entries also show their exact diameter and speed. Locked items remain
   visible but are replaced by a gold padlock, with no item model and no select
   cube.
 - A locked item's description is specific to that item. Some descriptions and
   status lines reveal the unlock condition; others deliberately say that the
   condition is unknown.
-- A ball or gun cube equips that item. A laser or scrambler cube toggles it on
-  or off. The guaranteed `+1` pickup is always enabled and has no switch.
-- An equipped ball or gun has no select cube. When its cube is struck it leaves
-  at once with the same block-break particles as a run block, and the previously
-  equipped item regains its cube.
-- A device toggle remains after it is switched on, because it is the control
-  that switches the device off again. The always-on `+1` pickup has no toggle.
+- A ball cube equips that ball. An equipped ball has no select cube; when its
+  cube is struck it leaves at once with the same block-break particles as a run
+  block, and the previously equipped ball regains its cube.
 - Every menu control, in the gallery and on every other interface screen, uses
   one shared one-hit-point cube component for its size, three `1`s, bob, spin,
   facing label, and removal.
+- The back control is centered below the three-row grid.
 
 ## Balls
 
@@ -61,8 +62,9 @@ pickup's return flight.
 
 ## Guns
 
-Gun choice is cosmetic. It does not change the muzzle, the shot, the magazine,
-or any rule.
+The gun catalogue remains part of the run view, but guns are no longer shown or
+selected in the gallery. Gun choice, where used, is cosmetic and does not change
+the muzzle, the shot, the magazine, or any rule.
 
 | Gun | Character | Unlock |
 | --- | --- | --- |
@@ -74,20 +76,16 @@ both use the equipped model.
 
 ## Devices
 
-Devices are unlocked by finished arcade runs. The first launch has only the
-guaranteed `+1` pickup.
+Devices are unlocked by finished arcade runs and continue to appear in the run.
+They are no longer shown in the gallery, so the gallery has no device switches.
+The first launch has only the guaranteed `+1` pickup.
 
-| Device | Character | Unlock | Switch |
-| --- | --- | --- | --- |
-| `+1` ball | White ball; worth one more ball from the next round | Available from the first launch | Always enabled |
-| Laser | Fires along one, two, or all three axes | Finish 1 arcade run | Can be enabled or disabled |
-| Scrambler | Scatters a ball within an 80-degree cone | Finish 2 arcade runs | Can be enabled or disabled |
-| Golden mystery ball | Rare future-content placeholder | Future update | Locked placeholder |
-
-An unlocked device is enabled when it is first earned. Its gallery switch can
-turn it off again, and that choice persists. Disabled lasers and scramblers are
-not generated in either mode. The `+1` pickup and the anti-loop intervention are
-not affected by these switches.
+| Device | Character | Unlock |
+| --- | --- | --- |
+| `+1` ball | White ball; worth one more ball from the next round | Available from the first launch |
+| Laser | Fires along one, two, or all three axes | Finish 1 arcade run |
+| Scrambler | Scatters a ball within an 80-degree cone | Finish 2 arcade runs |
+| Golden mystery ball | Rare future-content placeholder | Future update |
 
 ## The white pickup
 

@@ -50,9 +50,9 @@ In:
   small pause menu the menu button puts
   over a run: continue, or main menu to leave it, with the room still drawn in
   front of the player and the run held, clock and room both, while a panel is up.
-- A curved gallery with unlockable ball and gun models, descriptions, equips,
-  and device switches. The title `BBVR` is a breakable block puzzle that unlocks
-  the Draclyn ball and gun.
+- A curved gallery with three rows of three positions for unlockable ball
+  models, descriptions, and equips. The title `BBVR` is a breakable block puzzle
+  that unlocks the Draclyn ball and gun.
 - A rare golden mystery device reserved for future random unlocks.
 - A run written down at the end of every round — the field cell by cell, the
   magazine and the numbers — so *continue* picks it back up from the title

@@ -342,14 +342,15 @@ Every block is the same material: what a block is, is its hit points.
 | --- | --- |
 | Balls | Standard, Pebble, Drift, Dart, Cannon, Draclyn. Every impact deals 1 hit point |
 | Ball unlocks | Pebble after 1 arcade finish, Drift after 2, Dart after 3, Cannon after 5; Draclyn after all title blocks break |
-| Guns | Standard and Draclyn; gun choice changes the model, not the muzzle or shot |
+| Guns | Standard and Draclyn; gun choice changes the model, not the muzzle or shot. Guns are not shown in the gallery |
 | Gun unlocks | Standard at launch; Draclyn after all title blocks break |
 | Device unlocks | `+1` at launch, laser after 1 arcade finish, scrambler after 2. A newly earned device starts enabled |
-| Device switches | Laser and scrambler can be toggled after unlock; `+1` is always enabled; golden mystery ball is a locked future placeholder |
-| Gallery placement | Curved exhibition wall split left-to-right into ball, gun, and device bays |
-| Gallery cells | 22.5 cm recessed cells, with the item's world model and a standard 6.72 cm menu cube only while that item can be selected |
+| Device switches | Devices are no longer shown or toggled in the gallery |
+| Gallery placement | Curved exhibition wall with three rows of three ball positions, 40 cm apart horizontally and 23 cm apart vertically |
+| Gallery cells | 17 cm recessed cells, with the ball's world model and a standard 6.72 cm menu cube only while that ball can be selected |
 | Locked displays | A gold cuboid padlock replaces the item model; no select cube is shown |
-| Gallery hover | The gun laser's ray within 7.5 cm of a display shows a separate 1180 × 210 information panel with name/state/description and ball diameter/speed |
+| Gallery hover | The gun laser's ray within 7.5 cm of a ball display shows a 400 × 120 information panel centered 1.2 cm above the ball's own radius and 12 cm in front of the interface plane. It draws in an overlay group with cleared depth so world geometry cannot cover it. Its orientation is frozen when the gallery opens toward an initial player head at 1.6 m rather than following later head or room movement. It has wrapped name/state/description text and ball diameter/speed |
+| Gallery back | The back cube is centered below the three-row grid |
 | Title letters | The mode-selection screen's `BBVR` is built from white cubes at the normal 6.72 cm run-block size, with 6 mm gaps; each block can be struck by the menu ball. Arcade and endless action screens have no title blocks |
 | Title instruction | Localized `- trigger hint -`, on a 900 × 100 canvas over 64 × 7.1 cm at 44 px. On mode selection its centre is 6.4 cm below the title's bottom edge; on action screens it is 11 cm above the compact grid. One 1.8 s pulse starts fully transparent for 0.3 s, eases up for 0.35 s, holds at 100% for 0.8 s, then eases down for 0.35 s |
 | Main-menu spacing | Menu cubes use 48 cm horizontal and 22 cm vertical spacing, shifted 8 cm down beneath the enlarged title on mode selection. Mode action screens use the same spacing without the title gap and sit 10 cm higher in the space it leaves |
