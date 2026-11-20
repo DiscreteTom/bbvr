@@ -363,7 +363,8 @@ the panels: 1.10 m in front of the eye and 0.10 m below it at the grid's root,
 with the cubes themselves 45 cm farther forward. The player's pitch and roll are
 dropped when it is summoned, while the room's own turn stays in. A recentre, the
 desktop reset key, or the game's own opening puts the whole grid back in front of
-the player.
+the player. Leaving a run discards the gameplay panel's remembered pose before
+the reset frame summons the title again.
 
 Each option is the run's 6.72 cm block, wearing a semantic action colour and the
 same three player-facing `1` hit-point numbers as a block. It bobs and turns

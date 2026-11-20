@@ -80,6 +80,12 @@ pub fn set(world: &mut World, phase: Run) {
         && matches!(before, Run::Playing | Run::Paused | Run::Over);
     if leaving_game {
         super::cube::reset_room(world);
+        // The panel that stood over the run was placed in the gameplay rig's
+        // frame. Its world pose must not survive into the next interface: the
+        // room has just been reset, and the title or summary must be summoned
+        // again against the resulting player frame rather than standing where
+        // the pause menu happened to be.
+        super::panel::forget(world);
     }
     *world.resource_mut::<Run>() = phase;
     // A run that is being played has no panel over it, so the interface's place

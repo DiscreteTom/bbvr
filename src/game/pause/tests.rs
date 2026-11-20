@@ -230,6 +230,67 @@ fn main_menu_leaves_the_run_and_goes_back_to_the_title() {
     );
 }
 
+#[test]
+fn the_title_does_not_reuse_the_pause_menu_pose_after_leaving_the_room() {
+    let mut app = pause_app();
+    flow::set(&mut app.world, Run::Playing);
+    let camera = {
+        let mut cameras = QueryState::<(Entity, &Camera)>::new(&mut app.world);
+        cameras
+            .iter(&app.world)
+            .map(|(entity, _)| entity)
+            .next()
+            .expect("the app has a camera")
+    };
+    *app.world.get_mut::<Transform>(camera).expect("the camera") = Transform {
+        translation: Vec3::new(-0.8, 1.5, 0.5),
+        rotation: Quat::from_rotation_y(0.9),
+        ..Default::default()
+    };
+    press_the_menu_button(&mut app.world);
+    update(&mut app.world);
+    let pause_at = *app
+        .world
+        .get::<Transform>(app.world.resource::<Pause>().root.expect("the pause panel"))
+        .expect("the pause pose");
+
+    let head = Transform {
+        translation: Vec3::new(0.7, 1.6, -0.4),
+        rotation: Quat::from_rotation_y(-1.1),
+        ..Default::default()
+    };
+    *app.world.get_mut::<Transform>(camera).expect("the camera") = head;
+    let out = app.world.resource::<Pause>().menu.expect("the entry");
+    click(&mut app.world, out);
+    menu::update(&mut app.world);
+
+    let title = {
+        let mut panels = QueryState::<(
+            Entity,
+            &crate::game::components::PanelRoot,
+            Option<&UiPresenter>,
+            Option<&draclyn::ecs::prelude::ChildOf>,
+            &Transform,
+        )>::new(&mut app.world);
+        panels
+            .iter(&app.world)
+            .find_map(|(_, _, presenter, parent, placed)| {
+                (presenter.is_none() && parent.is_none()).then_some(*placed)
+            })
+            .expect("the title menu stands in the world")
+    };
+    let ahead = head.translation + head.rotation * Vec3::new(0.0, HEIGHT, -DISTANCE);
+    assert!(
+        (title.translation - ahead).length() < 1e-3,
+        "the title is summoned again in front of the player: {:?} vs {ahead:?}",
+        title.translation
+    );
+    assert!(
+        (title.translation - pause_at.translation).length() > 0.5,
+        "the title does not inherit the pause menu's gameplay-room pose"
+    );
+}
+
 /// The pause menu is summoned in front of the player, not where the title's menu
 /// was left: a run being played lets the interface's place go.
 #[test]

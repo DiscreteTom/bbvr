@@ -220,6 +220,8 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   [What the menu does with the room](#what-the-menu-does-with-the-room)), and a
   run being played lets that place go — so the first pause of a run puts the
   panel in front of the player, and a recentred play space puts it back there.
+  Leaving the run also lets the pause's place go, because that place belongs to
+  the gameplay frame the room has just reset.
 
 ## The run is written down every round
 
@@ -293,9 +295,10 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   place**. Help, the leaderboard, the settings and the credits are put up where
   the menu is standing rather than in front of the player, so switching from one
   screen to another — and back again — never moves the place being read. A run
-  being played has no panel over it, so its place is let go: the first pause of a
-  run, and the summary at the end of one, are summoned in front of the player
-  again.
+  being played has no panel over it, so its place is let go. Leaving a run lets
+  the gameplay panel's place go too: the first pause of a run, the title after
+  leaving one, and the summary at the end are each summoned against the current
+  room frame instead of inheriting the old gameplay-room turn.
 - Only what moves the *player* out from under a panel puts it back in front: a
   recentred play space, or the game's own opening — the first frame the session
   reports a head it can place the interface against, which is what keeps an app
@@ -359,9 +362,9 @@ stand is the phase's own word:
   zero opacity where the old one stood, then fades in over the same 0.16 s.
   Closing a helper screen fades it out before the menu level that opened it
   returns the same way. The two screens are never half-drawn over each other.
-  The title's cubes and the pause menu use the same place: *main menu* puts the
-  cubes where the pause menu stood, and the room the pause menu was standing
-  over fades out from under it.
+  *Main menu* first resets and lets go of the room frame, then summons the title
+  cubes against the player's current frame while the room the pause menu was
+  standing over fades out from under both.
 - A panel on its way out is still drawn while it fades, but it is not the
   interface any more: it answers no button, and the menu it is fading into is not
   put up until it has gone. Pausing again in the middle of a fade takes the panel
