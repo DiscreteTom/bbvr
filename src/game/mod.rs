@@ -44,6 +44,7 @@ pub mod panel;
 pub mod pause;
 pub mod perf;
 pub mod physics;
+pub mod pickup_fx;
 pub mod pickup_text;
 pub mod recall;
 pub mod recenter;

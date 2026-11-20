@@ -202,6 +202,11 @@ keeps flying keeps hitting.
   player is looking from and square on to their line of sight, so the ball it
   belongs to can never cover the text and the marker says what the device is
   however the room is being held.
+- It continuously gives off a small white-to-clear sparkle. The effect uses the
+  same visual language as a block break but starts on a 2.1 cm shell just
+  outside the pickup and moves much more slowly, so it reads as alive without
+  competing with nearby block destruction. It has no gravity, so the sparkle
+  stays visually even around the pickup rather than pooling below it.
 - Struck by a ball, it is collected and becomes a dimmed copy of the equipped
   ball model. That recalled-looking copy flies home to the gun and adds **one
   ball to the magazine**.

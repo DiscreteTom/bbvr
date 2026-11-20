@@ -506,13 +506,13 @@ fn the_room_a_run_is_picked_back_up_in_draws_the_devices_in_it() {
     step_aside(&mut app.world);
     propagate.run(&mut app.world);
 
-    // Every device the save brought back is drawn, and so is the marker it
-    // wears — the `+1`, the laser's bars or the scrambler's arrows. The ones
-    // left hidden are collected rather than asserted one at a time, so a room
-    // that comes back wrong says everything that is missing from it.
+    // Every device the save brought back is drawn, and so is the drawing it
+    // wears — the `+1` and its sparkle, the laser's bars or the scrambler's
+    // arrows. The ones left hidden are collected rather than asserted one at a
+    // time, so a room that comes back wrong says everything missing from it.
     let mut missing = Vec::new();
     for (at, what, marks) in [
-        (pickup_at, "the `+1` ball", 1),
+        (pickup_at, "the `+1` ball", 2),
         (laser_at, "the laser", 2),
         (scrambler_at, "the scrambler", 1),
     ] {
@@ -529,7 +529,7 @@ fn the_room_a_run_is_picked_back_up_in_draws_the_devices_in_it() {
         assert_eq!(
             markers.len(),
             marks,
-            "{what} wears the marker it comes with"
+            "{what} wears the drawing it comes with"
         );
         for marker in markers {
             if !drawn(&app.world, marker) {

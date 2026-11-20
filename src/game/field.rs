@@ -194,6 +194,7 @@ fn spawn_device(world: &mut World, center: Vec3, device: Device) -> Entity {
     // The pickup says what it gives: a `+1` lying flat over it.
     if matches!(device, Device::BallPickup) {
         super::pickup_text::dress(world, entity, center);
+        super::pickup_fx::spawn(world, entity);
     }
 
     // The scrambler says what it does: three arrows standing up like a trident.

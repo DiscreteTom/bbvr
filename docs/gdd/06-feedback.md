@@ -139,6 +139,8 @@ A laser firing is the largest event in the game and should be staged like one.
 
 - A pickup must read as desirable from a distance: white and bright, with its
   `+1` marker clear against the field.
+- A small continuous sparkle surrounds the pickup, using the block-break
+  burst's white-to-clear particles at a shorter reach and slower speed.
 - A pickup is the loudest single sound in the game. It should feel like an
   event even when the player was not looking at it.
 - Collection sends a dimmed copy of the equipped ball travelling to the player,
