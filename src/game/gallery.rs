@@ -1,7 +1,10 @@
 //! The curved exhibition wall where ball, gun, and device content is chosen.
 
 mod content;
+mod hover;
 mod shelf;
+
+use hover::update as hover;
 
 use draclyn::ecs::prelude::{ChildOf, Entity, Resource, World};
 use draclyn::{
@@ -32,10 +35,12 @@ const INFO_Z: f32 = 0.12;
 
 struct Display {
     item: GalleryItem,
+    slot: Entity,
     model: Entity,
     button: Option<super::block_ui::Button>,
     button_at: Vec3,
     center: Vec3,
+    hit_radius: f32,
     phase: f32,
 }
 
@@ -89,17 +94,23 @@ pub(crate) fn open(world: &mut World) {
 
         let z = WALL_Z - x.abs() * 0.12;
         let rotation = draclyn::Quat::from_rotation_y(-x * 1.15);
-        let model =
-            shelf::spawn_item_model(world, slot_entity, item, !content::unlocked(&profile, item));
+        let locked = !content::unlocked(&profile, item);
+        let model = shelf::spawn_item_model(world, slot_entity, item, locked);
         let button_at = Vec3::new(x, y - BUTTON_DROP, z + 0.025);
         let button =
             shows_button(&profile, item).then(|| spawn_button(world, root, button_at, item));
         displays.push(Display {
             item,
+            slot: slot_entity,
             model,
             button,
             button_at,
             center: Vec3::new(x, y, z) + rotation * Vec3::new(0.0, MODEL_LIFT, 0.045),
+            hit_radius: if locked {
+                0.06
+            } else {
+                hover::item_radius(item)
+            },
             phase: slot as f32 * 0.67,
         });
     }
@@ -352,41 +363,6 @@ fn animate(world: &mut World) {
             transform.rotation = draclyn::Quat::from_rotation_y(time * 0.28 + phase);
         }
     }
-}
-
-fn hover(world: &mut World) {
-    let Some((origin, direction)) = super::menu::aim_ray(world) else {
-        world.resource_mut::<Gallery>().hovered = None;
-        return;
-    };
-    let root = *world
-        .get::<Transform>(
-            world
-                .resource::<Gallery>()
-                .root
-                .expect("the gallery is open"),
-        )
-        .expect("the gallery root is placed");
-    let displays = world
-        .resource::<Gallery>()
-        .displays
-        .iter()
-        .map(|display| (display.item, display.center))
-        .collect::<Vec<_>>();
-    let mut nearest = None;
-    for (item, center) in displays {
-        let at = root.translation + root.rotation * center;
-        let to_center = at - origin;
-        let along = to_center.dot(direction);
-        if along <= 0.0 {
-            continue;
-        }
-        let across = (to_center - direction * along).length();
-        if across <= 0.075 && nearest.map(|(_, at)| along < at).unwrap_or(true) {
-            nearest = Some((item, along));
-        }
-    }
-    world.resource_mut::<Gallery>().hovered = nearest.map(|(item, _)| item);
 }
 
 fn refresh(world: &mut World) {

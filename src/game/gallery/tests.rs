@@ -1,5 +1,6 @@
 //! Gallery behaviour tests.
 
+mod aiming;
 mod movement;
 
 use super::*;

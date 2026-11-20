@@ -10,6 +10,7 @@ use crate::game::tuning::{
 use crate::sim::{DeviceKind, GalleryItem};
 
 pub(super) const SLOT_SIDE: f32 = 0.17;
+pub(super) const SLOT_DEPTH: f32 = 0.014;
 const MODEL_LIFT: f32 = 0.045;
 
 /// Marks the placeholder shown instead of a locked item's model.
@@ -19,7 +20,7 @@ pub(super) struct LockedDisplay;
 pub(super) fn spawn_slot(world: &mut World, slot: Entity) {
     world.spawn((
         Mesh3D::cuboid(
-            Vec3::new(SLOT_SIDE, SLOT_SIDE, 0.014),
+            Vec3::new(SLOT_SIDE, SLOT_SIDE, SLOT_DEPTH),
             Color::rgb(0.055, 0.075, 0.11),
         )
         .single_sided(),

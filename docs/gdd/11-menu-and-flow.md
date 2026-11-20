@@ -99,8 +99,8 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   The screen that opened the panel comes back when it closes.
 - The **gallery** is a curved exhibition wall with three rows of three ball
   positions. Locked balls show a padlock instead of their model. The gun's laser
-  hovering over a ball brings up a separate information panel, and a ball cube
-  equips that ball. Guns and devices are not shown here. See
+  hovering over a ball or its background panel brings up a separate information
+  panel, and a ball cube equips that ball. Guns and devices are not shown here. See
   [13-gallery-and-content.md](./13-gallery-and-content.md).
 - Selecting *quit* fires the usual cube break burst. The app waits for that
   burst to finish before standing the menu down and requesting exit, so the

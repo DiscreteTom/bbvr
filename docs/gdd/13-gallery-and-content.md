@@ -19,12 +19,14 @@ devices are no longer displayed here; future gallery content is balls only.
 - The six balls in the current catalogue occupy the first six positions. The
   remaining positions stay as empty, recessed cells so later balls can be added
   without changing the gallery layout.
-- The gun's laser doubles as the hover readout. Pointing it at a ball brings up
-  a separate information panel centered directly above that exhibit and in front
-  of the gallery plane. The panel draws after the world with a cleared depth
-  range, so exhibits cannot cover it. Its orientation is frozen when the gallery
-  opens toward the player's initial head position, assumed to be 1.6 m high,
-  rather than following later head or room movement.
+- The gun's laser doubles as the hover readout. A ray that touches either a
+  ball's model or that ball's recessed background panel belongs to the same
+  exhibit and brings up its separate information panel. The panel is centered
+  directly above the exhibit and in front of the gallery plane, and draws after
+  the world with a cleared depth range so exhibits cannot cover it. Its
+  orientation is frozen when the gallery opens toward the player's initial head
+  position, assumed to be 1.6 m high, rather than following later head or room
+  movement.
 - The panel shows the ball's name, description, current state, and how to unlock
   it.
 - Ball entries also show their exact diameter and speed. Locked items remain
