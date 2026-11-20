@@ -52,7 +52,7 @@ the description shown in the gallery.
 | --- | --- | --- | --- | --- |
 | White | 42 mm | 1.8 m/s | The balanced default ball | Available from the first launch |
 | Pebble | 26 mm | 1.8 m/s | Small enough to thread one-cell gaps | Finish 1 arcade run |
-| Drift | 50 mm | 1.2 m/s | Large, slow, and easy to follow | Finish 2 arcade runs |
+| Drift | 50 mm | 1.2 m/s | Plain yellow; large, slow, and easy to follow | Finish 2 arcade runs |
 | Dart | 34 mm | 3.0 m/s | Small and fast; rounds resolve quickly | Finish 3 arcade runs |
 | Cannon | 98 mm | 1.6 m/s | Wider than a cell; needs two-cell openings | Finish 5 arcade runs |
 | Draclyn | 46 mm | 2.3 m/s | Black engine ball with cyan axis rails | Break every block in the title's `BBVR` |
@@ -61,6 +61,10 @@ A ball selection takes effect immediately. The equipped ball's own model, size,
 speed and trail are used by the menu and helper-screen balls, by future shots,
 by a ball already in flight when the selection changes, and by the recalled
 pickup's return flight.
+
+The Drift ball is a plain yellow sphere. It deliberately has no dark stripes:
+the yellow body is the whole model, including in the gallery, menu, recalled
+and pickup-return views.
 
 ## Guns
 

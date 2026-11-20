@@ -58,6 +58,22 @@ fn a_ball_that_comes_home_leaves_nothing_behind() {
 }
 
 #[test]
+fn the_yellow_drift_ball_is_only_its_coloured_sphere() {
+    let mut world = World::new();
+    let radius = BallType::Drift.diameter() * 0.5;
+    let mesh = ball_mesh(BallType::Drift, radius);
+    assert_eq!(mesh.color, ball_color(BallType::Drift));
+
+    let entity = world.spawn(mesh).id();
+    dress_ball_model(&mut world, entity, BallType::Drift, false);
+
+    assert!(
+        world.get::<draclyn::Children>(entity).is_none(),
+        "the yellow ball has no dark stripes or other model details"
+    );
+}
+
+#[test]
 fn a_ball_dims_only_once_it_is_on_its_way_home() {
     let mut world = world_with_pose();
     let mut sim = Sim::new(1);

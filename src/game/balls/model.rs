@@ -57,19 +57,7 @@ pub(super) fn dress_ball_model(world: &mut World, entity: Entity, ball: BallType
             .id()
     };
     match ball {
-        BallType::Standard | BallType::Pebble => {}
-        BallType::Drift => {
-            part(
-                Vec3::new(radius * 2.25, radius * 0.12, radius * 0.35),
-                Vec3::ZERO,
-                accent,
-            );
-            part(
-                Vec3::new(radius * 0.35, radius * 0.12, radius * 2.25),
-                Vec3::ZERO,
-                accent,
-            );
-        }
+        BallType::Standard | BallType::Pebble | BallType::Drift => {}
         BallType::Dart => {
             for side in [-1.0, 1.0] {
                 part(

@@ -285,14 +285,14 @@ mod tests {
     #[test]
     fn a_collected_pickup_wears_the_current_balls_model_and_recall_colour() {
         let mut world = aiming_world(2, Quat::IDENTITY);
-        world.resource_mut::<Game>().0.ball_type = crate::sim::BallType::Drift;
+        world.resource_mut::<Game>().0.ball_type = crate::sim::BallType::Dart;
         start(&mut world, (4, 4, 4));
         let entity = world.resource::<Flights>().list[0].entity;
         let mesh = world.get::<Mesh3D>(entity).expect("the reward mesh");
 
-        assert_eq!(mesh.color, recalled_ball_color(crate::sim::BallType::Drift));
+        assert_eq!(mesh.color, recalled_ball_color(crate::sim::BallType::Dart));
         assert!(
-            mesh.emissive != ball_glow_color(crate::sim::BallType::Drift),
+            mesh.emissive != ball_glow_color(crate::sim::BallType::Dart),
             "the reward wears the dim glow of a recalled shot"
         );
         let mut children = QueryState::<&draclyn::ChildOf>::new(&mut world);
