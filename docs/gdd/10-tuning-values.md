@@ -2,6 +2,14 @@
 
 Every tunable number in these documents, in one place. Change the value here and in the document that explains it. The gameplay numbers' own copy lives in `src/sim/tuning.rs`; the physical world's own numbers live in `src/game/physics.rs` and `src/game/tuning.rs`.
 
+## XR rendering
+
+| Constant | Value |
+| --- | --- |
+| Eye-buffer scale | 125% of the OpenXR runtime's recommended per-eye size. On Pico 4 the recommendation is 1440 × 1584, so BBVR renders each eye at 1800 × 1980 before the compositor presents it |
+| Scale limit | The result is clamped independently on each axis to the runtime's `max_image_rect_width` / `max_image_rect_height` |
+| Anti-aliasing | Off. The extra eye-buffer resolution is the first sharpness improvement; scene MSAA remains `MsaaQuality::Off` |
+
 ## The cube
 
 | Constant | Value |

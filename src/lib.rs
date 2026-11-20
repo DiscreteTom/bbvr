@@ -27,6 +27,10 @@ pub fn game_config() -> draclyn::GameConfig {
             // The gun's laser is the entire aiming read. Drawing a second dot
             // on the surface it reaches only obscures the selected target.
             pointer_cursor: false,
+            // Pico's standalone runtime recommends a smaller eye buffer than
+            // its panels. 1.25x recovers useful sharpness without the fill-rate
+            // cost of rendering every eye at the full 2160px panel size.
+            render_scale_percent: 125,
             ..Default::default()
         })
 }
@@ -48,5 +52,9 @@ mod tests {
         let config = super::game_config();
         let xr = config.xr.expect("BBVR is an XR game");
         assert!(!xr.pointer_cursor, "the game's laser replaces the hit dot");
+        assert_eq!(
+            xr.render_scale_percent, 125,
+            "Pico renders at 1.25x the runtime's recommended eye size"
+        );
     }
 }
