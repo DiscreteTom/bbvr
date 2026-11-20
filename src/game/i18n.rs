@@ -70,7 +70,6 @@ pub enum Key {
     ArcadeMode,
     EndlessMode,
     Gallery,
-    GalleryHint,
     GalleryBalls,
     GalleryGuns,
     GalleryDevices,
@@ -219,10 +218,6 @@ impl I18nKey<Language> for Key {
             Key::Gallery => match locale {
                 En => Cow::Borrowed("GALLERY"),
                 Zh => Cow::Borrowed("展馆"),
-            },
-            Key::GalleryHint => match locale {
-                En => Cow::Borrowed("AIM AT A DISPLAY TO READ IT"),
-                Zh => Cow::Borrowed("用激光指向展品查看信息"),
             },
             Key::GalleryBalls => match locale {
                 En => Cow::Borrowed("BALLS"),
@@ -622,7 +617,7 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 84] = [
+    const ALL: [Key; 83] = [
         Key::Controls,
         Key::RoomFill,
         Key::Readout {
@@ -637,7 +632,6 @@ mod tests {
         Key::ArcadeMode,
         Key::EndlessMode,
         Key::Gallery,
-        Key::GalleryHint,
         Key::GalleryBalls,
         Key::GalleryGuns,
         Key::GalleryDevices,

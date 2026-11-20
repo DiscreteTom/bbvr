@@ -85,7 +85,10 @@ pub(super) fn describe(world: &World, item: GalleryItem, language: Language) -> 
         GalleryItem::Gun(_) | GalleryItem::Device(_) => {}
     }
     lines.push(description.into_owned());
-    lines.push(status(profile, item).tr(language).into_owned());
+    let status = status(profile, item);
+    if !matches!((item, status), (GalleryItem::Ball(_), Key::GalleryEnabled)) {
+        lines.push(status.tr(language).into_owned());
+    }
     lines.join("\n")
 }
 
@@ -122,34 +125,5 @@ fn status(profile: &Profile, item: GalleryItem) -> Key {
         GalleryItem::Device(DeviceKind::Scrambler) => Key::GalleryDisabled,
         GalleryItem::Device(DeviceKind::Golden) => Key::GalleryFuture,
         _ => Key::GalleryEnabled,
-    }
-}
-
-pub(super) fn short_name(language: Language, item: GalleryItem) -> &'static str {
-    match (language, item) {
-        (Language::Zh, GalleryItem::Ball(BallType::Standard)) => "白色",
-        (Language::Zh, GalleryItem::Ball(BallType::Pebble)) => "细石",
-        (Language::Zh, GalleryItem::Ball(BallType::Drift)) => "漂流",
-        (Language::Zh, GalleryItem::Ball(BallType::Dart)) => "飞镖",
-        (Language::Zh, GalleryItem::Ball(BallType::Cannon)) => "重炮",
-        (Language::Zh, GalleryItem::Ball(BallType::Draclyn)) => "D 球",
-        (Language::Zh, GalleryItem::Gun(GunType::Standard)) => "标准枪",
-        (Language::Zh, GalleryItem::Gun(GunType::Draclyn)) => "D 枪",
-        (Language::Zh, GalleryItem::Device(DeviceKind::Pickup)) => "+1",
-        (Language::Zh, GalleryItem::Device(DeviceKind::Laser)) => "激光",
-        (Language::Zh, GalleryItem::Device(DeviceKind::Scrambler)) => "散射",
-        (Language::Zh, GalleryItem::Device(DeviceKind::Golden)) => "神秘",
-        (Language::En, GalleryItem::Ball(BallType::Standard)) => "WHITE",
-        (Language::En, GalleryItem::Ball(BallType::Pebble)) => "PEBBLE",
-        (Language::En, GalleryItem::Ball(BallType::Drift)) => "DRIFT",
-        (Language::En, GalleryItem::Ball(BallType::Dart)) => "DART",
-        (Language::En, GalleryItem::Ball(BallType::Cannon)) => "CANNON",
-        (Language::En, GalleryItem::Ball(BallType::Draclyn)) => "D BALL",
-        (Language::En, GalleryItem::Gun(GunType::Standard)) => "GUN",
-        (Language::En, GalleryItem::Gun(GunType::Draclyn)) => "D GUN",
-        (Language::En, GalleryItem::Device(DeviceKind::Pickup)) => "+1",
-        (Language::En, GalleryItem::Device(DeviceKind::Laser)) => "LASER",
-        (Language::En, GalleryItem::Device(DeviceKind::Scrambler)) => "SCATTER",
-        (Language::En, GalleryItem::Device(DeviceKind::Golden)) => "MYSTERY",
     }
 }

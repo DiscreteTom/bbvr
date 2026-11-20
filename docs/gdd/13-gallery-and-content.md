@@ -41,6 +41,10 @@ devices are no longer displayed here; future gallery content is balls only.
 - Every menu control, in the gallery and on every other interface screen, uses
   one shared one-hit-point cube component for its size, three `1`s, bob, spin,
   facing label, and removal.
+- Gallery ball-selection cubes carry no name label. A ball's name is shown only
+  by the laser hover card, so adjacent shelves cannot occlude the same name.
+- The gallery has no persistent instruction label under its title; the hover
+  card itself is the instruction and the readout.
 - The back control is centered below the three-row grid.
 
 ## Balls

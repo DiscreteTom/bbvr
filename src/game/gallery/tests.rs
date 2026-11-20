@@ -196,6 +196,35 @@ fn active_items_have_no_select_button() {
 }
 
 #[test]
+fn ball_selection_controls_have_no_name_label() {
+    let mut app = gallery_app();
+    app.world.resource_mut::<Meta>().profile.arcade_finishes = 5;
+    open(&mut app.world);
+
+    let buttons = app
+        .world
+        .resource::<Gallery>()
+        .displays
+        .iter()
+        .filter_map(|display| display.button)
+        .collect::<Vec<_>>();
+    assert!(
+        !buttons.is_empty(),
+        "there are selectable balls besides the equipped one"
+    );
+    for button in buttons {
+        assert_eq!(
+            app.world
+                .get::<draclyn::UiText>(button.label)
+                .expect("the ball control's label entity")
+                .content,
+            "",
+            "a ball selection cube has no name under it"
+        );
+    }
+}
+
+#[test]
 fn the_back_control_is_centered_below_the_exhibition() {
     let mut app = gallery_app();
     open(&mut app.world);
@@ -269,6 +298,22 @@ fn the_laser_hover_shows_a_balls_size_speed_and_description() {
     assert!(text.contains("WHITE BALL"), "{text}");
     assert!(text.contains("DIAMETER 42 MM"), "{text}");
     assert!(text.contains("SPEED 1.8 M/S"), "{text}");
+}
+
+#[test]
+fn an_unlocked_ball_description_does_not_say_it_is_enabled() {
+    let mut app = gallery_app();
+    app.world.resource_mut::<Meta>().profile.arcade_finishes = 2;
+    open(&mut app.world);
+    world_hover(&mut app, GalleryItem::Ball(BallType::Drift));
+
+    let info = app.world.resource::<Gallery>().info.expect("the info line");
+    let text = &app.world.get::<draclyn::UiText>(info).unwrap().content;
+    assert!(text.contains("DRIFT"), "{text}");
+    assert!(
+        !text.lines().any(|line| line == "ENABLED"),
+        "an unlocked ball's description does not carry a status line: {text}"
+    );
 }
 
 #[test]

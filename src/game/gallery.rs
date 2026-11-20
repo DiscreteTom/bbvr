@@ -51,7 +51,6 @@ pub struct Gallery {
     back: Option<Entity>,
     info_panel: Option<Entity>,
     info: Option<Entity>,
-    hint: Option<Entity>,
     displays: Vec<Display>,
     slots: Vec<Entity>,
     hovered: Option<GalleryItem>,
@@ -125,14 +124,6 @@ pub(crate) fn open(world: &mut World) {
         48.0,
         Color::WHITE,
     );
-    let hint = panel::translated_label(
-        world,
-        root,
-        Key::GalleryHint,
-        UiNode::bar(Vec2::new(1300.0, 38.0), 72.0),
-        25.0,
-        Color::rgb(0.78, 0.88, 1.0),
-    );
     let info_panel = world
         .spawn((
             UiPresenter::panel(INFO_CANVAS, INFO_METERS).render_group(RenderGroup::overlay(50)),
@@ -176,7 +167,6 @@ pub(crate) fn open(world: &mut World) {
         back: Some(back),
         info_panel: Some(info_panel),
         info: Some(info),
-        hint: Some(hint),
         displays,
         slots,
         hovered: None,
@@ -195,7 +185,6 @@ pub(crate) fn close(world: &mut World) {
     gallery.back = None;
     gallery.info_panel = None;
     gallery.info = None;
-    gallery.hint = None;
     gallery.displays.clear();
     gallery.slots.clear();
     gallery.hovered = None;
@@ -286,14 +275,7 @@ fn spawn_button(
         GalleryItem::Gun(_) => UI_GALLERY_GUN_COLOR,
         GalleryItem::Device(_) => UI_GALLERY_DEVICE_COLOR,
     };
-    super::block_ui::button_with_text(
-        world,
-        root,
-        at,
-        &super::block_ui::number_tile(),
-        content::short_name(i18n::language_of(world), item),
-        color,
-    )
+    super::block_ui::button_with_text(world, root, at, &super::block_ui::number_tile(), "", color)
 }
 
 fn shows_button(profile: &Profile, item: GalleryItem) -> bool {
@@ -367,7 +349,7 @@ fn animate(world: &mut World) {
 
 fn refresh(world: &mut World) {
     let hovered = world.resource::<Gallery>().hovered;
-    let (entity, info_panel, hint, info_at) = {
+    let (entity, info_panel, info_at) = {
         let gallery = world.resource::<Gallery>();
         let info_at = gallery
             .hovered
@@ -378,7 +360,7 @@ fn refresh(world: &mut World) {
                     .find(|display| display.item == hovered)
             })
             .map(info_position);
-        (gallery.info, gallery.info_panel, gallery.hint, info_at)
+        (gallery.info, gallery.info_panel, info_at)
     };
     if let Some(panel) = info_panel {
         if let Some(at) = info_at {
@@ -391,21 +373,14 @@ fn refresh(world: &mut World) {
             world.entity_mut(panel).insert(draclyn::Visibility::Hidden);
         }
     }
-    if let Some(hint) = hint {
-        if hovered.is_some() {
-            world.entity_mut(hint).insert(draclyn::Visibility::Hidden);
-        } else {
-            world.entity_mut(hint).remove::<draclyn::Visibility>();
-        }
-    }
     let Some(entity) = entity else {
         return;
     };
-    let language = i18n::language_of(world);
-    let text = match hovered {
-        Some(item) => content::describe(world, item, language),
-        None => i18n::tr(world, Key::GalleryHint),
+    let Some(hovered) = hovered else {
+        return;
     };
+    let language = i18n::language_of(world);
+    let text = content::describe(world, hovered, language);
     if let Some(mut label) = world.get_mut::<draclyn::UiText>(entity) {
         if label.content != text {
             label.content = text;
