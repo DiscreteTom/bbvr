@@ -77,6 +77,46 @@ fn the_whole_game_builds() {
     }
 }
 
+/// The profile is read before the opening run is built, so the title and the
+/// first shot use the ball the player equipped in their last session.
+#[test]
+fn the_opening_state_uses_the_saved_ball() {
+    let base = std::env::temp_dir().join("bbvr-opening-ball");
+    std::fs::remove_dir_all(&base).ok();
+    let user = base.join("user");
+    std::fs::create_dir_all(&user).unwrap();
+    std::fs::write(
+        user.join(crate::sim::profile::PROFILE_KEY),
+        "arcade_finishes=2\nselected_ball=DRIFT\n",
+    )
+    .unwrap();
+
+    let mut app = App::new_frame_loop();
+    app.add_module(draclyn::UiModule);
+    app.world.insert_resource(Fs {
+        public: base.join("public"),
+        user: user.clone(),
+    });
+    super::build_game(&mut app);
+
+    assert_eq!(
+        app.world.resource::<Game>().0.ball_type,
+        BallType::Drift,
+        "the opening run is built with the saved ball"
+    );
+    let (ball, shown) = super::balls::spawn_interface_ball(&mut app.world, Vec3::ZERO);
+    assert_eq!(shown, BallType::Drift, "and so is the title's ball");
+    assert_eq!(
+        app.world
+            .get::<draclyn::Mesh3D>(ball)
+            .expect("the title ball mesh")
+            .color,
+        super::tuning::ball_color(BallType::Drift)
+    );
+
+    std::fs::remove_dir_all(base).ok();
+}
+
 /// How many frames a test will let a round run before it gives up. A round is
 /// a few seconds of flight; this is minutes of it.
 const PATIENCE: u32 = 20_000;

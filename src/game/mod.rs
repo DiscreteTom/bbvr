@@ -94,10 +94,11 @@ pub fn build_game(app: &mut App) {
     // space that is the cube's own.
     physics::install(app);
 
+    let profile = meta::load(&app.world);
     let (origin, camera) = spawn::spawn_xr_rig(app);
     let light = spawn::spawn_lighting(app, origin);
     let pose = CubePose::default();
-    let sim = Sim::new(input::fresh_seed());
+    let sim = Sim::with_ball(input::fresh_seed(), profile.selected_ball);
     let cage = physics::spawn_room(app, sim.window);
     let cube = spawn::spawn_cube(app);
     // The room's own root, kept out of the rig's hands: the field's drawing
@@ -130,7 +131,6 @@ pub fn build_game(app: &mut App) {
     });
     app.world.insert_resource(pose);
     app.world.insert_resource(RoomMotion::default());
-    let profile = meta::load(&app.world);
     // Each mode's run is loaded independently, so continuing one never
     // overwrites the other.
     let runs = meta::load_runs(&app.world);
