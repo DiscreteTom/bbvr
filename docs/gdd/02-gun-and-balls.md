@@ -296,6 +296,10 @@ device design should make all of them available.
 - The gun carries one text readout, worn above the barrel and tipped up toward
   the eye: `remaining/total`, such as `0/10`. Everything else about the gun is
   body.
+- The readout is present in every scene. A run shows its round's magazine; a
+  menu or helper screen uses a one-ball interface magazine, so the gun reads
+  `1/1` while ready, `0/1` while the menu ball is out, and `1/1` again when that
+  ball returns to the muzzle.
 - The left number counts the balls still in the gun: it drops by one as each
   ball actually leaves and rises by one as each ball comes home. The right
   number is the round's magazine, temporarily including each `+1` ball once its

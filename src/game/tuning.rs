@@ -63,6 +63,9 @@ pub const MUZZLE_OFFSET: f32 = 0.30;
 pub const MENU_SHOT_SPEED: f32 = 5.0;
 pub const MENU_MISS_SECS: f32 = 0.5;
 pub const MENU_RETURN_SECS: f32 = 0.35;
+/// Interface screens use the gun's readout too, but their single control ball
+/// is the whole magazine.
+pub const INTERFACE_MAGAZINE_MAX: u32 = 1;
 /// The short luminous path each ball leaves behind it.
 ///
 /// The engine supplies a swept 3D tube but no live 3D trail component, so the

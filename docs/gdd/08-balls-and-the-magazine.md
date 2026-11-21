@@ -15,6 +15,10 @@
   updates one ball at a time as the stream leaves and as the balls return. The
   total temporarily includes the `+1` from a pickup when that pickup reaches
   the gun, then keeps it permanently when the round ends.
+- The count never leaves the gun. On the title, pause, summary, help, settings,
+  gallery, leaderboard and credits screens the menu ball and its return are the
+  magazine, whose maximum is one: `1/1` while ready, `0/1` while the ball is out,
+  and `1/1` when it is caught.
 
 The magazine is the run's power curve and its only one. Everything the player
 gains as a run goes on is more balls on the same line, which is why the pickup

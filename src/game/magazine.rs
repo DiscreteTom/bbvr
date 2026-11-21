@@ -1,14 +1,16 @@
 //! The gun's ammunition readout: how many balls are in the gun, and the
-//! magazine's total for the round.
+//! magazine's total for the current scene.
 //!
 //! It is text on a small world panel rather than a number painted into the
 //! gun's material. The panel is kept on the gun every frame without becoming a
 //! UI child of a non-UI scene node, which would leave its layout unresolvable.
 //! The left number falls as the volley leaves and rises as balls come home; the
-//! right number is the round's magazine.
+//! right number is the round's magazine. Interface screens use the same panel
+//! with a one-ball magazine: the menu ball takes it out and gives it back when
+//! it returns to the muzzle.
 
 use draclyn::ecs::prelude::{ChildOf, Entity, Resource, World};
-use draclyn::{LabelBuilder, Quat, TextAlign, Transform, UiNode, UiPresenter, UiText, Vec3};
+use draclyn::{LabelBuilder, Quat, TextAlign, Transform, UiNode, UiPresenter, UiText};
 
 use crate::game::components::Game;
 use crate::game::tuning::*;
@@ -67,7 +69,14 @@ pub fn update(world: &mut World) {
     else {
         return;
     };
-    let (remaining, total) = {
+    let interface_open = super::menu::is_open(world) || super::block_ui::is_active(world);
+    let (remaining, total) = if interface_open {
+        let ball_out = super::menu::shot_in_flight(world) || super::block_ui::shot_in_flight(world);
+        (
+            INTERFACE_MAGAZINE_MAX.saturating_sub(u32::from(ball_out)),
+            INTERFACE_MAGAZINE_MAX,
+        )
+    } else {
         let sim = &world.resource::<Game>().0;
         let magazine = world.resource::<Magazine>();
         let total = sim
@@ -85,19 +94,13 @@ pub fn update(world: &mut World) {
     }
 
     // The readout rides the gun's real barrel.
-    let menu_open = super::menu::is_open(world);
-    let block_screen_open = super::block_ui::is_active(world);
     let gun_pose = world_pose(world, gun).unwrap_or_default();
     let local_rotation = Quat::from_rotation_x(MAGAZINE_TEXT_TILT);
     if let Some(mut transform) = world.get_mut::<Transform>(root) {
         transform.translation =
             gun_pose.translation + gun_pose.rotation * (gun_pose.scale * MAGAZINE_TEXT_OFFSET);
         transform.rotation = gun_pose.rotation * local_rotation;
-        transform.scale = if menu_open || block_screen_open {
-            Vec3::ZERO
-        } else {
-            gun_pose.scale
-        };
+        transform.scale = gun_pose.scale;
     }
 }
 

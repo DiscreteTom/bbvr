@@ -131,6 +131,65 @@ fn the_trigger_fires_one_ball_and_a_hit_selects_the_control() {
 }
 
 #[test]
+fn a_helper_screen_uses_the_one_ball_readout_on_the_gun() {
+    let mut world = World::new();
+    let root = world.spawn(Transform::default()).id();
+    open(&mut world, root);
+    world.insert_resource(Aim {
+        muzzle: Vec3::ZERO,
+        dir: Vec3::Z,
+        ..Default::default()
+    });
+    world.insert_resource(CubePose {
+        translation: Vec3::ZERO,
+        rotation: Quat::IDENTITY,
+        home: Vec3::ZERO,
+        grab: None,
+    });
+    world.insert_resource(Game(Sim::new(1)));
+    let gun = world.spawn(Transform::default()).id();
+    let counter = crate::game::magazine::spawn(&mut world, gun);
+    world.insert_resource(counter);
+
+    crate::game::magazine::update(&mut world);
+    assert_eq!(
+        world.resource::<crate::game::magazine::Magazine>().shown(),
+        Some((1, 1)),
+        "a helper screen starts with its one interface ball loaded"
+    );
+
+    let mut input = XrControllerInput::default();
+    input.trigger = 1.0;
+    let mut frame = XrFrame::default();
+    frame
+        .controller_input
+        .insert(XrTracker::Hand(XrHand::Right), input);
+    let mut runtime = XrRuntime::default();
+    runtime.state = XrSessionState::Focused;
+    runtime.frame = Some(frame);
+    world.insert_resource(runtime);
+
+    update(&mut world, 0.01);
+    crate::game::magazine::update(&mut world);
+    assert!(shot_in_flight(&world));
+    assert_eq!(
+        world.resource::<crate::game::magazine::Magazine>().shown(),
+        Some((0, 1)),
+        "the helper ball leaves the one-ball magazine"
+    );
+
+    update(&mut world, MENU_MISS_SECS + 0.01);
+    update(&mut world, MENU_RETURN_SECS + 0.01);
+    crate::game::magazine::update(&mut world);
+    assert!(!shot_in_flight(&world));
+    assert_eq!(
+        world.resource::<crate::game::magazine::Magazine>().shown(),
+        Some((1, 1)),
+        "the helper ball reloads the gun when it comes home"
+    );
+}
+
+#[test]
 fn a_helper_screen_ball_wears_the_selected_catalogue_model() {
     let mut world = World::new();
     let root = world.spawn(Transform::default()).id();

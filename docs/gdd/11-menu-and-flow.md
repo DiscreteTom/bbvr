@@ -353,9 +353,12 @@ stand is the phase's own word:
   black veil is a black veil stretched across it.
 - What fades on the run's side is everything the run *is*: the room, its panel,
   its field, the numbers on the blocks, the gun and the balls in the air. They
-  arrive and leave as one thing. The title keeps the
-  gun visible as the menu's input, while hiding the magazine count that belongs
-  to a run.
+  arrive and leave as one thing. The title keeps the gun visible as the menu's
+  input, and its muzzle readout stays visible too, showing the interface's
+  one-ball magazine.
+- The interface uses the gun's `remaining/total` readout: `1/1` while the menu
+  ball is ready, `0/1` from the trigger pull until that ball reaches the muzzle,
+  and `1/1` again when it is caught.
 - **The interface's own screens fade through a transparent seam.** Opening the
   arcade or endless actions, gallery, help, leaderboard, settings or credits
   first fades the current screen out over 0.16 s. The new screen is built at

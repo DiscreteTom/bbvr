@@ -278,8 +278,9 @@ Every block is the same material: what a block is, is its hit points.
 
 | Constant | Value |
 | --- | --- |
-| What it shows | `remaining/total`: balls still in the gun over the magazine for this round |
-| Live count | The left number falls by one per ball actually emitted and rises by one as each ball is caught; balls still queued in the magazine remain counted in the gun. The right number is the magazine plus each `+1` pickup only once its returning sphere reaches the gun, with the bonus separate from the permanent magazine until the round ends. Pickups still flying at round end remain withheld until they land |
+| What it shows | `remaining/total`: balls still in the gun over the magazine for the current scene |
+| Live count | In a run, the left number falls by one per ball actually emitted and rises by one as each ball is caught; balls still queued in the magazine remain counted in the gun. The right number is the magazine plus each `+1` pickup only once its returning sphere reaches the gun, with the bonus separate from the permanent magazine until the round ends. Pickups still flying at round end remain withheld until they land |
+| Interface count | Every menu and helper screen keeps the same readout with a maximum of 1: `1/1` while ready, `0/1` while its one menu ball is out or returning, and `1/1` once it reaches the muzzle |
 | Where it is | Above the barrel, 5.5 cm off the gun's axis and 7.5 cm back toward the hand |
 | How it is turned | Tipped 0.6 rad up toward the eye looking along the gun |
 | Panel | 300 × 96 logical pixels over 0.12 × 0.0384 m, 52 px text in the ball's own pale blue |
@@ -395,7 +396,7 @@ screens keep the instruction above their compact grid without the title.
 | Title | The top-level mode-selection screen has white `BBVR` block lettering with the localized instruction “PRESS THE TRIGGER TO FIRE THE BALL” / “按下扳机键发射小球” directly underneath. Arcade and endless action screens keep the instruction but omit the block lettering |
 | Labels | Engine text below each cube; 4.5 cm tall, 46 cm wide, with its centre 10.4 cm below the cube centre and always turned square-on to the player. A 2 px dark glyph outline keeps the white word clear of an arbitrary camera feed in AR passthrough without a rectangular plate. The top-level menu's `BBVR` is built from breakable blocks; mode action screens use a compact grid without it |
 | Continue | The first cube on either mode screen, and only present when that mode has a saved run. Arcade and endless save slots are independent |
-| Gun | The same gun used in a run, with the magazine counter hidden. Its always-blue laser begins at the visible barrel tip with no start gap and stops on the first cube it reaches. No pointer cursor dot is drawn on cubes or helper panels |
+| Gun | The same gun used in a run, carrying the same `remaining/total` readout. The menu's one-ball magazine reads `1/1`, `0/1` while its ball is out, then `1/1` when it returns. Its always-blue laser begins at the visible barrel tip with no start gap and stops on the first cube it reaches. No pointer cursor dot is drawn on cubes or helper panels |
 | Selection | The gun hand's trigger always fires one ball of the equipped model at 5 m/s when none is already out. Hitting a cube selects it; the laser does not select. The hit ball does not disappear: it dims to the recalled colour and bends back from the impact point, and a missed ball turns home after the miss delay. The laser is hidden until it is caught |
 | Effects | The same feedback as a run: the shot sound and controller tick when the menu ball leaves, the home sound and controller tick when it returns, the block-impact sound on a cube hit, yellow firing burst at the muzzle, blue home burst on the catch, and the block-break burst on a cube hit |
 | Miss | The ball keeps flying for 0.5 s, then takes a smooth Hermite bend to the current muzzle over 0.35 s. The curve starts with the outgoing velocity and ends with zero velocity, so there is no speed or direction jump. No second ball can be fired until it has landed |

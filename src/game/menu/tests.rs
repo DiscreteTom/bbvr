@@ -1310,6 +1310,63 @@ fn a_miss_waits_half_a_second_then_flies_back_to_the_muzzle() {
 }
 
 #[test]
+fn the_menu_gun_shows_a_one_ball_magazine_until_its_ball_comes_home() {
+    let mut app = menu_app();
+    let gun = app.world.resource::<RigRefs>().gun;
+    let counter = crate::game::magazine::spawn(&mut app.world, gun);
+    let root = counter.root;
+    app.world.insert_resource(counter);
+
+    update(&mut app.world);
+    crate::game::magazine::update(&mut app.world);
+    assert_eq!(
+        app.world
+            .resource::<crate::game::magazine::Magazine>()
+            .shown(),
+        Some((1, 1)),
+        "an interface with its ball loaded shows one of one"
+    );
+    assert_ne!(
+        app.world
+            .get::<Transform>(root)
+            .expect("the readout rides the menu gun")
+            .scale,
+        Vec3::ZERO,
+        "the menu keeps the readout visible"
+    );
+
+    app.world.resource_mut::<Aim>().dir = Vec3::Z;
+    press_trigger(&mut app);
+    tick(&mut app, 0.01);
+    crate::game::magazine::update(&mut app.world);
+    assert!(app.world.resource::<MenuShot>().in_flight());
+    assert_eq!(
+        app.world
+            .resource::<crate::game::magazine::Magazine>()
+            .shown(),
+        Some((0, 1)),
+        "the menu ball is the one ball taken out of the gun"
+    );
+
+    release_trigger(&mut app);
+    for _ in 0..100 {
+        tick(&mut app, 0.01);
+        crate::game::magazine::update(&mut app.world);
+        if !app.world.resource::<MenuShot>().in_flight() {
+            break;
+        }
+    }
+    assert!(!app.world.resource::<MenuShot>().in_flight());
+    assert_eq!(
+        app.world
+            .resource::<crate::game::magazine::Magazine>()
+            .shown(),
+        Some((1, 1)),
+        "the caught menu ball is loaded again"
+    );
+}
+
+#[test]
 fn continue_picks_up_the_saved_run() {
     let mut app = menu_app();
     app.world.resource_mut::<Meta>().runs[GameMode::Arcade.index()] = Some(save(4));
