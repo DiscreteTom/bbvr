@@ -128,7 +128,7 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Marker height | 38 mm, on the same page as the numbers, with a `+` drawn in the same stroke |
 | Marker lift off the ball | 1.2 mm, the same gap a block's number leaves off its own surface |
 | Marker facing | Square on to the player's line of sight — the marker's own normal is the way to the eye — and rolled so its up is the player's up, whatever the room is turned to |
-| Marker look | White, unlit, single-sided: a readout, not a surface. It is drawn in the room's own space, so a block between the player and the pickup hides it exactly as it hides the ball |
+| Marker look | White, unlit, single-sided: a readout, not a surface. Its `+` and `1` use tight marker-only kerning so they read as one compact symbol while staying visually distinct. It is drawn in the room's own space, so a block between the player and the pickup hides it exactly as it hides the ball |
 
 ### The scrambler's arrows
 

@@ -40,6 +40,13 @@ const PAD_X: f32 = 1.5;
 const PLUS: char = '+';
 /// The whole marker, which is a cell of its own on every page.
 const PLUS_ONE: &str = "+1";
+/// The step from the pickup marker's `+` to its `1`, in font units.
+///
+/// The `1` is a single bar on the right of its own seven-segment box. Using
+/// the ordinary two-digit advance leaves the gap between the two visible marks
+/// much wider than it looks in a normal pair, so this marker gets its own tight
+/// kerning while every number keeps [`GAP`].
+const PLUS_ONE_STEP: f32 = 3.0;
 /// One cell of the page, in font units: the widest number it holds, plus the
 /// margin. Every value is drawn centred in a cell this size, so a number
 /// always sits in the middle of the face that wears it.
@@ -310,7 +317,12 @@ fn paint_cell(pixels: &mut [u8], page: Vec2, origin: Vec2, text: &str) {
 fn strokes_of(text: &str) -> Vec<(Vec2, Vec2)> {
     let mut strokes = Vec::new();
     for (slot, mark) in text.chars().enumerate() {
-        let left = PAD_X + slot as f32 * (DIGIT.x + GAP);
+        let step = if text == PLUS_ONE {
+            PLUS_ONE_STEP
+        } else {
+            DIGIT.x + GAP
+        };
+        let left = PAD_X + slot as f32 * step;
         if mark == PLUS {
             let middle = DIGIT.y * 0.5;
             let across = DIGIT.x * 0.5;
@@ -450,6 +462,31 @@ mod tests {
         assert!(
             clear >= 2,
             "the two digits of `88` leave only {clear} clear columns between them"
+        );
+    }
+
+    /// The pickup marker is deliberately tighter than two ordinary digits:
+    /// `1` is only the right-hand bar of its component box, so the general
+    /// advance leaves a large visual hole after the `+`.
+    #[test]
+    fn the_pickup_marker_keeps_the_plus_and_one_compact_but_distinct() {
+        let page = NumberPage::build();
+        let (x, y, w, h) = rect_of(page.plus_one());
+        let alpha = |column: u32| -> u8 {
+            (0..h)
+                .map(|row| {
+                    let at = ((y + row) * page.image.width() + x + column) as usize * 4 + 3;
+                    page.image.pixels()[at]
+                })
+                .max()
+                .unwrap_or(0)
+        };
+        let first = (0..w).find(|column| alpha(*column) > 0).expect("ink");
+        let last = (0..w).rev().find(|column| alpha(*column) > 0).expect("ink");
+        let clear = (first..=last).filter(|column| alpha(*column) == 0).count();
+        assert!(
+            (1..=PX_PER_UNIT as usize * 2).contains(&clear),
+            "the pickup's `+1` leaves {clear} clear columns, which is either too tight or too wide"
         );
     }
 
