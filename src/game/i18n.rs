@@ -74,7 +74,7 @@ pub enum Key {
     },
     /// The one-line instruction under the BBVR title blocks.
     MenuHint,
-    /// The warning a refused trigger wears on the room panel — why the shot
+    /// The warning a refused trigger wears on the gun's readout — why the shot
     /// did not happen — one key per way the room refuses a shot.
     RefusedOutside,
     RefusedInside,

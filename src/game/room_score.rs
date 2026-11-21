@@ -2,10 +2,10 @@
 //!
 //! One panel carries the round number, run timer, room fill, score and
 //! smashed-block count. A second, smaller panel below the room carries the
-//! controls and the refusal message that briefly replaces them. Both sit on the
-//! sphere circumscribing the room and turn square-on to the camera. Only the
-//! two `+M` labels grow when a flying block arrives; the merged panel wears a
-//! matching background pulse while its total labels stay fixed.
+//! controls. Both sit on the sphere circumscribing the room and turn square-on
+//! to the camera. Only the two `+M` labels grow when a flying block arrives;
+//! the merged panel wears a matching background pulse while its total labels
+//! stay fixed.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{I18nKey, ProgressBar, UiText, Vec3};
@@ -13,12 +13,12 @@ use draclyn::{I18nKey, ProgressBar, UiText, Vec3};
 use crate::game::components::Game;
 use crate::game::i18n::{self, Key};
 use crate::game::tuning::{
-    ROOM_PANEL_TEXT_COLOR, ROOM_PROMPT_NOTICE_COLOR, ROOM_PROMPT_NOTICE_SECS,
-    ROOM_STAT_PULSE_MIN_GAP_SECS, ROOM_STAT_PULSE_PEAK, ROOM_STAT_PULSE_SECS,
+    ROOM_PANEL_TEXT_COLOR, ROOM_PROMPT_COLOR, ROOM_STAT_PULSE_MIN_GAP_SECS, ROOM_STAT_PULSE_PEAK,
+    ROOM_STAT_PULSE_SECS,
 };
 use crate::sim::options::Language;
 use crate::sim::tuning::ROOM_CAPACITY;
-use crate::sim::{Event, Refusal, Sim};
+use crate::sim::Sim;
 
 mod layout;
 
@@ -31,7 +31,7 @@ pub struct RoomScore {
     pub hud_root: Entity,
     /// The merged panel's background.
     pub hud_panel: Entity,
-    /// The controls and refusal panel below the room.
+    /// The controls panel below the room.
     pub prompt_root: Entity,
     pub prompt_panel: Entity,
     pub score_text: Entity,
@@ -46,14 +46,6 @@ pub struct RoomScore {
     pending_smashed: u64,
     score_pulse: Option<f32>,
     smashed_pulse: Option<f32>,
-    notice: Option<Notice>,
-}
-
-/// A refusal warning and how long it has left.
-#[derive(Clone, Copy, Debug)]
-struct Notice {
-    key: Key,
-    left: f32,
 }
 
 /// The merged panel's round line.
@@ -142,7 +134,6 @@ pub fn spawn(world: &mut World, room: Entity) -> RoomScore {
         pending_smashed: 0,
         score_pulse: None,
         smashed_pulse: None,
-        notice: None,
     }
 }
 
@@ -184,21 +175,13 @@ pub fn update(world: &mut World, dt: f32) {
             text.color = Some(ROOM_PANEL_TEXT_COLOR);
         }
     }
-    let notice = tick_notice(world, dt);
-    let content = notice
-        .map(|key| key.tr(language).into_owned())
-        .unwrap_or_else(|| Key::Controls.tr(language).into_owned());
-    let colour = if notice.is_some() {
-        ROOM_PROMPT_NOTICE_COLOR
-    } else {
-        crate::game::tuning::ROOM_PROMPT_COLOR
-    };
+    let content = Key::Controls.tr(language).into_owned();
     if let Some(mut text) = world.get_mut::<UiText>(panel.controls) {
         if text.content != content {
             text.content = content;
         }
-        if text.color != Some(colour) {
-            text.color = Some(colour);
+        if text.color != Some(ROOM_PROMPT_COLOR) {
+            text.color = Some(ROOM_PROMPT_COLOR);
         }
     }
     for (entity, content) in [
@@ -215,48 +198,6 @@ pub fn update(world: &mut World, dt: f32) {
     }
     let (score_pulse, smashed_pulse) = advance_pulses(world, dt);
     layout::place(world, panel, score_pulse, smashed_pulse);
-}
-
-/// Take a refused trigger as a warning on the operation prompt.
-pub fn refuse(world: &mut World, reason: Refusal) {
-    let key = match reason {
-        Refusal::Inside => Key::RefusedInside,
-        Refusal::Outside => Key::RefusedOutside,
-    };
-    let Some(mut panel) = world.get_resource_mut::<RoomScore>() else {
-        return;
-    };
-    panel.notice = Some(Notice {
-        key,
-        left: ROOM_PROMPT_NOTICE_SECS,
-    });
-}
-
-/// Answer the frame's last refused trigger on the operation prompt.
-pub fn on_events(world: &mut World, events: &[Event]) {
-    let mut refusal = None;
-    for event in events {
-        if let Event::Refused { reason } = event {
-            refusal = Some(*reason);
-        }
-    }
-    if let Some(reason) = refusal {
-        refuse(world, reason);
-    }
-}
-
-fn tick_notice(world: &mut World, dt: f32) -> Option<Key> {
-    let mut panel = world.resource_mut::<RoomScore>();
-    let Some(mut notice) = panel.notice else {
-        return None;
-    };
-    notice.left -= dt;
-    if notice.left > 0.0 {
-        panel.notice = Some(notice);
-        return Some(notice.key);
-    }
-    panel.notice = None;
-    None
 }
 
 /// Where a flying block lands: the bottom-centre of the merged run panel.

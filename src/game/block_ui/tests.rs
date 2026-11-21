@@ -151,7 +151,7 @@ fn a_helper_screen_uses_the_one_ball_readout_on_the_gun() {
     let counter = crate::game::magazine::spawn(&mut world, gun);
     world.insert_resource(counter);
 
-    crate::game::magazine::update(&mut world);
+    crate::game::magazine::update(&mut world, 0.0);
     assert_eq!(
         world.resource::<crate::game::magazine::Magazine>().shown(),
         Some((1, 1)),
@@ -170,7 +170,7 @@ fn a_helper_screen_uses_the_one_ball_readout_on_the_gun() {
     world.insert_resource(runtime);
 
     update(&mut world, 0.01);
-    crate::game::magazine::update(&mut world);
+    crate::game::magazine::update(&mut world, 0.0);
     assert!(shot_in_flight(&world));
     assert_eq!(
         world.resource::<crate::game::magazine::Magazine>().shown(),
@@ -180,7 +180,7 @@ fn a_helper_screen_uses_the_one_ball_readout_on_the_gun() {
 
     update(&mut world, MENU_MISS_SECS + 0.01);
     update(&mut world, MENU_RETURN_SECS + 0.01);
-    crate::game::magazine::update(&mut world);
+    crate::game::magazine::update(&mut world, 0.0);
     assert!(!shot_in_flight(&world));
     assert_eq!(
         world.resource::<crate::game::magazine::Magazine>().shown(),

@@ -1318,7 +1318,7 @@ fn the_menu_gun_shows_a_one_ball_magazine_until_its_ball_comes_home() {
     app.world.insert_resource(counter);
 
     update(&mut app.world);
-    crate::game::magazine::update(&mut app.world);
+    crate::game::magazine::update(&mut app.world, 0.0);
     assert_eq!(
         app.world
             .resource::<crate::game::magazine::Magazine>()
@@ -1338,7 +1338,7 @@ fn the_menu_gun_shows_a_one_ball_magazine_until_its_ball_comes_home() {
     app.world.resource_mut::<Aim>().dir = Vec3::Z;
     press_trigger(&mut app);
     tick(&mut app, 0.01);
-    crate::game::magazine::update(&mut app.world);
+    crate::game::magazine::update(&mut app.world, 0.0);
     assert!(app.world.resource::<MenuShot>().in_flight());
     assert_eq!(
         app.world
@@ -1351,7 +1351,7 @@ fn the_menu_gun_shows_a_one_ball_magazine_until_its_ball_comes_home() {
     release_trigger(&mut app);
     for _ in 0..100 {
         tick(&mut app, 0.01);
-        crate::game::magazine::update(&mut app.world);
+        crate::game::magazine::update(&mut app.world, 0.0);
         if !app.world.resource::<MenuShot>().in_flight() {
             break;
         }

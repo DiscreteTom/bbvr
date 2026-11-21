@@ -129,50 +129,6 @@ fn between_rounds_the_first_panel_returns_to_run_totals() {
 }
 
 #[test]
-fn a_refused_trigger_warns_on_the_operation_panel_without_touching_the_run_values() {
-    let (mut world, _, panel) = world_with_score();
-    world.resource_mut::<Game>().0.score = 12;
-    world.resource_mut::<Game>().0.blocks_smashed = 3;
-    world.resource_mut::<Game>().0.state = State::Resolving;
-    update(&mut world, 0.0);
-    let stats = [
-        shown(&world, panel.score_text),
-        shown(&world, panel.score_gain_text),
-        shown(&world, panel.smashed_text),
-        shown(&world, panel.smashed_gain_text),
-    ];
-    let readout = shown(&world, panel.readout);
-
-    on_events(
-        &mut world,
-        &[Event::Refused {
-            reason: Refusal::Inside,
-        }],
-    );
-    update(&mut world, 1.0 / 60.0);
-
-    let warning = world.get::<UiText>(panel.controls).expect("warning");
-    assert_eq!(warning.content, Key::RefusedInside.tr(Language::En));
-    assert_eq!(warning.color, Some(ROOM_PROMPT_NOTICE_COLOR));
-    assert_eq!(
-        [
-            shown(&world, panel.score_text),
-            shown(&world, panel.score_gain_text),
-            shown(&world, panel.smashed_text),
-            shown(&world, panel.smashed_gain_text),
-        ],
-        stats,
-        "the refusal leaves the merged run panel's values alone"
-    );
-    assert_eq!(shown(&world, panel.readout), readout);
-
-    update(&mut world, ROOM_PROMPT_NOTICE_SECS);
-    let restored = world.get::<UiText>(panel.controls).expect("restored text");
-    assert_eq!(restored.content, Key::Controls.tr(Language::En));
-    assert_eq!(restored.color, Some(ROOM_PROMPT_COLOR));
-}
-
-#[test]
 fn the_run_line_and_stats_use_the_requested_format_in_every_language() {
     let mut sim = Sim::new(1);
     sim.score = 223;

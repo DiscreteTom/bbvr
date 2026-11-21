@@ -281,9 +281,10 @@ Every block is the same material: what a block is, is its hit points.
 | What it shows | `remaining/total`: balls still in the gun over the magazine for the current scene |
 | Live count | In a run, the left number falls by one per ball actually emitted and rises by one as each ball is caught; balls still queued in the magazine remain counted in the gun. The right number is the magazine plus each `+1` pickup only once its returning sphere reaches the gun, with the bonus separate from the permanent magazine until the round ends. Pickups still flying at round end remain withheld until they land |
 | Interface count | Every menu and helper screen keeps the same readout with a maximum of 1: `1/1` while ready, `0/1` while its one menu ball is out or returning, and `1/1` once it reaches the muzzle |
+| Refused trigger | For 1.4 s the count gives way to the reason — aim into the container, or take the gun out of it — in refused red at 38 canvas pixels; then the unchanged count returns |
 | Where it is | Above the barrel, 5.5 cm off the gun's axis and centred 0.5 cm beyond the muzzle |
 | How it is turned | Tipped 0.6 rad up toward the eye looking along the gun |
-| Panel | 300 × 96 logical pixels over 0.12 × 0.0384 m, 52 px text in the ball's own pale blue |
+| Panel | 900 × 96 logical pixels over 0.36 × 0.0384 m, 52 px count in the ball's own pale blue; the longer refusal line uses the same panel at 38 px |
 
 ## The mark a shot leaves
 
@@ -325,7 +326,7 @@ Every block is the same material: what a block is, is its hit points.
 | Run timer | The run's own clock, `m:ss`, counting up from the first frame: wall-clock seconds, aiming included, and it stops when an arcade room fills. Endless never stops for a loss. Minutes are not capped, so a long run reads `123:45` rather than wrapping |
 | Container fill | A rectangular progress bar under the run line, labelled `CONTAINER FILLED` / `容器填充` at 45 canvas pixels. Its fill is the occupied cells of the 10 × 10 × 10 inner container over the 1000-cell capacity; the outer ball-flight layer does not count |
 | Controls rows | Three rows on the operation panel below the room, at 38 canvas pixels: trigger fire; `A/B/X/Y` passthrough toggle with hold-to-recall; stick rotation and squeeze movement. Each row is centred rather than left-aligned |
-| Refused trigger | The operation panel's controls give way for 1.4 s to a warning naming why the shot did not happen — aim into the room, or take the gun out of it — worn in the refused red, then come back. Every run value stays in place above |
+| Refused trigger | The gun's ammunition count gives way for 1.4 s to a red warning naming why the shot did not happen — aim into the room, or take the gun out of it — then returns. The run and operation panels stay in place |
 | Round boundary | The completed round's gain and smashed blocks are banked into the run totals; the next aiming phase shows those totals until the next round first earns something |
 | Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing. The slate is 92% opaque so passthrough cannot wash out the glyph edges |

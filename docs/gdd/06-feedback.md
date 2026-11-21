@@ -105,9 +105,9 @@ player has to be able to tell before they pull, not only after.
 - A refused pull still makes a sound — the growth's knock — so a player who
   pulls without watching the line hears that no shot happened rather than
   hearing a shot go somewhere.
-- A refused pull also says *why* on the operation panel below the room: the
-  controls give way for a moment to a short line naming the refusal — aiming
-  into the room, or taking the gun back out of it — and then come back. The red
+- A refused pull also says *why* on the gun's ammunition readout: the `N/M`
+  count gives way for a moment to a short red line naming the refusal — aiming
+  into the room, or taking the gun back out of it — and then comes back. The red
   aim line answers a look; the warning answers a pull.
 
 ## Devices
@@ -308,9 +308,8 @@ the list of the runs it is measured by.
   time as the stream leaves and back up as each ball is caught.
 - One run panel above the cube carries the round, timer, score, smashed-block
   count and room fill. A second operation panel below the cube carries the
-  controls and refusal messages. The player's hands carry no UI, so that
-  interface stays with the object being played rather than moving with either
-  controller.
+  controls. The player's hands carry no UI, so that interface stays with the
+  object being played rather than moving with either controller.
 - The run panel writes `ROUND N    TIME M:SS` on its first row, then `SCORE N`
   and `SMASHED N` with separate `+M` gain labels beside them, with room fill
   below. `N` is the standing total and `M` is the current round's displayed

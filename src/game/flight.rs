@@ -354,7 +354,7 @@ mod tests {
         let magazine = crate::game::magazine::spawn(&mut world, gun);
         world.insert_resource(magazine);
         world.resource_mut::<Game>().0.bonus = 1;
-        crate::game::magazine::update(&mut world);
+        crate::game::magazine::update(&mut world, 0.0);
         assert_eq!(
             world.resource::<crate::game::magazine::Magazine>().shown(),
             Some((1, 1)),
@@ -367,7 +367,7 @@ mod tests {
             guard += 1;
             assert!(guard < 600, "the pickup never reached the gun");
             update(&mut world, 1.0 / 60.0);
-            crate::game::magazine::update(&mut world);
+            crate::game::magazine::update(&mut world, 0.0);
             if in_flight(&world) > 0 {
                 assert_eq!(
                     world.resource::<crate::game::magazine::Magazine>().shown(),
@@ -397,7 +397,7 @@ mod tests {
             sim.bonus = 0;
         }
         crate::game::magazine::settle_round(&mut world);
-        crate::game::magazine::update(&mut world);
+        crate::game::magazine::update(&mut world, 0.0);
         assert_eq!(
             world.resource::<crate::game::magazine::Magazine>().shown(),
             Some((1, 1)),
@@ -409,7 +409,7 @@ mod tests {
             guard += 1;
             assert!(guard < 600, "the pickup never reached the gun");
             update(&mut world, 1.0 / 60.0);
-            crate::game::magazine::update(&mut world);
+            crate::game::magazine::update(&mut world, 0.0);
         }
         assert_eq!(
             world.resource::<crate::game::magazine::Magazine>().shown(),

@@ -166,7 +166,7 @@ fn a_run_picked_back_up_is_drawn_as_the_run_it_was_saved_as() {
     let mut app = App::new_frame_loop();
     app.world.insert_resource(fs);
     super::build_game(&mut app);
-    magazine::update(&mut app.world);
+    magazine::update(&mut app.world, 0.0);
     assert_eq!(
         app.world.resource::<magazine::Magazine>().shown(),
         Some((1, 1)),
@@ -181,7 +181,7 @@ fn a_run_picked_back_up_is_drawn_as_the_run_it_was_saved_as() {
     // The frame that follows draws it.
     field::sync(&mut app.world);
     pickup_text::update(&mut app.world);
-    magazine::update(&mut app.world);
+    magazine::update(&mut app.world, 0.0);
 
     let game = app.world.resource::<Game>();
     assert_eq!(

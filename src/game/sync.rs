@@ -104,7 +104,7 @@ pub fn drive_world(world: &mut World) {
     sync_faces(world);
     step_aside(world);
     sync_gun(world, dt);
-    super::magazine::update(world);
+    super::magazine::update(world, dt);
     super::ghost::update(world);
     // And the meter closes: a second of frames is written down as it goes by.
     super::perf::end(world);
@@ -233,7 +233,7 @@ fn handle_events(world: &mut World, walls: &[super::touches::WallHit]) {
     super::audio::play(world, &events, walls);
     // A refused trigger is answered on the room panel as well as in the sound:
     // this is what turns the red aim line into a reason the player can read.
-    super::room_score::on_events(world, &events);
+    super::magazine::on_events(world, &events);
     // And the same events in the gun hand: the one channel that reaches the
     // player with their eyes on the cube.
     super::haptics::on_events(world, &events);

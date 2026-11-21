@@ -59,8 +59,8 @@ In:
   screen and a run outlives the session that played it. A finished run leaves
   nothing behind.
 - One run panel above the cube room with round, timer, room fill, score and
-  smashed blocks, plus one operation panel below it with controls and refusal
-  messages. The player's hands carry no UI.
+  smashed blocks, plus one operation panel below it with controls. Refusal
+  messages replace the gun's ammunition count. The player's hands carry no UI.
 - A laser's beam sweeping the lines it cleared, and a collected pickup flying to
   the player.
 - Either hand can aim the gun, and either hand can hold the cube.

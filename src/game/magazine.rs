@@ -7,13 +7,16 @@
 //! The left number falls as the volley leaves and rises as balls come home; the
 //! right number is the round's magazine. Interface screens use the same panel
 //! with a one-ball magazine: the menu ball takes it out and gives it back when
-//! it returns to the muzzle.
+//! it returns to the muzzle. A refused trigger briefly replaces the count with
+//! the reason, worn in the refused red at the same muzzle position.
 
 use draclyn::ecs::prelude::{ChildOf, Entity, Resource, World};
-use draclyn::{LabelBuilder, Quat, TextAlign, Transform, UiNode, UiPresenter, UiText};
+use draclyn::{I18nKey, LabelBuilder, Quat, TextAlign, Transform, UiNode, UiPresenter, UiText};
 
 use crate::game::components::Game;
+use crate::game::i18n::{self, Key};
 use crate::game::tuning::*;
+use crate::sim::{Event, Refusal};
 
 /// The gun's ammunition panel and the text it is showing.
 #[derive(Resource)]
@@ -28,6 +31,14 @@ pub struct Magazine {
     deferred_bonus: u32,
     /// The pair already written, so a resting frame costs nothing.
     drawn: Option<(u32, u32)>,
+    notice: Option<Notice>,
+}
+
+/// A refusal temporarily worn in place of the ammunition count.
+#[derive(Clone, Copy, Debug)]
+struct Notice {
+    key: Key,
+    left: f32,
 }
 
 /// Spawn the readout on the gun.
@@ -50,6 +61,7 @@ pub fn spawn(world: &mut World, gun: Entity) -> Magazine {
         landed_bonus: 0,
         deferred_bonus: 0,
         drawn: None,
+        notice: None,
     }
 }
 
@@ -61,8 +73,8 @@ impl Magazine {
     }
 }
 
-/// Write the current pair, if it changed, and keep the panel with the gun.
-pub fn update(world: &mut World) {
+/// Write the current pair or refusal notice, and keep the panel with the gun.
+pub fn update(world: &mut World, dt: f32) {
     let Some((root, gun, label, drawn)) = world
         .get_resource::<Magazine>()
         .map(|magazine| (magazine.root, magazine.gun, magazine.label, magazine.drawn))
@@ -86,11 +98,32 @@ pub fn update(world: &mut World) {
         (total.saturating_sub(sim.balls.len() as u32), total)
     };
     if drawn != Some((remaining, total)) {
-        let content = format!("{remaining}/{total}");
-        if let Some(mut text) = world.get_mut::<UiText>(label) {
+        world.resource_mut::<Magazine>().drawn = Some((remaining, total));
+    }
+    let notice = tick_notice(world, dt);
+    let (content, color, font_size) = if let Some(key) = notice {
+        (
+            key.tr(i18n::language_of(world)).into_owned(),
+            MAGAZINE_NOTICE_COLOR,
+            MAGAZINE_NOTICE_FONT,
+        )
+    } else {
+        (
+            format!("{remaining}/{total}"),
+            MAGAZINE_TEXT_COLOR,
+            MAGAZINE_TEXT_FONT,
+        )
+    };
+    if let Some(mut text) = world.get_mut::<UiText>(label) {
+        if text.content != content {
             text.content = content;
         }
-        world.resource_mut::<Magazine>().drawn = Some((remaining, total));
+        if text.color != Some(color) {
+            text.color = Some(color);
+        }
+        if text.font_size != Some(font_size) {
+            text.font_size = Some(font_size);
+        }
     }
 
     // The readout rides the gun's real barrel.
@@ -102,6 +135,47 @@ pub fn update(world: &mut World) {
         transform.rotation = gun_pose.rotation * local_rotation;
         transform.scale = gun_pose.scale;
     }
+}
+
+/// Put a refusal on the gun's readout for its short answer window.
+pub fn refuse(world: &mut World, reason: Refusal) {
+    let key = match reason {
+        Refusal::Inside => Key::RefusedInside,
+        Refusal::Outside => Key::RefusedOutside,
+    };
+    if let Some(mut magazine) = world.get_resource_mut::<Magazine>() {
+        magazine.notice = Some(Notice {
+            key,
+            left: MAGAZINE_NOTICE_SECS,
+        });
+    }
+}
+
+/// Answer the frame's last refused trigger on the gun.
+pub fn on_events(world: &mut World, events: &[Event]) {
+    let mut refusal = None;
+    for event in events {
+        if let Event::Refused { reason } = event {
+            refusal = Some(*reason);
+        }
+    }
+    if let Some(reason) = refusal {
+        refuse(world, reason);
+    }
+}
+
+fn tick_notice(world: &mut World, dt: f32) -> Option<Key> {
+    let mut magazine = world.resource_mut::<Magazine>();
+    let Some(mut notice) = magazine.notice else {
+        return None;
+    };
+    notice.left -= dt;
+    if notice.left > 0.0 {
+        magazine.notice = Some(notice);
+        return Some(notice.key);
+    }
+    magazine.notice = None;
+    None
 }
 
 /// A pickup has reached the gun. Only now does its `+1` join the UI total.
@@ -152,6 +226,7 @@ fn world_pose(world: &World, entity: Entity) -> Option<Transform> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::sim::options::Language;
     use crate::sim::Sim;
     use draclyn::Vec3;
 
@@ -183,7 +258,7 @@ mod tests {
         assert_eq!(magazine.gun, gun);
         assert!(world.get::<ChildOf>(magazine.root).is_none());
         world.insert_resource(magazine);
-        update(&mut world);
+        update(&mut world, 0.0);
         let magazine = world.resource::<Magazine>();
         let transform = *world
             .get::<Transform>(magazine.root)
@@ -197,7 +272,7 @@ mod tests {
     #[test]
     fn the_counter_sits_at_the_muzzle_rather_than_back_by_the_hand() {
         let (mut world, _, _) = world_with_counter();
-        update(&mut world);
+        update(&mut world, 0.0);
         let magazine = world.resource::<Magazine>();
         let placed = world
             .get::<Transform>(magazine.root)
@@ -210,22 +285,54 @@ mod tests {
     }
 
     #[test]
+    fn a_refused_trigger_temporarily_replaces_the_count_on_the_gun() {
+        let (mut world, _, _) = world_with_counter();
+        update(&mut world, 0.0);
+        assert_eq!(written(&world), "1/1");
+
+        on_events(
+            &mut world,
+            &[Event::Refused {
+                reason: Refusal::Outside,
+            }],
+        );
+        update(&mut world, 1.0 / 60.0);
+
+        let label = world.resource::<Magazine>().label;
+        let warning = world.get::<UiText>(label).expect("the gun's readout");
+        assert_eq!(warning.content, Key::RefusedOutside.tr(Language::En));
+        assert_eq!(warning.color, Some(MAGAZINE_NOTICE_COLOR));
+        assert_eq!(warning.font_size, Some(MAGAZINE_NOTICE_FONT));
+        assert_eq!(
+            world.resource::<Magazine>().shown(),
+            Some((1, 1)),
+            "the underlying ammunition count is unchanged"
+        );
+
+        update(&mut world, MAGAZINE_NOTICE_SECS);
+        assert_eq!(written(&world), "1/1");
+        let restored = world.get::<UiText>(label).expect("the restored readout");
+        assert_eq!(restored.color, Some(MAGAZINE_TEXT_COLOR));
+        assert_eq!(restored.font_size, Some(MAGAZINE_TEXT_FONT));
+    }
+
+    #[test]
     fn the_counter_reads_remaining_over_total_and_follows_the_volley() {
         let (mut world, root, _) = world_with_counter();
         world.resource_mut::<Game>().0.magazine = 7;
-        update(&mut world);
+        update(&mut world, 0.0);
         assert_eq!(world.resource::<Magazine>().shown(), Some((7, 7)));
         assert_eq!(written(&world), "7/7");
 
         world.resource_mut::<Game>().0.bonus = 1;
-        update(&mut world);
+        update(&mut world, 0.0);
         assert_eq!(
             world.resource::<Magazine>().shown(),
             Some((7, 7)),
             "touching a pickup does not change the UI yet"
         );
         landed_pickup(&mut world);
-        update(&mut world);
+        update(&mut world, 0.0);
         assert_eq!(
             world.resource::<Magazine>().shown(),
             Some((8, 8)),
@@ -237,7 +344,7 @@ mod tests {
         let muzzle = Vec3::new(0.0, 0.0, -crate::sim::tuning::CUBE_HALF - 0.4);
         assert!(sim.fire(muzzle, Vec3::Z));
         sim.update(1.0 / 60.0, &[]);
-        update(&mut world);
+        update(&mut world, 0.0);
         assert_eq!(
             world.resource::<Magazine>().shown(),
             Some((7, 8)),
@@ -247,7 +354,7 @@ mod tests {
         assert!(world.get::<Transform>(root).is_some());
 
         world.resource_mut::<Game>().0.update(0.12, &[]);
-        update(&mut world);
+        update(&mut world, 0.0);
         assert_eq!(
             world.resource::<Magazine>().shown(),
             Some((6, 8)),
@@ -259,7 +366,7 @@ mod tests {
             sim.pending = 0;
             sim.balls.clear();
         }
-        update(&mut world);
+        update(&mut world, 0.0);
         assert_eq!(
             world.resource::<Magazine>().shown(),
             Some((8, 8)),

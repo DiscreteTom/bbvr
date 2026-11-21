@@ -130,8 +130,8 @@ pub const MENU_HINT_DIM_SECS: f32 = 0.30;
 pub const MENU_HINT_FADE_SECS: f32 = 0.35;
 pub const MENU_HINT_BRIGHT_SECS: f32 = 0.80;
 
-/// The run information sits in one panel above the room. The controls and
-/// refusal messages sit in a second, smaller panel below it.
+/// The run information sits in one panel above the room. The controls sit in a
+/// second, smaller panel below it.
 pub const ROOM_HUD_CANVAS: Vec2 = Vec2::new(1260.0, 320.0);
 pub const ROOM_HUD_METERS: Vec2 = Vec2::new(0.90, 0.228_571_43);
 pub const ROOM_PROMPT_CANVAS: Vec2 = Vec2::new(1260.0, 240.0);
@@ -176,8 +176,9 @@ pub const ROOM_HUD_PULSE_MARGIN: f32 = 40.0;
 pub const ROOM_PANEL_BACKDROP: Color = Color::rgba(0.025, 0.04, 0.065, 0.92);
 pub const ROOM_PANEL_BORDER: Color = Color::rgba(0.42, 0.70, 0.95, 0.9);
 pub const ROOM_PANEL_TEXT_COLOR: Color = Color::rgb(0.94, 0.98, 1.0);
-pub const ROOM_PROMPT_NOTICE_SECS: f32 = 1.4;
-pub const ROOM_PROMPT_NOTICE_COLOR: Color = Color::rgb(1.0, 0.42, 0.34);
+pub const MAGAZINE_NOTICE_SECS: f32 = 1.4;
+pub const MAGAZINE_NOTICE_COLOR: Color = Color::rgb(1.0, 0.42, 0.34);
+pub const MAGAZINE_NOTICE_FONT: f32 = 38.0;
 /// Where the barrel's centre sits along the gun's own axis, in meters behind the
 /// muzzle.
 ///
@@ -376,8 +377,8 @@ pub const SCRAMBLER_FILL: f32 = 0.26;
 /// The panel sits above the barrel at the muzzle, tipped up toward the eye
 /// looking along the gun, so it is read while aiming rather than looked away
 /// from.
-pub const MAGAZINE_TEXT_CANVAS: Vec2 = Vec2::new(300.0, 96.0);
-pub const MAGAZINE_TEXT_METERS: Vec2 = Vec2::new(0.12, 0.0384);
+pub const MAGAZINE_TEXT_CANVAS: Vec2 = Vec2::new(900.0, 96.0);
+pub const MAGAZINE_TEXT_METERS: Vec2 = Vec2::new(0.36, 0.0384);
 pub const MAGAZINE_TEXT_FONT: f32 = 52.0;
 pub const MAGAZINE_TEXT_OFFSET: Vec3 = Vec3::new(0.0, 0.055, -0.005);
 pub const MAGAZINE_TEXT_TILT: f32 = -0.6;

@@ -161,8 +161,9 @@ smashed a block, the panel shows both standing totals and their round gains:
 separate `+8`. When the round ends, the next aiming phase hides the gains and
 shows the run totals until that round first earns something. Smashed blocks are
 a count for reading the run; they do not award score, so the destroying hit
-still scores only one point for the hit point it removed. Controls and refusal
-messages live in a separate panel below the room.
+still scores only one point for the hit point it removed. Controls live in a
+separate panel below the room; a refusal temporarily replaces the ammunition
+count on the gun.
 
 Each hit point taken off a block makes a small cube in that block's colour at
 its cell. The cube tumbles, grows, shrinks as it flies to the run panel, and
