@@ -113,9 +113,9 @@ fn game_target(world: &World) -> Option<(Vec3, draclyn::Quat, f32)> {
         return None;
     }
     Some((
-        // Blocks live in the room's own scene space. The player's rig wears the
-        // inverse room pose, so applying `CubePose` here puts the shell in play
-        // space and then lets room rotation carry it off the block again.
+        // Blocks live in the container's own scene space. The player's rig wears the
+        // inverse container pose, so applying `CubePose` here puts the shell in play
+        // space and then lets container rotation carry it off the block again.
         cell_center(i, j, k),
         draclyn::Quat::IDENTITY,
         super::tuning::block_size(),
@@ -178,12 +178,12 @@ mod tests {
         let want = cell_center(target.0, target.1, target.2);
         assert!(
             (placed.translation - want).length() < 1e-5,
-            "the shell surrounds the aimed block in room space"
+            "the shell surrounds the aimed block in container space"
         );
     }
 
     #[test]
-    fn turning_the_room_does_not_move_the_block_highlight() {
+    fn turning_the_container_does_not_move_the_block_highlight() {
         let mut world = World::new();
         let mut sim = Sim::new(3);
         sim.field.clear();

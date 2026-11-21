@@ -2,7 +2,7 @@
 //!
 //! It deliberately shares the white-to-clear language of a block break, but
 //! uses a much shorter reach and a lower emission rate. The emitter is a child
-//! of the pickup, so the room carries it, the pickup's `+1` sits over it, and
+//! of the pickup, so the container carries it, the pickup's `+1` sits over it, and
 //! collecting the device removes the effect with the device.
 
 use draclyn::ecs::prelude::{ChildOf, Entity, World};
@@ -63,7 +63,7 @@ mod tests {
         assert!(!particles.one_shot, "the pickup keeps emitting");
         assert!(
             particles.local_coords,
-            "the room carries the sparkle with it"
+            "the container carries the sparkle with it"
         );
         assert_eq!(
             particles.explosiveness_ratio, 0.0,

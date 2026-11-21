@@ -107,7 +107,7 @@ pub fn shot_in_flight(world: &World) -> bool {
         .is_some_and(|ui| ui.shot.is_some())
 }
 
-/// Keep an interface ball at the same camera-local position when the room rig
+/// Keep an interface ball at the same camera-local position when the container rig
 /// jumps during a start, continue or recentre.
 pub(crate) fn follow_rig(world: &mut World, delta: Transform) {
     let Some(mut shot) = world

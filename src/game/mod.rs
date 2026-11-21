@@ -10,6 +10,7 @@ pub mod blocks;
 pub mod break_fx;
 pub mod clips;
 pub mod components;
+pub mod container_score;
 pub mod credits;
 pub mod cube;
 pub mod digits;
@@ -48,7 +49,6 @@ pub mod pickup_fx;
 pub mod pickup_text;
 pub mod recall;
 pub mod recenter;
-pub mod room_score;
 pub mod rules;
 pub mod score_popup;
 pub mod scrambler_text;
@@ -69,7 +69,7 @@ use draclyn::{App, AudioBusLayout, I18n, I18nModule, PhysicsSet3D, UiTheme};
 use crate::sim::options::Language;
 use crate::sim::Sim;
 use audio::Sfx;
-use components::{Aim, CubePose, Game, PreferredHand, Recoil, RigRefs, RoomMotion, Views};
+use components::{Aim, ContainerMotion, CubePose, Game, PreferredHand, Recoil, RigRefs, Views};
 use effects::Effects;
 use meta::Meta;
 
@@ -78,7 +78,7 @@ use meta::Meta;
 /// Called by `AppBuilder::run_xr` on the desktop and by `xr_android_main!` on
 /// the device, so both platforms run exactly this.
 pub fn build_game(app: &mut App) {
-    // Every word is read over either the dark room or the player's own camera
+    // Every word is read over either the dark container or the player's own camera
     // feed. The theme's glyph-shaped outline keeps text crisp in AR without
     // putting a rectangular card behind each label; menu words override it
     // with their slightly heavier stroke.
@@ -89,7 +89,7 @@ pub fn build_game(app: &mut App) {
     // The engine's i18n: the locale resource and the system that keeps every
     // `Translated` label on the current language.
     app.add_module(I18nModule::<i18n::Key, Language>::default());
-    // The physical world: the room's collision, its layers, and a gravity-free
+    // The physical world: the container's collision, its layers, and a gravity-free
     // space that is the cube's own.
     physics::install(app);
 
@@ -104,12 +104,12 @@ pub fn build_game(app: &mut App) {
     let light = spawn::spawn_lighting(app, origin);
     let pose = CubePose::default();
     let sim = Sim::with_ball(input::fresh_seed(), profile.selected_ball);
-    let cage = physics::spawn_room(app, sim.window);
+    let cage = physics::spawn_container(app, sim.window);
     let cube = spawn::spawn_cube(app);
-    // The room's own root, kept out of the rig's hands: the field's drawing
+    // The container's own root, kept out of the rig's hands: the field's drawing
     // hangs off it below, after the resources it reads are in the world.
-    let room = cube.root;
-    let room_score = room_score::spawn(&mut app.world, room);
+    let container = cube.root;
+    let container_score = container_score::spawn(&mut app.world, container);
     let impact_flashes = spawn::spawn_impact_flashes(app, cube.root);
     let laser_beams = spawn::spawn_laser_beams(app, cube.root);
     let gun = spawn::spawn_gun(app, origin);
@@ -135,7 +135,7 @@ pub fn build_game(app: &mut App) {
         active: crate::sim::GunType::Standard,
     });
     app.world.insert_resource(pose);
-    app.world.insert_resource(RoomMotion::default());
+    app.world.insert_resource(ContainerMotion::default());
     // Each mode's run is loaded independently, so continuing one never
     // overwrites the other.
     let runs = meta::load_runs(&app.world);
@@ -183,16 +183,16 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(ghost::Ghost::new(gun_ghost));
     app.world.insert_resource(growth::Growth::default());
     app.world.insert_resource(aim_highlight);
-    app.world.insert_resource(room_score);
+    app.world.insert_resource(container_score);
     app.world.insert_resource(Views::default());
     app.world.insert_resource(hp_text::HpText::new());
     // The field's own drawing: every block is one mesh, and every hit-point
-    // number another. Both hang off the room, so they turn with it and step
+    // number another. Both hang off the container, so they turn with it and step
     // aside with it (see [`blocks`] and [`hp_text`]), and both are spawned here
     // because both read what the game has already put in the world: the field
     // they draw, and the page the numbers come from.
-    blocks::spawn(&mut app.world, room);
-    hp_text::spawn(&mut app.world, room);
+    blocks::spawn(&mut app.world, container);
+    hp_text::spawn(&mut app.world, container);
     app.world.insert_resource(pickup_text::PickupText::new());
     app.world.insert_resource(score_popup::ScorePopups::new());
     app.world
@@ -249,7 +249,7 @@ pub fn build_game(app: &mut App) {
     app.add_fixed_update_systems(perf::physics_begin.before(PhysicsSet3D::MoveCharacters));
     app.add_fixed_update_systems(perf::physics_end.after(PhysicsSet3D::Step));
     // And its other half: the engine's own render pass, marked off as it settles
-    // so the line can say what of a full room's frame is the picture.
+    // so the line can say what of a full container's frame is the picture.
     app.add_render_systems(perf::render_end);
 
     // The app opens on the title screen: the run's own state is there, but

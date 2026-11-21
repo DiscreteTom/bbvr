@@ -2,7 +2,7 @@
 //!
 //! The flight itself is the physics engine's (the game's tests hold that up);
 //! what is exercised here is what a run *does* with a round: one shot, one
-//! scatter, one score, and an ending that only comes when the room is full.
+//! scatter, one score, and an ending that only comes when the container is full.
 
 use super::super::face::Face;
 use super::super::grid::{blocks_per_round, Block, Entry};
@@ -75,7 +75,7 @@ fn a_volley_that_only_hits_walls_does_not_advance_the_round() {
     assert_eq!(
         sim.field.entries(),
         field.entries(),
-        "the room did not scatter a new batch"
+        "the container did not scatter a new batch"
     );
     assert!(
         !sim.events
@@ -236,7 +236,7 @@ fn the_pickup_that_fills_the_magazine_is_the_last_one_scattered() {
 
 /// While one more ball still fits, the round scatters a pickup for it. The
 /// limit is checked against both the magazine and pickups already waiting in
-/// the room, so a missed pickup still counts as a ball the run owns.
+/// the container, so a missed pickup still counts as a ball the run owns.
 #[test]
 fn the_last_available_pickup_is_scattered_while_one_ball_still_fits() {
     let mut sim = Sim::new(4);
@@ -251,12 +251,12 @@ fn the_last_available_pickup_is_scattered_while_one_ball_still_fits() {
     assert_eq!(
         sim.field.count_pickups(),
         1,
-        "the room still holds the final +1"
+        "the container still holds the final +1"
     );
 }
 
 /// The run's own clock counts every live frame — aiming included — and stops
-/// with the run. It is the room panel's timer, not the round's flight time.
+/// with the run. It is the container panel's timer, not the round's flight time.
 #[test]
 fn the_run_clock_counts_every_live_frame() {
     let mut sim = Sim::new(4);
@@ -280,7 +280,7 @@ fn the_run_clock_counts_every_live_frame() {
         sim.run_secs
     );
 
-    // Once the room is full the run is over, and so is its clock.
+    // Once the container is full the run is over, and so is its clock.
     sim.state = State::Lost;
     sim.update(0.2, &[]);
     assert!(
@@ -311,12 +311,15 @@ fn the_event_names_the_round_that_was_played() {
         sim.rounds_survived(),
         "and it is the round the summary counts"
     );
-    assert_eq!(sim.round, 2, "while the room panel is on the next round");
+    assert_eq!(
+        sim.round, 2,
+        "while the container panel is on the next round"
+    );
 }
 
 /// Every round the field grows by one scatter: the round's own batch of blocks,
 /// one pickup and up to three lasers and scramblers, all placed at random in the
-/// room. The batch doubles every ten rounds.
+/// container. The batch doubles every ten rounds.
 #[test]
 fn every_round_scatters_its_batch_a_pickup_and_up_to_three_devices() {
     let mut sim = Sim::new(17);
@@ -380,17 +383,17 @@ fn endless_scatters_thirty_two_blocks_every_round() {
 }
 
 /// At the endless threshold the round still advances, but it stops adding
-/// blocks and devices. A full room is not a loss in this mode.
+/// blocks and devices. A full container is not a loss in this mode.
 #[test]
 fn endless_stops_scattering_at_nine_hundred_cells_and_never_loses() {
     let mut sim = Sim::with_mode(23, BallType::Standard, GameMode::Endless);
     sim.field.clear();
     let mut filled = 0;
-    'room: for k in INNER_MIN..=INNER_MAX {
+    'container: for k in INNER_MIN..=INNER_MAX {
         for j in INNER_MIN..=INNER_MAX {
             for i in INNER_MIN..=INNER_MAX {
                 if filled == ENDLESS_SPAWN_LIMIT {
-                    break 'room;
+                    break 'container;
                 }
                 sim.field.set(i, j, k, Entry::Block(Block { hp: 1 }));
                 filled += 1;
@@ -398,13 +401,13 @@ fn endless_stops_scattering_at_nine_hundred_cells_and_never_loses() {
         }
     }
     assert_eq!(sim.field.count_filled(), ENDLESS_SPAWN_LIMIT);
-    let room = sim.field.entries().to_vec();
+    let container = sim.field.entries().to_vec();
     let seen = sim.events.len();
 
     play_at(&mut sim, Face::NegZ);
 
     assert_eq!(sim.round, 2, "the played round still advances");
-    assert_eq!(sim.field.entries(), room, "no content was added");
+    assert_eq!(sim.field.entries(), container, "no content was added");
     let gen = sim.events[seen..]
         .iter()
         .find_map(|event| match event {
@@ -421,7 +424,7 @@ fn endless_stops_scattering_at_nine_hundred_cells_and_never_loses() {
 #[test]
 fn each_round_s_blocks_arrive_one_hit_point_tougher() {
     let mut sim = Sim::new(5);
-    // An empty room, so the shot hits nothing and every block standing after it
+    // An empty container, so the shot hits nothing and every block standing after it
     // is the batch the round just scattered.
     sim.field.clear();
     play_at(&mut sim, Face::NegZ);
@@ -447,7 +450,7 @@ fn each_round_s_blocks_arrive_one_hit_point_tougher() {
 fn one_shot_ends_one_round_and_scatters_one_batch() {
     // The player's report of a round that sometimes seems to advance twice: a
     // shot, a whole run of them, can only ever end one round and add one batch
-    // of blocks to the room.
+    // of blocks to the container.
     for seed in 0..8u64 {
         let mut sim = Sim::new(seed);
         let mut rounds = 0;
@@ -455,7 +458,10 @@ fn one_shot_ends_one_round_and_scatters_one_batch() {
             let seen = sim.events.len();
             play_at(&mut sim, Face::ALL[rounds % Face::ALL.len()]);
             rounds += 1;
-            assert!(rounds < ROOM_CAPACITY, "seed {seed}: the run never ends");
+            assert!(
+                rounds < CONTAINER_CAPACITY,
+                "seed {seed}: the run never ends"
+            );
             let grew = sim.events[seen..]
                 .iter()
                 .filter(|event| matches!(event, crate::sim::Event::Grown { .. }))
@@ -472,18 +478,22 @@ fn one_shot_ends_one_round_and_scatters_one_batch() {
         }
         assert!(
             sim.field.is_full(),
-            "seed {seed}: the run ends only with the room full"
+            "seed {seed}: the run ends only with the container full"
         );
     }
 }
 
-/// A run goes on for as long as the room has a free cell, and ends the moment
+/// A run goes on for as long as the container has a free cell, and ends the moment
 /// the scatter fills the last one.
 #[test]
-fn the_run_ends_when_the_room_is_full() {
+fn the_run_ends_when_the_container_is_full() {
     let mut sim = Sim::new(7);
     play_at(&mut sim, Face::NegZ);
-    assert_eq!(sim.state, State::Ready, "an open room is not the ending");
+    assert_eq!(
+        sim.state,
+        State::Ready,
+        "an open container is not the ending"
+    );
     assert!(!sim.field.is_full());
 
     // Leave exactly one cell free: the next round's scatter takes it and the run
@@ -497,18 +507,22 @@ fn the_run_ends_when_the_room_is_full() {
         }
     }
     sim.field.set(INNER_MIN, INNER_MIN, INNER_MIN, Entry::Empty);
-    assert!(!sim.field.is_full(), "one cell is still room to grow");
+    assert!(!sim.field.is_full(), "one cell is still space to grow");
 
     let seen = sim.events.len();
     play_at(&mut sim, Face::NegZ);
 
-    assert_eq!(sim.state, State::Lost, "the room is full: the run is over");
+    assert_eq!(
+        sim.state,
+        State::Lost,
+        "the container is full: the run is over"
+    );
     assert!(sim.field.is_full());
     assert!(
         sim.events[seen..]
             .iter()
             .any(|event| matches!(event, crate::sim::Event::Grown { .. })),
-        "the round that filled the room still scattered its batch"
+        "the round that filled the container still scattered its batch"
     );
     assert_eq!(
         sim.rounds_survived(),

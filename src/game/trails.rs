@@ -54,7 +54,7 @@ pub fn recolor(world: &mut World, ball: Entity, color: Color) {
 }
 
 /// Move a ball's recorded path with a camera-rig jump, so an interface ball
-/// keeps the same visual position when the room is recentred underneath it.
+/// keeps the same visual position when the container is recentred underneath it.
 pub fn transform_points(world: &mut World, ball: Entity, delta: Transform) {
     let Some(mut trail) = world.get_mut::<Trail3D>(ball) else {
         return;

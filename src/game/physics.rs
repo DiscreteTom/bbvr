@@ -1,18 +1,18 @@
-//! The physical world: the room's collision, the layers, and the two spaces.
+//! The physical world: the container's collision, the layers, and the two spaces.
 //!
 //! The cube's own space *is* the physics world's space, and it stays there: the
 //! world's base is the identity and nothing in it is ever re-posed. The player
-//! holds the room by moving their own frame around it instead — the rig wears
+//! holds the container by moving their own frame around it instead — the rig wears
 //! the inverse of the cube's pose (see [`super::cube::update`]) — so the balls'
 //! flight and the grid's geometry stay in the cube's own coordinates, and
 //! nothing in the rules has to convert anything.
 //!
-//! The room is a cage of six static slabs, one per face. Five are walls; the
+//! The container is a cage of six static slabs, one per face. Five are walls; the
 //! window's own slab is there but collides with nothing, which is the whole of
 //! "the window is the only way in and out".
 //!
 //! The world's contact windows are the game's own too: rapier's defaults are
-//! set for metre-scale furniture and are wider than the room's own pockets, so
+//! set for metre-scale furniture and are wider than the container's own pockets, so
 //! they are closed here (see [`CONTACT_PREDICTION_DISTANCE`]).
 
 use draclyn::ecs::prelude::{Component, Entity, World};
@@ -29,17 +29,17 @@ use super::tuning::WALL_THICKNESS;
 /// Which colliders the game puts in the world.
 #[derive(PhysicsLayer)]
 pub enum Layer {
-    /// The room's six faces: five closed, and one window.
-    Room,
+    /// The container's six faces: five closed, and one window.
+    Container,
     /// A block standing on the grid.
     Block,
     /// A ball in flight.
     Ball,
 }
 
-/// What a ball collides with: the room and the blocks, and no other ball.
+/// What a ball collides with: the container and the blocks, and no other ball.
 pub fn ball_mask() -> LayerSet {
-    LayerSet::of([Layer::Room, Layer::Block])
+    LayerSet::of([Layer::Container, Layer::Block])
 }
 
 /// The layer a wall or a block is on.
@@ -53,11 +53,12 @@ pub fn solid_layer() -> LayerSet {
 /// re-examined every step.
 ///
 /// Rapier's own defaults are set for metre-scale furniture, and the game is
-/// played at the scale of a 42 mm ball in a room of 70 mm cells. It opens a
-/// *speculative* contact for any pair within 2 cm of touching, and it holds a
+/// played at the scale of a 42 mm ball in a container whose cells are 70 mm
+/// across. It opens a *speculative* contact for any pair within 2 cm of touching,
+/// and it holds a
 /// pair's contacts — even a pair that is not touching at all — until the pair's
 /// pose has drifted 5 cm, reusing what it worked out last time in between. A
-/// ball has 31 mm of room in a one-cell pocket, so a ball jamming in the
+/// ball has 31 mm of clearance in a one-cell pocket, so a ball jamming in the
 /// material never leaves either window: the solver keeps throwing it off one
 /// face and the next, which the player sees, while the world reports one
 /// unbroken contact — so the rules never learn of a single one of those bounces
@@ -73,20 +74,20 @@ pub fn solid_layer() -> LayerSet {
 pub const CONTACT_PREDICTION_DISTANCE: f32 = 0.0;
 pub const CONTACT_RECYCLE_DISTANCE: f32 = 0.0;
 
-/// The room's own collision: the six slabs, in [`Face::ALL`] order.
+/// The container's own collision: the six slabs, in [`Face::ALL`] order.
 #[derive(Clone, Copy, Debug)]
-pub struct RoomCage {
+pub struct ContainerCage {
     pub faces: [Entity; 6],
 }
 
-/// One of the room's own collision faces.
+/// One of the container's own collision faces.
 ///
 /// A wall takes no damage: every face is a mirror, so nothing about a ball
 /// touching one ever reaches the rules. It is its own marker so the view can
 /// tell a bounce off the cube from anything else the ball meets and play its
 /// impact sound — see [`super::touches`].
 #[derive(Component, Clone, Copy, Debug)]
-pub struct RoomWall;
+pub struct ContainerWall;
 
 /// Wire the physics world in: the game's own integrator settings, and no
 /// gravity — the cube is a box of gravity-free space.
@@ -103,13 +104,13 @@ pub fn install(app: &mut App) {
     parameters.normalized_contact_recycle_distance = CONTACT_RECYCLE_DISTANCE / unit;
 }
 
-/// Spawn the room's six collision slabs.
+/// Spawn the container's six collision slabs.
 ///
 /// Each slab reaches outwards from its face, so its inner surface is exactly
-/// the room's wall. They are authored in the cube's own space, like every block
+/// the container's wall. They are authored in the cube's own space, like every block
 /// and ball: the physical world never moves, and the player's rig carries the
 /// inverse of the cube's pose instead (see [`super::cube::update`]).
-pub fn spawn_room(app: &mut App, window: Face) -> RoomCage {
+pub fn spawn_container(app: &mut App, window: Face) -> ContainerCage {
     let mut faces = Vec::with_capacity(Face::ALL.len());
     for face in Face::ALL {
         let normal = face.normal();
@@ -125,7 +126,7 @@ pub fn spawn_room(app: &mut App, window: Face) -> RoomCage {
                     friction: 0.0,
                     restitution: 1.0,
                     sensor: false,
-                    layer: LayerSet::of(Layer::Room),
+                    layer: LayerSet::of(Layer::Container),
                     mask: solid_layer(),
                 },
                 Transform {
@@ -133,12 +134,12 @@ pub fn spawn_room(app: &mut App, window: Face) -> RoomCage {
                     rotation: Quat::from_rotation_arc(Vec3::Z, normal),
                     ..Default::default()
                 },
-                RoomWall,
+                ContainerWall,
             ))
             .id();
         faces.push(entity);
     }
-    let cage = RoomCage {
+    let cage = ContainerCage {
         faces: faces.try_into().expect("one slab per face"),
     };
     set_window(&mut app.world, &cage, window);
@@ -149,9 +150,9 @@ pub fn spawn_room(app: &mut App, window: Face) -> RoomCage {
 ///
 /// A closed face collides with the balls; the window's own slab is left in
 /// place and made to collide with nothing, which is what a ball can pass
-/// through. The write only happens when the window actually moves, so a room
+/// through. The write only happens when the window actually moves, so a container
 /// nobody is shooting at costs nothing.
-pub fn set_window(world: &mut World, cage: &RoomCage, window: Face) {
+pub fn set_window(world: &mut World, cage: &ContainerCage, window: Face) {
     for (index, face) in Face::ALL.into_iter().enumerate() {
         let mask = if face == window {
             LayerSet::NONE
@@ -179,24 +180,24 @@ mod tests {
     use crate::sim::tuning::CELL;
     use crate::sim::BallType;
 
-    fn app_with_room(window: Face) -> (App, RoomCage) {
+    fn app_with_container(window: Face) -> (App, ContainerCage) {
         let mut app = App::new_frame_loop();
         install(&mut app);
-        let cage = spawn_room(&mut app, window);
+        let cage = spawn_container(&mut app, window);
         (app, cage)
     }
 
     /// The windows a contact is judged by are the game's own: the world's
     /// defaults are set for furniture, and a ball is 42 mm across.
     ///
-    /// This is not a taste: a ball has 31 mm of room in a one-cell pocket, so
+    /// This is not a taste: a ball has 31 mm of clearance in a one-cell pocket, so
     /// with rapier's own windows (a contact for anything within 2 cm, reused
     /// until the pair has drifted 5 cm) a ball jammed in the material bounces
     /// for as long as it likes inside one unbroken contact, and neither the
     /// rules nor the player's ears ever hear about it.
     #[test]
     fn the_world_judges_a_contact_by_the_shapes_touching() {
-        let (app, _) = app_with_room(Face::PosZ);
+        let (app, _) = app_with_container(Face::PosZ);
         let parameters = &app
             .world
             .resource::<PhysicsWorld3D>()
@@ -218,7 +219,7 @@ mod tests {
     /// A ball rattling in a pocket of the field makes a contact on every bounce,
     /// however long it stays in there.
     ///
-    /// Two blocks leave a one-cell slot between them — 72.8 mm of room for a
+    /// Two blocks leave a one-cell slot between them — 72.8 mm of clearance for a
     /// 42 mm ball — and a ball let go down its middle bounces from one face to
     /// the other for as long as the test runs. Every one of those bounces is a
     /// contact the player hears and a hit point the block loses, so the count of
@@ -329,11 +330,11 @@ mod tests {
         );
     }
 
-    /// The slab's inner surface is the room's wall, whatever face it is on: a
-    /// ball bouncing off it once more is still inside the room.
+    /// The slab's inner surface is the container's wall, whatever face it is on: a
+    /// ball bouncing off it once more is still inside the container.
     #[test]
-    fn a_face_s_slab_starts_at_the_room_s_own_wall() {
-        let (app, cage) = app_with_room(Face::PosZ);
+    fn a_face_s_slab_starts_at_the_container_s_own_wall() {
+        let (app, cage) = app_with_container(Face::PosZ);
         for (index, face) in Face::ALL.into_iter().enumerate() {
             let transform = *app
                 .world
@@ -344,14 +345,14 @@ mod tests {
             let inner = transform.translation - face.normal() * (WALL_THICKNESS * 0.5);
             assert!(
                 (inner - face.normal() * CUBE_HALF).length() < 1e-4,
-                "{face:?}: the slab's inner surface is at {inner:?}, not on the room's wall"
+                "{face:?}: the slab's inner surface is at {inner:?}, not on the container's wall"
             );
         }
     }
 
     #[test]
     fn only_the_window_face_lets_a_ball_through() {
-        let (mut app, cage) = app_with_room(Face::NegZ);
+        let (mut app, cage) = app_with_container(Face::NegZ);
         let mask_of = |app: &App, index: usize| {
             app.world
                 .get::<Collider3D>(cage.faces[index])

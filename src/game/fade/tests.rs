@@ -25,7 +25,7 @@ fn drawn_at(share: f32) -> Option<Modulate> {
     (share < 1.0).then(|| Modulate::alpha(share))
 }
 
-/// A pause is a panel arriving **over** a run that stays: the room the player
+/// A pause is a panel arriving **over** a run that stays: the container the player
 /// stopped is still in front of them while the pause menu comes up, so the run
 /// is drawn at full the whole way through and only the panel moves.
 #[test]
@@ -66,7 +66,7 @@ fn the_pause_menu_arrives_over_a_run_that_never_moves() {
 /// The title's menu is the other case: the run is not there at all, so the menu
 /// goes out of the frame *before* the run comes in. The two are never drawn
 /// together — crossed at once they put a half-transparent panel over a
-/// half-transparent room, which reads as one washed-together double rather than
+/// half-transparent container, which reads as one washed-together double rather than
 /// as one thing leaving and another arriving.
 #[test]
 fn the_title_and_its_run_never_share_the_frame() {
@@ -102,7 +102,7 @@ fn the_title_and_its_run_never_share_the_frame() {
 }
 
 /// Leaving a run for the title is a fade of the run only: the menu takes the
-/// pause menu's place standing, and the room the pause menu has been standing
+/// pause menu's place standing, and the container the pause menu has been standing
 /// over goes out from under it.
 #[test]
 fn a_run_left_for_the_menu_fades_out_under_the_panel() {
@@ -259,14 +259,14 @@ fn a_world_with_no_fade_cuts_instead() {
 #[test]
 fn the_game_s_own_colours_come_back_when_the_fade_is_over() {
     let mut world = World::new();
-    let room = world.spawn(()).id();
+    let container = world.spawn(()).id();
 
-    apply(&mut world, room, 0.4);
-    assert_eq!(worn(&world, room), Some(Modulate::alpha(0.4)));
+    apply(&mut world, container, 0.4);
+    assert_eq!(worn(&world, container), Some(Modulate::alpha(0.4)));
 
-    apply(&mut world, room, 1.0);
+    apply(&mut world, container, 1.0);
     assert_eq!(
-        worn(&world, room),
+        worn(&world, container),
         None,
         "a subtree at full opacity carries no modulate at all"
     );
@@ -274,7 +274,7 @@ fn the_game_s_own_colours_come_back_when_the_fade_is_over() {
 
 /// The game opens on the title screen with its menu already up, so the fade
 /// starts settled there: opening the app does not fade its own front end in from
-/// the room behind it.
+/// the container behind it.
 #[test]
 fn the_app_opens_on_a_settled_interface_rather_than_fading_in() {
     let mut app = draclyn::App::new_frame_loop();

@@ -4,7 +4,7 @@
 //! what lets the whole rule set be tested headlessly, and what keeps the view
 //! layer a thin projection of this state.
 //!
-//! Everything here lives in the cube's **own space**: the room is centred on
+//! Everything here lives in the cube's **own space**: the container is centred on
 //! the origin and its grid is axis-aligned, whatever the player is doing with
 //! it in their hands. That space is also the physics world's space, held at the
 //! identity: it is the player's own rig that wears the inverse of the cube's
@@ -17,7 +17,7 @@
 //! leg it is on, what a hit takes off a block, what reaching a device does,
 //! when it is home — is decided here.
 //!
-//! The room is two layers. The field grows in the inner one, which is the room
+//! The container is two layers. The field grows in the inner one, which is the container
 //! the game has always had; the one-cell layer around it stays clear, and it is
 //! the ball's own flight space. See [`grid::in_field`].
 
@@ -61,12 +61,12 @@ mod tests;
 /// How a run is paced and how it ends.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, Default)]
 pub enum GameMode {
-    /// The original escalating run: the room eventually fills and the score
+    /// The original escalating run: the container eventually fills and the score
     /// goes on the leaderboard.
     #[default]
     Arcade,
     /// A run that never reaches a loss state. Its scatter stays at
-    /// [`ENDLESS_BLOCKS_PER_ROUND`] and stops when the room is nearly full.
+    /// [`ENDLESS_BLOCKS_PER_ROUND`] and stops when the container is nearly full.
     Endless,
 }
 
@@ -101,7 +101,7 @@ pub enum State {
     Ready,
     /// The volley is out, or still leaving the muzzle.
     Resolving,
-    /// The inner room is full: every cell holds a block or a device, and the
+    /// The inner container is full: every cell holds a block or a device, and the
     /// field has nowhere left to stand.
     Lost,
 }
@@ -124,7 +124,7 @@ pub enum BallCommand {
 
 /// One run of the game.
 pub struct Sim {
-    /// How this run is paced and whether a full room ends it.
+    /// How this run is paced and whether a full container ends it.
     pub mode: GameMode,
     /// Which optional devices this run is allowed to scatter.
     pub devices: EnabledDevices,
@@ -136,7 +136,7 @@ pub struct Sim {
     /// have finished are [`Sim::rounds_survived`], one less.
     pub round: u32,
     pub score: u64,
-    /// The run's score when its current round began. The first room panel uses
+    /// The run's score when its current round began. The first container panel uses
     /// it to show the round's gain as a `+` value.
     score_at_round_start: u64,
     /// Blocks whose last hit point has been taken off during this run.
@@ -174,7 +174,7 @@ pub struct Sim {
     ///
     /// This is the run's own clock, not [`Sim::elapsed`]: it ticks on every
     /// frame the run is live, whether the player is aiming or a volley is out,
-    /// and it stops with the run. The room panel is what shows it.
+    /// and it stops with the run. The container panel is what shows it.
     pub run_secs: f32,
     /// Simulated seconds the round that just ended took, volley included.
     pub last_round_secs: f32,
@@ -183,14 +183,14 @@ pub struct Sim {
     /// Whether this volley has touched a block or reached a device yet.
     ///
     /// Wall bounces are not a round's payoff: a volley that only rings around
-    /// the room leaves it exactly as it found it, so it does not end the round
+    /// the container leaves it exactly as it found it, so it does not end the round
     /// or scatter the next batch.
     round_contact: bool,
     /// The most damage any single round of this run dealt.
     pub best_round_damage: u32,
     /// Which ball the player is firing.
     pub ball_type: BallType,
-    /// The ordinal of the last batch scattered into the room. The seed core is
+    /// The ordinal of the last batch scattered into the container. The seed core is
     /// batch 1, and every round after it scatters one batch tougher.
     batches: u32,
     /// The next id to hand a ball. Ids are never reused within a run, so the
@@ -293,10 +293,10 @@ impl Sim {
     /// the whole shooting mechanic: one trigger pull, and the volley pours out
     /// of the same point along the same line, like a machine gun.
     ///
-    /// A trigger pull the room will not take is refused, and nothing is spent
-    /// on it: the shot has to be fired from outside the room and go into it, so
+    /// A trigger pull the container will not take is refused, and nothing is spent
+    /// on it: the shot has to be fired from outside the container and go into it, so
     /// a muzzle already inside the cube, or a line that misses it, is no shot
-    /// at all. The player shoots into the room or not at all, so no ball is
+    /// at all. The player shoots into the container or not at all, so no ball is
     /// ever fired into the play space around them. The refusal is reported as
     /// [`Event::Refused`], which is what the view answers with.
     pub fn fire(&mut self, muzzle: Vec3, dir: Vec3) -> bool {
@@ -353,7 +353,7 @@ impl Sim {
 
     /// Call the whole volley home, wherever it has got to.
     ///
-    /// A ball inside the room is meant to find the window on its own: the room
+    /// A ball inside the container is meant to find the window on its own: the container
     /// nudges a shot that has stopped reaching anything, and a ball that is
     /// trapped in the material grinds its way out of it. This is the player's
     /// own answer to the round that does not play itself out anyway — a ball
@@ -364,7 +364,7 @@ impl Sim {
     /// home is the whole of it, so the round is over once the last ball is
     /// caught, exactly as a round that had been fired and flown is. Each ball
     /// flies the last leg a ball has always flown, because the rules only say
-    /// *that* a ball on that leg is home: it leaves the room still flying the
+    /// *that* a ball on that leg is home: it leaves the container still flying the
     /// way it was, bent onto the run at the gun (see the game's `rules`).
     ///
     /// Returns whether there was a volley to call home.
@@ -393,32 +393,32 @@ fn window_for(muzzle: Vec3, dir: Vec3) -> Face {
         .unwrap_or_else(|| Face::facing(muzzle))
 }
 
-/// Whether a line from `from` along `dir` is on its way into the room.
+/// Whether a line from `from` along `dir` is on its way into the container.
 ///
-/// The room is entered from outside it: a point already inside the cube has no
+/// The container is entered from outside it: a point already inside the cube has no
 /// face to enter by, and from outside the line has to reach the cube. Everything
 /// that says a ball out there has no business being there stands on this one
-/// answer: the trigger is refused — a muzzle already inside the room is no more
+/// answer: the trigger is refused — a muzzle already inside the container is no more
 /// a shot than a line that misses it — the view draws the aim line as refused
 /// before the pull, and a ball that a bounce has sent off across the play space
 /// is called home.
-pub fn enters_the_room(from: Vec3, dir: Vec3) -> bool {
+pub fn enters_the_container(from: Vec3, dir: Vec3) -> bool {
     refusal(from, dir).is_none()
 }
 
-/// Why the room would refuse a shot from `from` along `dir`.
+/// Why the container would refuse a shot from `from` along `dir`.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Refusal {
-    /// The muzzle is already inside the room, so there is no face to enter by.
+    /// The muzzle is already inside the container, so there is no face to enter by.
     Inside,
-    /// The line does not reach the room at all: the shot would miss the cube.
+    /// The line does not reach the container at all: the shot would miss the cube.
     Outside,
 }
 
-/// Why the room would refuse a shot from `from` along `dir`, or `None` when it
+/// Why the container would refuse a shot from `from` along `dir`, or `None` when it
 /// would take it.
 ///
-/// This is [`enters_the_room`] with a reason attached: the trigger is refused
+/// This is [`enters_the_container`] with a reason attached: the trigger is refused
 /// for exactly these two things, and the view names the one that happened.
 pub fn refusal(from: Vec3, dir: Vec3) -> Option<Refusal> {
     if Face::contains_point(from) {
@@ -462,18 +462,18 @@ pub enum Event {
     /// the magazine had not fired yet — is on its way to the gun, and the round
     /// is over as soon as the last of them is caught.
     Recalled,
-    /// The trigger was refused: the shot would not have gone into the room — a
+    /// The trigger was refused: the shot would not have gone into the container — a
     /// line that misses the cube, or a muzzle already inside it — so no round
     /// started and nothing was spent. The reason is carried so the view can say
     /// which one it was.
     Refused { reason: Refusal },
     /// The round ended and the field grew: this round's blocks and devices
-    /// landed at random positions in the room. `new_blocks` names the cells
+    /// landed at random positions in the container. `new_blocks` names the cells
     /// whose block arrived with this scatter, for the growth animation.
     Grown {
         gen: generate::RoundGen,
         new_blocks: Vec<(i32, i32, i32)>,
     },
-    /// The round ended with the room full: the field has nowhere left to stand.
+    /// The round ended with the container full: the field has nowhere left to stand.
     RoundEnded { round: u32, dealt_damage: bool },
 }

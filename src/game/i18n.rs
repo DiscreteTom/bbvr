@@ -47,16 +47,16 @@ pub fn tr(world: &World, key: Key) -> String {
 /// Every word the game says.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Key {
-    /// The controls under the run's information on the second room panel.
+    /// The controls under the run's information on the second container panel.
     Controls,
-    /// The label beside the room's fill bar.
-    RoomFill,
+    /// The label beside the container's fill bar.
+    ContainerFill,
     /// The round and run timer on the information panel.
     Readout {
         round: u32,
         secs: u32,
     },
-    /// The score on the first room panel. During a round it is the standing
+    /// The score on the first container panel. During a round it is the standing
     /// total followed by the round's gain in `N +M` form; between rounds it is
     /// the run's total.
     ScoreStat {
@@ -64,7 +64,7 @@ pub enum Key {
         gain: u64,
         round: bool,
     },
-    /// The smashed-block count on the first room panel, shown as the round's
+    /// The smashed-block count on the first container panel, shown as the round's
     /// standing and gain in `N +M` form while it is being played, and as the
     /// run's total between rounds.
     SmashedStat {
@@ -75,7 +75,7 @@ pub enum Key {
     /// The one-line instruction under the BBVR title blocks.
     MenuHint,
     /// The warning a refused trigger wears on the gun's readout — why the shot
-    /// did not happen — one key per way the room refuses a shot.
+    /// did not happen — one key per way the container refuses a shot.
     RefusedOutside,
     RefusedInside,
 
@@ -178,7 +178,7 @@ impl I18nKey<Language> for Key {
                      摇杆旋转容器 / 抓握移动容器",
                 ),
             },
-            Key::RoomFill => match locale {
+            Key::ContainerFill => match locale {
                 En => Cow::Borrowed("CONTAINER FILLED"),
                 Zh => Cow::Borrowed("容器填充"),
             },
@@ -649,7 +649,7 @@ mod tests {
     /// fails to compile in its `tr` match long before it fails in this list.
     const ALL: [Key; 86] = [
         Key::Controls,
-        Key::RoomFill,
+        Key::ContainerFill,
         Key::Readout { round: 3, secs: 83 },
         Key::ScoreStat {
             standing: 1000,
@@ -769,16 +769,16 @@ mod tests {
         }
     }
 
-    /// The play space is a container, not a room. This is user-facing language:
-    /// keeping it uniform avoids confusing the cube with the player's own room
-    /// in AR passthrough.
+    /// The game calls its play-space cube a container. Keeping that user-facing
+    /// language uniform avoids confusing it with the physical environment in AR
+    /// passthrough.
     #[test]
     fn chinese_copy_calls_the_play_space_a_container() {
         for key in ALL {
             let text = key.tr(Language::Zh);
             assert!(
-                !text.contains("房间"),
-                "{key:?} still calls the play space a room: {text}"
+                !text.contains("\u{623f}\u{95f4}"),
+                "{key:?} uses the legacy Chinese term: {text}"
             );
         }
     }
@@ -788,8 +788,8 @@ mod tests {
         for key in ALL {
             let text = key.tr(Language::En);
             assert!(
-                !text.contains("ROOM") && !text.contains("room"),
-                "{key:?} still calls the play space a room: {text}"
+                !text.to_ascii_lowercase().contains("\u{72}oom"),
+                "{key:?} uses the legacy English term: {text}"
             );
         }
     }

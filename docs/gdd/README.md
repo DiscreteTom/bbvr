@@ -1,16 +1,18 @@
 # BBVR — Game Design Document
 
-Working title. This document set is the single source of truth for gameplay design decisions. It is not a pitch, and it is not written for an outside reader.
+Working title. This document set is the single source of truth for gameplay
+design decisions. It is not a pitch, and it is not written for an outside
+reader.
 
 Scope: gameplay only. No engine, rendering, networking or performance details.
 
 ## The game
 
-The player holds a cube room: a sealed, gravity-free box with exactly one open
-face, small enough to turn in one hand. The room is two layers: an inner room
-the field fills, and a one-cell layer around it that stays clear. The field
-starts as a small core in the middle of the inner room and fills it cell by
-cell.
+The player holds a cube-shaped container: a sealed, gravity-free box with exactly
+one open face, small enough to turn in one hand. The container has two layers:
+an inner container that the field fills, and a one-cell layer around it that
+stays clear. The field starts as a small core in the middle of the inner
+container and fills it cell by cell.
 
 The other hand holds a gun. The player aims at one of the cube's six faces and
 pulls the trigger. That face becomes the round's **window**: the whole magazine
@@ -25,26 +27,26 @@ next round. That is the whole power curve: a run starts with one ball and ends
 with a stream.
 
 When the last ball is home the round is over, and the field grows: a batch of
-new blocks lands at random positions in the room, one hit point tougher than the
-round before, along with the round's pickup and up to three random devices. The
-batch starts at eight blocks and doubles every ten rounds, up to 128, so the
-room crowds faster the longer a run lasts. A scatter lands wherever there is an
-empty cell, so clearing cells buys them back only until the next scatter wants
-them again.
+new blocks lands at random positions in the container, one hit point tougher
+than the round before, along with the round's pickup and up to three random
+devices. The batch starts at eight blocks and doubles every ten rounds, up to
+128, so blocks accumulate faster the longer a run lasts. A scatter lands
+wherever there is an empty cell, so clearing cells buys them back only until
+the next scatter wants them again.
 
-The field can only grow while its room has room. In arcade, when every one of
-the inner room's 1000 cells holds a block or a device, there is nowhere left for
-the field to stand, the run is over, and the score is final. Endless never
-enters that loss state; it stops scattering new content once 900 cells are
-occupied. One clear cell of the room is left outside the field, so a ball always
-has a layer to fly in. The player can always turn the cube to choose which way
-in the next round uses.
+The field can only grow while its container has free cells. In arcade, when
+every one of the inner container's 1,000 cells holds a block or a device, there
+is nowhere left for the field to stand, the run is over, and the score is final.
+Endless never enters that loss state; it stops scattering new content once 900
+cells are occupied. One clear cell of the container is left outside the field,
+so a ball always has a layer in which to fly. The player can always turn the
+cube to choose which way in the next round uses.
 
 Arcade has no win condition — and no round limit either. A run is a few dozen
-rounds long — the scatter doubles every ten rounds, so the room fills far sooner
-than a flat eight a round would take — and it fills whether the player keeps up
-or not; what varies is how much material comes out of it on the way. Balls are
-never scarce; the only thing that runs out is room.
+rounds long — the scatter doubles every ten rounds, so the container fills far
+sooner than a flat eight a round would take — and it fills whether the player
+keeps up or not; what varies is how much material comes out of it on the way.
+Balls are never scarce; the only thing that runs out is space.
 
 ## Documents
 
@@ -53,7 +55,7 @@ never scarce; the only thing that runs out is room.
 | [01-core-loop.md](./01-core-loop.md) | Round anatomy, the endless loop, run structure |
 | [02-gun-and-balls.md](./02-gun-and-balls.md) | The window, the gun, aiming, firing, ball flight, coming home |
 | [03-blocks-and-devices.md](./03-blocks-and-devices.md) | Blocks and hit points, lasers, pickups, scramblers, round scatter |
-| [04-room-and-grid.md](./04-room-and-grid.md) | The cube, the grid, holding and turning it |
+| [04-container-and-grid.md](./04-container-and-grid.md) | The cube, the grid, holding and turning it |
 | [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md) | Pressure model, the hit point curve, the ending, scoring |
 | [06-feedback.md](./06-feedback.md) | Hit feedback, device payoff, sound, the loss sequence |
 | [07-comfort-and-accessibility.md](./07-comfort-and-accessibility.md) | Comfort rules, physical safety, accessibility |
@@ -68,21 +70,24 @@ never scarce; the only thing that runs out is room.
 
 - One decision per bullet. If a rule has an exception, the exception gets its own bullet.
 - No other game titles appear in these documents. Borrowed ideas are described as mechanics.
-- Anything about what the player sees, hears and feels is a design decision and belongs here. How it is built does not.
-- Every number is a starting target, and every number is listed in [10-tuning-values.md](./10-tuning-values.md). When a value changes, change it there and in the document that explains it.
+- Anything about what the player sees, hears, and feels is a design decision and
+  belongs here. How it is built does not.
+- Every number is a starting target, and every number is listed in
+  [10-tuning-values.md](./10-tuning-values.md). When a value changes, change it
+  there and in the document that explains it.
 
 ## Glossary
 
 | Term | Meaning |
 | --- | --- |
-| Cube | The room: a sealed box, equal on every side, with one open face. Two layers: the inner room and the outer layer |
-| Inner room | The inner layer of the cube: the 10 × 10 × 10 box the field grows in, one cell in from every face of the room |
-| Outer layer | The one-cell layer around the inner room. The field never enters it, so it is always clear: it is the ball's own flight space |
+| Cube | The container: a sealed box, equal on every side, with one open face. Two layers: the inner container and the outer layer |
+| Inner container | The inner layer of the cube: the 10 × 10 × 10 box the field grows in, one cell in from every face of the container |
+| Outer layer | The one-cell layer around the inner container. The field never enters it, so it is always clear: it is the ball's own flight space |
 | Window | The cube's open face for this round: the face the volley enters by, and the only way out |
 | Closed face | Any of the other five. Balls bounce off it from inside and from outside |
-| Field | Everything standing on the grid of the inner room: blocks and devices |
+| Field | Everything standing on the grid of the inner container: blocks and devices |
 | Scatter | The end-of-round growth: a batch of blocks, one pickup and up to three devices, dropped into random empty cells. The batch doubles every ten rounds, from eight to 128 |
-| Cell | One position on the room's 12 × 12 × 12 grid |
+| Cell | One position on the container's 12 × 12 × 12 grid |
 | Round | One volley: aim, fire, flight, home |
 | Magazine | The balls one trigger pull fires. It starts at 1 and grows with every ball pickup |
 | Leaderboard | The machine's own best finished runs, high to low, kept with the profile. No network |
@@ -90,4 +95,4 @@ never scarce; the only thing that runs out is room.
 | Ball pickup | The guaranteed white `+1` device while below the 99-ball maximum: worth one more ball, live from the next round |
 | Block | A destructible grid object with hit points |
 | Device | A grid object that is not a block: ball pickups, lasers, scramblers, and the rare golden mystery ball |
-| Run | One arcade session, from the first shot to the room being full, or an endless session with no loss phase |
+| Run | One arcade session, from the first shot to the container being full, or an endless session with no loss phase |

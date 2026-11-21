@@ -2,7 +2,7 @@
 
 ## First playable build
 
-The goal of the first build is to answer one question: **is turning a cube room
+The goal of the first build is to answer one question: **is turning a cube container
 to choose which face to shoot into, and watching a volley find its way back out,
 actually interesting?**
 
@@ -10,7 +10,7 @@ In:
 
 - The cube: equal on every axis, moved by either hand's squeeze and turned by
   either thumbstick, with one face open and five that bounce. Two layers: the
-  inner room the field fills, and a one-cell layer around it that only the ball
+  inner container the field fills, and a one-cell layer around it that only the ball
   flies in.
 - The gun, the aim line into the cube, and the rule that the face the volley
   enters by becomes the window for the round.
@@ -26,14 +26,14 @@ In:
   ball from the next round, and flying to the player when struck.
 - The field growing out of a spaced seed core: eight blocks at the corners of a
   4 × 4 × 4-cell envelope, with two empty cells between neighbours on every
-  axis, then a batch of blocks scattered into random empty cells of the room
+  axis, then a batch of blocks scattered into random empty cells of the container
   every round — eight at the start, doubling every ten rounds up to 128 — along
   with the round's pickup and up to three random devices.
-- The run ending when the room is full, and the score being final.
+- The run ending when the container is full, and the score being final.
 - The hit point curve: every round's blocks arrive one hit point tougher than
   the round before, up to 99 hit points.
 - Every block wearing its hit points as a number on the three faces facing the
-  player, kept upright to the player's own up however the room is turned.
+  player, kept upright to the player's own up however the container is turned.
 - One block shape: a full cube, sized to its cell, that mirrors a shot.
 - One device besides the pickup: the laser, all three variants.
 - Scramblers as scattered round content.
@@ -48,8 +48,8 @@ In:
 - A main menu the app opens on — mode selection plus gallery, help, settings,
   credits and quit, selected by shooting them with the game's gun — and the
   small pause menu the menu button puts
-  over a run: continue, or main menu to leave it, with the room still drawn in
-  front of the player and the run held, clock and room both, while a panel is up.
+  over a run: continue, or main menu to leave it, with the container still drawn in
+  front of the player and the run held, clock and container both, while a panel is up.
 - A curved gallery with three rows of three positions for unlockable ball
   models, descriptions, and equips. The title `BBVR` is a breakable block puzzle
   that unlocks the Draclyn ball and gun.
@@ -58,7 +58,7 @@ In:
   magazine and the numbers — so *continue* picks it back up from the title
   screen and a run outlives the session that played it. A finished run leaves
   nothing behind.
-- One run panel above the cube room with round, timer, room fill, score and
+- One run panel above the cube container with round, timer, container fill, score and
   smashed blocks, plus one operation panel below it with controls. Refusal
   messages replace the gun's ammunition count. The player's hands carry no UI.
 - A laser's beam sweeping the lines it cleared, and a collected pickup flying to
@@ -82,11 +82,11 @@ Out:
 - A shop and a currency, if the game needs a meta layer.
 - Additional device types beyond the golden mystery placeholder.
 - More ball appearances and impact sound families beyond the first catalogue.
-- A run readout built out of objects in the room rather than a panel above it.
+- A run readout built out of objects in the container rather than a panel above it.
 
 ## Constraints that apply to every phase
 
-- No win condition is ever added. Arcade ends when the room is full, and that is
+- No win condition is ever added. Arcade ends when the container is full, and that is
   its only ending. Endless has no loss phase and stops adding content at 900
   occupied cells.
 - Nothing the player has not cleared ever retreats. The field only takes empty

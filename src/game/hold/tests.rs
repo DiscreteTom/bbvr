@@ -1,4 +1,4 @@
-//! How the hands and sticks work the room.
+//! How the hands and sticks work the container.
 
 use super::*;
 use draclyn::{XrControllerInput, XrFrame, XrSessionState};
@@ -66,7 +66,7 @@ fn carrying_the_cube_ignores_the_hand_s_rotation() {
     });
     let before = pose;
 
-    // Turning the wrist alone neither moves nor turns the room.
+    // Turning the wrist alone neither moves nor turns the container.
     let turned = HandPose {
         translation: hand.translation,
         rotation: hand.rotation * Quat::from_rotation_y(core::f32::consts::PI),
@@ -74,14 +74,14 @@ fn carrying_the_cube_ignores_the_hand_s_rotation() {
     update_grab(&[Some(turned), None], &[1.0, 0.0], &mut pose);
     assert_eq!(
         pose.translation, before.translation,
-        "turning the wrist does not move the room"
+        "turning the wrist does not move the container"
     );
     assert_eq!(
         pose.rotation, before.rotation,
-        "turning the wrist does not turn the room"
+        "turning the wrist does not turn the container"
     );
 
-    // Moving the hand does carry the room, and it stays facing the same way.
+    // Moving the hand does carry the container, and it stays facing the same way.
     let moved = HandPose {
         translation: turned.translation + Vec3::new(0.1, 0.0, 0.0),
         rotation: turned.rotation,
@@ -125,10 +125,10 @@ fn the_sticks_are_read_from_the_left_and_right_hands() {
     );
 }
 
-/// A stick turns the room where it stands, pushing the room's near face the
+/// A stick turns the container where it stands, pushing the container's near face the
 /// way the stick goes: right swings it right, and up tips it up.
 #[test]
-fn a_stick_turns_the_room_where_it_stands() {
+fn a_stick_turns_the_container_where_it_stands() {
     let still = CubePose {
         rotation: Quat::IDENTITY,
         ..Default::default()
@@ -143,7 +143,7 @@ fn a_stick_turns_the_room_where_it_stands() {
     );
     assert_eq!(
         turned.translation, still.translation,
-        "a turn spins the room where it stands, it does not move it"
+        "a turn spins the container where it stands, it does not move it"
     );
     let near_face = turned.rotation * Vec3::Z;
     assert!(
@@ -161,14 +161,14 @@ fn a_stick_turns_the_room_where_it_stands() {
     let near_face = tipped.rotation * Vec3::Z;
     assert!(
         near_face.y > 0.05,
-        "pushing the stick up tips the room's near face up: {near_face:?}"
+        "pushing the stick up tips the container's near face up: {near_face:?}"
     );
 }
 
-/// Both sticks do the same thing — turn the room — and neither moves it:
-/// moving the room is the squeeze's job, not a stick's.
+/// Both sticks do the same thing — turn the container — and neither moves it:
+/// moving the container is the squeeze's job, not a stick's.
 #[test]
-fn either_stick_turns_the_room_and_neither_moves_it() {
+fn either_stick_turns_the_container_and_neither_moves_it() {
     let still = CubePose::default();
 
     let mut left = still;
@@ -188,7 +188,7 @@ fn either_stick_turns_the_room_and_neither_moves_it() {
 
     assert!(
         left.rotation != still.rotation,
-        "the left stick turns the room"
+        "the left stick turns the container"
     );
     assert_eq!(
         left.rotation, right.rotation,
@@ -196,7 +196,7 @@ fn either_stick_turns_the_room_and_neither_moves_it() {
     );
     assert_eq!(
         left.translation, still.translation,
-        "and a turn moves the room nowhere"
+        "and a turn moves the container nowhere"
     );
     assert_eq!(right.translation, still.translation);
 
@@ -223,9 +223,9 @@ fn either_stick_turns_the_room_and_neither_moves_it() {
 }
 
 /// A stick resting near the middle or a frame with no time in it leaves the
-/// room exactly where it was.
+/// container exactly where it was.
 #[test]
-fn the_sticks_leave_the_room_alone_when_they_have_nothing_to_say() {
+fn the_sticks_leave_the_container_alone_when_they_have_nothing_to_say() {
     let still = CubePose::default();
     let resting = [
         Vec2::new(STICK_DEADZONE * 0.5, 0.0),
@@ -248,10 +248,10 @@ fn the_sticks_leave_the_room_alone_when_they_have_nothing_to_say() {
     assert_eq!(still_pose.rotation, still.rotation);
 }
 
-/// A held room can still be turned by a stick: the squeeze carries it while
+/// A held container can still be turned by a stick: the squeeze carries it while
 /// the stick turns it, and neither control undoes the other.
 #[test]
-fn a_stick_turns_the_room_while_a_hand_holds_it() {
+fn a_stick_turns_the_container_while_a_hand_holds_it() {
     let still = CubePose {
         translation: Vec3::new(0.2, 1.1, -0.5),
         rotation: Quat::from_rotation_y(0.3),
@@ -272,7 +272,7 @@ fn a_stick_turns_the_room_while_a_hand_holds_it() {
 
     assert_ne!(
         held.rotation, still.rotation,
-        "the stick turns the room while the squeeze holds it"
+        "the stick turns the container while the squeeze holds it"
     );
     assert_eq!(
         held.translation, still.translation,
@@ -281,11 +281,11 @@ fn a_stick_turns_the_room_while_a_hand_holds_it() {
 }
 
 /// The push is read in the player's own frame, not the play space's: with
-/// the player turned a quarter turn, an up push must still tip the room the
+/// the player turned a quarter turn, an up push must still tip the container the
 /// way they see it. Measured in the play space's fixed axes it tips about X,
-/// which — with the player turned or the room turned — is a sideways roll.
+/// which — with the player turned or the container turned — is a sideways roll.
 #[test]
-fn a_stick_turns_the_room_in_the_player_s_own_frame() {
+fn a_stick_turns_the_container_in_the_player_s_own_frame() {
     let still = CubePose {
         rotation: Quat::IDENTITY,
         ..Default::default()
@@ -296,7 +296,7 @@ fn a_stick_turns_the_room_in_the_player_s_own_frame() {
     let mut tipped = still;
     update_sticks(&[Vec2::ZERO, Vec2::new(0.0, 1.0)], facing, 0.1, &mut tipped);
     let (axis, angle) = (tipped.rotation * still.rotation.inverse()).to_axis_angle();
-    assert!(angle.abs() > 1e-3, "the up push turned the room");
+    assert!(angle.abs() > 1e-3, "the up push turned the container");
     assert!(
         axis.z.abs() > 0.95 && axis.x.abs() < 0.1,
         "an up push tips about the player's right (+Z), not the play space's \

@@ -6,7 +6,7 @@
 //! step by step in [`super::touches`] — carries out the commands that come back,
 //! and keeps every ball at the speed the design gives it. The one flight it
 //! flies itself is the last leg home (see [`fly_home`]): a ball that has left
-//! the room is flown in the play space, where the player working the room cannot
+//! the container is flown in the play space, where the player working the container cannot
 //! drag it off its line, and the turn it makes onto the run at the gun is a bend
 //! over the first of that leg rather than a corner at the window.
 
@@ -16,7 +16,7 @@ use draclyn::{PhysicsWorld3D, Quat, Vec3};
 use crate::sim::{BallCommand, BallReport, Phase};
 
 use super::balls::{self, Balls, ComingHome, SpeedCheck};
-use super::components::{CubePose, Game, RoomMotion};
+use super::components::{ContainerMotion, CubePose, Game};
 use super::touches::Touches;
 use super::tuning::*;
 
@@ -29,7 +29,7 @@ pub fn advance(world: &mut World, dt: f32) {
     for command in commands {
         apply(world, command);
     }
-    // The balls that have left the room: they are done with the cube, and the
+    // The balls that have left the container: they are done with the cube, and the
     // one leg home is flown here (see [`fly_home`]) rather than by the rules,
     // which only say when a ball is home.
     let home: Vec<u32> = world
@@ -45,7 +45,7 @@ pub fn advance(world: &mut World, dt: f32) {
     check_speeds(world, dt, &home);
 }
 
-/// Let a ball collide with the room while it is finding its way around it, and
+/// Let a ball collide with the container while it is finding its way around it, and
 /// stop it colliding once it is on its way home.
 ///
 /// A ball leaving through the window has left the cube: nothing out here should
@@ -58,25 +58,25 @@ fn sync_collision(world: &mut World, home: &[u32]) {
 
 /// Fly every ball on its way home, in the play space.
 ///
-/// A ball that has left the room is done with it, and the player is still
-/// working the room — with a hand, or with the sticks. A flight measured in the
-/// room's own space would be dragged around by that: a player who keeps turning
-/// the room can carry the gun around faster than a ball flies, and a ball that
+/// A ball that has left the container is done with it, and the player is still
+/// working the container — with a hand, or with the sticks. A flight measured in the
+/// container's own space would be dragged around by that: a player who keeps turning
+/// the container can carry the gun around faster than a ball flies, and a ball that
 /// cannot catch up never comes home, so the round never ends. The flight home
-/// is therefore measured in the play space, and it is absolute of how the room
+/// is therefore measured in the play space, and it is absolute of how the container
 /// is being worked: the ball is flown to the gun at its own speed, whatever the
-/// room does under it.
+/// container does under it.
 ///
-/// The room's own motion is what makes that a conversion rather than a step:
+/// The container's own motion is what makes that a conversion rather than a step:
 /// the body's world velocity is `rotation * v + drift`, so the velocity the
 /// body is given is the run at the gun with the drift taken back out of it.
 ///
-/// The run at the gun is not the way the ball leaves the room, though: it is
+/// The run at the gun is not the way the ball leaves the container, though: it is
 /// flying out of the window the way it arrived, and turning instantly onto the
 /// gun would be a corner in its path rather than a flight. It is bent round
 /// instead — the way it left, turned onto the run at the gun over
 /// [`HOME_TURN_SECS`] (see [`ComingHome`]) — and that bend is read in the play
-/// space like the rest of the leg, so a room the player is working under the
+/// space like the rest of the leg, so a container the player is working under the
 /// ball cannot swing it round.
 fn fly_home(world: &mut World, home: &[u32], dt: f32) {
     if home.is_empty() {
@@ -86,7 +86,7 @@ fn fly_home(world: &mut World, home: &[u32], dt: f32) {
         return;
     };
     let motion = world
-        .get_resource::<RoomMotion>()
+        .get_resource::<ContainerMotion>()
         .copied()
         .unwrap_or_default();
     let target = home_target(world);
@@ -106,7 +106,7 @@ fn fly_home(world: &mut World, home: &[u32], dt: f32) {
         let way = (target - at).normalize_or_zero();
         let drift = motion.velocity_at(pos);
         // The way the ball is flying: where the bend has got to, or — the frame
-        // it left the room — the bend it is about to start, read off the flight
+        // it left the container — the bend it is about to start, read off the flight
         // it arrived on. That is the one frame the ball's own velocity is still
         // the flight's, so it is the frame to take it from.
         let mut coming = world
@@ -121,9 +121,9 @@ fn fly_home(world: &mut World, home: &[u32], dt: f32) {
 
 /// The way a ball is flying, in the play space.
 ///
-/// The physics world's velocity is in the room's own axes, and the room may be
+/// The physics world's velocity is in the container's own axes, and the container may be
 /// being worked under the ball: the player's own way it is going is that
-/// velocity turned into the play space, with the room's motion of the point it
+/// velocity turned into the play space, with the container's motion of the point it
 /// is at added back. It is the same sum [`fly_home`] undoes when it hands the
 /// next frame's velocity back.
 fn play_way(world: &World, entity: Entity, rotation: Quat, drift: Vec3) -> Vec3 {
@@ -136,7 +136,7 @@ fn play_way(world: &World, entity: Entity, rotation: Quat, drift: Vec3) -> Vec3 
 
 /// Where a ball — and a collected pickup — comes home to, in the play space.
 ///
-/// The muzzle the rules carry is in the room's own space, and the room's pose
+/// The muzzle the rules carry is in the container's own space, and the container's pose
 /// is the one conversion between them. Both the last leg of a ball's flight and
 /// the collected pickup's own flight end here, so an extra ball and the reward
 /// that won it arrive at the same point: the gun.
@@ -155,7 +155,7 @@ pub fn home_target(world: &World) -> Vec3 {
 /// is held by hand — twice a second, and only when a ball has really drifted.
 ///
 /// A ball on its way home is left out: its speed is the flight home's own, and
-/// it is deliberately not the ball's nominal speed in the room's own space.
+/// it is deliberately not the ball's nominal speed in the container's own space.
 fn check_speeds(world: &mut World, dt: f32, home: &[u32]) {
     let nominal = world.resource::<Game>().0.ball_type.speed();
     let mut due = Vec::new();

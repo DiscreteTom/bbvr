@@ -409,9 +409,9 @@ fn a_laser_that_fired_is_gone_by_the_next_round() {
 /// The sweep that takes a device out and the scatter that grows the field are
 /// two halves of the one call that ends a round, so the cell a laser fired from
 /// can hold a block by the end of the frame — with no frame in between in which
-/// the room says it is empty.
+/// the container says it is empty.
 ///
-/// The room is the view's to draw cell by cell, and what stands in a cell is
+/// The container is the view's to draw cell by cell, and what stands in a cell is
 /// the whole of what the cell is: a block's collision, or a device's own
 /// drawing. A transition the field makes in one frame is one the view has to
 /// rebuild the cell for, which is what
@@ -422,7 +422,7 @@ fn a_round_can_grow_a_block_into_the_cell_a_laser_fired_from() {
     let at = (4, 4, 4);
     let away = (5, 5, 5);
 
-    // One round, played from the end it is written down at: the room holds
+    // One round, played from the end it is written down at: the container holds
     // everything but two cells, one of which is where a laser of this round
     // fired its last shot from.
     let round_ending = |seed: u64| {
@@ -455,7 +455,7 @@ fn a_round_can_grow_a_block_into_the_cell_a_laser_fired_from() {
 
     // The sweep leaves two cells, and the round's pickup and its first block
     // take one each, drawn one after the other. Which way round that falls is
-    // the room's own business; the test is about the round that lands the block
+    // the container's own business; the test is about the round that lands the block
     // in the laser's cell.
     let seed = (0..64)
         .find(|seed| {
@@ -471,7 +471,7 @@ fn a_round_can_grow_a_block_into_the_cell_a_laser_fired_from() {
     assert_eq!(
         sim.state,
         State::Lost,
-        "and its scatter filled the room's last cell"
+        "and its scatter filled the container's last cell"
     );
     assert!(
         matches!(sim.field.get(at.0, at.1, at.2), Entry::Block(_)),
@@ -642,9 +642,9 @@ fn the_anti_loop_s_own_scrambler_leaves_the_ball_it_threw_off_alone() {
 }
 
 #[test]
-fn the_anti_loop_waits_for_a_ball_to_be_in_the_room() {
+fn the_anti_loop_waits_for_a_ball_to_be_in_the_container() {
     let mut sim = at_rest_sim();
-    // A ball on its way in from a room the player holds far away, with the
+    // A ball on its way in from a container the player holds far away, with the
     // count already long past the timeout: there is nothing out there for the
     // cube to nudge, and nowhere legal for a scrambler to go.
     sim.since_impact = LOOP_TIMEOUT * 4.0;
@@ -662,7 +662,7 @@ fn the_anti_loop_waits_for_a_ball_to_be_in_the_room() {
         !sim.events
             .iter()
             .any(|event| matches!(event, Event::Scrambled { .. })),
-        "a ball still outside the room is left alone"
+        "a ball still outside the container is left alone"
     );
     assert_eq!(
         sim.balls[0].phase,

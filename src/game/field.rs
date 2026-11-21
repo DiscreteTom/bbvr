@@ -1,7 +1,7 @@
 //! Drawing the field: one mesh per cell, and one pass to keep them in step.
 //!
 //! Every cell mesh is a child of the cube's root, so the whole field moves and
-//! turns with the room for free — the simulation never has to know the room was
+//! turns with the container for free — the simulation never has to know the container was
 //! turned at all.
 
 use draclyn::ecs::prelude::{Component, Entity, World};
@@ -136,7 +136,7 @@ fn spawn_cell(world: &mut World, at: usize, entry: Entry) -> Entity {
                     },
                     Cell((i, j, k)),
                     Transform {
-                        // Authored in the cube's own space, like the room's
+                        // Authored in the cube's own space, like the container's
                         // slabs and the balls: the physical world never moves.
                         translation: center,
                         ..Default::default()
@@ -147,7 +147,7 @@ fn spawn_cell(world: &mut World, at: usize, entry: Entry) -> Entity {
         Entry::Device(device) => {
             // A device has no volume, so it is not in the physics world at all:
             // it is something the rules look for in the cell a ball crosses
-            // into. Its mesh is art, and stays a child of the room.
+            // into. Its mesh is art, and stays a child of the container.
             let entity = spawn_device(world, center, device);
             if let Some(parent) = world.get_resource::<RigRefs>().map(|refs| refs.cube.root) {
                 world.entity_mut(entity).insert(ChildOf(parent));
@@ -277,8 +277,8 @@ mod tests {
         let mut world = world_with(1);
         // The field is drawn by one mesh, which has to be in the world for the
         // block to have anything to be drawn with.
-        let room = world.spawn(()).id();
-        crate::game::blocks::spawn(&mut world, room);
+        let container = world.spawn(()).id();
+        crate::game::blocks::spawn(&mut world, container);
         {
             let mut game = world.resource_mut::<Game>();
             game.0.field.clear();
@@ -336,7 +336,7 @@ mod tests {
     /// What stood there last time is what says whether the entity is a block's.
     /// Reading only the new entry — a block where anything stood is a block
     /// that is being hit, and is left in place — left the device standing in the
-    /// cell the block took: the room drew the laser's sphere and bars inside
+    /// cell the block took: the container drew the laser's sphere and bars inside
     /// that block, and the block was never given the collision that is the whole
     /// of the entity a block is.
     #[test]
@@ -351,8 +351,8 @@ mod tests {
 
         sync(&mut world);
 
-        let device =
-            world.resource::<Views>().cells[idx(4, 4, 4)].expect("the laser stands in the room");
+        let device = world.resource::<Views>().cells[idx(4, 4, 4)]
+            .expect("the laser stands in the container");
         assert!(
             world.get::<Mesh3D>(device).is_some(),
             "a device is drawn with a mesh of its own"
@@ -366,8 +366,8 @@ mod tests {
             world.get_entity(device).is_err(),
             "the laser the block grew over is gone, drawing and all"
         );
-        let block =
-            world.resource::<Views>().cells[idx(4, 4, 4)].expect("the block stands in the room");
+        let block = world.resource::<Views>().cells[idx(4, 4, 4)]
+            .expect("the block stands in the container");
         assert!(
             world.get::<Mesh3D>(block).is_none(),
             "and what stands there is the block, not the device: the field \

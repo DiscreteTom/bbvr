@@ -163,7 +163,7 @@ pub fn entered_device(field: &Field, from: Vec3, to: Vec3) -> Option<(i32, i32, 
 /// Find the first free cell ahead of a stalled ball, for the anti-loop
 /// intervention. Returns `None` when the whole search runs into solid cells.
 ///
-/// Only the inner room counts: the layer around it is the ball's own flight
+/// Only the inner container counts: the layer around it is the ball's own flight
 /// space, and nothing is ever placed there.
 pub fn free_cell_ahead(field: &Field, ball: &Ball) -> Option<(i32, i32, i32)> {
     for n in 0..=LOOP_SEARCH_CELLS {
@@ -221,11 +221,11 @@ mod tests {
     fn the_anti_loop_looks_only_inside_the_field() {
         let field = Field::new();
         let mut ball = Ball::with_ball_type(0, Vec3::ZERO, Vec3::Z, BallType::Standard);
-        // A ball in the inner room's first cell has empty room ahead of it.
+        // A ball in the inner container's first cell has empty space ahead of it.
         ball.pos = cell_center(INNER_MIN, INNER_MIN, INNER_MIN);
         assert!(free_cell_ahead(&field, &ball).is_some());
 
-        // A ball out in the room's own layer has nothing legal ahead of it: the
+        // A ball out in the container's own layer has nothing legal ahead of it: the
         // intervention never places anything out there.
         ball.pos = cell_center(0, INNER_MIN, INNER_MIN);
         assert_eq!(free_cell_ahead(&field, &ball), None);

@@ -1,6 +1,6 @@
 //! The fade between a run and the panel standing in front of it.
 //!
-//! Every phase of the game is two layers: the **run** — the room, its field, its
+//! Every phase of the game is two layers: the **run** — the container, its field, its
 //! numbers, the gun and the balls — and the
 //! **panel** over it, which is the pause menu, the menu at the title or the
 //! summary. Which of the two is drawn is the phase's word (see [`super::flow`]),
@@ -13,7 +13,7 @@
 //! | Title, Over | — | the menu, or the summary, in its place |
 //!
 //! **The pause menu stands over the run, not in place of it.** A paused run is
-//! still there — the room held exactly where the pause caught it — and the
+//! still there — the container held exactly where the pause caught it — and the
 //! player deciding whether to carry on is looking at it, so it stays drawn
 //! behind the panel. The title and the summary are the other case: nothing is
 //! being played there, so the run steps aside rather than sitting between the
@@ -21,7 +21,7 @@
 //!
 //! **One of the two moves at a time, and the one going out moves first.** A
 //! switch that moves both at once puts two half-drawn layers on screen in the
-//! same frame — a half-transparent menu over a half-transparent room — and the
+//! same frame — a half-transparent menu over a half-transparent container — and the
 //! middle of it reads as one washed-together double instead of as one thing
 //! leaving and another arriving. Where a panel does stand over the run, the run
 //! holds at full and only the panel moves, which is what makes the pause menu
@@ -30,10 +30,10 @@
 //! **The fade is the two layers' own opacity, not a veil over them.** The
 //! obvious way to cross from one screen to the next — draw a black rectangle
 //! over the frame, swap behind it, take it away — is the one thing this game
-//! cannot do: in passthrough AR the app draws over the player's own room, and a
+//! cannot do: in passthrough AR the app draws over the physical environment, and a
 //! black veil is a black veil stretched across it. A moment in which neither
 //! layer is drawn is nothing at all rather than black, and in AR that is the
-//! player's own room showing through.
+//! physical environment showing through.
 //!
 //! The two are carried by [`Modulate`]: whatever wears [`PanelRoot`] is drawn at
 //! [`panel_alpha`] and the run at [`run_alpha`]. Nothing else in the game sets a
@@ -156,7 +156,7 @@ fn targets(phase: flow::Run) -> (f32, f32) {
 ///
 /// Nothing is written when the node already wears the value: a `Modulate`
 /// written every frame would re-resolve the whole subtree every frame, and this
-/// is called for the room, the gun and every ball the player has out.
+/// is called for the container, the gun and every ball the player has out.
 pub fn apply(world: &mut World, entity: Entity, alpha: f32) {
     let wanted = (alpha < 1.0).then(|| Modulate::alpha(alpha.max(0.0)));
     if world.get::<Modulate>(entity).copied() == wanted {

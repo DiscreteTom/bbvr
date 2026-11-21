@@ -67,7 +67,7 @@ impl Default for ScramblerIcon {
     }
 }
 
-/// One scrambler's arrows: the quad, and where the scrambler is in the room's
+/// One scrambler's arrows: the quad, and where the scrambler is in the container's
 /// own space.
 #[derive(Component, Clone, Copy, Debug)]
 pub struct ScramblerMark {
@@ -77,7 +77,7 @@ pub struct ScramblerMark {
 
 /// Give a scrambler the arrows it wears.
 ///
-/// `center` is the scrambler's place in the room's own space, which is what
+/// `center` is the scrambler's place in the container's own space, which is what
 /// later says which side of it the marker has to stand on to be read from where
 /// the player is.
 pub fn dress(world: &mut World, device: Entity, center: Vec3) {
@@ -88,7 +88,7 @@ pub fn dress(world: &mut World, device: Entity, center: Vec3) {
         // The back of the marker faces into the scrambler, and a mirrored
         // marker seen through the ball would be worse than none.
         .single_sided();
-    // A marker is a readout rather than a surface: how the room's one light
+    // A marker is a readout rather than a surface: how the container's one light
     // falls on it never changes what it says.
     mesh.unlit = true;
     let reach = scrambler_radius() + SCRAMBLER_MARKER_LIFT;
@@ -210,7 +210,7 @@ mod tests {
     use crate::game::components::{Aim, CubePose};
     use draclyn::Quat;
 
-    /// A room with one scrambler in the middle of it, and a player in front.
+    /// A container with one scrambler in the middle of it, and a player in front.
     fn world_with_scrambler() -> (World, Entity) {
         let mut world = World::new();
         world.insert_resource(ScramblerIcon::new());
@@ -325,10 +325,10 @@ mod tests {
         );
     }
 
-    /// The marker follows the room: turning the cube turns the marker with it
+    /// The marker follows the container: turning the cube turns the marker with it
     /// rather than leaving it stuck to a face.
     #[test]
-    fn a_turned_room_turns_the_marker_with_it() {
+    fn a_turned_container_turns_the_marker_with_it() {
         let (mut world, device) = world_with_scrambler();
         let label = label_of(&world, device);
         world.resource_mut::<CubePose>().rotation = Quat::from_rotation_y(1.1);
@@ -347,7 +347,7 @@ mod tests {
         let to_eye = (head - at).normalize();
         assert!(
             (placed - at).normalize().dot(to_eye) > 0.999,
-            "the room's own turn is taken back out of the marker's step"
+            "the container's own turn is taken back out of the marker's step"
         );
     }
 }

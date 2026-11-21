@@ -231,7 +231,7 @@ fn main_menu_leaves_the_run_and_goes_back_to_the_title() {
 }
 
 #[test]
-fn the_title_does_not_reuse_the_pause_menu_pose_after_leaving_the_room() {
+fn the_title_does_not_reuse_the_pause_menu_pose_after_leaving_the_container() {
     let mut app = pause_app();
     flow::set(&mut app.world, Run::Playing);
     let camera = {
@@ -287,7 +287,7 @@ fn the_title_does_not_reuse_the_pause_menu_pose_after_leaving_the_room() {
     );
     assert!(
         (title.translation - pause_at.translation).length() > 0.5,
-        "the title does not inherit the pause menu's gameplay-room pose"
+        "the title does not inherit the pause menu's gameplay-container pose"
     );
 }
 
@@ -336,11 +336,11 @@ fn the_pause_menu_is_summoned_in_front_of_the_player() {
     );
 }
 
-/// The panel is small on purpose: it stands over the room the player stopped,
+/// The panel is small on purpose: it stands over the container the player stopped,
 /// and a panel of the game's full size would cover it. What it is drawn at is a
 /// little under half of the screens that are read *instead of* the game.
 #[test]
-fn the_panel_is_small_enough_to_stand_over_the_room() {
+fn the_panel_is_small_enough_to_stand_over_the_container() {
     let mut app = pause_app();
     flow::set(&mut app.world, Run::Playing);
     press_the_menu_button(&mut app.world);
@@ -353,12 +353,12 @@ fn the_panel_is_small_enough_to_stand_over_the_room() {
         UiTarget::panel(CANVAS, PAUSE_METERS),
         "the panel is presented at the pause menu's own size"
     );
-    // What it is drawn at is what decides whether the room is read around it: a
+    // What it is drawn at is what decides whether the container is read around it: a
     // little under half of the screens that are read *instead of* the game.
     let drawn_at = presenter.target.size_meters().expect("a world panel");
     assert!(
         drawn_at.x < METERS.x * 0.5 && drawn_at.y < METERS.y * 0.4,
-        "so the room is read around and below it: {drawn_at:?}"
+        "so the container is read around and below it: {drawn_at:?}"
     );
 }
 

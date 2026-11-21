@@ -2,8 +2,8 @@
 //!
 //! A break is a one-shot 3D particle burst at the broken cell. It is deliberately
 //! short and compact: bright enough to register through the cube's window, but
-//! damped before the sparks can cross into the neighbouring part of the room.
-//! The emitter lives in the room's own space, so working the room carries the
+//! damped before the sparks can cross into the neighbouring part of the container.
+//! The emitter lives in the container's own space, so working the container carries the
 //! burst with the blocks it belongs to.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
@@ -27,11 +27,11 @@ pub fn busy(world: &World) -> bool {
         .is_some_and(|bursts| !bursts.active.is_empty())
 }
 
-/// Start one break burst at `cell`, parented to the room's root.
-pub(crate) fn start(world: &mut World, room: Entity, cell: (i32, i32, i32)) {
+/// Start one break burst at `cell`, parented to the container's root.
+pub(crate) fn start(world: &mut World, container: Entity, cell: (i32, i32, i32)) {
     start_at(
         world,
-        Some(room),
+        Some(container),
         cell_center(cell.0, cell.1, cell.2),
         seed_at(cell),
     );
@@ -136,15 +136,15 @@ mod tests {
     #[test]
     fn a_break_starts_a_short_compact_burst_at_its_cell() {
         let mut world = World::new();
-        let room = world.spawn(Transform::default()).id();
+        let container = world.spawn(Transform::default()).id();
 
-        start(&mut world, room, (4, 5, 6));
+        start(&mut world, container, (4, 5, 6));
 
         let mut emitters = QueryState::<(&Particles3D, &Transform)>::new(&mut world);
         let (particles, transform) = emitters.iter(&world).next().expect("a burst was spawned");
         assert_eq!(transform.translation, cell_center(4, 5, 6));
         assert!(particles.one_shot, "the burst fires once");
-        assert!(particles.local_coords, "it stays with the room");
+        assert!(particles.local_coords, "it stays with the container");
         assert_eq!(particles.explosiveness_ratio, 1.0);
         assert_eq!(
             particles.lifetime_randomness, 0.0,
@@ -158,8 +158,8 @@ mod tests {
     #[test]
     fn a_finished_burst_takes_its_emitter_with_it() {
         let mut world = World::new();
-        let room = world.spawn(Transform::default()).id();
-        start(&mut world, room, (4, 5, 6));
+        let container = world.spawn(Transform::default()).id();
+        start(&mut world, container, (4, 5, 6));
 
         update(&mut world, BREAK_BURST_SECS + BREAK_BURST_CLEANUP_PAD);
 

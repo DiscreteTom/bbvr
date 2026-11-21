@@ -28,12 +28,12 @@ pub struct MuzzleBursts {
     next_seed: u32,
 }
 
-/// Start one burst at `at`, in the room's own space.
+/// Start one burst at `at`, in the container's own space.
 ///
 /// `dir` is the locked volley direction for a fired ball and is ignored for a
 /// returning one, whose burst sprays in every direction.
-pub(crate) fn start(world: &mut World, room: Entity, moment: Moment, at: Vec3, dir: Vec3) {
-    start_burst(world, Some(room), moment, at, dir);
+pub(crate) fn start(world: &mut World, container: Entity, moment: Moment, at: Vec3, dir: Vec3) {
+    start_burst(world, Some(container), moment, at, dir);
 }
 
 /// Start one burst at a world position. `parent` keeps the burst attached to a
@@ -177,14 +177,14 @@ mod tests {
     #[test]
     fn every_ball_gets_a_yellow_fire_burst_and_a_blue_home_burst() {
         let mut world = World::new();
-        let room = world.spawn(Transform::default()).id();
+        let container = world.spawn(Transform::default()).id();
         let first = Vec3::new(0.0, 0.0, -0.8);
         let second = Vec3::new(0.1, 0.0, -0.8);
         let home = Vec3::new(0.1, 0.2, -0.8);
 
-        start(&mut world, room, Moment::Fired, first, Vec3::Z);
-        start(&mut world, room, Moment::Fired, second, Vec3::Z);
-        start(&mut world, room, Moment::Home, home, Vec3::ZERO);
+        start(&mut world, container, Moment::Fired, first, Vec3::Z);
+        start(&mut world, container, Moment::Fired, second, Vec3::Z);
+        start(&mut world, container, Moment::Home, home, Vec3::ZERO);
 
         let drawn = bursts(&mut world);
         assert_eq!(drawn.len(), 3, "two shots and one return, one burst each");
@@ -196,13 +196,16 @@ mod tests {
     #[test]
     fn a_fired_burst_follows_the_ball_down_the_shot() {
         let mut world = World::new();
-        let room = world.spawn(Transform::default()).id();
-        start(&mut world, room, Moment::Fired, Vec3::ZERO, Vec3::X);
+        let container = world.spawn(Transform::default()).id();
+        start(&mut world, container, Moment::Fired, Vec3::ZERO, Vec3::X);
 
         let mut emitters = QueryState::<(&Particles3D, &Transform)>::new(&mut world);
         let (particles, transform) = emitters.iter(&world).next().expect("a burst");
         assert!(particles.one_shot);
-        assert!(particles.local_coords, "the room carries the burst with it");
+        assert!(
+            particles.local_coords,
+            "the container carries the burst with it"
+        );
         assert_eq!(particles.explosiveness_ratio, 1.0);
         assert_eq!(particles.material.spread_deg, FIRE_BURST_SPREAD);
         assert!(
@@ -214,8 +217,8 @@ mod tests {
     #[test]
     fn a_finished_muzzle_burst_takes_its_emitter_with_it() {
         let mut world = World::new();
-        let room = world.spawn(Transform::default()).id();
-        start(&mut world, room, Moment::Home, Vec3::ZERO, Vec3::ZERO);
+        let container = world.spawn(Transform::default()).id();
+        start(&mut world, container, Moment::Home, Vec3::ZERO, Vec3::ZERO);
 
         update(&mut world, MUZZLE_BURST_SECS + MUZZLE_BURST_CLEANUP_PAD);
 

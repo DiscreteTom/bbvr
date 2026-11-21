@@ -1,7 +1,7 @@
 //! The balls in flight: one physics body and one mesh per ball.
 //!
 //! A ball is a dynamic body in the cube's own space. The physics engine flies
-//! it — straight, off the room's five closed faces, off the blocks — and the
+//! it — straight, off the container's five closed faces, off the blocks — and the
 //! view draws it wherever the engine says it is. The rules never touch its
 //! pose; they read it back each frame (see [`super::rules`]).
 //!
@@ -151,7 +151,7 @@ pub fn steer(world: &mut World, id: u32, dir: Vec3, speed: f32) {
 }
 
 /// Keep each ball's look in step with its phase: balls on their way home are
-/// visibly dimmed, while balls still working through the room keep their
+/// visibly dimmed, while balls still working through the container keep their
 /// normal colour and glow.
 pub fn update_recall_look(world: &mut World) {
     let (ball_type, home) = {
@@ -193,9 +193,9 @@ pub fn update_recall_look(world: &mut World) {
 ///
 /// A scrambler and the speed check both fly a ball along a direction at the
 /// ball's own speed, and go through [`steer`]. The last leg home is the one
-/// flight measured in the play space rather than the room's own, so it is the
-/// one caller that needs the whole velocity: take the room's own motion out of
-/// the run at the gun and hand the rest over in the room's own axes (see the
+/// flight measured in the play space rather than the container's own, so it is the
+/// one caller that needs the whole velocity: take the container's own motion out of
+/// the run at the gun and hand the rest over in the container's own axes (see the
 /// game's `rules::fly_home`).
 pub fn fly(world: &mut World, id: u32, velocity: Vec3) {
     let Some(entity) = world.resource::<Balls>().entity(id) else {
@@ -207,7 +207,7 @@ pub fn fly(world: &mut World, id: u32, velocity: Vec3) {
     physics.set_velocity(entity, velocity, Vec3::ZERO);
 }
 
-/// Start or stop a ball colliding with the room and the blocks.
+/// Start or stop a ball colliding with the container and the blocks.
 ///
 /// A ball on its way home is done with the cube: it has left through the
 /// window, and nothing out here should be able to turn it around.
@@ -248,16 +248,16 @@ pub struct SpeedCheck(f32);
 /// How far round its bend a ball on its way home has come.
 ///
 /// The last leg of a ball's journey is not the physics world's: the rules say
-/// when a ball has left the room and when it is home, and the game flies it in
+/// when a ball has left the container and when it is home, and the game flies it in
 /// between (see [`super::rules`]). This is the shape of that flight — the way
-/// the ball was going when it left the room, and how long it has been coming
+/// the ball was going when it left the container, and how long it has been coming
 /// round since.
 #[derive(Component, Clone, Copy, Debug)]
 pub struct ComingHome {
-    /// The way the ball was flying when it left the room, in the play space.
+    /// The way the ball was flying when it left the container, in the play space.
     ///
     /// The bend starts from here, which is what makes it the player's own: a
-    /// flight read off the room's own axes would swing round with the room the
+    /// flight read off the container's own axes would swing round with the container the
     /// player is working under it.
     launch: Vec3,
     /// How long it has been on its way home.
@@ -265,7 +265,7 @@ pub struct ComingHome {
 }
 
 impl ComingHome {
-    /// A ball that has just left the room, flying `launch` in the play space.
+    /// A ball that has just left the container, flying `launch` in the play space.
     pub fn leaving(launch: Vec3) -> Self {
         Self {
             launch: launch.normalize_or_zero(),
@@ -275,9 +275,9 @@ impl ComingHome {
 
     /// Count the flight on by `dt`, and hand back the way the ball is going now.
     ///
-    /// That is the way it left the room, turned toward `way` — the run at the
+    /// That is the way it left the container, turned toward `way` — the run at the
     /// gun, both in the play space — over [`HOME_TURN_SECS`]. The turn is eased
-    /// at each end, so the ball leaves the room still flying the way it was,
+    /// at each end, so the ball leaves the container still flying the way it was,
     /// with no corner at the handoff, and settles onto the run at the gun rather
     /// than arriving at it still turning.
     pub fn turn(&mut self, way: Vec3, dt: f32) -> Vec3 {

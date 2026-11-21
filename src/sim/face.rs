@@ -1,4 +1,4 @@
-//! The six faces of the cube room.
+//! The six faces of the cube container.
 //!
 //! Exactly one face is open at a time: the window. It is the face the player
 //! shot through this round. Balls pass through the window in both directions

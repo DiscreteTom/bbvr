@@ -1,8 +1,8 @@
-//! The run information above the room and operation prompt below it.
+//! The run information above the container and operation prompt below it.
 //!
-//! One panel carries the round number, run timer, room fill, score and
-//! smashed-block count. A second, smaller panel below the room carries the
-//! controls. Both sit on the sphere circumscribing the room and turn square-on
+//! One panel carries the round number, run timer, container fill, score and
+//! smashed-block count. A second, smaller panel below the container carries the
+//! controls. Both sit on the sphere circumscribing the container and turn square-on
 //! to the camera. Only the two `+M` labels grow when a flying block arrives;
 //! the merged panel wears a matching background pulse while its total labels
 //! stay fixed.
@@ -13,25 +13,25 @@ use draclyn::{I18nKey, ProgressBar, UiText, Vec3};
 use crate::game::components::Game;
 use crate::game::i18n::{self, Key};
 use crate::game::tuning::{
-    ROOM_PANEL_TEXT_COLOR, ROOM_PROMPT_COLOR, ROOM_STAT_PULSE_MIN_GAP_SECS, ROOM_STAT_PULSE_PEAK,
-    ROOM_STAT_PULSE_SECS,
+    CONTAINER_PANEL_TEXT_COLOR, CONTAINER_PROMPT_COLOR, CONTAINER_STAT_PULSE_MIN_GAP_SECS,
+    CONTAINER_STAT_PULSE_PEAK, CONTAINER_STAT_PULSE_SECS,
 };
 use crate::sim::options::Language;
-use crate::sim::tuning::ROOM_CAPACITY;
+use crate::sim::tuning::CONTAINER_CAPACITY;
 use crate::sim::Sim;
 
 mod layout;
 
 /// The merged run panel, the operation prompt, and the labels they write.
 #[derive(Resource, Clone, Copy, Debug)]
-pub struct RoomScore {
-    /// The room the panels belong to.
-    pub room: Entity,
-    /// The merged run panel above the room.
+pub struct ContainerScore {
+    /// The container the panels belong to.
+    pub container: Entity,
+    /// The merged run panel above the container.
     pub hud_root: Entity,
     /// The merged panel's background.
     pub hud_panel: Entity,
-    /// The controls panel below the room.
+    /// The controls panel below the container.
     pub prompt_root: Entity,
     pub prompt_panel: Entity,
     pub score_text: Entity,
@@ -112,12 +112,12 @@ pub fn stats(sim: &Sim, shown_score: u64, shown_smashed: u64, language: Language
     }
 }
 
-/// Attach both panels to the room's draw subtree so they move and fade with the
+/// Attach both panels to the container's draw subtree so they move and fade with the
 /// run.
-pub fn spawn(world: &mut World, room: Entity) -> RoomScore {
-    let panels = layout::spawn(world, room);
-    RoomScore {
-        room,
+pub fn spawn(world: &mut World, container: Entity) -> ContainerScore {
+    let panels = layout::spawn(world, container);
+    ContainerScore {
+        container,
         hud_root: panels.hud_root,
         hud_panel: panels.hud_panel,
         prompt_root: panels.prompt_root,
@@ -139,7 +139,7 @@ pub fn spawn(world: &mut World, room: Entity) -> RoomScore {
 
 /// Write this frame's values, the prompt, and both panel poses.
 pub fn update(world: &mut World, dt: f32) {
-    let Some(panel) = world.get_resource::<RoomScore>().copied() else {
+    let Some(panel) = world.get_resource::<ContainerScore>().copied() else {
         return;
     };
     let language = i18n::language_of(world);
@@ -159,7 +159,7 @@ pub fn update(world: &mut World, dt: f32) {
             progress.value = value;
         }
     }
-    let percent = (filled.saturating_mul(100) / ROOM_CAPACITY).min(100);
+    let percent = (filled.saturating_mul(100) / CONTAINER_CAPACITY).min(100);
     let progress_content = format!("{percent}%");
     if let Some(mut progress_text) = world.get_mut::<UiText>(panel.progress_text) {
         if progress_text.content != progress_content {
@@ -171,8 +171,8 @@ pub fn update(world: &mut World, dt: f32) {
         if text.content != readout_content {
             text.content = readout_content;
         }
-        if text.color != Some(ROOM_PANEL_TEXT_COLOR) {
-            text.color = Some(ROOM_PANEL_TEXT_COLOR);
+        if text.color != Some(CONTAINER_PANEL_TEXT_COLOR) {
+            text.color = Some(CONTAINER_PANEL_TEXT_COLOR);
         }
     }
     let content = Key::Controls.tr(language).into_owned();
@@ -180,8 +180,8 @@ pub fn update(world: &mut World, dt: f32) {
         if text.content != content {
             text.content = content;
         }
-        if text.color != Some(ROOM_PROMPT_COLOR) {
-            text.color = Some(ROOM_PROMPT_COLOR);
+        if text.color != Some(CONTAINER_PROMPT_COLOR) {
+            text.color = Some(CONTAINER_PROMPT_COLOR);
         }
     }
     for (entity, content) in [
@@ -208,7 +208,7 @@ pub(crate) fn anchor(world: &World) -> Option<Vec3> {
 /// Hold one block-hit point and, for a destroying hit, its smashed block back
 /// until the flying block reaches the merged run panel.
 pub(crate) fn begin_score(world: &mut World, destroyed: bool) {
-    if let Some(mut panel) = world.get_resource_mut::<RoomScore>() {
+    if let Some(mut panel) = world.get_resource_mut::<ContainerScore>() {
         panel.pending_score = panel.pending_score.saturating_add(1);
         if destroyed {
             panel.pending_smashed = panel.pending_smashed.saturating_add(1);
@@ -218,7 +218,7 @@ pub(crate) fn begin_score(world: &mut World, destroyed: bool) {
 
 /// Let one arrived block-hit reach the first panel's displayed values.
 pub(crate) fn credit_score(world: &mut World, destroyed: bool) {
-    if let Some(mut panel) = world.get_resource_mut::<RoomScore>() {
+    if let Some(mut panel) = world.get_resource_mut::<ContainerScore>() {
         panel.pending_score = panel.pending_score.saturating_sub(1);
         if destroyed {
             panel.pending_smashed = panel.pending_smashed.saturating_sub(1);
@@ -228,9 +228,9 @@ pub(crate) fn credit_score(world: &mut World, destroyed: bool) {
     }
 }
 
-/// Forget held-back values when a new run replaces the room.
+/// Forget held-back values when a new run replaces the container.
 pub(crate) fn reset_pending(world: &mut World) {
-    if let Some(mut panel) = world.get_resource_mut::<RoomScore>() {
+    if let Some(mut panel) = world.get_resource_mut::<ContainerScore>() {
         panel.pending_score = 0;
         panel.pending_smashed = 0;
         panel.score_pulse = None;
@@ -239,13 +239,13 @@ pub(crate) fn reset_pending(world: &mut World) {
 }
 
 fn request_pulse(elapsed: &mut Option<f32>) {
-    if elapsed.is_none_or(|elapsed| elapsed >= ROOM_STAT_PULSE_MIN_GAP_SECS) {
+    if elapsed.is_none_or(|elapsed| elapsed >= CONTAINER_STAT_PULSE_MIN_GAP_SECS) {
         *elapsed = Some(0.0);
     }
 }
 
 fn advance_pulses(world: &mut World, dt: f32) -> (f32, f32) {
-    let Some(mut panel) = world.get_resource_mut::<RoomScore>() else {
+    let Some(mut panel) = world.get_resource_mut::<ContainerScore>() else {
         return (1.0, 1.0);
     };
     (
@@ -260,17 +260,17 @@ fn advance_pulse(slot: &mut Option<f32>, dt: f32) -> f32 {
     };
     *elapsed += dt;
     let elapsed = *elapsed;
-    let progress = (elapsed / ROOM_STAT_PULSE_SECS).clamp(0.0, 1.0);
+    let progress = (elapsed / CONTAINER_STAT_PULSE_SECS).clamp(0.0, 1.0);
     if progress >= 1.0 {
         *slot = None;
         return 1.0;
     }
     let peak_at = 0.3;
     if progress < peak_at {
-        1.0 + (ROOM_STAT_PULSE_PEAK - 1.0) * smooth(progress / peak_at)
+        1.0 + (CONTAINER_STAT_PULSE_PEAK - 1.0) * smooth(progress / peak_at)
     } else {
-        ROOM_STAT_PULSE_PEAK
-            + (1.0 - ROOM_STAT_PULSE_PEAK) * smooth((progress - peak_at) / (1.0 - peak_at))
+        CONTAINER_STAT_PULSE_PEAK
+            + (1.0 - CONTAINER_STAT_PULSE_PEAK) * smooth((progress - peak_at) / (1.0 - peak_at))
     }
 }
 

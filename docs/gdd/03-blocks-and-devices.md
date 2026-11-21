@@ -55,13 +55,13 @@ How the player reads hit points:
 - **A block nothing can see is not drawn at all.** Six blocks packed around one
   leave it walled in on every side, and the slot between two touching blocks is
   2.8 mm of nothing: not one of its faces is ever in view. It is still there —
-  the ball bounces off it, the run counts it, the room is as full as it looks —
-  it is simply not part of the picture. In a room that has filled up, half the
+  the ball bounces off it, the run counts it, the container is as full as it looks —
+  it is simply not part of the picture. In a container that has filled up, half the
   field is behind the rest of it.
-- **A number never lies on its side.** The room is turned in the player's hands,
-  so a number cannot simply be pasted into the room's own frame: it is set in
+- **A number never lies on its side.** The container is turned in the player's hands,
+  so a number cannot simply be pasted into the container's own frame: it is set in
   the face it belongs to and rolled about that face's normal until its up is
-  the player's up, whatever the room is doing.
+  the player's up, whatever the container is doing.
 - **Material** is what the impact sounds like. Every block is the same material,
   so every hit is one voice: no two hits land on exactly the same pitch, and a
   shot's run of impacts rises as a phrase, which is what tells the player how a
@@ -93,7 +93,7 @@ Two consequences the design depends on:
   cannot show.
 
 The hit-point curve is shared by both modes. An arcade run has no round limit
-after the cap and goes on as long as the room has an empty cell, with every new
+after the cap and goes on as long as the container has an empty cell, with every new
 block at 99 hit points. Endless also keeps generating at 99 hit points, though
 its 900-cell gate eventually stops new material.
 
@@ -195,13 +195,13 @@ keeps flying keeps hitting.
 ### Ball pickup
 
 - Up to one appears per round. Once the run's magazine plus pickups still
-  waiting in the room reach 99 total balls, no more are generated.
+  waiting in the container reach 99 total balls, no more are generated.
 - It is white, the same colour as the standard ball, and it is the only
   guaranteed pickup in the cube.
 - It wears what it gives: a `+1` standing on its own surface, on the side the
   player is looking from and square on to their line of sight, so the ball it
   belongs to can never cover the text and the marker says what the device is
-  however the room is being held.
+  however the container is being held.
 - It continuously gives off a small white-to-clear sparkle. The effect uses the
   same visual language as a block break but starts on a 2.1 cm shell just
   outside the pickup and moves much more slowly, so it reads as alive without
@@ -215,7 +215,7 @@ keeps flying keeps hitting.
 - The extra ball is live from the next round.
 - It disappears once collected.
 - The pickup stays where the scatter put it: it is not consumed by time, and it
-  does not move on its own as later rounds fill the room around it.
+  does not move on its own as later rounds fill the container around it.
 
 While the limit has not been reached, the pickup is guaranteed and the player's
 power grows at a predictable rate as long as they make the effort to reach it.
@@ -277,8 +277,8 @@ The cube has one intervention, and this is it.
 - If the ball has not hit anything for a set period, a scrambler is placed
   directly on the ball's path and the ball is scattered — the same cone around
   the same line a scrambler would scatter it into.
-- The count only runs while a ball is in the room. The intervention is the
-  room's, so a ball still on its way in from a room the player holds far away —
+- The count only runs while a ball is in the container. The intervention is the
+  container's, so a ball still on its way in from a container the player holds far away —
   or one on its way home — is left alone, and there is nothing legal to place
   out there anyway. The count waits with the ball, so it gets the whole period
   once it arrives.
@@ -301,13 +301,13 @@ stopped making progress.
 
 - One scatter is generated per round. The field takes empty cells wherever they
   are: a batch of blocks, plus the round's devices, each dropped into a cell
-  picked at random from the inner room's empty cells. In arcade the batch opens
+  picked at random from the inner container's empty cells. In arcade the batch opens
   at eight blocks and doubles every ten rounds, up to 128, so a later round
-  crowds the room faster than an early one. In endless it is always 32 blocks.
+  crowds the container faster than an early one. In endless it is always 32 blocks.
   A cell that still holds a block or a device is never taken, and a cell the
   player cleared is as free as one that was always empty.
 - The blocks are not placed as a structure. They land one at a time in random
-  cells, so the room fills as a growing scatter of cubes rather than a wall
+  cells, so the container fills as a growing scatter of cubes rather than a wall
   advancing from one side.
 - Devices are placed before the blocks, in the same pass: the ball pickup is
   placed whenever another ball still fits below the 99-ball maximum, and lasers
@@ -316,15 +316,15 @@ stopped making progress.
   enter that roll. Endless uses this same device generation.
 - The golden mystery ball has its own rare roll and is not controlled by the
   laser/scrambler switches.
-- Arcade scatter always arrives with something in it, even if the room is nearly
+- Arcade scatter always arrives with something in it, even if the container is nearly
   full: a scatter that finds fewer empty cells takes the ones that are left, and
   the round that takes the last one ends the run. Endless scatters nothing once
-  the room holds 900 or more blocks and devices; its round still advances.
+  the container holds 900 or more blocks and devices; its round still advances.
 
 ### What a good round of scatter does
 
-- Leaves room somewhere for a line to pass, whatever the player has cleared.
-- Puts material where the player has not been looking, so reading the room beats
+- Leaves a gap somewhere for a line to pass, whatever the player has cleared.
+- Puts material where the player has not been looking, so reading the container beats
   remembering where the blocks used to be.
 - Places its pickup where it can be reached by threading the field the player
   has already made, not by luck.

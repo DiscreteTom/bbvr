@@ -169,7 +169,7 @@ pub(super) fn return_home(world: &mut World, dt: f32) {
     world.resource_mut::<MenuShot>().shot = Some(shot);
 }
 
-/// Keep an interface ball at the same camera-local position when the room rig
+/// Keep an interface ball at the same camera-local position when the container rig
 /// jumps during a start, continue or recentre.
 pub(crate) fn follow_rig(world: &mut World, delta: Transform) {
     let Some(mut shot) = world

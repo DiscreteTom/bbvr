@@ -1,14 +1,14 @@
-//! How the player works the room.
+//! How the player works the container.
 //!
-//! The room's own place in the play space — where it sits, where it goes back
+//! The container's own place in the play space — where it sits, where it goes back
 //! to when it is recentred, and how the frame wears it — is [`super::cube`].
 //! This module is the other half: the things that read a hand or a stick and
-//! move the room with them.
+//! move the container with them.
 //!
-//! A **squeeze** takes hold of the room and moves it with the hand's position,
+//! A **squeeze** takes hold of the container and moves it with the hand's position,
 //! while its rotation can only be changed by the **thumbsticks**. The sticks
-//! turn the room where it stands, whether or not a hand is holding it. Moving
-//! the room is the squeeze's job alone: it is what a hand that has it does.
+//! turn the container where it stands, whether or not a hand is holding it. Moving
+//! the container is the squeeze's job alone: it is what a hand that has it does.
 
 use draclyn::ecs::prelude::World;
 use draclyn::{Quat, Vec2, Vec3, XrControllerInput, XrHand, XrRuntime, XrTracker};
@@ -98,7 +98,7 @@ pub fn hand_index(hand: XrHand) -> usize {
 /// way to mean "take the cube", and the cube is the only thing it can mean, so
 /// a squeeze takes it from wherever the hand is. While held, the cube follows
 /// the hand's translation but keeps its own rotation: turning the wrist must not
-/// compete with the thumbsticks as a way to turn the room.
+/// compete with the thumbsticks as a way to turn the container.
 pub(crate) fn update_grab(hands: &[Option<HandPose>; 2], squeeze: &[f32; 2], pose: &mut CubePose) {
     let held = XrControllerInput::ANALOG_THRESHOLD;
 
@@ -133,27 +133,27 @@ pub(crate) fn update_grab(hands: &[Option<HandPose>; 2], squeeze: &[f32; 2], pos
     pose.translation = hand.translation + grab.offset_translation;
 }
 
-/// Work the room with the thumbsticks: either one turns it, and both turn it
+/// Work the container with the thumbsticks: either one turns it, and both turn it
 /// the same way.
 ///
-/// The sticks turn the room whether or not a hand is holding it. A held room
+/// The sticks turn the container whether or not a hand is holding it. A held container
 /// can therefore be moved and turned at the same time: the squeeze supplies
 /// translation, while the sticks supply rotation.
 ///
-/// A stick pushed the way the room's near face should go turns that face that
+/// A stick pushed the way the container's near face should go turns that face that
 /// way: pushing right swings it to the player's right, pushing up tips it up.
-/// The turn is about the room's own middle, so the room spins where it stands
+/// The turn is about the container's own middle, so the container spins where it stands
 /// rather than swinging around the player.
 ///
 /// The push is read in the **player's** own level frame — `facing`, the player's
 /// yaw with any look up or down dropped — not the play space's fixed axes. The
 /// two agree while the player faces the play space's forward, which is where a
-/// stick turn used to be measured; turn the player or the room off that axis and
-/// a play-space "up" stops being the player's up, so an up push rolls the room
-/// sideways instead of tipping it. The room's near face has to go the way the
+/// stick turn used to be measured; turn the player or the container off that axis and
+/// a play-space "up" stops being the player's up, so an up push rolls the container
+/// sideways instead of tipping it. The container's near face has to go the way the
 /// player pushes it however they are standing.
 ///
-/// Nothing here moves the room. A squeeze is what carries it, so the hand that
+/// Nothing here moves the container. A squeeze is what carries it, so the hand that
 /// has it is the only thing that translates it.
 pub(crate) fn update_sticks(sticks: &[Vec2; 2], facing: Quat, dt: f32, pose: &mut CubePose) {
     if dt <= 0.0 {
@@ -165,7 +165,7 @@ pub(crate) fn update_sticks(sticks: &[Vec2; 2], facing: Quat, dt: f32, pose: &mu
         // Yaw is about up, which is the world's up and the player's up alike.
         // The tip is about the player's own right: turning a "fork" out of the
         // player's frame and back — `facing * pitch * facing⁻¹` — keeps an up
-        // push tipping the room the way the player sees it.
+        // push tipping the container the way the player sees it.
         let tip = facing * Quat::from_rotation_x(-turn.y * angle) * facing.inverse();
         pose.rotation = Quat::from_rotation_y(turn.x * angle) * tip * pose.rotation;
     }

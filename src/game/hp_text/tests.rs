@@ -8,9 +8,9 @@ use crate::sim::Sim;
 use draclyn::ecs::prelude::World;
 use draclyn::{AlphaMode3D, CullMode};
 
-/// The room rotations worth checking: the room starts turned, and a player
+/// The container rotations worth checking: the container starts turned, and a player
 /// can roll it any way at all.
-fn rooms() -> Vec<Quat> {
+fn containers() -> Vec<Quat> {
     let mut out = vec![Quat::IDENTITY];
     for yaw in [0.35, 1.2, -2.0] {
         for roll in [0.0, 0.6, -1.4] {
@@ -33,13 +33,13 @@ fn world() -> World {
     world.insert_resource(Aim::default());
     world.insert_resource(Game(Sim::new(1)));
     world.insert_resource(Views::default());
-    let room = world.spawn(()).id();
-    spawn(&mut world, room);
+    let container = world.spawn(()).id();
+    spawn(&mut world, container);
     world
 }
 
-/// An empty room, so a test that counts numbers counts its own blocks and not
-/// the seed core the room opens with.
+/// An empty container, so a test that counts numbers counts its own blocks and not
+/// the seed core the container opens with.
 fn empty(world: &mut World) {
     world.resource_mut::<Game>().0.field.clear();
     changed(world);
@@ -72,7 +72,7 @@ fn head_at(world: &mut World, at: Vec3) {
     world.resource_mut::<Aim>().head = at;
 }
 
-/// One number the room is wearing: the quad's four corners, the way it faces,
+/// One number the container is wearing: the quad's four corners, the way it faces,
 /// the cell of the page it reads, and where it stands.
 #[derive(Clone, Debug)]
 struct Worn {
@@ -96,13 +96,13 @@ impl Worn {
     }
 }
 
-/// Every number the room is wearing, read back out of the one mesh they are
+/// Every number the container is wearing, read back out of the one mesh they are
 /// drawn with.
 fn worn(world: &mut World) -> Vec<Worn> {
     worn_on(world, None)
 }
 
-/// The numbers worn on one block, or every number in the room.
+/// The numbers worn on one block, or every number in the container.
 fn worn_on(world: &mut World, cell: Option<(i32, i32, i32)>) -> Vec<Worn> {
     let entity = mesh(world).expect("the numbers have a mesh");
     let mesh = world.get::<Mesh3D>(entity).expect("a mesh").clone();
@@ -143,8 +143,8 @@ fn lift() -> f32 {
 
 #[test]
 fn a_number_never_lies_on_its_side() {
-    for room in rooms() {
-        let player_up = room.inverse() * Vec3::Y;
+    for container in containers() {
+        let player_up = container.inverse() * Vec3::Y;
         for face in Face::ALL {
             let normal = face.normal();
             let rotation = face_rotation(player_up, normal);
@@ -169,10 +169,10 @@ fn a_number_never_lies_on_its_side() {
     }
 }
 
-/// A room that is tipped over is the whole reason the numbers do not live
-/// in the room's own frame: turning the room must not tip them with it.
+/// A container that is tipped over is the whole reason the numbers do not live
+/// in the container's own frame: turning the container must not tip them with it.
 #[test]
-fn the_numbers_keep_the_players_up_however_the_room_is_turned() {
+fn the_numbers_keep_the_players_up_however_the_container_is_turned() {
     // A player standing upright: a number on any side face is read upwards.
     for face in [Face::PosX, Face::NegX, Face::PosZ, Face::NegZ] {
         let up = face_rotation(Vec3::Y, face.normal()) * Vec3::Y;
@@ -233,7 +233,7 @@ fn the_three_faces_facing_the_player_wear_the_number() {
 }
 
 /// A block wears one number per axis, each on its own face, each reading the
-/// cell of the page its own hit points are painted in — and the room's numbers
+/// cell of the page its own hit points are painted in — and the container's numbers
 /// are one mesh, not one mesh per number.
 #[test]
 fn a_block_wears_a_number_on_every_axis() {
@@ -260,7 +260,7 @@ fn a_block_wears_a_number_on_every_axis() {
     assert_eq!(
         mesh.alpha_mode,
         AlphaMode3D::Blend,
-        "and blended, where it crosses the room's glass"
+        "and blended, where it crosses the container's glass"
     );
 
     let numbers = worn(&mut world);
@@ -274,7 +274,7 @@ fn a_block_wears_a_number_on_every_axis() {
         );
         assert!(
             (number.center - (center + face.normal() * lift())).length() < 1e-4,
-            "the number sits just off the face it is worn on, not off the room: {:?}",
+            "the number sits just off the face it is worn on, not off the container: {:?}",
             number.center
         );
         let tile = world.resource::<HpText>().page.tile_uvs(5);
@@ -374,9 +374,9 @@ fn damage_rewrites_every_number() {
     }
 }
 
-/// The faces follow the player, and the roll follows the room.
+/// The faces follow the player, and the roll follows the container.
 #[test]
-fn the_faces_follow_the_player_and_the_roll_follows_the_room() {
+fn the_faces_follow_the_player_and_the_roll_follows_the_container() {
     let mut world = world();
     empty(&mut world);
     let cell = (4, 4, 4);
@@ -429,7 +429,7 @@ fn the_faces_follow_the_player_and_the_roll_follows_the_room() {
         "and it is on the face now being read"
     );
 
-    // ...and the roll answers the room: tipping it rolls the numbers back up to
+    // ...and the roll answers the container: tipping it rolls the numbers back up to
     // the player, while a turn about their own up does not move them.
     let standing = worn(&mut world)
         .iter()
@@ -457,7 +457,7 @@ fn the_faces_follow_the_player_and_the_roll_follows_the_room() {
         .up;
     assert!(
         (standing - tipped).length() > 1e-2,
-        "a tipped room rolls its numbers back up"
+        "a tipped container rolls its numbers back up"
     );
 }
 
@@ -476,10 +476,10 @@ fn a_number_is_drawn_at_the_size_the_view_asks_for() {
     );
 }
 
-/// Every number in the room is drawn as one mesh: two blocks wear two to six
-/// numbers between them, and the room still costs one draw for the lot.
+/// Every number in the container is drawn as one mesh: two blocks wear two to six
+/// numbers between them, and the container still costs one draw for the lot.
 #[test]
-fn the_rooms_numbers_are_one_mesh() {
+fn the_containers_numbers_are_one_mesh() {
     let mut world = world();
     empty(&mut world);
     set(&mut world, (4, 4, 4), 5);

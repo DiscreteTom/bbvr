@@ -96,7 +96,7 @@ pub struct Options {
     /// How loud the sound effects play.
     pub effects: f32,
     /// The language the game speaks. It is the one option that changes the
-    /// interface rather than the room, and it is saved with the rest so a player
+    /// interface rather than the container, and it is saved with the rest so a player
     /// only ever picks it once.
     pub language: Language,
 }

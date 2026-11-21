@@ -3,13 +3,13 @@
 //! The gun rides the player's hand, so the round's balls keep leaving the point
 //! the trigger was pulled at while the gun itself moves on with the hand. This
 //! is what marks that point: a paler copy of the gun's body, standing where the
-//! volley's own origin is in the room. It goes up the instant the trigger is
+//! volley's own origin is in the container. It goes up the instant the trigger is
 //! pulled and comes down once the whole volley has left the muzzle — its job is
 //! done the moment the last ball is out, not when the last one is home.
 //!
 //! The copy carries no number and no aim line — it is a marker, not a second
-//! gun — and it lives in the room's own space, so it stays on the spot the shot
-//! came from however the player works the room afterwards.
+//! gun — and it lives in the container's own space, so it stays on the spot the shot
+//! came from however the player works the container afterwards.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{Transform, Vec3};
@@ -18,7 +18,7 @@ use super::components::{CubePose, Game, RigRefs};
 use crate::sim::State;
 
 /// The marker: the copy's root, and the pose the gun was fired with, read in the
-/// room's own space. `None` until the run's first shot.
+/// container's own space. `None` until the run's first shot.
 #[derive(Resource)]
 pub struct Ghost {
     root: Entity,
@@ -31,7 +31,7 @@ impl Ghost {
     }
 }
 
-/// Mark the spot the gun is standing at, in the room's own space, as the place
+/// Mark the spot the gun is standing at, in the container's own space, as the place
 /// this volley was fired from.
 ///
 /// Called the moment a trigger pull actually starts a round: the gun is still in
@@ -117,17 +117,17 @@ mod tests {
                     ribs: Vec::new(),
                 }),
             },
-            cage: crate::game::physics::RoomCage { faces: [gun; 6] },
+            cage: crate::game::physics::ContainerCage { faces: [gun; 6] },
             light: gun,
             impact_flashes: Vec::new(),
             laser_beams: Vec::new(),
         }
     }
 
-    /// The spot is the gun's own, read in the room's own space: where the volley
+    /// The spot is the gun's own, read in the container's own space: where the volley
     /// leaves from, not where the hand has since carried the gun.
     #[test]
-    fn the_marker_records_the_gun_s_fire_pose_in_the_room() {
+    fn the_marker_records_the_gun_s_fire_pose_in_the_container() {
         let (mut world, _) = world_with_ghost();
         let gun_rotation = Quat::from_rotation_y(0.7) * Quat::from_rotation_x(0.2);
         let gun_muzzle = Vec3::new(0.4, 1.3, -0.6);
@@ -151,7 +151,7 @@ mod tests {
         let at = world.resource::<Ghost>().at.expect("the shot is marked");
         assert!(
             (at.translation - pose.to_local(gun_muzzle)).length() < 1e-5,
-            "the marker stands at the muzzle, in the room's own space: {:?}",
+            "the marker stands at the muzzle, in the container's own space: {:?}",
             at.translation
         );
         // The gun's whole orientation comes with it, roll included, so the copy

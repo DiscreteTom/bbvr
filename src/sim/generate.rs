@@ -1,9 +1,9 @@
 //! Building the field: the seed core it starts from, and the blocks and devices
-//! every round scatters into the room.
+//! every round scatters into the container.
 //!
 //! There is no plane and no box. The field is a lattice of cells, and the round
 //! drops its own content into empty cells picked at random wherever they are in
-//! the inner room. The room fills the longer a run goes on, whatever the player
+//! the inner container. The container fills the longer a run goes on, whatever the player
 //! does with it: clearing a cell buys it back only until the next scatter wants
 //! it again.
 
@@ -12,7 +12,7 @@ use super::grid::{batch_hit_points, blocks_per_round, Block, Entry, Field};
 use super::rng::Rng;
 use super::tuning::*;
 
-/// What one round's scatter put into the room, for the view and for tests.
+/// What one round's scatter put into the container, for the view and for tests.
 #[derive(Clone, Copy, Default, Debug, PartialEq, Eq)]
 pub struct RoundGen {
     pub blocks: i32,
@@ -24,7 +24,7 @@ pub struct RoundGen {
 
 impl Field {
     /// Put the seed core down: a [`SEED_SIDE`]-blocks-on-a-side lattice in the
-    /// middle of the inner room, with [`SEED_GAP`] empty cells between its
+    /// middle of the inner container, with [`SEED_GAP`] empty cells between its
     /// blocks on every axis. It is the first thing the run has to shoot, and
     /// every block of it is [`batch_hit_points`] for batch 1.
     pub fn seed_core(&mut self) {
@@ -44,12 +44,12 @@ impl Field {
         }
     }
 
-    /// Scatter one round's content into the room's empty cells: blocks of the
-    /// round's own hit points, a ball pickup while the run still has room for
+    /// Scatter one round's content into the container's empty cells: blocks of the
+    /// round's own hit points, a ball pickup while the run still has space for
     /// one, and up to [`DEVICES_PER_ROUND_MAX`] lasers and scramblers, every one
-    /// of them in a random cell of the inner room.
+    /// of them in a random cell of the inner container.
     ///
-    /// If the room has fewer empty cells left than the round wants to use, the
+    /// If the container has fewer empty cells left than the round wants to use, the
     /// scatter fills what it can: the round that fills the last cell is the
     /// round the run ends on, and the stats say what actually landed.
     pub fn scatter(&mut self, ordinal: u32, rng: &mut Rng, with_pickup: bool) -> RoundGen {
@@ -87,7 +87,7 @@ impl Field {
 
         // Devices first: a device occupies a cell, so no block may take it. The
         // ball pickup goes down before the lasers and scramblers, which are only
-        // ever a find, while the magazine still has room below its maximum.
+        // ever a find, while the magazine is still below its maximum.
         if with_pickup {
             let Some(cell) = take_random(&mut free, rng) else {
                 return stats;
@@ -135,7 +135,7 @@ impl Field {
     }
 }
 
-/// Take one cell out of the free list at random, or `None` when the room has
+/// Take one cell out of the free list at random, or `None` when the container has
 /// nothing left to give.
 fn take_random(free: &mut Vec<(i32, i32, i32)>, rng: &mut Rng) -> Option<(i32, i32, i32)> {
     if free.is_empty() {

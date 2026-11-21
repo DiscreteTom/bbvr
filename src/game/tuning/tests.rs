@@ -108,8 +108,8 @@ fn the_particle_moments_use_three_distinct_colours() {
 #[test]
 fn panel_backed_passthrough_text_stays_opaque() {
     for (name, color) in [
-        ("room stats", ROOM_PANEL_BACKDROP),
-        ("room info", ROOM_PANEL_BACKDROP),
+        ("container stats", CONTAINER_PANEL_BACKDROP),
+        ("container info", CONTAINER_PANEL_BACKDROP),
     ] {
         assert!(
             color.a >= 0.90,

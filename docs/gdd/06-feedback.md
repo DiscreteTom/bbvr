@@ -18,7 +18,7 @@ channels, so a hit is never missed.
 | --- | --- |
 | Surface | The struck block flashes |
 | Flash | A flash at the impact point |
-| Score flight | A block-coloured cube leaves each block hit and flies to the run panel above the room |
+| Score flight | A block-coloured cube leaves each block hit and flies to the run panel above the container |
 | Break burst | A short radial spray of sparks where a block loses its last hit point |
 | Sound | A material-specific impact, pitch rising with the chain |
 
@@ -44,7 +44,7 @@ channels, so a hit is never missed.
   in flight; a field that is being shot at has several.
 - A block that breaks leaves a small white firework at its cell: bright sparks
   burst outward in every direction, slow quickly, and fade before they can
-  reach far into the neighbouring cells. The burst belongs to the room, so it
+  reach far into the neighbouring cells. The burst belongs to the container, so it
   travels with the cube if the player is still working it. All sparks share one
   lifetime, so none is recycled back to the cell while a new round arrives.
 
@@ -55,7 +55,7 @@ channels, so a hit is never missed.
   of separate muzzle flashes rather than one flash for the trigger pull.
 - Every ball also carries a short luminous trail through the path it has just
   flown. The menu ball uses the equipped ball's trail, so the projectile stays
-  readable against both the room and the floating menu cubes.
+  readable against both the container and the floating menu cubes.
 - A ball on its way home dims its body, glow and trail together. The menu's
   returning ball uses the same dimmed look, making the outbound and recalled
   states distinct without adding a new effect.
@@ -73,7 +73,7 @@ channels, so a hit is never missed.
 - A ball that was never fired gets no fire burst and no home burst. Calling a
   volley home therefore marks the balls actually in flight, not the unfired
   remainder of the magazine.
-- Both bursts are brief and belong to the room's space. A normal stream can
+- Both bursts are brief and belong to the container's space. A normal stream can
   overlap two of them, but each stays compact enough to read as its own event,
   and the emitters are removed shortly after their particles finish.
 
@@ -95,11 +95,11 @@ readable without being counted.
 
 ## The refused shot
 
-The trigger is refused while the shot would leave the room, or while the muzzle
+The trigger is refused while the shot would leave the container, or while the muzzle
 is already inside it (see [02-gun-and-balls.md](./02-gun-and-balls.md)), so the
 player has to be able to tell before they pull, not only after.
 
-- While the shot would be refused, the aim line is drawn in the room's own red
+- While the shot would be refused, the aim line is drawn in the container's own red
   instead of the shot's blue. The line is what the player is looking along
   anyway, so the answer arrives where their attention already is.
 - A refused pull still makes a sound — the growth's knock — so a player who
@@ -107,7 +107,7 @@ player has to be able to tell before they pull, not only after.
   hearing a shot go somewhere.
 - A refused pull also says *why* on the gun's ammunition readout: the `N/M`
   count gives way for a moment to a short red line naming the refusal — aiming
-  into the room, or taking the gun back out of it — and then comes back. The red
+  into the container, or taking the gun back out of it — and then comes back. The red
   aim line answers a look; the warning answers a pull.
 
 ## Devices
@@ -144,7 +144,7 @@ A laser firing is the largest event in the game and should be staged like one.
 - Collection sends a dimmed copy of the equipped ball travelling to the player,
   so the reward arrives rather than simply appearing in a counter. When the
   copy reaches the gun, it uses the same home burst, catch sound and controller
-  tick as a ball returning from the room.
+  tick as a ball returning from the container.
 
 ### Scrambler
 
@@ -178,7 +178,7 @@ The growth sound is the most important single sound in the game. It is the
 beat of the run, and the player should be able to feel how fast the field is
 advancing by ear alone.
 
-The refusal is the one sound that is a copy: a trigger pull the room will not
+The refusal is the one sound that is a copy: a trigger pull the container will not
 take makes the growth's knock, so the player hears the game say no rather than
 hearing a shot go somewhere.
 
@@ -223,7 +223,7 @@ the next one.
   ears, in the cube's own space: a hit on the left of the cube arrives on the
   left. The cell is turned into the play space by wherever the player is holding
   the cube, so the sound follows the object.
-- A bounce off the room's own face has no cell to be placed at — a wall is not a
+- A bounce off the container's own face has no cell to be placed at — a wall is not a
   cell — so it is placed where the ball met the wall. It wears the impact voice
   and shares the frame's budget, which is what lets a shot that is only ringing
   off the cube still read as a shot.
@@ -238,7 +238,7 @@ is over rather than paused.
 
 - The catch is audible.
 - The growth follows immediately, with the round's blocks arriving in whichever
-  cells the room had empty.
+  cells the container had empty.
 - Each arriving block grows from a small seed to its full cell size in 0.28 s,
   with most of the size arriving early. The gun is held: no trigger shot, aim
   line or target highlight appears until the last block finishes growing.
@@ -249,38 +249,38 @@ is over rather than paused.
 
 ## The end of a run
 
-A run ends at the scatter that takes the last empty cell, which is when the room
+A run ends at the scatter that takes the last empty cell, which is when the container
 is full of blocks and devices. The player reads how close that is off the field
-itself: the room's free cells are visible, and they are the run's clock.
+itself: the container's free cells are visible, and they are the run's clock.
 
-There is no extra warning and no countdown: the room filling is the one signal,
+There is no extra warning and no countdown: the container filling is the one signal,
 and it is the same one the player has been reading all run. When it is full, the
 cube stops. The light drops, the sound cuts to nothing, and the field freezes.
 Then the summary appears.
 
 The summary is summoned in front of the player and then left standing in the
 world. It does not ride the head: looking around does not carry it along, so the
-player reads it the way they read the room, not the way they read a label on
+player reads it the way they read the container, not the way they read a label on
 their face.
 
 The loss presentation must not read as a punishment or a joke. Nothing shakes,
-nothing mocks, nothing explodes. The field simply ran out of room, and the
+nothing mocks, nothing explodes. The field simply ran out of container, and the
 summary sets the run against the machine's leaderboard: a number to beat, and
 the list of the runs it is measured by.
 
-## The room's light
+## The container's light
 
-- The key light is a lamp in the player's own space, not a part of the room:
+- The key light is a lamp in the player's own space, not a part of the container:
   it follows the level heading of the XR origin/head and shines toward the
-  room. The face the player is looking at is the lit face; turning the room or
+  container. The face the player is looking at is the lit face; turning the container or
   looking around carries side and back faces into the darker part of the light
   rather than moving the light independently.
 - The environment fill and reflections use that same frame. Whether the player
-  turns the room with a hand or a stick, every surface light evaluates against
-  one player-relative basis instead of mixing a moving key with a room-fixed
+  turns the container with a hand or a stick, every surface light evaluates against
+  one player-relative basis instead of mixing a moving key with a container-fixed
   fill.
 - The light carries the run's state as much as its look: it is steady while the
-  run lasts, and it drops when the field runs out of room.
+  run lasts, and it drops when the field runs out of container.
 
 ## What the player reads
 
@@ -294,7 +294,7 @@ the list of the runs it is measured by.
 - A ball pickup wears a `+1`, so the one target that grows the magazine is never
   mistaken for a laser or a scrambler. The marker stands on the ball's own
   surface, square on to the player's line of sight: the ball is always behind
-  the text and the text is always read head on, whatever the room is doing.
+  the text and the text is always read head on, whatever the container is doing.
 - The aim line disappears the moment the trigger is pulled.
 - A shot leaves a paler copy of the gun on the spot it was fired from, so a
   player whose hand has already moved on can still see where the volley left
@@ -307,20 +307,20 @@ the list of the runs it is measured by.
   joins the next round's magazine. The remaining side counts down one ball at a
   time as the stream leaves and back up as each ball is caught.
 - One run panel above the cube carries the round, timer, score, smashed-block
-  count and room fill. A second operation panel below the cube carries the
+  count and container fill. A second operation panel below the cube carries the
   controls. The player's hands carry no UI, so that interface stays with the
   object being played rather than moving with either controller.
 - The run panel writes `ROUND N    TIME M:SS` on its first row, then `SCORE N`
-  and `SMASHED N` with separate `+M` gain labels beside them, with room fill
+  and `SMASHED N` with separate `+M` gain labels beside them, with container fill
   below. `N` is the standing total and `M` is the current round's displayed
   gain. When the round ends, the next aiming phase hides the gains and shows the
   run totals until the next round first earns something. The run panel touches
   the top of the sphere circumscribing the cube, the operation panel touches its
   bottom, and each turns square-on to the camera instead of inheriting the
-  room's rotation.
+  container's rotation.
 - The panels' slate is 92% opaque in both views, so passthrough cannot soften
   the contrast around the glyphs. The run panel is compact enough to keep the
-  five run values together; the controls get their own panel below the room.
+  five run values together; the controls get their own panel below the container.
 - Every hit point taken off a block by a ball or a laser starts a small cube in
   that block's colour on the visible side of the cell. It tumbles, first scales
   up, then scales down and fades while flying to the run panel. Its lit PBR
@@ -338,13 +338,13 @@ the list of the runs it is measured by.
   The timer counts *up*, from the moment the run starts: it is a measurement of
   the run, not a budget to spend, and it goes on rising while the player thinks.
   There is no countdown to the end of the run, no name for the window, no
-  magazine and no state word. A run has no round limit — it lasts while the room
+  magazine and no state word. A run has no round limit — it lasts while the container
   has an empty cell — so there is nothing to count down to, and what is left in
   the cube and in the gun is read off the cube and the volley themselves.
-- The operation panel below the room carries the game's controls in three
+- The operation panel below the container carries the game's controls in three
   concise rows: the trigger fires; `A`/`B`/`X`/`Y` toggles AR/VR passthrough,
-  with a hold recalling the volley; and the stick turns the room while squeeze
+  with a hold recalling the volley; and the stick turns the container while squeeze
   moves it. So the game can be played without being told anything and without a
   tutorial.
 - The numbers are written there because the physical alternatives are not built
-  yet. The end state replaces the panel with objects in the room.
+  yet. The end state replaces the panel with objects in the container.

@@ -37,7 +37,7 @@ const SHOT_PITCH_SPREAD: f32 = 0.06;
 const SHOT_BASE_SPEED: f32 = 1.06;
 /// A shot is placed at the muzzle, where the player's hand already is.
 const SHOT_VOLUME: Volume = Volume::Decibels(-3.0);
-/// Every impact uses the same level, whether a block or the room was struck.
+/// Every impact uses the same level, whether a block or the container was struck.
 const IMPACT_VOLUME: Volume = Volume::Decibels(-7.0);
 /// The catch sits just under the shot: clear, but never louder than firing.
 const HOME_VOLUME: Volume = Volume::Decibels(-4.0);
@@ -147,7 +147,7 @@ impl Default for Sfx {
 ///
 /// `events` is the frame's queue, already drained from the simulation. `walls`
 /// is the other half of the frame's impacts: the places the volley bounced off
-/// the room's own faces, which the rules never see — a wall takes no damage —
+/// the container's own faces, which the rules never see — a wall takes no damage —
 /// but which the player hears all the same.
 pub fn play(world: &mut World, events: &[Event], walls: &[WallHit]) {
     let now = sound_clock(world);
@@ -206,7 +206,7 @@ pub fn play(world: &mut World, events: &[Event], walls: &[WallHit]) {
                 Event::Recalled => {
                     // The whole volley is coming home at once, from wherever
                     // each ball had got to, so the moment is heard from
-                    // everywhere rather than from a place in the room.
+                    // everywhere rather than from a place in the container.
                     queued.push(Play::Flat {
                         clip: sfx.call.clone(),
                         volume: Volume::Decibels(-4.0),
@@ -256,7 +256,7 @@ pub fn play(world: &mut World, events: &[Event], walls: &[WallHit]) {
                 }
             }
         }
-        // The room's own walls, in the same voice and the same phrase as the
+        // The container's own walls, in the same voice and the same phrase as the
         // blocks: a bounce off the cube is an impact like any other, and the
         // player reads the volley by ear while they look elsewhere.
         for wall in walls {
@@ -458,7 +458,7 @@ mod tests {
         players.iter(world).count()
     }
 
-    /// A bounce off the room's own wall gets the same voice a block impact gets,
+    /// A bounce off the container's own wall gets the same voice a block impact gets,
     /// placed where the ball struck it. The wall is the one contact with no
     /// event: nothing about it reaches the rules, so the sound is fed in
     /// directly.

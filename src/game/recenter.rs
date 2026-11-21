@@ -5,7 +5,7 @@
 //! player's tracked pose jumps the moment it happens, and everything the game
 //! had anchored in the world is suddenly somewhere else relative to them.
 //!
-//! This game anchors two things. The **room** is placed in the play space where
+//! This game anchors two things. The **container** is placed in the play space where
 //! the player left it, so a recentre leaves it behind them - unless they are
 //! holding it, in which case it walks with the hand and never moved at all. The
 //! **panels** - the main menu, help, the pause menu, the leaderboard, the
@@ -15,18 +15,18 @@
 //!
 //! The game opens on the same problem, and answers it the same way: a session's
 //! play space has a base and the player has a body, so an app opened by a player
-//! standing off that base - or turned away from it - opens on a room and a menu
+//! standing off that base - or turned away from it - opens on a container and a menu
 //! that are behind them. [`settle_in`] is the game's own recentre, made once the
 //! session can see the player: both anchors come to them, exactly as they would
 //! after a long press of the system button.
 //!
 //! The engine's other half of recentre support, `recenter_on_head`, is
-//! deliberately *not* used. It moves the player rather than the room, and this
+//! deliberately *not* used. It moves the player rather than the container, and this
 //! game reads the raw controller poses to place the cube and the gun, so a
-//! reference frame would have to be threaded through those reads too. The room's
+//! reference frame would have to be threaded through those reads too. The container's
 //! own recentre - the game's own opening, and the reaction to the system
 //! recentre in [`follow`] - says the same thing without disturbing how the
-//! player's own body maps onto the room.
+//! player's own body maps onto the container.
 
 use draclyn::ecs::prelude::{Resource, World};
 use draclyn::XrRuntime;
@@ -38,7 +38,7 @@ use super::{credits, cube, gallery, help, leaderboard, menu, pause, settings, su
 ///
 /// One flag for one moment: the first frame the session reports a head the game
 /// can place something against. Everything after that is the player's own doing
-/// - the room is theirs to move, and an open panel goes back in front only when
+/// - the container is theirs to move, and an open panel goes back in front only when
 /// something moves the *player* out from under it (see [`follow`]) - so the game
 /// comes to them once, and then stays where they leave it.
 #[derive(Resource, Default)]
@@ -49,18 +49,18 @@ pub struct Opening(pub bool);
 /// The play space has a base and the player has a body, and the two are not the
 /// same thing: the session's origin is wherever the last recentre left it, while
 /// the player is standing wherever they are in it, looking whichever way they
-/// were. The room's own place is the play space's, and the menu is summoned in
+/// were. The container's own place is the play space's, and the menu is summoned in
 /// front of whatever the camera happens to hold on the frame the game opens, so
-/// a player off the origin - or turned away from it - opens on a room and a menu
+/// a player off the origin - or turned away from it - opens on a container and a menu
 /// that are behind them, and their answer is the headset's own recentre.
 ///
 /// This is the game's own answer, and it is the same one: the first frame the
-/// session reports a head worth placing things against, the room comes to the
+/// session reports a head worth placing things against, the container comes to the
 /// player and the interface comes with it, exactly as they would after a long
 /// press of the system button. It happens once, on the first frame it can.
 ///
 /// The wait is for a head that can be trusted (see [`TRUSTED_EYE_HEIGHT`]): a
-/// room and a menu placed against the floor-level pose a runtime hands over
+/// container and a menu placed against the floor-level pose a runtime hands over
 /// before tracking settles would be placed for nobody, and the game places them
 /// once.
 pub fn settle_in(world: &mut World) {
@@ -68,11 +68,11 @@ pub fn settle_in(world: &mut World) {
         return;
     }
     log::info!("the game opens in front of the player");
-    // The room first, and it leaves the rig wearing its new pose as it moves, so
+    // The container first, and it leaves the rig wearing its new pose as it moves, so
     // the interface is put back against where the player has *actually* ended up
     // rather than against the vantage the session was still reporting (see
-    // [`cube::recentre_room`]).
-    cube::recentre_room(world);
+    // [`cube::recentre_container`]).
+    cube::recentre_container(world);
     replace_panels(world);
     if let Some(mut opening) = world.get_resource_mut::<Opening>() {
         opening.0 = true;
@@ -108,11 +108,11 @@ pub fn follow(world: &mut World) {
     if !recentred {
         return;
     }
-    log::info!("the headset recentred: the room and any open panel go back in front");
-    // The room first, and it leaves the rig wearing its new pose as it moves, so
+    log::info!("the headset recentred: the container and any open panel go back in front");
+    // The container first, and it leaves the rig wearing its new pose as it moves, so
     // the panels are put back against where the player's eye has *actually*
     // ended up rather than against the rig the frame began with.
-    cube::recentre_room(world);
+    cube::recentre_container(world);
     replace_panels(world);
 }
 
@@ -190,7 +190,7 @@ pub(crate) mod test_support {
     }
 
     /// The head pose of a player standing at the play space's origin and facing
-    /// forward: the recentre that leaves the room's own home where it was.
+    /// forward: the recentre that leaves the container's own home where it was.
     pub fn standing_at_the_origin() -> XrPose {
         XrPose {
             translation: Vec3::new(0.0, crate::game::tuning::EYE_HEIGHT, 0.0),
@@ -210,7 +210,7 @@ mod tests {
     };
     use crate::game::tuning::{CUBE_HOME, CUBE_HOME_OFFSET, EYE_HEIGHT};
 
-    /// A world with a recentred play space and a room in it.
+    /// A world with a recentred play space and a container in it.
     fn world_with(pose: CubePose) -> World {
         let mut world = World::new();
         world.insert_resource(recentred_play_space(Some(standing_at_the_origin())));
@@ -218,7 +218,7 @@ mod tests {
         world
     }
 
-    /// A world that has just opened, with `runtime` behind it and a room the
+    /// A world that has just opened, with `runtime` behind it and a container the
     /// last session left somewhere.
     fn opening_world(runtime: XrRuntime, pose: CubePose) -> World {
         let mut world = World::new();
@@ -236,10 +236,10 @@ mod tests {
         }
     }
 
-    /// A room the player left standing is left behind by a recentre, so it goes
+    /// A container the player left standing is left behind by a recentre, so it goes
     /// back where they can reach it.
     #[test]
-    fn a_recentre_puts_a_room_left_standing_back_in_front_of_the_player() {
+    fn a_recentre_puts_a_container_left_standing_back_in_front_of_the_player() {
         let mut world = world_with(CubePose {
             translation: Vec3::new(0.9, 0.7, 0.4),
             rotation: Quat::from_rotation_y(2.0),
@@ -254,11 +254,11 @@ mod tests {
     }
 
     /// A recentre resets the play space's *base*, and the player is left
-    /// wherever they are standing in it. The room has to come back in front of
+    /// wherever they are standing in it. The container has to come back in front of
     /// the player's own head, not to the play space's own origin, or a player
     /// standing anywhere but the middle has lost it behind them.
     #[test]
-    fn a_recentre_puts_the_room_in_front_of_the_player_not_the_play_space_s_origin() {
+    fn a_recentre_puts_the_container_in_front_of_the_player_not_the_play_space_s_origin() {
         // The player is off to one side of the reset base, and turned.
         let head = XrPose {
             translation: Vec3::new(0.8, 1.35, 0.6),
@@ -278,24 +278,27 @@ mod tests {
         let ahead = head.translation + Quat::from_rotation_y(-0.9) * CUBE_HOME_OFFSET;
         assert!(
             (pose.translation - ahead).length() < 1e-4,
-            "the room is where the head's own frame puts it: {:?} vs {ahead:?}",
+            "the container is where the head's own frame puts it: {:?} vs {ahead:?}",
             pose.translation
         );
         // Which is not the play space's own origin: the player is not there.
         let origin = Vec3::new(CUBE_HOME.x, CUBE_HOME.y, CUBE_HOME.z);
         assert!(
             (pose.translation - origin).length() > 0.5,
-            "a room put back at the origin would be behind them: {:?} vs {origin:?}",
+            "a container put back at the origin would be behind them: {:?} vs {origin:?}",
             pose.translation
         );
         // It is in front of the eye, below it, and turned back to face them.
         let forward = head.rotation * Vec3::NEG_Z;
-        let to_room = pose.translation - head.translation;
+        let to_container = pose.translation - head.translation;
         assert!(
-            to_room.dot(forward) > 0.5,
-            "the room is in front of the player: {to_room:?} against {forward:?}"
+            to_container.dot(forward) > 0.5,
+            "the container is in front of the player: {to_container:?} against {forward:?}"
         );
-        assert!(to_room.y < -0.2, "and below the eye line: {to_room:?}");
+        assert!(
+            to_container.y < -0.2,
+            "and below the eye line: {to_container:?}"
+        );
         assert!(
             (pose.rotation * Vec3::Z).dot(forward) < -0.9,
             "and its near face is turned back to the player: {:?}",
@@ -303,11 +306,11 @@ mod tests {
         );
     }
 
-    /// With no head to read, the room falls back to the play space's own home
+    /// With no head to read, the container falls back to the play space's own home
     /// rather than being left wherever it was: a runtime with no tracking has no
     /// "in front of the player" to place it by.
     #[test]
-    fn a_recentre_with_no_head_puts_the_room_back_at_its_own_home() {
+    fn a_recentre_with_no_head_puts_the_container_back_at_its_own_home() {
         let mut world = World::new();
         world.insert_resource(recentred_play_space(None));
         world.insert_resource(CubePose {
@@ -324,10 +327,10 @@ mod tests {
         assert_eq!(pose.translation.y, EYE_HEIGHT + CUBE_HOME_OFFSET.y);
     }
 
-    /// A room in the player's hand walked with it: recentring is not a way to
+    /// A container in the player's hand walked with it: recentring is not a way to
     /// have the cube pulled out of a hand.
     #[test]
-    fn a_recentre_leaves_the_room_alone_while_a_hand_holds_it() {
+    fn a_recentre_leaves_the_container_alone_while_a_hand_holds_it() {
         let held = CubePose {
             translation: Vec3::new(0.2, 1.1, -0.5),
             rotation: Quat::from_rotation_y(0.4),
@@ -365,7 +368,7 @@ mod tests {
 
     /// The app opens wherever the play space's own base leaves the player, and
     /// the player is standing in that base however they are standing in it. The
-    /// game's own recentre is the one the player does not have to make: the room
+    /// game's own recentre is the one the player does not have to make: the container
     /// comes to them — out past the eye, below it and turned to meet them — the
     /// first frame the session can see them.
     #[test]
@@ -379,7 +382,7 @@ mod tests {
         let ahead = head.translation + Quat::from_rotation_y(-0.7) * CUBE_HOME_OFFSET;
         assert!(
             (pose.translation - ahead).length() < 1e-4,
-            "the room is in front of the player's own head: {:?} vs {ahead:?}",
+            "the container is in front of the player's own head: {:?} vs {ahead:?}",
             pose.translation
         );
         let forward = head.rotation * Vec3::NEG_Z;
@@ -396,7 +399,7 @@ mod tests {
 
     /// The first frames of a session can report a *valid* head parked at the
     /// floor, before 6DoF tracking settles. Nothing is placed against a head
-    /// like that: the room and the menu would be placed for nobody, and the game
+    /// like that: the container and the menu would be placed for nobody, and the game
     /// only gets to place them once. The frame the head is really there, the
     /// game comes to the player as it should.
     #[test]
@@ -433,7 +436,10 @@ mod tests {
 
         let pose = *world.resource::<CubePose>();
         let ahead = head.translation + Quat::from_rotation_y(0.4) * CUBE_HOME_OFFSET;
-        assert!((pose.translation - ahead).length() < 1e-4, "the room came");
+        assert!(
+            (pose.translation - ahead).length() < 1e-4,
+            "the container came"
+        );
         assert!(world.resource::<Opening>().0, "and the game has opened");
     }
 
@@ -468,15 +474,15 @@ mod tests {
         let ahead = head.translation + Quat::from_rotation_y(1.2) * CUBE_HOME_OFFSET;
         assert!(
             (pose.translation - ahead).length() < 1e-4,
-            "the session's own first frames place the room for the player in it"
+            "the session's own first frames place the container for the player in it"
         );
     }
 
-    /// The opening placement is the game's, and the room is the player's from
-    /// the frame after it: a room they have worked since is left exactly where
+    /// The opening placement is the game's, and the container is the player's from
+    /// the frame after it: a container they have worked since is left exactly where
     /// they worked it.
     #[test]
-    fn the_game_opens_once_and_then_the_room_is_the_player_s() {
+    fn the_game_opens_once_and_then_the_container_is_the_player_s() {
         let mut world = opening_world(
             tracking(Some(standing_at_the_origin())),
             CubePose::default(),
@@ -496,10 +502,10 @@ mod tests {
         assert_eq!(pose.rotation, moved.rotation);
     }
 
-    /// A room a hand is holding has not gone anywhere: opening the game is not a
+    /// A container a hand is holding has not gone anywhere: opening the game is not a
     /// way to have the cube pulled out of a hand, exactly as a recentre is not.
     #[test]
-    fn a_room_in_a_hand_is_left_alone_when_the_game_opens() {
+    fn a_container_in_a_hand_is_left_alone_when_the_game_opens() {
         let held = CubePose {
             translation: Vec3::new(0.2, 1.1, -0.5),
             rotation: Quat::from_rotation_y(0.4),
@@ -521,7 +527,7 @@ mod tests {
         assert_eq!(pose.rotation, held.rotation);
         assert!(
             world.resource::<Opening>().0,
-            "the player has the room already, so the game is open"
+            "the player has the container already, so the game is open"
         );
     }
 }

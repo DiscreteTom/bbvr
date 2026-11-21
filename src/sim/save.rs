@@ -1,10 +1,10 @@
 //! The run's save: the run as it stood at the end of its last round.
 //!
 //! A run is written down the moment a round ends — every ball is back in the
-//! gun and the room has just grown its next batch of blocks — so what the file
-//! holds is a round about to be played: the field the last scatter left
-//! standing, the magazine the next trigger pull fires, and the numbers the run
-//! has made so far.
+//! gun and the field has just scattered its next batch into the container — so
+//! what the file holds is a round about to be played: the field the last scatter
+//! left standing, the magazine the next trigger pull fires, and the numbers the
+//! run has made so far.
 //!
 //! The format is the profile's own: `key=value` lines, one per thing, that a
 //! person can read and an older build can walk past. Text that does not name
@@ -12,9 +12,9 @@
 //! broken — so there is nothing to continue rather than a run that cannot be
 //! trusted.
 //!
-//! What is *not* here is the player: where they were holding the room, where
-//! the gun was, how the room was turned. A save is a round about to start, and
-//! a round starts with the room in front of the player.
+//! What is *not* here is the player: where they were holding the container,
+//! where the gun was, and how the container was turned. A save is a round about
+//! to start, and a round starts with the container in front of the player.
 
 use super::ball_types::BallType;
 use super::devices::Device;
@@ -61,7 +61,7 @@ pub struct RunSave {
     /// The generator's own state, so the rounds that follow a save scatter the
     /// way they would have rather than starting the seed's sequence over.
     pub rng: u64,
-    /// Every cell of the room that holds something, in grid order: blocks with
+    /// Every cell of the container that holds something, in grid order: blocks with
     /// the hit points they have left, and the devices standing around them.
     /// They are all untriggered — the round that reached a device took it with
     /// it (see [`super::devices::sweep_triggered`]) — so nothing here carries
@@ -71,10 +71,10 @@ pub struct RunSave {
 
 impl RunSave {
     /// A fresh save, before any line has been read into it: a run at its
-    /// opening numbers, standing in an empty room. A save's cells are all the
+    /// opening numbers, standing in an empty container. A save's cells are all the
     /// file says the field holds — a restored run is not seeded with the core,
     /// it is built from what the save names — so a file that names none of them
-    /// opens on an empty room.
+    /// opens on an empty container.
     fn opening() -> Self {
         Self {
             mode: GameMode::Arcade,
@@ -204,7 +204,7 @@ fn cell_line(value: &str) -> Option<((i32, i32, i32), &str)> {
 
 /// The device a line names, or `None` when it names something this build does
 /// not know. A laser's axes are read back as they were, within the three the
-/// room has.
+/// container has.
 fn device_line(value: &str) -> Option<Device> {
     let mut fields = value.split(',').map(str::trim);
     match fields.next()? {
@@ -228,7 +228,7 @@ fn device_line(value: &str) -> Option<Device> {
 impl Sim {
     /// Everything about this run that outlives the session.
     ///
-    /// It is called at the end of a round, which is the one moment the room
+    /// It is called at the end of a round, which is the one moment the container
     /// stands still: nothing is in flight, the field is the one the round grew,
     /// and the magazine is the one the next trigger pull fires.
     pub fn save(&self) -> RunSave {
@@ -255,7 +255,7 @@ impl Sim {
 
     /// Rebuild a run from its save, ready to be aimed and fired again.
     ///
-    /// A save is a round about to start, so the run comes back at one: the room
+    /// A save is a round about to start, so the run comes back at one: the container
     /// with the field the last round grew, the gun with the balls it had, and
     /// the generator where it left off, so the rounds from here are the rounds
     /// this run would have played.
@@ -289,7 +289,7 @@ impl Sim {
         // play round n stands on batch n.
         sim.batches = sim.round;
         sim.rng = Rng::from_state(save.rng);
-        // A run whose room comes back full was over when it was written.
+        // A run whose container comes back full was over when it was written.
         sim.state = match save.mode {
             GameMode::Arcade if sim.field.is_full() => State::Lost,
             _ => State::Ready,
@@ -303,7 +303,7 @@ mod tests {
     use super::*;
 
     /// A run a few rounds in, with blocks of different vintages and all three
-    /// devices standing in its room.
+    /// devices standing in its container.
     fn run_in_progress() -> Sim {
         let mut sim = Sim::new(31);
         sim.field.clear();
@@ -468,11 +468,11 @@ mod tests {
         assert_eq!(restored.magazine, MAGAZINE_MAX);
     }
 
-    /// The room a save comes back to is the room it left: a run whose field
-    /// filled the room was over when it was written, and it is over when it is
+    /// The container a save comes back to is the container it left: a run whose field
+    /// filled the container was over when it was written, and it is over when it is
     /// read back.
     #[test]
-    fn a_run_saved_with_no_room_left_comes_back_over() {
+    fn a_run_saved_with_no_container_left_comes_back_over() {
         let mut sim = Sim::new(5);
         sim.field.clear();
         for k in super::super::tuning::INNER_MIN..=super::super::tuning::INNER_MAX {
@@ -485,7 +485,7 @@ mod tests {
         let mut save = sim.save();
         assert_eq!(Sim::restore(&save, BallType::Standard).state, State::Lost);
 
-        // One cell cleared is room for the field to grow again, so the run it
+        // One cell cleared is space for the field to grow again, so the run it
         // comes back to is playable.
         let (cleared, _) = save.cells[0];
         save.cells.retain(|(cell, _)| *cell != cleared);

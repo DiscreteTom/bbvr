@@ -8,14 +8,14 @@
 //! sight: a plane through the middle of the ball would be eaten by the ball's
 //! own front, and reading half a `+1` on a sphere is worse than reading none.
 //! Standing on the surface, the ball is behind it from every angle, and the
-//! marker is still the room's own geometry — a child of the pickup, drawn where
-//! the room is — so a block between the player and the pickup hides it exactly
+//! marker is still the container's own geometry — a child of the pickup, drawn where
+//! the container is — so a block between the player and the pickup hides it exactly
 //! as it hides the ball.
 //!
 //! Like the hit-point numbers, the quad is a child of the thing it belongs to,
-//! so it moves with the room and goes when the pickup is collected; only its
+//! so it moves with the container and goes when the pickup is collected; only its
 //! step out of the ball and its turn to the eye have to be written, because the
-//! room is free to turn and the marker is not. That step and turn are the same
+//! container is free to turn and the marker is not. That step and turn are the same
 //! for every marker a device wears, so they live in [`super::marker`].
 
 use draclyn::ecs::prelude::{Component, Entity, QueryState, Resource, World};
@@ -24,7 +24,7 @@ use draclyn::{ChildOf, Mesh3D, Transform, Vec2, Vec3};
 use crate::game::digits::NumberPage;
 use crate::game::tuning::*;
 
-/// Every `+1` in the room, on one page.
+/// Every `+1` in the container, on one page.
 #[derive(Resource)]
 pub struct PickupText {
     page: NumberPage,
@@ -44,7 +44,7 @@ impl Default for PickupText {
     }
 }
 
-/// One pickup's `+1`: the quad, and where the pickup is in the room's own space.
+/// One pickup's `+1`: the quad, and where the pickup is in the container's own space.
 #[derive(Component, Clone, Copy, Debug)]
 pub struct PlusOne {
     label: Entity,
@@ -53,7 +53,7 @@ pub struct PlusOne {
 
 /// Give a pickup the `+1` it wears.
 ///
-/// `center` is the pickup's place in the room's own space, which is what later
+/// `center` is the pickup's place in the container's own space, which is what later
 /// says which side of it the marker has to stand on to be read from where the
 /// player is.
 pub fn dress(world: &mut World, device: Entity, center: Vec3) {
@@ -67,7 +67,7 @@ pub fn dress(world: &mut World, device: Entity, center: Vec3) {
         // The back of the marker faces into the pickup, and a mirrored marker
         // seen through the ball would be worse than none.
         .single_sided();
-    // A marker is a readout rather than a surface: how the room's one light
+    // A marker is a readout rather than a surface: how the container's one light
     // falls on it never changes what it says.
     mesh.unlit = true;
     let label = world
@@ -123,7 +123,7 @@ mod tests {
     use draclyn::ecs::prelude::Entity;
     use draclyn::Quat;
 
-    /// A room with one pickup in the middle of it, and a player in front.
+    /// A container with one pickup in the middle of it, and a player in front.
     fn world_with_pickup() -> (World, Entity) {
         let mut world = World::new();
         world.insert_resource(PickupText::new());
@@ -163,14 +163,14 @@ mod tests {
     }
 
     /// The pickup's own middle, in the play space the eye is read in. Every
-    /// pickup these tests make stands on the room's origin.
+    /// pickup these tests make stands on the container's origin.
     fn ball_at(world: &World) -> Vec3 {
         world.resource::<CubePose>().to_world(Vec3::ZERO)
     }
 
-    /// Where the marker ends up in the play space, read back off the room's own
-    /// pose: the step out of the ball is written in the room's frame, so the
-    /// room's turn sits on top of it.
+    /// Where the marker ends up in the play space, read back off the container's own
+    /// pose: the step out of the ball is written in the container's frame, so the
+    /// container's turn sits on top of it.
     fn marker_at(world: &World, label: Entity) -> Vec3 {
         let pose = *world.resource::<CubePose>();
         let local = world.get::<Transform>(label).expect("a placed marker");
@@ -191,7 +191,7 @@ mod tests {
     fn the_marker_stands_on_the_side_of_the_ball_the_player_is_on() {
         let (mut world, device) = world_with_pickup();
         let label = label_of(&world, device);
-        // The room is turned, so a step written in the wrong space would show.
+        // The container is turned, so a step written in the wrong space would show.
         world.resource_mut::<CubePose>().rotation =
             Quat::from_rotation_y(1.1) * Quat::from_rotation_x(-0.7);
         let head = Vec3::new(2.0, 1.2, 3.0);

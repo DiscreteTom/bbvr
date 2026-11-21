@@ -20,11 +20,11 @@ pub fn drive_world(world: &mut World) {
 
     // The cube first: where it is decides which face the shot will enter by.
     super::cube::update(world);
-    // A recentred headset moved the play space under the room, so anything
+    // A recentred headset moved the play space under the container, so anything
     // anchored in the world goes back in front of the player.
     super::recenter::follow(world);
     // And the game's own recentre, made once: the first frame the session can
-    // see the player, the room and the interface come to them, so the app does
+    // see the player, the container and the interface come to them, so the app does
     // not open on a menu that is behind the player who launched it.
     super::recenter::settle_in(world);
     // The empty hand's trigger takes the gun before the gun is placed: the pull
@@ -49,7 +49,7 @@ pub fn drive_world(world: &mut World) {
         super::rules::advance(world, dt);
     }
     super::balls::update_recall_look(world);
-    // The room's own wall bounces are the physics world's, not the rules': a
+    // The container's own wall bounces are the physics world's, not the rules': a
     // face takes no damage and every one of them is a mirror, so the simulation
     // never learns of the contact. The sound of it is still the player's, so it
     // is taken here and played with the rest of the frame.
@@ -98,7 +98,7 @@ pub fn drive_world(world: &mut World) {
     super::field::sync(world);
     super::hp_text::update(world);
     super::score_popup::update(world, dt);
-    super::room_score::update(world, dt);
+    super::container_score::update(world, dt);
     super::pickup_text::update(world);
     super::scrambler_text::update(world);
     sync_faces(world);
@@ -110,21 +110,21 @@ pub fn drive_world(world: &mut World) {
     super::perf::end(world);
 }
 
-/// Take the room and the gun out of the way while a panel is the interface.
+/// Take the container and the gun out of the way while a panel is the interface.
 ///
 /// The menu, the settings and the summary are placed in front of the player,
 /// which is where the cube is held and where the gun is pointing. The panel is
 /// the interface while it is up — at the title, over a pause, or at the end of a
-/// run — so the room and the gun step aside rather than sitting between the
+/// run — so the container and the gun step aside rather than sitting between the
 /// player and the text.
 ///
 /// Stepping aside is a fade, not a cut: the run is drawn at the share of the
 /// frame a panel has left it with, and stands down only once that share is gone
-/// (see [`super::fade`]), so the panel arrives over the room instead of the room
+/// (see [`super::fade`]), so the panel arrives over the container instead of the container
 /// blinking away under it.
 ///
-/// What steps aside is the *drawing*: everything drawn in the room's own space
-/// hangs off the room's root and goes with it — the field's blocks are one mesh
+/// What steps aside is the *drawing*: everything drawn in the container's own space
+/// hangs off the container's root and goes with it — the field's blocks are one mesh
 /// there, and its numbers another (see [`super::blocks`] and
 /// [`super::hp_text`]) — while the gun and the balls, the player's own things at
 /// the scene root, are named one by one.
@@ -134,7 +134,7 @@ fn step_aside(world: &mut World) {
     };
     let alpha = super::fade::run_alpha(world);
     // The floating-cube title uses the run's own gun as its pointer, so the gun
-    // stays in hand while the rest of the run (the room and balls)
+    // stays in hand while the rest of the run (the container and balls)
     // steps aside.
     let gun_alpha = if super::menu::is_open(world) || super::block_ui::is_active(world) {
         1.0
@@ -167,11 +167,11 @@ fn step_aside(world: &mut World) {
 /// taking the mode off, which is why this does not just do that: the engine
 /// resolves a hidden subtree **once**, when it is hidden, and holds the answer
 /// on every node in it. A node added to that subtree while it is away — every
-/// cell a run that was picked back up puts in the room, the round's `+1` ball
+/// cell a run that was picked back up puts in the container, the round's `+1` ball
 /// and the lasers included — is resolved against the answer the subtree was
 /// wearing then, and the resolve that follows the show cannot correct it in
-/// time: the room came back with its devices drawn nowhere. The answers the
-/// subtree is wearing handed down are dropped as it comes back, so the room
+/// time: the container came back with its devices drawn nowhere. The answers the
+/// subtree is wearing handed down are dropped as it comes back, so the container
 /// resolves from its own modes again and draws as the field it was rebuilt
 /// with; the next hide resolves the whole subtree afresh, new nodes and all.
 fn set_visible(world: &mut World, entity: Entity, visible: bool) {
@@ -195,7 +195,7 @@ fn set_visible(world: &mut World, entity: Entity, visible: bool) {
 /// no answer held, a node is drawn, and the hide that follows writes the answer
 /// for the whole subtree. A node carrying a mode of its own keeps its answer —
 /// it is where the resolving below it starts again — so a nested
-/// [`Visibility::Visible`](draclyn::Visibility::Visible) inside a hidden room is
+/// [`Visibility::Visible`](draclyn::Visibility::Visible) inside a hidden container is
 /// left alone.
 ///
 /// See [`set_visible`] for the frame this is holding together.
@@ -216,7 +216,7 @@ fn forget_resolved_visibility(world: &mut World, entity: Entity) {
 }
 
 /// Log the moments worth seeing in a console, and hand the frame's events to
-/// everything that reacts to them. `walls` are the room's own wall bounces,
+/// everything that reacts to them. `walls` are the container's own wall bounces,
 /// which have no event of their own because the rules never see them.
 ///
 /// The queue is drained every frame; nothing else consumes it, so leaving it
@@ -231,7 +231,7 @@ fn handle_events(world: &mut World, walls: &[super::touches::WallHit]) {
     super::audio::begin_frame(world);
     super::effects::on_events(world, &events);
     super::audio::play(world, &events, walls);
-    // A refused trigger is answered on the room panel as well as in the sound:
+    // A refused trigger is answered on the container panel as well as in the sound:
     // this is what turns the red aim line into a reason the player can read.
     super::magazine::on_events(world, &events);
     // And the same events in the gun hand: the one channel that reaches the
@@ -273,13 +273,13 @@ fn handle_events(world: &mut World, walls: &[super::touches::WallHit]) {
 }
 
 /// See a round out: say what it was worth, write the run down, or — for the one
-/// round that fills the room — end the run here.
+/// round that fills the container — end the run here.
 ///
-/// A round ends with every ball back in the gun and the room's next batch just
-/// landed, which is the one moment in a run the room stands still: that is when
+/// A round ends with every ball back in the gun and the container's next batch just
+/// landed, which is the one moment in a run the container stands still: that is when
 /// the run is written down, so a session that ends here — a quit, a flat
 /// battery — still has a run to pick back up, as the end of its last round left
-/// it. The round whose scatter filled the room is not the end of a round but the
+/// it. The round whose scatter filled the container is not the end of a round but the
 /// end of the run, and the summary takes it from there.
 fn round_ended(world: &mut World, round: u32) {
     let (over, secs, score, magazine) = {
@@ -301,15 +301,15 @@ fn round_ended(world: &mut World, round: u32) {
     );
     if over {
         super::summary::on_run_lost(world);
-        dim_the_room(world);
+        dim_the_container(world);
     } else {
         super::flow::save_the_run(world);
     }
 }
 
-/// The run is over: the room stops. The camera never moves, so the ending is
+/// The run is over: the container stops. The camera never moves, so the ending is
 /// the light dropping rather than the view changing.
-fn dim_the_room(world: &mut World) {
+fn dim_the_container(world: &mut World) {
     let Some(light) = world.get_resource::<RigRefs>().map(|refs| refs.light) else {
         return;
     };
@@ -320,7 +320,7 @@ fn dim_the_room(world: &mut World) {
 }
 
 /// Put the light back the way it was before the run ended.
-pub(super) fn restore_the_room(world: &mut World) {
+pub(super) fn restore_the_container(world: &mut World) {
     let Some(light) = world.get_resource::<RigRefs>().map(|refs| refs.light) else {
         return;
     };
@@ -341,7 +341,7 @@ fn sync_faces(world: &mut World) {
         return;
     };
     let window = world.resource::<Game>().0.window;
-    // The room's collision follows the drawing: five faces bounce, and the one
+    // The container's collision follows the drawing: five faces bounce, and the one
     // the next shot opens is the one a ball can leave by.
     super::physics::set_window(world, &refs.cage, window);
     for (index, face) in Face::ALL.into_iter().enumerate() {
@@ -389,7 +389,7 @@ fn sync_gun(world: &mut World, dt: f32) {
         .unwrap_or_default();
     let (path, shooting, refused, skip) = if super::menu::is_open(world) {
         // The title's laser is a straight ray into the floating targets. It is
-        // the same beam the run draws, but the room's reflected flight path has
+        // the same beam the run draws, but the container's reflected flight path has
         // nothing to do with a menu standing in front of the player.
         (
             super::menu::laser_path(world).unwrap_or_default(),
@@ -409,15 +409,15 @@ fn sync_gun(world: &mut World, dt: f32) {
         let aim = world.resource::<Aim>();
         let pose = *world.resource::<CubePose>();
         // The line is worked out inside the cube and drawn in the play space,
-        // so it follows the room around when the player turns it.
+        // so it follows the container around when the player turns it.
         let path: Vec<Vec3> = super::aim::path(&game.0, aim)
             .into_iter()
             .map(|point| pose.to_world(point))
             .collect();
         // The line is also the player's read on the trigger, so it wears the
         // refusal itself: the view asks the same question the rules ask, so a
-        // muzzle inside the room is red here for the same reason it is refused.
-        let refused = !crate::sim::enters_the_room(aim.local_muzzle, aim.local_dir);
+        // muzzle inside the container is red here for the same reason it is refused.
+        let refused = !crate::sim::enters_the_container(aim.local_muzzle, aim.local_dir);
         let waiting = super::growth::animating(world);
         (
             path,
@@ -444,7 +444,7 @@ fn sync_gun(world: &mut World, dt: f32) {
 /// while the shot is out: once the trigger is pulled, the shot is locked and the
 /// line has nothing left to say.
 ///
-/// `refused` is the rules' own answer for the trigger. While the room would not
+/// `refused` is the rules' own answer for the trigger. While the container would not
 /// take the shot — the line misses it, or the muzzle is already inside it — the
 /// line is drawn in the refused colour, so the player sees that the pull will
 /// not be taken before they make it.

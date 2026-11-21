@@ -3,40 +3,40 @@
 //! These mirror `docs/gdd/10-tuning-values.md`: change a value here and in that
 //! table together.
 
-/// Cells along one edge of the room.
+/// Cells along one edge of the container.
 ///
-/// The room is a cube, so this single number is its width, its height and its
+/// The container is a cube, so this single number is its width, its height and its
 /// depth. That equality is the design's first promise.
 ///
-/// It counts both of the room's layers: the inner room the field grows in, and
+/// It counts both of the container's layers: the inner container the field grows in, and
 /// the [`SHELL`]-thick outer layer around it that only the ball ever enters.
 pub const GRID_N: i32 = 12;
 /// Edge length of one cell, in meters.
 pub const CELL: f32 = 0.07;
 /// Edge of the cube, in meters.
 pub const CUBE_SIDE: f32 = GRID_N as f32 * CELL;
-/// Half the cube's edge. The room is centred on the origin of its own space, so
+/// Half the cube's edge. The container is centred on the origin of its own space, so
 /// the player can turn it about its own middle.
 pub const CUBE_HALF: f32 = CUBE_SIDE * 0.5;
 /// Position of the low corner of cell (0, 0, 0) in the cube's own space.
 pub const LOCAL_MIN: f32 = -CUBE_HALF;
 
-/// Thickness of the room's outer layer, in cells.
+/// Thickness of the container's outer layer, in cells.
 ///
-/// The field never grows into it, so there is always a clear layer of room
-/// between the field's own wall and the room's, however far the field has
+/// The field never grows into it, so there is always a clear layer of container
+/// between the field's own wall and the container's, however far the field has
 /// spread. It is the ball's extra flight space, not a wall.
 pub const SHELL: i32 = 1;
-/// Cells along one edge of the inner room: the one the field grows in.
+/// Cells along one edge of the inner container: the one the field grows in.
 ///
-/// The room is this plus a [`SHELL`]-thick layer on every side. Everything
+/// The container is this plus a [`SHELL`]-thick layer on every side. Everything
 /// about the *field* — the seed core, the box it grows in, and the end of the
-/// run — is measured against this room, so the run is exactly as long as it was
-/// when the room had a single layer.
+/// run — is measured against this container, so the run is exactly as long as it was
+/// when the container had a single layer.
 pub const INNER_N: i32 = GRID_N - 2 * SHELL;
-/// Low cell of the inner room, on every axis.
+/// Low cell of the inner container, on every axis.
 pub const INNER_MIN: i32 = SHELL;
-/// High cell of the inner room, on every axis.
+/// High cell of the inner container, on every axis.
 pub const INNER_MAX: i32 = GRID_N - 1 - SHELL;
 
 /// Seed blocks along one axis.
@@ -46,40 +46,40 @@ pub const INNER_MAX: i32 = GRID_N - 1 - SHELL;
 pub const SEED_SIDE: i32 = 2;
 /// Empty cells between neighbouring seed blocks along every axis.
 pub const SEED_GAP: i32 = 2;
-/// Blocks the seed core holds: `SEED_SIDE^3` of them, in the middle of the room.
+/// Blocks the seed core holds: `SEED_SIDE^3` of them, in the middle of the container.
 pub const SEED_BLOCKS: i32 = SEED_SIDE * SEED_SIDE * SEED_SIDE;
 
-/// Cells the inner room holds: what the field fills before a run is over.
+/// Cells the inner container holds: what the field fills before a run is over.
 ///
-/// The room is a cube, so this is `INNER_N^3` — 1000 cells. The run ends when
-/// every one of them is taken: the room is full of blocks and devices, and the
+/// The container is a cube, so this is `INNER_N^3` — 1000 cells. The run ends when
+/// every one of them is taken: the container is full of blocks and devices, and the
 /// field has nowhere left to stand.
-pub const ROOM_CAPACITY: usize = (INNER_N * INNER_N * INNER_N) as usize;
+pub const CONTAINER_CAPACITY: usize = (INNER_N * INNER_N * INNER_N) as usize;
 
-/// Blocks the field scatters into the room at the end of a run's opening rounds.
+/// Blocks the field scatters into the container at the end of a run's opening rounds.
 ///
 /// They fill cells the player has cleared as readily as cells that were always
-/// empty, so the room fills the longer a run goes on whatever the player does
+/// empty, so the container fills the longer a run goes on whatever the player does
 /// with it. The scatter gets bigger as the run goes on — see
 /// [`BLOCKS_DOUBLE_EVERY`] — so the run is a few dozen rounds rather than the
-/// hundred-odd a flat eight against the room's 1000 cells would take. The last
-/// round is the one whose scatter fills the room.
+/// hundred-odd a flat eight against the container's 1000 cells would take. The last
+/// round is the one whose scatter fills the container.
 pub const BLOCKS_PER_ROUND: i32 = 8;
 
 /// Every this many finished rounds, the scatter's size doubles.
 ///
 /// A flat [`BLOCKS_PER_ROUND`] a round is a run of about 125 rounds even for a
 /// player who clears nothing at all — far longer than the game holds anyone's
-/// attention. Doubling the scatter brings the room to full in a few dozen
-/// rounds: the field crowds while the player is still getting better at it, and
-/// the late rounds of a run are the crowded ones.
+/// attention. Doubling the scatter fills the container in a few dozen rounds:
+/// the field crowds while the player is still getting better at it, and the
+/// late rounds of a run are the crowded ones.
 pub const BLOCKS_DOUBLE_EVERY: u32 = 10;
 
 /// How many times the scatter doubles before it stops:
 /// [`BLOCKS_PER_ROUND`] × 2⁴ = [`BLOCKS_PER_ROUND_MAX`].
 ///
-/// The cap is the room's own pace, not a second balance number: past it one
-/// round would scatter a fifth of a nearly empty room.
+/// The cap is the container's own pace, not a second balance number: past it one
+/// round would scatter a fifth of a nearly empty container.
 pub const BLOCKS_DOUBLINGS: u32 = 4;
 
 /// The most one scatter drops: [`BLOCKS_PER_ROUND`] doubled
@@ -93,15 +93,15 @@ pub const ENDLESS_BLOCKS_PER_ROUND: i32 = 32;
 
 /// The filled-cell count at which an endless run stops scattering new content.
 ///
-/// The room holds [`ROOM_CAPACITY`] cells. Leaving this margin keeps enough
-/// room for play and for the stall-breaking scrambler, even if one scatter
+/// The container holds [`CONTAINER_CAPACITY`] cells. Leaving this margin keeps enough
+/// space for play and for the stall-breaking scrambler, even if one scatter
 /// crosses the threshold before later rounds stop adding material.
 pub const ENDLESS_SPAWN_LIMIT: usize = 900;
 
 /// How close a ball has to get to the muzzle to be collected.
 pub const RETURN_ARRIVAL: f32 = 0.08;
 
-/// No impact for this long while a ball is in the room, and the cube nudges the
+/// No impact for this long while a ball is in the container, and the cube nudges the
 /// stalled ball somewhere new.
 pub const LOOP_TIMEOUT: f32 = 2.5;
 /// How far ahead of a stalled ball the intervention looks for a free cell.
@@ -120,7 +120,7 @@ pub const DEVICES_PER_ROUND_MAX: u32 = 3;
 /// How often a round scatters any laser or scrambler at all.
 ///
 /// Most rounds scatter none: a device is a find the player routes a shot to,
-/// not something waiting in every pocket of the room.
+/// not something waiting in every pocket of the container.
 pub const DEVICE_ROUND_CHANCE: f32 = 0.3;
 /// Once a round has a device, how often it has one more, up to
 /// [`DEVICES_PER_ROUND_MAX`]. Most device rounds scatter exactly one.

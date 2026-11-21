@@ -159,7 +159,7 @@ fn load_key(world: &World, mode: GameMode, key: &str) -> Option<RunSave> {
 /// Take the run in progress down: remember it as the save, and write it out.
 ///
 /// A run is written at the end of every round, which is the one moment in it
-/// the room stands still, so the file on disk is always a run about to be
+/// the container stands still, so the file on disk is always a run about to be
 /// played. A save error is logged and otherwise ignored: losing a run is bad,
 /// but a disk must never stop the player playing one.
 pub fn store_run(world: &mut World, save: RunSave) {
@@ -401,7 +401,7 @@ mod tests {
 
     /// A file that is there but is not a save — a half-written one, or one a
     /// hand has emptied — is nothing to continue rather than a run that opens
-    /// on a room nobody built.
+    /// on a container nobody built.
     #[test]
     fn a_file_that_is_not_a_save_leaves_nothing_to_continue() {
         let (world, user) = world_with_data_dir("broken");

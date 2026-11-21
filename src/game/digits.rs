@@ -2,7 +2,7 @@
 //!
 //! The engine draws text through the UI stack, which is either screen space or
 //! a panel aimed at the player. A block wears its hit points on its own faces
-//! instead, so a number has to be part of the room: a textured quad. This
+//! instead, so a number has to be part of the container: a textured quad. This
 //! module paints the texture — one small page, painted once at startup,
 //! holding a cell for every value a block can wear.
 //!
@@ -33,7 +33,7 @@ const MARKS: usize = 3;
 ///
 /// The vertical margin is the wider of the two: a cell is three marks across and
 /// only one mark tall, so the margin at the sides has to give the digits their
-/// room back without letting ink reach the edge of the cell a quad samples.
+/// container back without letting ink reach the edge of the cell a quad samples.
 const PAD: f32 = 2.0;
 const PAD_X: f32 = 1.5;
 /// The mark a ball pickup wears, drawn beside the digits in the same stroke.
@@ -100,7 +100,7 @@ const DIGITS: [u8; 10] = [
 /// Every hit-point number a block can wear, painted into one image.
 ///
 /// The page is a grid of cells, value `n` in cell `n`, so a face showing a
-/// number is one quad sampling one cell of one texture: every block in the room
+/// number is one quad sampling one cell of one texture: every block in the container
 /// draws from the same page, and the renderer uploads it once.
 pub struct NumberPage {
     image: Arc<RuntimeImage>,
@@ -185,7 +185,7 @@ impl NumberPage {
     /// The tile a ball pickup's `+1` samples.
     ///
     /// It is not a number, but it is painted by the same hand and lives on the
-    /// same page, so every marker in the room comes from one texture.
+    /// same page, so every marker in the container comes from one texture.
     pub fn plus_one(&self) -> SpriteTexture {
         self.cell_at(self.highest as u32 + 2)
     }
@@ -276,7 +276,7 @@ fn highest_hp() -> i32 {
 /// The mark a value past the page's range wears: the top value with a `+`.
 ///
 /// It is one mark wider than any value on the page, which is why a cell holds
-/// room for three of them.
+/// space for three of them.
 fn overflow_text(highest: i32) -> String {
     format!("{highest}+")
 }

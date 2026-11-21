@@ -386,13 +386,13 @@ fn the_info_panel_follows_the_hovered_exhibit() {
     let frozen = turned.rotation;
     app.world.resource_mut::<CubePose>().rotation = draclyn::Quat::from_rotation_y(1.7);
     world_hover(&mut app, GalleryItem::Ball(BallType::Standard));
-    let after_room_turn = *app
+    let after_container_turn = *app
         .world
         .get::<Transform>(app.world.resource::<Gallery>().info_panel.unwrap())
         .expect("the info panel pose");
     assert_eq!(
-        after_room_turn.rotation, frozen,
-        "room movement does not turn the panel"
+        after_container_turn.rotation, frozen,
+        "container movement does not turn the panel"
     );
 
     let (other_ball, device_expected, device_panel) =

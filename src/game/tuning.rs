@@ -9,10 +9,10 @@ use crate::sim::tuning::{BLOCK_HP_MAX, CELL};
 
 /// How much of its cell a block cube fills.
 pub const BLOCK_FILL: f32 = 0.96;
-/// Thickness of the room's collision slabs, in meters.
+/// Thickness of the container's collision slabs, in meters.
 ///
 /// Each face's slab reaches outwards from the face itself, so the surface a
-/// ball bounces off is exactly the room's own wall, and a ball leaving through
+/// ball bounces off is exactly the container's own wall, and a ball leaving through
 /// the window cannot slip between two of them.
 pub const WALL_THICKNESS: f32 = 0.20;
 
@@ -32,11 +32,11 @@ pub const FACE_RIBS: i32 = 2;
 pub const CAGE_GLASS_ALPHA: f32 = 0.30;
 pub const WINDOW_GLASS_ALPHA: f32 = 0.08;
 
-/// Where the room sits when it is put back in front of the player, relative to
+/// Where the container sits when it is put back in front of the player, relative to
 /// their own eye: 1.35 m out, and below the eye line, so it is
 /// held at chest height rather than in the face.
 ///
-/// This is what a recentre places the room by — in front of the player's own
+/// This is what a recentre places the container by — in front of the player's own
 /// head, wherever the play space's base has left them — and it is what
 /// [`CUBE_HOME`] is built from.
 pub const CUBE_HOME_OFFSET: Vec3 = Vec3::new(0.0, -0.23, -1.35);
@@ -56,7 +56,7 @@ mod cube_home_tests {
     use super::*;
 
     #[test]
-    fn the_room_home_sits_at_chest_height_and_clear_of_the_player() {
+    fn the_container_home_sits_at_chest_height_and_clear_of_the_player() {
         assert!((CUBE_HOME_OFFSET.y + 0.23).abs() < 1e-6);
         assert!((CUBE_HOME_OFFSET.z + 1.35).abs() < 1e-6);
     }
@@ -117,7 +117,7 @@ pub const UI_GALLERY_GUN_COLOR: Color = Color::rgb(0.70, 0.50, 1.0);
 pub const UI_GALLERY_DEVICE_COLOR: Color = Color::rgb(0.95, 0.70, 0.24);
 /// The outline behind every piece of game text.
 ///
-/// Text stands over the player's room in AR passthrough. A dark outline follows
+/// Text stands over the physical environment in AR passthrough. A dark outline follows
 /// the glyph shapes and keeps their edges above the camera feed without putting
 /// a rectangular card behind every word. The theme default covers panel text;
 /// menu words use a slightly heavier stroke.
@@ -130,52 +130,52 @@ pub const MENU_HINT_DIM_SECS: f32 = 0.30;
 pub const MENU_HINT_FADE_SECS: f32 = 0.35;
 pub const MENU_HINT_BRIGHT_SECS: f32 = 0.80;
 
-/// The run information sits in one panel above the room. The controls sit in a
+/// The run information sits in one panel above the container. The controls sit in a
 /// second, smaller panel below it.
-pub const ROOM_HUD_CANVAS: Vec2 = Vec2::new(1960.0, 320.0);
-pub const ROOM_HUD_METERS: Vec2 = Vec2::new(1.40, 0.228_571_43);
-pub const ROOM_PROMPT_CANVAS: Vec2 = Vec2::new(1260.0, 240.0);
-pub const ROOM_PROMPT_METERS: Vec2 = Vec2::new(0.90, 0.171_428_57);
-pub const ROOM_PANEL_RADIUS: f32 = crate::sim::tuning::CUBE_HALF * 1.732_050_8;
-pub const ROOM_HUD_READOUT_FONT: f32 = 60.0;
-pub const ROOM_HUD_READOUT_Y: f32 = 16.0;
-pub const ROOM_HUD_READOUT_HEIGHT: f32 = 94.0;
-pub const ROOM_HUD_STAT_FONT: f32 = 50.0;
-pub const ROOM_HUD_TOTAL_WIDTH: f32 = 560.0;
-pub const ROOM_HUD_GAIN_WIDTH: f32 = 296.0;
-pub const ROOM_HUD_SCORE_X: f32 = 75.0;
-pub const ROOM_HUD_SCORE_GAIN_X: f32 = 647.0;
-pub const ROOM_HUD_SMASHED_X: f32 = 1005.0;
-pub const ROOM_HUD_SMASHED_GAIN_X: f32 = 1577.0;
-pub const ROOM_HUD_STAT_Y: f32 = 116.0;
-pub const ROOM_HUD_STAT_HEIGHT: f32 = 72.0;
-pub const ROOM_HUD_PROGRESS_LABEL_X: f32 = 84.0;
-pub const ROOM_HUD_PROGRESS_LABEL_WIDTH: f32 = 600.0;
-pub const ROOM_HUD_PROGRESS_X: f32 = 724.0;
-pub const ROOM_HUD_PROGRESS_Y: f32 = 218.0;
-pub const ROOM_HUD_PROGRESS_HEIGHT: f32 = 58.0;
-pub const ROOM_HUD_PROGRESS_FONT: f32 = 45.0;
-pub const ROOM_HUD_PROGRESS_TRACK: Color = Color::rgba(0.10, 0.14, 0.20, 0.96);
-pub const ROOM_HUD_PROGRESS_FILL: Color = Color::rgb(0.32, 0.82, 1.0);
-pub const ROOM_HUD_PROGRESS_CORNER: f32 = 12.0;
-pub const ROOM_PROMPT_FONT: f32 = 38.0;
-pub const ROOM_PROMPT_LINE_Y: f32 = 18.0;
-pub const ROOM_PROMPT_LINE_HEIGHT: f32 = 204.0;
-pub const ROOM_PROMPT_COLOR: Color = Color::rgb(0.62, 0.72, 0.86);
-pub const ROOM_SCORE_POPUP_CUBE_SIZE: f32 = 0.032;
-pub const ROOM_SCORE_POPUP_LIFT: f32 = 0.012;
-pub const ROOM_SCORE_POPUP_SECS: f32 = 0.55;
-pub const ROOM_SCORE_POPUP_PEAK: f32 = 1.55;
-pub const ROOM_SCORE_POPUP_END: f32 = 0.72;
-pub const ROOM_STAT_PULSE_SECS: f32 = 0.22;
-pub const ROOM_STAT_PULSE_MIN_GAP_SECS: f32 = 1.0 / 30.0;
-pub const ROOM_STAT_PULSE_PEAK: f32 = 1.45;
+pub const CONTAINER_HUD_CANVAS: Vec2 = Vec2::new(1960.0, 320.0);
+pub const CONTAINER_HUD_METERS: Vec2 = Vec2::new(1.40, 0.228_571_43);
+pub const CONTAINER_PROMPT_CANVAS: Vec2 = Vec2::new(1260.0, 240.0);
+pub const CONTAINER_PROMPT_METERS: Vec2 = Vec2::new(0.90, 0.171_428_57);
+pub const CONTAINER_PANEL_RADIUS: f32 = crate::sim::tuning::CUBE_HALF * 1.732_050_8;
+pub const CONTAINER_HUD_READOUT_FONT: f32 = 60.0;
+pub const CONTAINER_HUD_READOUT_Y: f32 = 16.0;
+pub const CONTAINER_HUD_READOUT_HEIGHT: f32 = 94.0;
+pub const CONTAINER_HUD_STAT_FONT: f32 = 50.0;
+pub const CONTAINER_HUD_TOTAL_WIDTH: f32 = 560.0;
+pub const CONTAINER_HUD_GAIN_WIDTH: f32 = 296.0;
+pub const CONTAINER_HUD_SCORE_X: f32 = 75.0;
+pub const CONTAINER_HUD_SCORE_GAIN_X: f32 = 647.0;
+pub const CONTAINER_HUD_SMASHED_X: f32 = 1005.0;
+pub const CONTAINER_HUD_SMASHED_GAIN_X: f32 = 1577.0;
+pub const CONTAINER_HUD_STAT_Y: f32 = 116.0;
+pub const CONTAINER_HUD_STAT_HEIGHT: f32 = 72.0;
+pub const CONTAINER_HUD_PROGRESS_LABEL_X: f32 = 84.0;
+pub const CONTAINER_HUD_PROGRESS_LABEL_WIDTH: f32 = 600.0;
+pub const CONTAINER_HUD_PROGRESS_X: f32 = 724.0;
+pub const CONTAINER_HUD_PROGRESS_Y: f32 = 218.0;
+pub const CONTAINER_HUD_PROGRESS_HEIGHT: f32 = 58.0;
+pub const CONTAINER_HUD_PROGRESS_FONT: f32 = 45.0;
+pub const CONTAINER_HUD_PROGRESS_TRACK: Color = Color::rgba(0.10, 0.14, 0.20, 0.96);
+pub const CONTAINER_HUD_PROGRESS_FILL: Color = Color::rgb(0.32, 0.82, 1.0);
+pub const CONTAINER_HUD_PROGRESS_CORNER: f32 = 12.0;
+pub const CONTAINER_PROMPT_FONT: f32 = 38.0;
+pub const CONTAINER_PROMPT_LINE_Y: f32 = 18.0;
+pub const CONTAINER_PROMPT_LINE_HEIGHT: f32 = 204.0;
+pub const CONTAINER_PROMPT_COLOR: Color = Color::rgb(0.62, 0.72, 0.86);
+pub const CONTAINER_SCORE_POPUP_CUBE_SIZE: f32 = 0.032;
+pub const CONTAINER_SCORE_POPUP_LIFT: f32 = 0.012;
+pub const CONTAINER_SCORE_POPUP_SECS: f32 = 0.55;
+pub const CONTAINER_SCORE_POPUP_PEAK: f32 = 1.55;
+pub const CONTAINER_SCORE_POPUP_END: f32 = 0.72;
+pub const CONTAINER_STAT_PULSE_SECS: f32 = 0.22;
+pub const CONTAINER_STAT_PULSE_MIN_GAP_SECS: f32 = 1.0 / 30.0;
+pub const CONTAINER_STAT_PULSE_PEAK: f32 = 1.45;
 /// How far the merged run panel expands on every side at the pulse peak, in
 /// logical canvas pixels.
-pub const ROOM_HUD_PULSE_MARGIN: f32 = 40.0;
-pub const ROOM_PANEL_BACKDROP: Color = Color::rgba(0.025, 0.04, 0.065, 0.92);
-pub const ROOM_PANEL_BORDER: Color = Color::rgba(0.42, 0.70, 0.95, 0.9);
-pub const ROOM_PANEL_TEXT_COLOR: Color = Color::rgb(0.94, 0.98, 1.0);
+pub const CONTAINER_HUD_PULSE_MARGIN: f32 = 40.0;
+pub const CONTAINER_PANEL_BACKDROP: Color = Color::rgba(0.025, 0.04, 0.065, 0.92);
+pub const CONTAINER_PANEL_BORDER: Color = Color::rgba(0.42, 0.70, 0.95, 0.9);
+pub const CONTAINER_PANEL_TEXT_COLOR: Color = Color::rgb(0.94, 0.98, 1.0);
 pub const MAGAZINE_NOTICE_SECS: f32 = 1.4;
 pub const MAGAZINE_NOTICE_COLOR: Color = Color::rgb(1.0, 0.42, 0.34);
 pub const MAGAZINE_NOTICE_FONT: f32 = 38.0;
@@ -204,7 +204,7 @@ pub const EYE_HEIGHT: f32 = 1.60;
 /// parked at floor level, before 6DoF tracking has settled. The engine's own
 /// camera refuses to follow a head below this for that reason (see
 /// `draclyn_xr::systems::update_xr_transforms`), and the game's opening
-/// placement waits for the same thing: a room and a menu put in front of such a
+/// placement waits for the same thing: a container and a menu put in front of such a
 /// head are put in front of nobody, and the game only gets to place them once.
 pub const TRUSTED_EYE_HEIGHT: f32 = 0.3;
 /// How long `A`, `B`, `X` or `Y` must be held before it recalls the volley.
@@ -222,7 +222,7 @@ pub const FACE_BUTTON_HOLD_SECS: f32 = 0.60;
 /// its way out going first and the one coming in after it, so starting a run
 /// from the title is twice this end to end.
 pub const FADE_SECS: f32 = 0.16;
-/// How fast a thumbstick turns the room, radians per second at a full push in
+/// How fast a thumbstick turns the container, radians per second at a full push in
 /// one axis. Both sticks turn it, and doing the same on both is capped at a
 /// full push, so this is the top rate however they are worked.
 pub const STICK_TURN_SPEED: f32 = 2.5;
@@ -237,7 +237,7 @@ pub const LASER_BEAM_THICKNESS: f32 = 0.012;
 /// How many beams exist. A laser fires along up to three axes in both
 /// directions, and more than one can fire in a round.
 pub const LASER_BEAM_POOL: usize = 12;
-/// How much the room's light peaks while a beam is out.
+/// How much the container's light peaks while a beam is out.
 pub const LASER_LIGHT_PEAK: f32 = 0.9;
 
 /// How fast a collected pickup travels home to the gun, and how short its
@@ -249,13 +249,13 @@ pub const LASER_LIGHT_PEAK: f32 = 0.9;
 pub const COLLECT_FLIGHT_SPEED: f32 = 1.6;
 pub const COLLECT_FLIGHT_MIN: f32 = 0.22;
 
-/// How long a ball that has left the room takes to come round from the way it
+/// How long a ball that has left the container takes to come round from the way it
 /// was flying onto the way home.
 ///
 /// The last leg of a ball's flight is the game's own (see [`crate::game::rules`]),
-/// and this is the shape of it: the ball leaves the room still flying the way it
+/// and this is the shape of it: the ball leaves the container still flying the way it
 /// arrived — its own speed and direction, in the play space — and is turned onto
-/// the run at the gun over this long, so leaving the room is a bend rather than
+/// the run at the gun over this long, so leaving the container is a bend rather than
 /// a corner.
 pub const HOME_TURN_SECS: f32 = 0.35;
 /// How long the blocks of a new round take to grow from their small initial
@@ -282,7 +282,7 @@ pub const IMPACT_FLASH_GROWTH: f32 = 0.45;
 /// The short firework a block leaves behind when its last hit point breaks it.
 ///
 /// The burst is deliberately compact: the sparks read at the cell that broke,
-/// without spraying across the neighbouring part of the room.
+/// without spraying across the neighbouring part of the container.
 pub const BREAK_BURST_PARTICLES: usize = 32;
 pub const BREAK_BURST_SECS: f32 = 0.5;
 pub const BREAK_BURST_SIZE: f32 = 0.022;
@@ -328,7 +328,7 @@ pub const HOME_BURST_VELOCITY_MAX: f32 = 0.85;
 pub const HOME_BURST_DAMPING: f32 = 5.0;
 pub const HOME_BURST_RADIUS: f32 = 0.018;
 
-/// The room's key light, and what it drops to when the run ends.
+/// The container's key light, and what it drops to when the run ends.
 pub const KEY_LIGHT_ENERGY: f32 = 1.25;
 pub const KEY_LIGHT_COLOR: Color = Color::rgb(1.0, 0.97, 0.92);
 pub const LOSS_LIGHT_ENERGY: f32 = 0.25;
@@ -339,7 +339,7 @@ pub const LOSS_LIGHT_COLOR: Color = Color::rgb(0.35, 0.45, 0.65);
 /// ink is tinted with.
 ///
 /// Numbers are drawn unlit, so this colour is what the player reads whatever
-/// the room's light is doing.
+/// the container's light is doing.
 pub const HP_NUMBER_HEIGHT: f32 = 0.038;
 pub const HP_NUMBER_LIFT: f32 = 0.0012;
 pub const HP_NUMBER_COLOR: Color = Color::rgb(1.0, 1.0, 1.0);
@@ -407,7 +407,7 @@ pub const GUN_GHOST_COLOR: Color = Color::rgba(0.09, 0.09, 0.12, GUN_GHOST_ALPHA
 pub const GUN_GHOST_ALPHA: f32 = 0.35;
 pub const AIM_LINE_COLOR: Color = Color::rgb(0.20, 0.75, 1.0);
 /// The aim line's colour while the trigger would be refused. It is the red the
-/// room's own walls wear when the field has reached them, so the game has one
+/// container's own walls wear when the field has reached them, so the game has one
 /// colour that means "this is as far as it goes".
 pub const AIM_LINE_REFUSED_COLOR: Color = Color::rgb(1.0, 0.24, 0.20);
 pub const LASER_COLOR: Color = Color::rgb(1.0, 0.35, 0.95);

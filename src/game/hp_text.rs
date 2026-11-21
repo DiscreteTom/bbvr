@@ -1,6 +1,6 @@
 //! The hit points a block wears on the faces the player can see.
 //!
-//! A block's number belongs to the room rather than to the player's view: one
+//! A block's number belongs to the container rather than to the player's view: one
 //! quad per axis, lifted just off the block's own surface, wearing the cell for
 //! that value from the page in [`super::digits`]. A block is a solid cube, so
 //! exactly three of its faces can be seen at once --- one per axis, the one
@@ -13,22 +13,22 @@
 //! inside the slot two touching blocks leave between them, and nothing can see
 //! into a slot that thin.
 //!
-//! The player turns the room with their own hand, so a number pasted into the
-//! block's own frame would end up on its side as soon as the room rolled. Each
+//! The player turns the container with their own hand, so a number pasted into the
+//! block's own frame would end up on its side as soon as the container rolled. Each
 //! number is instead rolled about its face's normal until its up is the
 //! player's up.
 //!
 //! # One mesh, every number
 //!
-//! A number used to be a quad of its own, and a full room wore hundreds of
-//! them: every one was a draw of its own, which is most of why a full room cost
+//! A number used to be a quad of its own, and a full container wore hundreds of
+//! them: every one was a draw of its own, which is most of why a full container cost
 //! more than the display's frame (see [`super::blocks`] for the other half, and
 //! `perf` for the counts). They all come from **one** page of one texture, so
 //! they are one mesh now: each number writes four vertices with the cell it
-//! wears baked into them, and the whole room's numbers are one draw.
+//! wears baked into them, and the whole container's numbers are one draw.
 //!
 //! The mesh is rebuilt when something a number depends on changes, and not
-//! otherwise. Three things can: the room's own turn, which rolls every number;
+//! otherwise. Three things can: the container's own turn, which rolls every number;
 //! the slab the player's head is in, which decides which face of a block they
 //! can read — and a face only turns when their head crosses the plane through
 //! the middle of a cell, not on every step; and the field itself, which decides
@@ -46,15 +46,15 @@ use super::components::{Aim, CubePose, Game, Views};
 use super::digits::NumberPage;
 use super::tuning::*;
 
-/// Marks the one entity the room's numbers are drawn with.
+/// Marks the one entity the container's numbers are drawn with.
 #[derive(Component)]
 pub struct Numbers;
 
-/// Every hit-point number in the room, on one page.
+/// Every hit-point number in the container, on one page.
 #[derive(Resource)]
 pub struct HpText {
     page: NumberPage,
-    /// What the mesh was last built for: the room's own turn, the slab the
+    /// What the mesh was last built for: the container's own turn, the slab the
     /// player's head is in, and the field's own version. Nothing else can move a
     /// number, so nothing else needs the mesh rebuilt.
     built_for: Option<(Quat, (i32, i32, i32), u64)>,
@@ -75,10 +75,10 @@ impl Default for HpText {
     }
 }
 
-/// Spawn the room's numbers as one mesh, as a child of the room: it turns with
-/// the room and steps aside with it, and it wears no geometry until the first
+/// Spawn the container's numbers as one mesh, as a child of the container: it turns with
+/// the container and steps aside with it, and it wears no geometry until the first
 /// frame reads the field.
-pub fn spawn(world: &mut World, room: Entity) -> Entity {
+pub fn spawn(world: &mut World, container: Entity) -> Entity {
     let page = world.resource::<HpText>().page.page();
     world
         .spawn((
@@ -87,12 +87,12 @@ pub fn spawn(world: &mut World, room: Entity) -> Entity {
                 .textured(page)
                 // A number is a readout, not a surface: it is drawn on the side
                 // it is read from, lit by nothing, and blended where it crosses
-                // the room's glass.
+                // the container's glass.
                 .blended()
                 .unlit()
                 .single_sided(),
             Transform::default(),
-            ChildOf(room),
+            ChildOf(container),
         ))
         .id()
 }
@@ -138,13 +138,13 @@ pub fn update(world: &mut World) {
     world.resource_mut::<HpText>().built_for = Some(signature);
 }
 
-/// Every number the room wears right now: the vertices and triangles of the one
-/// mesh they are drawn with, in the room's own space.
-fn build(world: &mut World, head: Vec3, room: Quat) -> (Vec<MeshVertex>, Vec<u32>) {
-    // The player's up, taken into the room's own space: every number is rolled
-    // about its own face until it wears that as its up, so the room can be
+/// Every number the container wears right now: the vertices and triangles of the one
+/// mesh they are drawn with, in the container's own space.
+fn build(world: &mut World, head: Vec3, container: Quat) -> (Vec<MeshVertex>, Vec<u32>) {
+    // The player's up, taken into the container's own space: every number is rolled
+    // about its own face until it wears that as its up, so the container can be
     // turned and the numbers still read the way the player is holding it.
-    let player_up = room.inverse() * Vec3::Y;
+    let player_up = container.inverse() * Vec3::Y;
     let quad = Mesh3D::quad(number_size(world), Color::WHITE);
     let offset = block_size() * 0.5 + HP_NUMBER_LIFT;
     let mut vertices: Vec<MeshVertex> = Vec::new();
@@ -166,7 +166,7 @@ fn build(world: &mut World, head: Vec3, room: Quat) -> (Vec<MeshVertex>, Vec<u32
                 for vertex in &quad.vertices {
                     vertices.push(MeshVertex {
                         // The number stands on the face it is read from, in the
-                        // room's own space, and turns with the room.
+                        // container's own space, and turns with the container.
                         position: {
                             let placed =
                                 rotation * Vec3::from(vertex.position) + normal * offset + center;
@@ -252,7 +252,7 @@ fn upright(out: Vec3, player_up: Vec3) -> Vec3 {
         return up.normalize();
     }
     // The face is flat on to the player's up: looking straight down at a
-    // number leaves no up to read it by, so it keeps the room's own.
+    // number leaves no up to read it by, so it keeps the container's own.
     let fallback = Vec3::NEG_Z;
     (fallback - out * fallback.dot(out)).normalize_or(Vec3::NEG_Z)
 }

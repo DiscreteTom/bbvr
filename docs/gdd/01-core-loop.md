@@ -4,7 +4,7 @@
 
 1. **Read** — the player looks into the cube through whichever face they are
    about to use, and turns the cube to a face that gives a better line.
-2. **Fire** — one trigger pull, refused unless the shot goes into the room. The
+2. **Fire** — one trigger pull, refused unless the shot goes into the container. The
    muzzle and the direction lock, and the whole magazine pours out along that
    line like a machine gun. The balls leave the gun outside the cube and fly at
    the face it is aimed at, which becomes the window for the rest of the round.
@@ -13,9 +13,9 @@
 4. **Home** — each ball finds the window again, leaves the cube, and flies back
    to the gun. A round is complete when the last one is in the gun **and the
    volley touched a block or reached a device**. A volley that only bounced off
-   the room's walls leaves the round open, so the player can aim again.
+   the container's walls leaves the round open, so the player can aim again.
 5. **Scatter** — a completed round grows the field: a batch of new blocks lands
-   in random empty cells of the room, one hit point tougher than the round
+   in random empty cells of the container, one hit point tougher than the round
    before, with the round's ball pickup and up to three random devices. In
    arcade the batch opens at eight blocks and doubles every ten rounds, up to
    128; in endless it stays at 32.
@@ -27,7 +27,7 @@ second to about a dozen seconds, depending on the line and the size of the
 magazine. Step 5 takes about two.
 
 Step 5 is also where the run is written down. The last ball is back in the gun,
-so the room is still and the round that is about to be played is exactly what
+so the container is still and the round that is about to be played is exactly what
 the field says it is: that is the moment a run is saved, and *continue* picks it
 up from there (see [11-menu-and-flow.md](./11-menu-and-flow.md)).
 
@@ -35,7 +35,7 @@ up from there (see [11-menu-and-flow.md](./11-menu-and-flow.md)).
 
 This is the core design commitment. A round contains exactly one action
 decision — which face to open, and with which line — and one consequence: a
-batch of blocks is scattered into the room, wherever there is empty space. In
+batch of blocks is scattered into the container, wherever there is empty space. In
 arcade the batch is eight at the start and doubles every ten rounds, so the
 consequence grows as the run goes on. In endless the consequence is a steady 32
 blocks a round.
@@ -53,10 +53,10 @@ reading when they choose it.
 A round has no timer. The player can study the cube for as long as they like
 before firing.
 
-Pressure is spatial and structural, not temporal. The room has a finite number
+Pressure is spatial and structural, not temporal. The container has a finite number
 of cells — 1000 of them — and every scatter takes some of the cells that are
 free and fills them with blocks, plus the round's pickup and devices. In arcade
-the batch is small at first and doubles every ten rounds, so the room fills
+the batch is small at first and doubles every ten rounds, so the container fills
 faster the longer the run lasts. That run is a budget of volleys, and the player
 can see how much of it is left by looking at the field. Endless uses the same
 space but stops adding content once 900 cells are occupied, so it has pressure
@@ -67,25 +67,25 @@ every time a ball pickup is struck, so the run's later rounds are played with a
 stream rather than a single shot — and a bigger stream is what lets the player
 clear material faster than the scatter adds it.
 
-## Arcade: the room fills; the player's damage holds it off
+## Arcade: the container fills; the player's damage holds it off
 
-There is no win condition and no retreat: the room fills whether the player
+There is no win condition and no retreat: the container fills whether the player
 keeps up or not, and what varies is how fast. That is the player's damage.
 
 Every round the scatter adds a batch of blocks, plus the round's pickup and up
 to three devices, minus whatever the round's volley destroyed. The batch opens
 at eight and doubles every ten rounds, so the material the scatter asks the
 player to keep up with keeps getting heavier. A player whose volley clears as
-much material as the scatter adds holds the room where it is; a player who
+much material as the scatter adds holds the container where it is; a player who
 out-damages the scatter buys the run back; a player who falls behind watches the
 free cells disappear.
 
 - Every round scatters a **batch of blocks** into random empty cells, wherever
   they are: eight for the run's first ten rounds, then sixteen, thirty-two,
   sixty-four, and a hundred and twenty-eight from round forty-one on. Clearing
-  one part of the room does not keep it clear, because the next scatter may take
+  one part of the container does not keep it clear, because the next scatter may take
   those cells back. What the player does with a round is what decides whether
-  the room shrinks or grows.
+  the container shrinks or grows.
 - Every scattered block arrives **one hit point tougher** than the round before,
   so material the player has not cleared is the material that costs the most to
   clear later. Damage per impact never rises; only the magazine does.
@@ -95,17 +95,17 @@ free cells disappear.
 So the run has no fixed number of *interesting* rounds. A player who keeps
 finding lines through the newest material and clearing cells faster than the
 scatter fills them plays on; a player who shoots at whatever is closest watches
-the room fill up with their own missed damage. The doubling is what keeps the
-run from dragging: flat at eight a round, the room's 1000 cells would be a run
+the container fill up with their own missed damage. The doubling is what keeps the
+run from dragging: flat at eight a round, the container's 1000 cells would be a run
 of about 125 rounds even for a player who clears nothing.
 
 Endless keeps the one-volley decision and the same equipment, but not the
 arcade ending. Its fixed 32-block batch lets the player trade clearing for
-space, and its 900-cell gate caps how much new material the room can gain.
+space, and its 900-cell gate caps how much new material the container can gain.
 
 ## Run structure
 
-- A run starts with eight blocks in the middle of the room, arranged as the
+- A run starts with eight blocks in the middle of the container, arranged as the
   corners of a 4 × 4 × 4-cell envelope with two empty cells between neighbours
   on every axis, one ball in the magazine, and a gun in the player's hand.
 - Every arcade round scatters its batch of blocks and carries one ball pickup.
@@ -113,15 +113,15 @@ space, and its 900-cell gate caps how much new material the room can gain.
   scatters 32 blocks instead. Striking the pickup adds one ball to the magazine,
   live from the next round.
 - There is no cap on the magazine.
-- The room holds 1000 cells. Every round takes some of them, and the volley is
+- The container holds 1000 cells. Every round takes some of them, and the volley is
   what takes some back.
-- An arcade run ends the moment the room is full: every cell of the inner room
+- An arcade run ends the moment the container is full: every cell of the inner container
   holds a block or a device, and the scatter that put the last one there is the
-  round the run ends on. Endless never enters that loss state; once the room
+  round the run ends on. Endless never enters that loss state; once the container
   reaches 900 occupied cells, later rounds add no blocks or devices.
-- The room's outer layer is never filled: it is the ball's own flight space, one
+- The container's outer layer is never filled: it is the ball's own flight space, one
   clear cell deep, wherever the field has spread. See
-  [04-room-and-grid.md](./04-room-and-grid.md).
+  [04-container-and-grid.md](./04-container-and-grid.md).
 
 ## What the player is doing minute to minute
 
@@ -141,9 +141,9 @@ yet.
 The round's blocks land in random empty cells, wherever they are. That is one
 rule doing three jobs:
 
-- It keeps the room from becoming a single wall in front of the face the player
-  likes best: every part of the room fills at its own pace.
-- It makes reading the room, rather than remembering a rule, the way the player
+- It keeps the container from becoming a single wall in front of the face the player
+  likes best: every part of the container fills at its own pace.
+- It makes reading the container, rather than remembering a rule, the way the player
   finds the newest material and the thinnest line.
 - It means the run cannot be steered into a shape the generator does not want,
   so the pressure stays on the field's own terms.

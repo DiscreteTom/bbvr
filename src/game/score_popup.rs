@@ -1,4 +1,4 @@
-//! The block-coloured cube each block hit makes on its way to the room score.
+//! The block-coloured cube each block hit makes on its way to the container score.
 //!
 //! Every hit point taken off a block is worth one point, whether it leaves the
 //! block standing or destroys it. The score is often above the player's view,
@@ -57,21 +57,21 @@ pub fn update(world: &mut World, dt: f32) {
         .unwrap_or_default();
     let mut live = Vec::with_capacity(active.len());
     for mut popup in active {
-        popup.elapsed = (popup.elapsed + dt).min(ROOM_SCORE_POPUP_SECS);
-        let progress = (popup.elapsed / ROOM_SCORE_POPUP_SECS).clamp(0.0, 1.0);
+        popup.elapsed = (popup.elapsed + dt).min(CONTAINER_SCORE_POPUP_SECS);
+        let progress = (popup.elapsed / CONTAINER_SCORE_POPUP_SECS).clamp(0.0, 1.0);
         if progress >= 1.0 {
             world.despawn(popup.entity);
-            super::room_score::credit_score(world, popup.destroyed);
+            super::container_score::credit_score(world, popup.destroyed);
             continue;
         }
 
-        let target = super::room_score::anchor(world).unwrap_or(popup.start);
+        let target = super::container_score::anchor(world).unwrap_or(popup.start);
         let eased = smoothstep(progress);
         let up = world
             .get_resource::<CubePose>()
             .map(|pose| pose.rotation.inverse() * Vec3::Y)
             .unwrap_or(Vec3::Y);
-        let arc = (progress * core::f32::consts::PI).sin() * ROOM_SCORE_POPUP_LIFT;
+        let arc = (progress * core::f32::consts::PI).sin() * CONTAINER_SCORE_POPUP_LIFT;
         let at = popup.start + (target - popup.start) * eased + up * arc;
         let rotation = Quat::from_rotation_x(popup.spin.x * popup.elapsed)
             * Quat::from_rotation_y(popup.spin.y * popup.elapsed)
@@ -104,7 +104,7 @@ pub(crate) fn clear(world: &mut World) {
     for popup in active {
         world.despawn(popup.entity);
     }
-    super::room_score::reset_pending(world);
+    super::container_score::reset_pending(world);
 }
 
 /// Start the `+1` for one hit point taken off a block.
@@ -120,9 +120,9 @@ pub(crate) fn spawn_for_block_hit(
     if world.get_resource::<ScorePopups>().is_none() {
         world.insert_resource(ScorePopups::new());
     }
-    let Some(room) = world
-        .get_resource::<super::room_score::RoomScore>()
-        .map(|score| score.room)
+    let Some(container) = world
+        .get_resource::<super::container_score::ContainerScore>()
+        .map(|score| score.container)
     else {
         return;
     };
@@ -131,16 +131,20 @@ pub(crate) fn spawn_for_block_hit(
         .map(|facing| {
             facing.place(
                 center,
-                block_size() * 0.5 + ROOM_SCORE_POPUP_CUBE_SIZE * 0.5 + ROOM_SCORE_POPUP_LIFT,
+                block_size() * 0.5
+                    + CONTAINER_SCORE_POPUP_CUBE_SIZE * 0.5
+                    + CONTAINER_SCORE_POPUP_LIFT,
             )
         })
         .unwrap_or((
             Vec3::Y
-                * (block_size() * 0.5 + ROOM_SCORE_POPUP_CUBE_SIZE * 0.5 + ROOM_SCORE_POPUP_LIFT),
+                * (block_size() * 0.5
+                    + CONTAINER_SCORE_POPUP_CUBE_SIZE * 0.5
+                    + CONTAINER_SCORE_POPUP_LIFT),
             Quat::IDENTITY,
         ));
     let start = center + offset;
-    let mesh = Mesh3D::cube(ROOM_SCORE_POPUP_CUBE_SIZE, color)
+    let mesh = Mesh3D::cube(CONTAINER_SCORE_POPUP_CUBE_SIZE, color)
         .blended()
         .single_sided();
     let entity = world
@@ -150,7 +154,7 @@ pub(crate) fn spawn_for_block_hit(
                 translation: start,
                 ..Default::default()
             },
-            ChildOf(room),
+            ChildOf(container),
         ))
         .id();
     world.resource_mut::<ScorePopups>().active.push(Popup {
@@ -161,7 +165,7 @@ pub(crate) fn spawn_for_block_hit(
         spin: spin_for(cell),
         destroyed,
     });
-    super::room_score::begin_score(world, destroyed);
+    super::container_score::begin_score(world, destroyed);
 }
 
 /// A deterministic tumble for a shard from `cell`, so a row of hits does not
@@ -179,10 +183,10 @@ fn smoothstep(t: f32) -> f32 {
 fn scale_at(progress: f32) -> f32 {
     let peak_at = 0.24;
     if progress < peak_at {
-        1.0 + (ROOM_SCORE_POPUP_PEAK - 1.0) * smoothstep(progress / peak_at)
+        1.0 + (CONTAINER_SCORE_POPUP_PEAK - 1.0) * smoothstep(progress / peak_at)
     } else {
-        ROOM_SCORE_POPUP_PEAK
-            + (ROOM_SCORE_POPUP_END - ROOM_SCORE_POPUP_PEAK)
+        CONTAINER_SCORE_POPUP_PEAK
+            + (CONTAINER_SCORE_POPUP_END - CONTAINER_SCORE_POPUP_PEAK)
                 * smoothstep((progress - peak_at) / (1.0 - peak_at))
     }
 }

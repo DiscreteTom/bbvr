@@ -65,8 +65,8 @@ fn the_ball_a_pickup_won_is_in_the_save() {
 #[test]
 fn a_run_picked_back_up_plays_on_exactly_as_the_run_it_came_from() {
     let mut original = Sim::new(17);
-    // Two rounds spent, so the run has a room of its own, a magazine of its own
-    // and a scatter or two behind it.
+    // Two rounds spent, so the run has its own field and magazine, with a
+    // scatter or two behind it.
     play_at(&mut original, Face::NegZ);
     play_at(&mut original, Face::PosY);
     let save = original.save();
@@ -85,6 +85,6 @@ fn a_run_picked_back_up_plays_on_exactly_as_the_run_it_came_from() {
     assert_eq!(
         restored.field.entries(),
         original.field.entries(),
-        "and the room behind it is the room the run grew"
+        "and the container behind it is the container the run grew"
     );
 }

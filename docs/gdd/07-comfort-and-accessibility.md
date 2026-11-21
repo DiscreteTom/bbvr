@@ -30,17 +30,17 @@ space: the cube is held in front of the player, not walked to.
   hold that place, so looking around never carries them along, and they are
   placed level with the ground, so a look up or down or a cocked head never
   leaves one hanging crooked. Only a play-space recentre puts an open one back in
-  front. The pause menu is the small one: it stands over a room that is still
+  front. The pause menu is the small one: it stands over a container that is still
   drawn and still where the player left it, so a pause never takes the game away
   from them, and it is read on the panel rather than by a word on a wall.
 - Taking hold of the cube is a squeeze: the cube follows the hand's position
   with no spring, no drift and no rubber banding, while its rotation stays
-  locked. Turning the wrist does not turn the room.
+  locked. Turning the wrist does not turn the container.
 - The squeeze is remote: it takes the cube wherever the hand is, so the player
   never has to reach out and touch a surface their hand cannot feel. Nothing
   about holding the cube needs the hand to be in any particular place.
-- The two thumbsticks are the only way to turn the room, and a squeeze moves it:
-  both work the *held room* — a small object in front of the player — and
+- The two thumbsticks are the only way to turn the container, and a squeeze moves it:
+  both work the *held container* — a small object in front of the player — and
   neither moves the player, so they are the same "move the board, not the body"
   the squeeze already is, and add no locomotion to lose balance over.
 - Letting go leaves the cube where it is. It never flies away, never falls and
@@ -50,15 +50,15 @@ space: the cube is held in front of the player, not walked to.
   always enough as well.
 - Recentring the headset's play space (the system button's long press) also puts
   a cube that was left standing back in front of the player, since that moves
-  the player rather than the room. The player ends up wherever they are standing
-  in the base the recentre resets, so the room is placed in front of their own
+  the player rather than the container. The player ends up wherever they are standing
+  in the base the recentre resets, so the container is placed in front of their own
   head rather than at the play space's origin: it comes back to the eye that is
   looking for it, turned to meet them. A cube a hand is holding walks with the
   hand and is left alone.
 - **The game makes that recentre itself when it opens.** The first frame the
-  session reports a head it can place things against, the room and the menu come
+  session reports a head it can place things against, the container and the menu come
   to the player, so a session opened from off the play space's own base never
-  starts with the board behind them. It happens once: from then on the room is
+  starts with the board behind them. It happens once: from then on the container is
   the player's to move, and the headset's system-button long press is there for
   whenever they want it back.
 
@@ -119,10 +119,10 @@ is the lowest demand a VR action game can have while still being about the body.
   at all. The game must be playable in monochrome.
 - **Low vision.** A block's colour goes by how much material it has left rather
   than by how far away it is, and the aim line is drawn thick and bright enough
-  to read against any room. The run panels belong to the room rather than being
+  to read against any container. The run panels belong to the container rather than being
   fixed to the view, so the player can bring them as close as their own eyes
   want them. Every word has a dark glyph-shaped outline so passthrough cannot
-  erase its edge against the room; menu words use the heavier version of that
+  erase its edge against the container; menu words use the heavier version of that
   stroke.
 - **Hearing.** Every sound that carries gameplay information has a visual
   equivalent, because sound is a primary information channel here. The growth,
@@ -132,7 +132,7 @@ is the lowest demand a VR action game can have while still being about the body.
 - **Touch.** The controller's buzz is the one channel that needs neither the
   eyes nor the ears, and it is the only one that can be switched off without
   losing anything: every word it says is also said in sound and light.
-- **Language.** Every word the game shows is translated: both room panels, the
+- **Language.** Every word the game shows is translated: both container panels, the
   settings and the end-of-run panel. A language is added by adding one variant
   to the locale — the build then fails until every key has that language's text,
   so no screen can be left behind in the old one.
@@ -147,18 +147,18 @@ is the lowest demand a VR action game can have while still being about the body.
   a laser's beam, which sweeps a line in a fixed 0.24 s and then fades. The
   interface moves between a run and the panel over it by fading one layer at a
   time, 0.16 s each: a fade is not movement, and it is the one transition that
-  does not have to cover the player's own room to hide the swap (see
+  does not have to cover the physical environment to hide the swap (see
   [11-menu-and-flow.md](./11-menu-and-flow.md)).
 
 ## Session length
 
-- A run goes on until the room it fills has no empty cell, so how long a session
+- A run goes on until the container it fills has no empty cell, so how long a session
   is comes down to how much material the player clears per round: they control
   it by how hard they make each shot.
 - There are no forced breaks, no timers and no interruptions between rounds.
 - The menu button pauses a run at any moment, mid-volley included, and puts the
   pause menu up over it. The pause holds the run exactly where it was — the clock
-  and the room both stop — and the room stays in front of the player, so leaving
+  and the container both stop — and the container stays in front of the player, so leaving
   mid-run, or mid-bounce, costs nothing but the wait and the game is still where
   they left it when they come back. See
   [11-menu-and-flow.md](./11-menu-and-flow.md).

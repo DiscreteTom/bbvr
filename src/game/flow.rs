@@ -3,7 +3,7 @@
 //! The game used to start playing the moment it launched: there was nothing
 //! between opening the app and aiming the gun. This module is the small state
 //! machine that stands in front of that — the title screen, a run, the pause the
-//! menu button puts over it, and the summary that waits when the room is full —
+//! menu button puts over it, and the summary that waits when the container is full —
 //! and it owns the one rule every one of those shares: **a run only advances
 //! while it is being played.**
 //!
@@ -34,7 +34,7 @@ pub enum Run {
     /// on being drawn, because the pause menu stands over it rather than in its
     /// place.
     Paused,
-    /// The room is full and the run is done: the summary is up.
+    /// The container is full and the run is done: the summary is up.
     Over,
 }
 
@@ -79,10 +79,10 @@ pub fn set(world: &mut World, phase: Run) {
     let leaving_game = matches!(phase, Run::Title | Run::Over)
         && matches!(before, Run::Playing | Run::Paused | Run::Over);
     if leaving_game {
-        super::cube::reset_room(world);
+        super::cube::reset_container(world);
         // The panel that stood over the run was placed in the gameplay rig's
         // frame. Its world pose must not survive into the next interface: the
-        // room has just been reset, and the title or summary must be summoned
+        // container has just been reset, and the title or summary must be summoned
         // again against the resulting player frame rather than standing where
         // the pause menu happened to be.
         super::panel::forget(world);
@@ -112,16 +112,16 @@ pub fn start_run_in(world: &mut World, mode: GameMode) {
     forget_views(world);
     super::growth::clear(world);
     super::magazine::reset_round_bonus(world);
-    super::sync::restore_the_room(world);
+    super::sync::restore_the_container(world);
     let mut sim = Sim::with_mode(super::input::fresh_seed(), ball, mode);
     sim.devices = devices;
     world.resource_mut::<Game>().0 = sim;
     super::score_popup::clear(world);
-    // The player has been reading the menu and looking about, and the room has
+    // The player has been reading the menu and looking about, and the container has
     // held its place in the world while they did. A fresh run opens with the
-    // room in front of them rather than wherever the last one left it — or in a
-    // hand still carrying it, so the run never starts on a room behind them.
-    super::cube::reset_room(world);
+    // container in front of them rather than wherever the last one left it — or in a
+    // hand still carrying it, so the run never starts on a container behind them.
+    super::cube::reset_container(world);
     set(world, Run::Playing);
     // A run is written down the moment it starts, so *continue* always has the
     // run that is really in progress to offer — a run not a round old yet
@@ -167,9 +167,9 @@ pub fn resume_in(world: &mut World, mode: GameMode) -> bool {
     };
     let mut restored = Sim::restore(&save, ball);
     restored.devices = devices;
-    // A save whose room comes back full is a run that was already over when it
+    // A save whose container comes back full is a run that was already over when it
     // was written — a file from some other build, or one a hand has edited —
-    // and a full room has no move left in it. It is let go of rather than
+    // and a full container has no move left in it. It is let go of rather than
     // opened on a run that can never be fired, which is the one thing worse
     // than having no run at all.
     if restored.state == crate::sim::State::Lost {
@@ -180,13 +180,13 @@ pub fn resume_in(world: &mut World, mode: GameMode) -> bool {
     forget_views(world);
     super::growth::clear(world);
     super::magazine::reset_round_bonus(world);
-    super::sync::restore_the_room(world);
+    super::sync::restore_the_container(world);
     world.resource_mut::<Game>().0 = restored;
     super::score_popup::clear(world);
-    // The saved room has never been in this player's hands, and a run opens
-    // with the room in front of the player, so it is put there rather than left
-    // wherever this session's own room happens to be.
-    super::cube::reset_room(world);
+    // The saved container has never been in this player's hands, and a run opens
+    // with the container in front of the player, so it is put there rather than left
+    // wherever this session's own container happens to be.
+    super::cube::reset_container(world);
     set(world, Run::Playing);
     log::info!(
         "the saved run is picked back up: round {}, score {}, {} balls in the gun",
@@ -198,11 +198,11 @@ pub fn resume_in(world: &mut World, mode: GameMode) -> bool {
 }
 
 /// Write the run in progress down: its numbers and every block and device
-/// standing in its room, so a session that ends here has one to continue.
+/// standing in its container, so a session that ends here has one to continue.
 ///
 /// This is called the moment a round ends — every ball is back in the gun and
-/// the room has just grown its next batch — which is the one moment in a run
-/// the room stands still.
+/// the next batch has just landed in the container — which is the one moment in
+/// a run when the container stands still.
 pub(crate) fn save_the_run(world: &mut World) {
     let save = world.resource::<Game>().0.save();
     super::meta::store_run(world, save);
@@ -219,7 +219,7 @@ pub fn begin(world: &mut World) {
 
 /// Hold the physical world still whenever a run is not being played.
 ///
-/// This is what keeps the title screen from spending a solver step on a room
+/// This is what keeps the title screen from spending a solver step on a container
 /// nobody is in yet, and what makes the pause honest: a volley in flight is held
 /// exactly where it was — no integration, no contacts — rather than grinding on
 /// under a menu.

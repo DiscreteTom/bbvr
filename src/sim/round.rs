@@ -11,7 +11,8 @@ use super::face::Face;
 use super::grid::Entry;
 use super::tuning::*;
 use super::{
-    balls, enters_the_room, Ball, BallCommand, BallReport, Event, Phase, ScatterLock, Sim, State,
+    balls, enters_the_container, Ball, BallCommand, BallReport, Event, Phase, ScatterLock, Sim,
+    State,
 };
 
 impl Sim {
@@ -60,7 +61,7 @@ impl Sim {
             if self.round_contact {
                 self.end_round(&mut events);
             } else {
-                // A volley that only bounced off the room's own walls changed
+                // A volley that only bounced off the container's own walls changed
                 // nothing. Let the player aim again in the same round instead
                 // of charging the field a round for a shot that never reached
                 // it.
@@ -106,8 +107,8 @@ impl Sim {
                             // scatters it around this direction.
                             ball.entry = ball.dir;
                             ball.phase = Phase::Inside;
-                        } else if !enters_the_room(ball.pos, ball.dir) {
-                            // Outside the room and no longer on a line into it:
+                        } else if !enters_the_container(ball.pos, ball.dir) {
+                            // Outside the container and no longer on a line into it:
                             // a bounce off the outside has sent the ball off
                             // across the play space, where there is nothing to
                             // hit. Call it home rather than let it fly away.
@@ -133,8 +134,8 @@ impl Sim {
                 }
             }
 
-            // A ball on its way home has left the room: it is the game that
-            // flies it, in the play space, so that a room the player is still
+            // A ball on its way home has left the container: it is the game that
+            // flies it, in the play space, so that a container the player is still
             // working cannot drag it off its line (see the game's
             // `rules::fly_home`). The rules say when a ball is home, and when it
             // has arrived; the distance is the same in either space.
@@ -198,10 +199,10 @@ impl Sim {
             Device::BallPickup => {
                 self.field.set(at.0, at.1, at.2, Entry::Empty);
                 self.field_dirty = true;
-                let room = MAGAZINE_MAX
+                let container = MAGAZINE_MAX
                     .saturating_sub(self.magazine)
                     .saturating_sub(self.bonus);
-                self.bonus += BALL_PICKUP_BONUS.min(room);
+                self.bonus += BALL_PICKUP_BONUS.min(container);
                 events.push(Event::BallPickup { at });
             }
             Device::Scrambler { .. } => {
@@ -276,11 +277,11 @@ impl Sim {
         }
     }
 
-    /// If a ball in the room has hit nothing for a while, put a scrambler in
+    /// If a ball in the container has hit nothing for a while, put a scrambler in
     /// the way and send it somewhere new. Done again on every further stall.
     ///
-    /// The intervention belongs to the room, so it only runs while a ball is in
-    /// it: a ball still outside — on its way in from a room the player holds
+    /// The intervention belongs to the container, so it only runs while a ball is in
+    /// it: a ball still outside — on its way in from a container the player holds
     /// far away, or on its way home — has nothing out there to reach, and
     /// nowhere legal for a device to go. The count waits with the ball, so a
     /// shot that takes a while to arrive still gets the whole timeout.
@@ -365,12 +366,12 @@ impl Sim {
         self.bonus = 0;
 
         // The field grows: this round's blocks land at random positions in the
-        // room, one hit point tougher than the round before, along with a ball
+        // container, one hit point tougher than the round before, along with a ball
         // pickup while the run is below its maximum and up to three devices.
         self.batches += 1;
         let ordinal = self.batches;
         let before = self.field.entries().to_vec();
-        // A pickup still waiting in the room is a ball the player can still win.
+        // A pickup still waiting in the container is a ball the player can still win.
         // Counting it with the magazine is what makes the 98th pickup the last:
         // the run never scatters a pickup that could take the total past 99.
         let ball_slots = self.magazine as usize + self.field.count_pickups();
@@ -411,7 +412,7 @@ impl Sim {
             dealt_damage,
         });
 
-        // The room is full: every cell of the inner room holds something, so
+        // The container is full: every cell of the inner container holds something, so
         // there is nowhere left for the field to stand and the run is over.
         self.state = match self.mode {
             super::GameMode::Arcade if self.field.is_full() => State::Lost,

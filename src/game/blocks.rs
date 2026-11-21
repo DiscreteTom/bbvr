@@ -1,23 +1,23 @@
 //! The field's blocks, drawn as one mesh.
 //!
-//! One block used to be one mesh: a room of a thousand of them was a thousand
-//! draws, two thousand between a headset's two eyes, and that is what a full
-//! room could not afford — the frame fell to half the display's rate while the
-//! game's own work stayed under a millisecond (see `perf`, which counts the
-//! draws). Every block is the same cube of the same size, so the field is one
-//! mesh instead: each block writes its own twenty-four vertices into it —
-//! placed in the room's own space, coloured by the hit points it has left — and
-//! the whole field costs one draw.
+//! One block used to be one mesh. A container packed with a thousand blocks
+//! needed a thousand draws, two thousand across a headset's two eyes. That cost
+//! was unaffordable for a full container: the frame rate halved while the game's
+//! own work stayed under a millisecond (see `perf`, which counts the draws).
+//! Every block is the same cube of the same size, so the field is one mesh
+//! instead: each block writes its own twenty-four vertices into it — placed in
+//! the container's own space, coloured by the hit points it has left — and the
+//! whole field costs one draw.
 //!
 //! The mesh is rebuilt when the field changes and only then. A block keeps its
-//! place and its colour in the room's own space, so turning the room, carrying
-//! it or walking around it costs nothing here; what costs is a round arriving,
-//! a block breaking, or a hit landing on one.
+//! place and its colour in the container's own space, so turning or carrying the
+//! container, or walking around it, costs nothing here; what costs is a round
+//! arriving, a block breaking, or a hit landing on one.
 //!
 //! A block nothing can see writes nothing at all. A block with all six
 //! neighbours filled is walled in by blocks that touch it — the slot between two
 //! touching blocks is 2.8 mm of nothing — so not one of its faces is ever in
-//! view. In a room that has filled up, that is half of them.
+//! view. In a container that has filled up, that is half of them.
 
 use draclyn::ecs::prelude::{Component, Entity, QueryState, With, World};
 use draclyn::{ChildOf, Color, Mesh3D, MeshVertex, Transform};
@@ -54,16 +54,16 @@ impl Cube {
 
 /// Spawn the field's own mesh, and fill it from the field as it stands.
 ///
-/// It is a child of the room, so it turns with the room and steps aside with it
-/// when a panel is the interface: the room's root is hidden, and everything
+/// It is a child of the container, so it turns with the container and steps aside with it
+/// when a panel is the interface: the container's root is hidden, and everything
 /// under it goes with it.
-pub fn spawn(world: &mut World, room: Entity) -> Entity {
+pub fn spawn(world: &mut World, container: Entity) -> Entity {
     let entity = world
         .spawn((
             Blocks { built_for: None },
             Mesh3D::new(Vec::new(), Vec::new(), Color::WHITE),
             Transform::default(),
-            ChildOf(room),
+            ChildOf(container),
         ))
         .id();
     sync(world);
@@ -77,7 +77,7 @@ pub fn mesh(world: &mut World) -> Option<Entity> {
 }
 
 /// Bring the field's mesh up to date with the field, if it is not already: every
-/// block that can be seen, in the room's own space, coloured by the hit points
+/// block that can be seen, in the container's own space, coloured by the hit points
 /// it has left.
 ///
 /// The field's own version is what says whether anything has moved on — a round
@@ -146,10 +146,10 @@ fn rebuild(world: &mut World, entity: Entity) {
     }
 }
 
-/// Whether any of this block's faces can be seen from outside the room: it is
+/// Whether any of this block's faces can be seen from outside the container: it is
 /// drawn unless all six of its neighbours are blocks.
 ///
-/// The room's own outer layer is never grown into, so a block at the field's
+/// The container's own outer layer is never grown into, so a block at the field's
 /// own edge always has the clear layer on one side and is always drawn.
 fn seen(field: &Field, i: i32, j: i32, k: i32) -> bool {
     [

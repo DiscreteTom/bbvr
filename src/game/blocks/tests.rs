@@ -11,8 +11,8 @@ fn world() -> World {
     let mut world = World::new();
     world.insert_resource(Views::default());
     world.insert_resource(Game(Sim::new(1)));
-    let room = world.spawn(()).id();
-    spawn(&mut world, room);
+    let container = world.spawn(()).id();
+    spawn(&mut world, container);
     world
 }
 
@@ -48,8 +48,8 @@ fn drawn(world: &mut World) -> Mesh3D {
     world.get::<Mesh3D>(entity).expect("a mesh").clone()
 }
 
-/// The room an empty field starts with, drawn: the seed core is in it.
-fn empty_room(world: &mut World) {
+/// The container an empty field starts with, drawn: the seed core is in it.
+fn empty_container(world: &mut World) {
     world.resource_mut::<Game>().0.field.clear();
     changed(world);
     sync(world);
@@ -59,7 +59,7 @@ fn empty_room(world: &mut World) {
 #[test]
 fn the_whole_field_is_one_mesh() {
     let mut world = world();
-    empty_room(&mut world);
+    empty_container(&mut world);
     set(&mut world, (4, 4, 4), 8);
     set(&mut world, (4, 4, 5), 3);
 
@@ -90,7 +90,7 @@ fn the_whole_field_is_one_mesh() {
 #[test]
 fn a_block_nothing_can_see_is_left_out() {
     let mut world = world();
-    empty_room(&mut world);
+    empty_container(&mut world);
     // A solid 3x3x3 lump of blocks: the middle one is walled in on every side.
     for i in 3..=5 {
         for j in 3..=5 {
@@ -127,7 +127,7 @@ fn a_block_nothing_can_see_is_left_out() {
 #[test]
 fn a_struck_block_changes_colour_in_the_mesh() {
     let mut world = world();
-    empty_room(&mut world);
+    empty_container(&mut world);
     set(&mut world, (4, 4, 4), 8);
     sync(&mut world);
 
@@ -173,7 +173,7 @@ fn a_struck_block_changes_colour_in_the_mesh() {
 #[test]
 fn nothing_changed_is_nothing_rebuilt() {
     let mut world = world();
-    empty_room(&mut world);
+    empty_container(&mut world);
     set(&mut world, (4, 4, 4), 8);
     sync(&mut world);
     let built = drawn(&mut world);
@@ -204,7 +204,7 @@ fn nothing_changed_is_nothing_rebuilt() {
 #[test]
 fn newly_scattered_blocks_grow_from_small_to_full() {
     let mut world = world();
-    empty_room(&mut world);
+    empty_container(&mut world);
     let cell = (4, 4, 4);
     set(&mut world, cell, 8);
     crate::game::growth::begin(&mut world, vec![cell]);

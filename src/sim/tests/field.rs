@@ -7,7 +7,7 @@ use super::super::RoundGen;
 use super::*;
 
 #[test]
-fn every_axis_of_the_room_is_the_same_length() {
+fn every_axis_of_the_container_is_the_same_length() {
     assert!((CUBE_SIDE - GRID_N as f32 * CELL).abs() < 1e-6);
     let field = Field::new();
     assert_eq!(field.entries().len(), (GRID_N * GRID_N * GRID_N) as usize);
@@ -45,7 +45,7 @@ fn both_game_modes_open_with_eight_one_hit_point_blocks_two_cells_apart() {
         let (lo, hi) = (axis[0], axis[1]);
         assert!(
             (lo + hi - (INNER_MIN + INNER_MAX)).abs() <= 1,
-            "{mode:?}'s seed sits in the middle of the inner room"
+            "{mode:?}'s seed sits in the middle of the inner container"
         );
 
         let expected = SEED_BLOCKS as usize;
@@ -72,7 +72,7 @@ fn both_game_modes_open_with_eight_one_hit_point_blocks_two_cells_apart() {
 }
 
 /// An opening round's scatter puts [`BLOCKS_PER_ROUND`] blocks, one pickup, and
-/// up to three lasers and scramblers into the room.
+/// up to three lasers and scramblers into the container.
 #[test]
 fn an_opening_scatter_adds_its_blocks_a_pickup_and_up_to_three_devices() {
     let mut field = Field::new();
@@ -86,7 +86,7 @@ fn an_opening_scatter_adds_its_blocks_a_pickup_and_up_to_three_devices() {
     assert_eq!(
         field.count_blocks(),
         before + BLOCKS_PER_ROUND as usize,
-        "and they are really standing in the room"
+        "and they are really standing in the container"
     );
     assert_eq!(gen.pickups, 1, "exactly one pickup a round");
     assert!(
@@ -100,7 +100,7 @@ fn an_opening_scatter_adds_its_blocks_a_pickup_and_up_to_three_devices() {
         .iter()
         .filter(|entry| matches!(entry, Entry::Device(Device::BallPickup)))
         .count();
-    assert_eq!(pickups, 1, "the pickup is really standing in the room");
+    assert_eq!(pickups, 1, "the pickup is really standing in the container");
 }
 
 /// A batch of blocks arrives one hit point tougher for every round the run has
@@ -220,9 +220,9 @@ fn a_scatter_only_fills_cells_that_are_empty() {
 }
 
 /// The scatter is random: over a run's worth of rounds the blocks land across
-/// the whole room, not in one spot.
+/// the whole container, not in one spot.
 #[test]
-fn a_run_s_scatters_spread_across_the_whole_room() {
+fn a_run_s_scatters_spread_across_the_whole_container() {
     let mut field = Field::new();
     let mut rng = Rng::new(5);
     field.seed_core();
@@ -247,7 +247,7 @@ fn a_run_s_scatters_spread_across_the_whole_room() {
         let span = [hi.0 - lo.0, hi.1 - lo.1, hi.2 - lo.2][axis];
         assert!(
             span >= INNER_N - 2,
-            "axis {axis} only spread across {span} cells of the room"
+            "axis {axis} only spread across {span} cells of the container"
         );
     }
 }
@@ -265,7 +265,7 @@ fn a_run_that_clears_nothing_ends_in_a_few_dozen_rounds() {
         rounds += 1;
         // The seed core is batch 1, so the round's own scatter is its number + 1.
         field.scatter(rounds + 1, &mut rng, true);
-        assert!(rounds < 80, "the room never filled");
+        assert!(rounds < 80, "the container never filled");
     }
 
     assert!(
@@ -297,7 +297,7 @@ fn most_rounds_carry_no_laser_or_scrambler_at_all() {
 }
 
 #[test]
-fn a_scatter_into_a_nearly_full_room_fills_it() {
+fn a_scatter_into_a_nearly_full_container_fills_it() {
     let mut field = Field::new();
     let mut rng = Rng::new(3);
     // Leave exactly two cells free, fewer than a round wants.
@@ -316,13 +316,13 @@ fn a_scatter_into_a_nearly_full_room_fills_it() {
 
     assert!(
         field.is_full(),
-        "a scatter into a nearly full room fills what is left"
+        "a scatter into a nearly full container fills what is left"
     );
 }
 
 #[test]
-fn the_outer_layer_of_the_room_stays_empty_for_the_whole_run() {
-    // The field sits in the inner room, and the layer around it is the ball's
+fn the_outer_layer_of_the_container_stays_empty_for_the_whole_run() {
+    // The field sits in the inner container, and the layer around it is the ball's
     // own flight space: nothing may ever stand in it, however full the run is.
     let mut field = Field::new();
     let mut rng = Rng::new(13);

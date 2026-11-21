@@ -1,6 +1,6 @@
 //! World panels and the pointer that drives them.
 //!
-//! The game's menus are panels standing in the room rather than screen
+//! The game's menus are panels standing in the container rather than screen
 //! overlays, because a panel in the world is something a headset can point at:
 //! the XR module turns each controller's aim ray into a UI pointer.
 
@@ -71,10 +71,10 @@ pub fn in_front(world: &mut World, root: Entity) {
 ///
 /// A panel placed in the camera's own frame wears the head's pitch and roll with
 /// it: look up and the menu tips away overhead, cock the head and it hangs
-/// crooked, and a room the player has turned tips it too. A panel is read like a
+/// crooked, and a container the player has turned tips it too. A panel is read like a
 /// wall standing in front of the player, so its pitch and roll are dropped: it
 /// keeps the eye's place and the eye's share of the turn about the vertical, and
-/// loses the rest. The room's own turn stays in, because it is the ground the
+/// loses the rest. The container's own turn stays in, because it is the ground the
 /// player is standing on rather than a tilt of their head.
 fn level(world: &mut World, root: Entity) {
     let Some(head) = super::cube::head_pose(world) else {

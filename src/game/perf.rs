@@ -1,11 +1,11 @@
 //! A once-a-second read on where the frame's time is going.
 //!
-//! A room that has filled up is the hardest frame to reason about from the
+//! A container that has filled up is the hardest frame to reason about from the
 //! outside: the same systems run at 90 Hz with a handful of blocks and at half
 //! that with a thousand, and which part of the frame grew is invisible from the
 //! player's seat. This module keeps the count. One line a second names how long
 //! a frame took, how much of it the game's own systems and the physics step
-//! each cost, and how much is in the room to draw.
+//! each cost, and how much is in the container to draw.
 //!
 //! It is a measuring instrument, not a rule: nothing reads it back, and every
 //! number it writes is a measurement rather than a decision. The line is
@@ -163,7 +163,7 @@ impl Summary {
     }
 }
 
-/// What the room holds, counted once per line rather than once per frame.
+/// What the container holds, counted once per line rather than once per frame.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 struct Counts {
     blocks: usize,
@@ -171,7 +171,7 @@ struct Counts {
     /// its own frustum culling.
     meshes: usize,
     balls: usize,
-    /// Colliders in the physics world: the room's six faces, every block, and
+    /// Colliders in the physics world: the container's six faces, every block, and
     /// every ball. What the broad phase has to sort through each step.
     colliders: usize,
 }
@@ -331,7 +331,7 @@ pub fn physics_end(mut perf: draclyn::ecs::prelude::ResMut<Perf>) {
     perf.physics(span);
 }
 
-/// What the room holds this second.
+/// What the container holds this second.
 fn counts(world: &mut World) -> Counts {
     let blocks = world.resource::<Game>().0.field.count_blocks();
     let balls = world.resource::<Balls>().count();

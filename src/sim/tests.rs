@@ -34,7 +34,7 @@ fn block(hp: i32) -> Entry {
 
 /// The cell a ray down the cube's own middle axis travels in.
 ///
-/// The room has an even number of cells, so its centre is a grid plane rather
+/// The container has an even number of cells, so its centre is a grid plane rather
 /// than a cell: a ray fired straight at the middle runs in the cell just past
 /// that plane.
 const MID: i32 = GRID_N / 2;
@@ -133,7 +133,7 @@ impl Flight {
         }
 
         // The rules say when a ball is home; the flight itself belongs to the
-        // play space and the world flies it. Here the room never moves, so it
+        // play space and the world flies it. Here the container never moves, so it
         // is a straight run at the gun.
         let muzzle = sim.muzzle;
         for ball in &mut self.balls {

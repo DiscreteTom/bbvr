@@ -1,7 +1,7 @@
 //! The floating-cube menu's options, shot selection and saved-run affordance.
 
 use super::*;
-use crate::game::components::{CubePose, Game, PanelRoot, RigRefs, RoomMotion, Views};
+use crate::game::components::{ContainerMotion, CubePose, Game, PanelRoot, RigRefs, Views};
 use crate::game::fade::{self, Fade};
 use crate::game::flow::get;
 use crate::game::i18n::Key;
@@ -71,12 +71,12 @@ fn menu_app() -> App {
             root: anchor,
             faces: [face(), face(), face(), face(), face(), face()],
         },
-        cage: crate::game::physics::RoomCage { faces: [anchor; 6] },
+        cage: crate::game::physics::ContainerCage { faces: [anchor; 6] },
         light: anchor,
         impact_flashes: Vec::new(),
         laser_beams: Vec::new(),
     });
-    app.world.insert_resource(RoomMotion::default());
+    app.world.insert_resource(ContainerMotion::default());
     app.world.insert_resource(Time::default());
     app.world.insert_resource(crate::game::audio::Sfx::new());
     app.world.insert_resource(MainMenu::default());
@@ -113,11 +113,11 @@ fn menu_app() -> App {
     app
 }
 
-/// Place the rig as a room pose leaves it, with the head looking along the
+/// Place the rig as a container pose leaves it, with the head looking along the
 /// player's forward axis for the panel-placement math.
-fn place_rig_for_room(app: &mut App, room: Quat, head_yaw: f32) {
+fn place_rig_for_container(app: &mut App, container: Quat, head_yaw: f32) {
     let pose = CubePose {
-        rotation: room,
+        rotation: container,
         ..*app.world.resource::<CubePose>()
     };
     app.world.insert_resource(pose);
@@ -141,9 +141,9 @@ fn place_rig_for_room(app: &mut App, room: Quat, head_yaw: f32) {
 }
 
 /// The title is player-authored content. Its surfaces must keep the same pose
-/// relative to the origin-fixed key light across room turns and menu rebuilds.
+/// relative to the origin-fixed key light across container turns and menu rebuilds.
 #[test]
-fn the_title_keeps_its_lighting_when_the_room_is_turned() {
+fn the_title_keeps_its_lighting_when_the_container_is_turned() {
     let mut app = menu_app();
     let origin = app.world.resource::<RigRefs>().origin;
     let light = crate::game::spawn::spawn_lighting(&mut app, origin);
@@ -185,15 +185,15 @@ fn the_title_keeps_its_lighting_when_the_room_is_turned() {
         )
     };
 
-    place_rig_for_room(&mut app, Quat::IDENTITY, -0.4);
+    place_rig_for_container(&mut app, Quat::IDENTITY, -0.4);
     super::open(&mut app.world);
     let before = title_pose_relative_to_player(&mut app);
 
-    // Starting a run lets the interface's old world place go. After the room is
+    // Starting a run lets the interface's old world place go. After the container is
     // worked, returning to the title rebuilds it against the current player.
     flow::set(&mut app.world, Run::Playing);
     super::close(&mut app.world);
-    place_rig_for_room(
+    place_rig_for_container(
         &mut app,
         Quat::from_rotation_y(1.7) * Quat::from_rotation_x(-0.5),
         0.8,

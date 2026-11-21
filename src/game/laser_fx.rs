@@ -244,7 +244,7 @@ mod tests {
                 Transform::default(),
             ))
             .id();
-        let score = crate::game::room_score::spawn(&mut world, marker);
+        let score = crate::game::container_score::spawn(&mut world, marker);
         world.insert_resource(score);
         {
             let mut views = world.resource_mut::<Views>();
@@ -328,7 +328,7 @@ mod tests {
                     ribs: Vec::new(),
                 }),
             },
-            cage: crate::game::physics::RoomCage { faces: [marker; 6] },
+            cage: crate::game::physics::ContainerCage { faces: [marker; 6] },
             light: marker,
             impact_flashes: vec![marker],
             laser_beams: vec![beam],

@@ -1,7 +1,7 @@
 //! Calling the volley home: the hold that gets a round moving again.
 //!
 //! A shot is meant to play itself out. A ball that has stopped reaching anything
-//! is nudged by the room, and a ball trapped in the material grinds its way out
+//! is nudged by the container, and a ball trapped in the material grinds its way out
 //! of it, so a round ends on its own however badly it was aimed. This is the
 //! player's answer to the round that does not: holding `A`, `B`, `X` or `Y`
 //! calls every ball still out home at once — the ones in the air and the ones
@@ -10,11 +10,11 @@
 //! caught.
 //!
 //! A ball called home flies the last leg every ball flies, because it is the
-//! same flight: it leaves the room still going the way it was, is bent onto the
-//! run at the gun, and reaches the player's own hand however the room is being
+//! same flight: it leaves the container still going the way it was, is bent onto the
+//! run at the gun, and reaches the player's own hand however the container is being
 //! worked (see [`super::rules`]). The one thing it does not do is find the
 //! window on the way out, so it is a call home rather than a shot: as if the ball
-//! had found its way out of the room, at the player's say-so.
+//! had found its way out of the container, at the player's say-so.
 //!
 //! It costs the round. The field grows at the end of it like any other, so the
 //! button is the way out of a round that has stopped paying, not a free one.

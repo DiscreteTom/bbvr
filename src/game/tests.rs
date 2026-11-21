@@ -3,12 +3,12 @@
 //! These are the tests that need a real solver and a real world: does a ball
 //! go in through the window and bounce off the five closed faces, does a cannon
 //! fit where a pebble does not, does a hit take a hit point off a block, does
-//! turning the room change the shot, and does a whole run end in the time a
+//! turning the container change the shot, and does a whole run end in the time a
 //! player would sit through.
 //!
 //! The rules' own tests live in `src/sim/tests.rs`, against a flight the test
 //! performs itself. Here the game's own assembly is driven instead: the physics
-//! module, the room's cage, the field's blocks and the balls, with no renderer,
+//! module, the container's cage, the field's blocks and the balls, with no renderer,
 //! no sound and no headset.
 
 use draclyn::ecs::prelude::Mut;
@@ -20,8 +20,8 @@ use crate::sim::tuning::*;
 use crate::sim::{BallType, Block, Device, Entry, Event, Face, Phase, Sim, State};
 
 use super::balls::Balls;
-use super::components::{CubePose, Game, RoomMotion, Views};
-use super::physics::{self, RoomCage};
+use super::components::{ContainerMotion, CubePose, Game, Views};
+use super::physics::{self, ContainerCage};
 use super::{field, flow, hp_text, magazine, pickup_text, rules};
 
 /// The whole game, built the way the shipped app builds it.
@@ -62,7 +62,7 @@ fn the_whole_game_builds() {
         assert_eq!(
             meshes.iter(&app.world).count(),
             1,
-            "and the room's numbers as one more"
+            "and the container's numbers as one more"
         );
     }
     {
@@ -136,7 +136,7 @@ fn a_run_picked_back_up_is_drawn_as_the_run_it_was_saved_as() {
     let pickup_at = (5, 4, 4);
     let block_at = (4, 4, 4);
 
-    // The session that leaves the run behind: a room with a pickup standing in
+    // The session that leaves the run behind: a container with a pickup standing in
     // it, and a magazine that a pickup has already paid into.
     let mut app = App::new_frame_loop();
     app.world.insert_resource(fs.clone());
@@ -194,13 +194,13 @@ fn a_run_picked_back_up_is_drawn_as_the_run_it_was_saved_as() {
             .get(pickup_at.0, pickup_at.1, pickup_at.2)
             .device()
             .is_some(),
-        "and the pickup it left standing in the room"
+        "and the pickup it left standing in the container"
     );
     let drawn = app.world.resource::<Views>().cells[idx(pickup_at.0, pickup_at.1, pickup_at.2)]
         .expect("the pickup is drawn");
     assert!(
         app.world.get::<pickup_text::PlusOne>(drawn).is_some(),
-        "and it is a `+1`: the marker is dressed on the ball the room drew"
+        "and it is a `+1`: the marker is dressed on the ball the container drew"
     );
     assert_eq!(
         app.world.resource::<magazine::Magazine>().shown(),
@@ -218,12 +218,12 @@ struct Tracked {
     contacts: u32,
 }
 
-/// A whole game: the physics world, the room, the field and the rules, with
+/// A whole game: the physics world, the container, the field and the rules, with
 /// nothing that needs a screen.
 struct Table {
     app: App,
     pose: CubePose,
-    cage: RoomCage,
+    cage: ContainerCage,
 }
 
 impl Table {
@@ -232,9 +232,9 @@ impl Table {
         physics::install(&mut app);
         let pose = CubePose::default();
         let sim = Sim::new(seed);
-        let cage = physics::spawn_room(&mut app, sim.window);
+        let cage = physics::spawn_container(&mut app, sim.window);
         app.world.insert_resource(pose);
-        app.world.insert_resource(RoomMotion::default());
+        app.world.insert_resource(ContainerMotion::default());
         app.world.insert_resource(Game(sim));
         app.world.insert_resource(Views::default());
         app.world.insert_resource(Balls::default());
@@ -291,13 +291,16 @@ impl Table {
             }
         }
         self.app.world.run_schedule(draclyn::schedule::Update);
-        // Place the room *after* the step, as `drive_world` does: the step
+        // Place the container *after* the step, as `drive_world` does: the step
         // flies the balls in the pose the frame before left, and the systems
-        // that follow read where the room is now — including how it moved, which
+        // that follow read where the container is now — including how it moved, which
         // is what a ball on its way home is flown against.
         self.place();
         let pose = self.pose;
-        self.app.world.resource_mut::<RoomMotion>().record(pose, dt);
+        self.app
+            .world
+            .resource_mut::<ContainerMotion>()
+            .record(pose, dt);
         rules::advance(&mut self.app.world, dt);
         self.sync_views();
         tracked
@@ -306,15 +309,15 @@ impl Table {
     /// Rebuild whatever the field's own change calls for: the view's span of
     /// the grid, which is also what puts the blocks into the physics world.
     ///
-    /// The room's own pose is written first, exactly as `drive_world` does: the
-    /// scene draws the room's own space, so where the cube is held has to be
+    /// The container's own pose is written first, exactly as `drive_world` does: the
+    /// scene draws the container's own space, so where the cube is held has to be
     /// known before anything new is put into it.
     fn sync_views(&mut self) {
         self.place();
         field::sync(&mut self.app.world);
     }
 
-    /// Put the room where this table says it is: the pose the view reads, which
+    /// Put the container where this table says it is: the pose the view reads, which
     /// is what the player's own things are placed from.
     fn place(&mut self) {
         *self.app.world.resource_mut::<CubePose>() = self.pose;
@@ -359,7 +362,7 @@ impl Table {
     }
 
     /// The way a ball is flying, in the play space: what the player sees it
-    /// doing, rather than what the room's own axes say.
+    /// doing, rather than what the container's own axes say.
     fn ball_way(&self, id: u32) -> Option<Vec3> {
         let entity = self.app.world.resource::<Balls>().entity(id)?;
         let physics = self.app.world.get_resource::<PhysicsWorld3D>()?;
@@ -368,7 +371,7 @@ impl Table {
     }
 }
 
-/// An empty table: no blocks in the way, so a shot crosses the room.
+/// An empty table: no blocks in the way, so a shot crosses the container.
 fn empty_table(seed: u64) -> Table {
     let mut table = Table::new(seed);
     {
@@ -395,7 +398,7 @@ fn a_ball_fired_at_the_window_goes_in_and_comes_home() {
     assert_eq!(
         table.sim().rounds_survived(),
         0,
-        "a ball that only crossed an empty room leaves the round open"
+        "a ball that only crossed an empty container leaves the round open"
     );
 }
 
@@ -421,13 +424,13 @@ fn a_closed_face_bounces_a_ball_off_the_outside() {
     assert!(!entered, "a closed face let the ball in");
 }
 
-/// A ball bouncing off the room's own walls is collected for the ears: a wall
+/// A ball bouncing off the container's own walls is collected for the ears: a wall
 /// takes no damage, so the rules never see the contact, but its sound is the
 /// view's to play.
 #[test]
-fn a_bounce_off_the_room_s_own_wall_is_heard_where_it_struck() {
+fn a_bounce_off_the_container_s_own_wall_is_heard_where_it_struck() {
     let mut table = empty_table(4);
-    // A shot at the window crosses the room and meets the far, closed face.
+    // A shot at the window crosses the container and meets the far, closed face.
     table.fire_and_play(Face::NegZ);
 
     let walls = table
@@ -438,21 +441,21 @@ fn a_bounce_off_the_room_s_own_wall_is_heard_where_it_struck() {
 
     assert!(
         !walls.is_empty(),
-        "the shot bounced off the room's own wall"
+        "the shot bounced off the container's own wall"
     );
     for wall in walls {
         assert!(
             wall.at.abs().max_element() <= CUBE_HALF + 0.1,
-            "a wall bounce is heard inside the room: {:?}",
+            "a wall bounce is heard inside the container: {:?}",
             wall.at
         );
     }
 }
 
 /// The field's own edge is not a surface: a ball flies through the layer around
-/// the field, and the room's own faces are what it bounces off.
+/// the field, and the container's own faces are what it bounces off.
 #[test]
-fn a_full_field_leaves_a_ball_the_room_s_outer_layer_to_fly_in() {
+fn a_full_field_leaves_a_ball_the_container_s_outer_layer_to_fly_in() {
     let mut table = Table::new(7);
     {
         let mut game = table.game_mut();
@@ -473,7 +476,7 @@ fn a_full_field_leaves_a_ball_the_room_s_outer_layer_to_fly_in() {
     let (muzzle, dir) = table.aim_at(Face::NegZ);
     table.fire(muzzle, dir);
 
-    // The ball has to fly in the room's own outer layer, where the field never
+    // The ball has to fly in the container's own outer layer, where the field never
     // grows, and still find its way out: the field's boundary is not a surface.
     let mut in_the_layer = false;
     let mut frames = 0;
@@ -487,17 +490,20 @@ fn a_full_field_leaves_a_ball_the_room_s_outer_layer_to_fly_in() {
         frames += 1;
         assert!(frames < PATIENCE, "the round never finished");
     }
-    assert!(in_the_layer, "the ball never reached the room's own layer");
+    assert!(
+        in_the_layer,
+        "the ball never reached the container's own layer"
+    );
     assert!(
         table
             .events()
             .iter()
             .any(|event| matches!(event, Event::Collected { .. })),
-        "the shot found its way back out of a room walled in by the field"
+        "the shot found its way back out of a container walled in by the field"
     );
 }
 
-/// A volley the player calls home comes out of the room to the gun, whatever
+/// A volley the player calls home comes out of the container to the gun, whatever
 /// the field has done to it: a ball the field has closed in on has no way out
 /// of its own, and the button is the answer to that.
 ///
@@ -516,17 +522,17 @@ fn a_volley_called_home_comes_out_of_a_full_field_to_the_gun() {
     table.sync_views();
 
     // Fired across the window rather than straight into it, so the volley is
-    // working the room instead of bouncing straight back out of the window it
+    // working the container instead of bouncing straight back out of the window it
     // came in by.
     let (muzzle, dir) = table.aim_at(Face::NegZ);
     table.fire(muzzle, (dir + Vec3::X * 0.6).normalize());
 
-    // The whole magazine out of the muzzle, and every ball of it in the room.
+    // The whole magazine out of the muzzle, and every ball of it in the container.
     let mut frames = 0;
     loop {
         table.step();
         frames += 1;
-        assert!(frames < 600, "the volley never got into the room");
+        assert!(frames < 600, "the volley never got into the container");
         let sim = table.sim();
         if sim.pending == 0
             && sim.balls.len() == 3
@@ -536,7 +542,7 @@ fn a_volley_called_home_comes_out_of_a_full_field_to_the_gun() {
         }
     }
 
-    // And the room closes around it: every cell of the inner room fills, so the
+    // And the container closes around it: every cell of the inner container fills, so the
     // volley that is in there has nothing to find its way out by.
     {
         let mut game = table.game_mut();
@@ -556,7 +562,7 @@ fn a_volley_called_home_comes_out_of_a_full_field_to_the_gun() {
     let ids: Vec<u32> = table.sim().balls.iter().map(|ball| ball.id).collect();
 
     assert!(table.game_mut().0.recall(), "the volley is called home");
-    // The frame that follows is the one that lets the room go: a ball on its way
+    // The frame that follows is the one that lets the container go: a ball on its way
     // home is done with the cube, so nothing standing in it can turn the ball
     // around.
     table.step();
@@ -575,7 +581,7 @@ fn a_volley_called_home_comes_out_of_a_full_field_to_the_gun() {
         assert_eq!(
             collider.mask,
             LayerSet::NONE,
-            "ball {id} is done with the room"
+            "ball {id} is done with the container"
         );
     }
 
@@ -597,7 +603,7 @@ fn a_volley_called_home_comes_out_of_a_full_field_to_the_gun() {
     assert_eq!(collected, 3, "every ball came home to the gun");
     assert!(
         table.sim().balls.is_empty(),
-        "and the room is left with nothing of the volley in it"
+        "and the container is left with nothing of the volley in it"
     );
     assert!(
         home_frames < 300,
@@ -693,10 +699,10 @@ fn a_ball_takes_hit_points_off_the_block_it_meets() {
     assert!(left < 40, "the block is worn: {left} hit points left");
 }
 
-/// Turning the room is turning the *physical world*: the shot inside it is the
+/// Turning the container is turning the *physical world*: the shot inside it is the
 /// same shot, in the same place in the cube, however the player holds it.
 #[test]
-fn holding_the_room_differently_does_not_change_the_shot() {
+fn holding_the_container_differently_does_not_change_the_shot() {
     let shot = |pose: CubePose| {
         let mut table = empty_table(19);
         {
@@ -747,20 +753,20 @@ fn holding_the_room_differently_does_not_change_the_shot() {
     );
 }
 
-/// A ball on its way home is flown in the play space, absolute of the room: the
-/// player can keep working the room while it is out, and it still comes back.
+/// A ball on its way home is flown in the play space, absolute of the container: the
+/// player can keep working the container while it is out, and it still comes back.
 ///
-/// A flight measured in the room's own space would chase the gun around the
-/// room instead. The gun sits about a metre from the room's middle, so a stick
-/// turned all the way carries it through the room's own space faster than a
+/// A flight measured in the container's own space would chase the gun around the
+/// container instead. The gun sits about a metre from the container's middle, so a stick
+/// turned all the way carries it through the container's own space faster than a
 /// ball flies — the ball could never catch up, it would never be collected, and
 /// the round would never end.
 #[test]
-fn a_room_worked_under_a_ball_on_its_way_home_does_not_keep_it_from_coming_back() {
+fn a_container_worked_under_a_ball_on_its_way_home_does_not_keep_it_from_coming_back() {
     let mut table = empty_table(4);
     let (muzzle, dir) = table.aim_at(Face::NegZ);
     // The gun, in the play space: it stays where the player holds it while the
-    // room is worked under the ball.
+    // container is worked under the ball.
     let gun = table.pose.to_world(muzzle);
     let gun_dir = table.pose.rotation * dir;
     table.fire(muzzle, dir);
@@ -775,11 +781,11 @@ fn a_room_worked_under_a_ball_on_its_way_home_does_not_keep_it_from_coming_back(
             .any(|ball| ball.phase == Phase::Home)
         {
             caught_home = true;
-            // Work the room as hard as the left stick and the right one can,
+            // Work the container as hard as the left stick and the right one can,
             // while the ball is out: a full-rate turn, and a full-rate slide.
             table.pose.rotation = Quat::from_rotation_y(0.05) * table.pose.rotation;
             table.pose.translation += Vec3::new(0.02, 0.0, 0.0);
-            // Track the gun into the room's own space, exactly as the aiming
+            // Track the gun into the container's own space, exactly as the aiming
             // system does every frame.
             let aim = (
                 table.pose.to_local(gun),
@@ -801,25 +807,25 @@ fn a_room_worked_under_a_ball_on_its_way_home_does_not_keep_it_from_coming_back(
             .events()
             .iter()
             .any(|event| matches!(event, Event::Collected { .. })),
-        "the ball came home with the room still being worked"
+        "the ball came home with the container still being worked"
     );
 }
 
-/// A ball that has left the room comes round onto the run at the gun rather
+/// A ball that has left the container comes round onto the run at the gun rather
 /// than turning on the spot.
 ///
 /// Where the gun is when a ball comes out of the window is the player's own
-/// business — it is in their hand — so a ball can leave the room going one way
+/// business — it is in their hand — so a ball can leave the container going one way
 /// with most of a metre of play space to cover sideways. The turn it makes is a
 /// bend, spread over the frames of the flight: a flight that changed direction
 /// in one frame is a corner in the ball's path, and that is what the player
 /// sees.
 #[test]
-fn a_ball_out_of_the_room_bends_round_onto_the_gun() {
+fn a_ball_out_of_the_container_bends_round_onto_the_gun() {
     let mut table = empty_table(11);
     let (muzzle, dir) = table.aim_at(Face::NegZ);
     // The player carries the gun a long way to the side while the ball is in
-    // the room, so the ball comes out with a corner's worth of a turn to make.
+    // the container, so the ball comes out with a corner's worth of a turn to make.
     let carried = table.pose.to_world(muzzle) + table.pose.rotation * Vec3::new(0.9, 0.3, 0.0);
     table.fire(muzzle, dir);
 
@@ -828,10 +834,10 @@ fn a_ball_out_of_the_room_bends_round_onto_the_gun() {
     let mut flight: Vec<(Vec3, Vec3)> = Vec::new();
     let mut frames = 0;
     while table.sim().state == State::Resolving {
-        // Track the gun into the room's own space every frame, exactly as the
+        // Track the gun into the container's own space every frame, exactly as the
         // aiming system does.
-        let carried_in_room = table.pose.to_local(carried);
-        table.game_mut().0.track(carried_in_room, dir);
+        let carried_in_container = table.pose.to_local(carried);
+        table.game_mut().0.track(carried_in_container, dir);
         table.step();
         frames += 1;
         assert!(frames < PATIENCE, "the round never finished");
@@ -845,7 +851,7 @@ fn a_ball_out_of_the_room_bends_round_onto_the_gun() {
         }
     }
 
-    let (leaving, _) = *flight.first().expect("the ball left the room");
+    let (leaving, _) = *flight.first().expect("the ball left the container");
     let (arriving, at) = *flight.last().expect("the ball came home");
     let corner = leaving.angle_between(arriving);
     assert!(
@@ -868,21 +874,21 @@ fn a_ball_out_of_the_room_bends_round_onto_the_gun() {
     );
 }
 
-/// The bend is read in the play space rather than in the room's own axes: a
+/// The bend is read in the play space rather than in the container's own axes: a
 /// ball comes out of the window flying the way it arrived, however hard the
-/// room is being worked under it.
+/// container is being worked under it.
 ///
 /// This is the rule the straight leg home has always had, and the handoff is
-/// the frame that shows it: up to that frame the ball is the room's, and from
-/// it the ball is the player's. Read off the room's own axes, a room being
+/// the frame that shows it: up to that frame the ball is the container's, and from
+/// it the ball is the player's. Read off the container's own axes, a container being
 /// turned under the ball would step it sideways in the player's view the moment
-/// it left the window, by as much as the room is carrying it.
+/// it left the window, by as much as the container is carrying it.
 #[test]
-fn the_flight_out_of_the_room_is_not_bent_by_the_room_being_worked() {
+fn the_flight_out_of_the_container_is_not_bent_by_the_container_being_worked() {
     let mut table = empty_table(4);
     let (muzzle, dir) = table.aim_at(Face::NegZ);
     // The gun, in the play space: it stays where the player holds it while the
-    // room is worked under the ball.
+    // container is worked under the ball.
     let gun = table.pose.to_world(muzzle);
     let gun_dir = table.pose.rotation * dir;
     table.fire(muzzle, dir);
@@ -892,8 +898,8 @@ fn the_flight_out_of_the_room_is_not_bent_by_the_room_being_worked() {
     let mut flown: Vec<(Phase, Vec3)> = Vec::new();
     let mut frames = 0;
     while table.sim().state == State::Resolving {
-        // The player works the room as hard as the sticks can, all the way
-        // through: the room is being turned when the ball leaves it.
+        // The player works the container as hard as the sticks can, all the way
+        // through: the container is being turned when the ball leaves it.
         table.pose.rotation = Quat::from_rotation_y(0.05) * table.pose.rotation;
         table.pose.translation += Vec3::new(0.02, 0.0, 0.0);
         let aim = (
@@ -917,15 +923,15 @@ fn the_flight_out_of_the_room_is_not_bent_by_the_room_being_worked() {
     let handoff = flown
         .windows(2)
         .position(|pair| pair[0].0 != Phase::Home && pair[1].0 == Phase::Home)
-        .expect("the ball left the room");
+        .expect("the ball left the container");
 
-    // From the last frame the ball was the room's, over the handoff and through
+    // From the last frame the ball was the container's, over the handoff and through
     // every frame it is the player's.
     for i in handoff.saturating_sub(1)..ways.len().saturating_sub(1) {
         let turned = ways[i].angle_between(ways[i + 1]);
         assert!(
             turned < 0.4,
-            "the room being worked steps the ball's flight at frame {i}: \
+            "the container being worked steps the ball's flight at frame {i}: \
              {turned} rad in one frame"
         );
     }
@@ -941,11 +947,11 @@ fn the_flight_out_of_the_room_is_not_bent_by_the_room_being_worked() {
 /// A slice of a run, played by a bot that aims at the material: every round has
 /// to finish in a time a player would sit through.
 ///
-/// The room holds 1000 cells and a run is tens of rounds long, so playing one
+/// The container holds 1000 cells and a run is tens of rounds long, so playing one
 /// out through the physics world is far too heavy for a test. The bot plays a
 /// bounded slice here — the opening rounds at the small scatter and the rounds
 /// where it has doubled — and asserts every one of them finishes in a time a
-/// player would sit through. The rule that a run ends only when the room is
+/// player would sit through. The rule that a run ends only when the container is
 /// full is proven against the rules directly, in `crate::sim::tests`.
 #[test]
 fn every_round_of_a_bot_run_finishes_in_a_time_a_player_would_sit_through() {
@@ -992,7 +998,7 @@ fn every_round_of_a_bot_run_finishes_in_a_time_a_player_would_sit_through() {
     assert!(longest < 15.0, "a round took {longest:.1}s");
     assert!(
         !table.sim().field.is_full(),
-        "the room is nowhere near full after {ROUNDS} rounds"
+        "the container is nowhere near full after {ROUNDS} rounds"
     );
 }
 

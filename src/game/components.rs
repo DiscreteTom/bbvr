@@ -22,7 +22,7 @@ pub struct Views {
     /// How many times the field's own drawing has been brought up to date. The
     /// view's readers that draw *from* the field — the hit-point numbers — watch
     /// this to know when the blocks they read have changed, which is one number
-    /// rather than a walk of the room.
+    /// rather than a walk of the container.
     pub version: u64,
 }
 
@@ -91,13 +91,13 @@ impl Default for PreferredHand {
     }
 }
 
-/// Where the cube room is, and whether a hand is holding it.
+/// Where the cube container is, and whether a hand is holding it.
 #[derive(Resource, Clone, Copy)]
 pub struct CubePose {
     /// Where the cube's centre is, in play space.
     pub translation: Vec3,
     /// How the cube is turned. The grid inside stays axis-aligned: this is the
-    /// whole of "the player can turn the room".
+    /// whole of "the player can turn the container".
     pub rotation: Quat,
     /// Where the cube goes back to when it is recentred and there is no head to
     /// put it in front of: the play space's own default spot.
@@ -108,7 +108,7 @@ pub struct CubePose {
 
 /// A hand's hold on the cube: where the cube was relative to the hand when it
 /// was taken. Only the hand's translation carries the cube; its rotation is
-/// ignored while the room is held.
+/// ignored while the container is held.
 #[derive(Clone, Copy, Debug)]
 pub struct Grab {
     pub hand: XrHand,
@@ -151,18 +151,18 @@ impl CubePose {
     }
 }
 
-/// How the room's own space is being moved through the play space, this frame.
+/// How the container's own space is being moved through the play space, this frame.
 ///
-/// A ball flying home has left the room, and the flight back to the gun is
-/// measured in the play space, not the room's own: the player works the room
-/// with a hand or a stick, and a room that slides and turns under a ball would
-/// drag it off its line — a player spinning the room can outrun a ball, and a
+/// A ball flying home has left the container, and the flight back to the gun is
+/// measured in the play space, not the container's own: the player works the container
+/// with a hand or a stick, and a container that slides and turns under a ball would
+/// drag it off its line — a player spinning the container can outrun a ball, and a
 /// ball that cannot catch up never comes home. Taking that motion out of the
-/// flight (see the game's `rules::fly_home`) needs where the room is now and
+/// flight (see the game's `rules::fly_home`) needs where the container is now and
 /// where it was the frame before, which is what this keeps.
 #[derive(Resource, Clone, Copy, Default)]
-pub struct RoomMotion {
-    /// Where the room sat this frame and the frame before it, and the seconds
+pub struct ContainerMotion {
+    /// Where the container sat this frame and the frame before it, and the seconds
     /// between the two. The first frame has nothing to compare against, so its
     /// motion reads as standing still.
     prev: Option<CubePose>,
@@ -170,8 +170,8 @@ pub struct RoomMotion {
     dt: f32,
 }
 
-impl RoomMotion {
-    /// Note where the room is this frame, once a frame, from the system that
+impl ContainerMotion {
+    /// Note where the container is this frame, once a frame, from the system that
     /// places it.
     pub fn record(&mut self, pose: CubePose, dt: f32) {
         self.prev = self.now;
@@ -179,16 +179,16 @@ impl RoomMotion {
         self.dt = dt;
     }
 
-    /// Note that the room jumped here rather than moved. A recentre puts the
-    /// room back in front of the player without the player ever working it, and
-    /// an instant jump must not read as the room flying through the play space.
+    /// Note that the container jumped here rather than moved. A recentre puts the
+    /// container back in front of the player without the player ever working it, and
+    /// an instant jump must not read as the container flying through the play space.
     pub fn settle(&mut self, pose: CubePose) {
         self.prev = Some(pose);
         self.now = Some(pose);
     }
 
-    /// How fast the room's space is moving, in the play space, at the local
-    /// point `at`: metres per second. Zero while the room stands still, and
+    /// How fast the container's space is moving, in the play space, at the local
+    /// point `at`: metres per second. Zero while the container stands still, and
     /// until two frames have been recorded.
     pub fn velocity_at(&self, at: Vec3) -> Vec3 {
         let (Some(now), Some(prev)) = (self.now, self.prev) else {
@@ -205,7 +205,7 @@ impl RoomMotion {
 #[derive(Component)]
 pub struct HeadCamera;
 
-/// Root of the cube room: everything the simulation owns is parented to it.
+/// Root of the cube container: everything the simulation owns is parented to it.
 #[derive(Component)]
 pub struct CubeRoot;
 
@@ -242,11 +242,11 @@ pub struct RigRefs {
     /// The aim line's drawn segments, in order from the muzzle out.
     pub aim_line: Vec<Entity>,
     pub barrel: Entity,
-    /// The cube room: its root, and the parts of each of its six faces.
+    /// The cube container: its root, and the parts of each of its six faces.
     pub cube: super::spawn::CubeParts,
-    /// The room's own collision: the six slabs the physics world bounces balls
+    /// The container's own collision: the six slabs the physics world bounces balls
     /// off, one per face.
-    pub cage: super::physics::RoomCage,
+    pub cage: super::physics::ContainerCage,
     /// The cube's key light, dimmed when the run ends.
     pub light: Entity,
     /// A small pool the impact flashes are drawn from.

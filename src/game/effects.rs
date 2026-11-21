@@ -74,20 +74,20 @@ pub fn update(world: &mut World, dt: f32) {
     super::flight::update(world, dt);
 }
 
-/// A short spark at the muzzle, in the room's own space.
+/// A short spark at the muzzle, in the container's own space.
 fn muzzle_burst(world: &mut World, moment: MuzzleMoment, at: Vec3, dir: Vec3) {
-    let Some(room) = world.get_resource::<RigRefs>().map(|refs| refs.cube.root) else {
+    let Some(container) = world.get_resource::<RigRefs>().map(|refs| refs.cube.root) else {
         return;
     };
-    super::muzzle_fx::start(world, room, moment, at, dir);
+    super::muzzle_fx::start(world, container, moment, at, dir);
 }
 
 /// A broken block's own moment: the impact read, then the sparks it leaves.
 pub(super) fn break_burst(world: &mut World, cell: (i32, i32, i32)) {
-    let Some(room) = world.get_resource::<RigRefs>().map(|refs| refs.cube.root) else {
+    let Some(container) = world.get_resource::<RigRefs>().map(|refs| refs.cube.root) else {
         return;
     };
-    super::break_fx::start(world, room, cell);
+    super::break_fx::start(world, container, cell);
 }
 
 /// A point of the cube, for the things that cannot be parented to it — flashes
@@ -118,7 +118,7 @@ pub(super) fn pulse_flash(world: &mut World, cell: (i32, i32, i32)) {
     pulse_at(world, world_at(world, cell));
 }
 
-/// Pulse the same impact marker at a point rather than around a cell. The room's
+/// Pulse the same impact marker at a point rather than around a cell. The container's
 /// own wall has no cell of its own, so its flash is placed exactly where the
 /// ball met the surface.
 pub(super) fn pulse_at(world: &mut World, at: Vec3) {
@@ -343,14 +343,14 @@ mod tests {
                     ribs: Vec::new(),
                 }),
             },
-            cage: crate::game::physics::RoomCage { faces: [marker; 6] },
+            cage: crate::game::physics::ContainerCage { faces: [marker; 6] },
             light: marker,
             impact_flashes: vec![marker],
             laser_beams: Vec::new(),
         }
     }
 
-    /// A ball meeting a block — or the room's own wall — is seen and heard, but
+    /// A ball meeting a block — or the container's own wall — is seen and heard, but
     /// never felt in the gun: the barrel kicks when a ball leaves or comes home,
     /// so a long volley rattling around the cube leaves the gun steady in the
     /// player's hand.
@@ -405,8 +405,8 @@ mod tests {
     #[test]
     fn a_destroyed_block_leaves_a_burst_in_its_cell() {
         let mut world = test_support::world_with(12);
-        let room = world.spawn(Transform::default()).id();
-        world.insert_resource(refs_with_marker(room));
+        let container = world.spawn(Transform::default()).id();
+        world.insert_resource(refs_with_marker(container));
         let cell = (4, 5, 6);
 
         on_events(
@@ -429,8 +429,8 @@ mod tests {
     #[test]
     fn every_fired_ball_and_every_ball_home_gets_its_own_muzzle_burst() {
         let mut world = test_support::world_with(14);
-        let room = world.spawn(Transform::default()).id();
-        world.insert_resource(refs_with_marker(room));
+        let container = world.spawn(Transform::default()).id();
+        world.insert_resource(refs_with_marker(container));
         let first = Vec3::new(0.0, 0.0, -0.8);
         let second = Vec3::new(0.1, 0.0, -0.8);
         let home = Vec3::new(0.1, 0.2, -0.8);
@@ -464,8 +464,8 @@ mod tests {
     #[test]
     fn a_surviving_block_does_not_leave_a_burst() {
         let mut world = test_support::world_with(13);
-        let room = world.spawn(Transform::default()).id();
-        world.insert_resource(refs_with_marker(room));
+        let container = world.spawn(Transform::default()).id();
+        world.insert_resource(refs_with_marker(container));
 
         on_events(
             &mut world,

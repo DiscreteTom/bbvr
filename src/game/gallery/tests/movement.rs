@@ -1,4 +1,4 @@
-//! The gallery stays anchored in the room while the player moves.
+//! The gallery stays anchored in the container while the player moves.
 
 use super::*;
 

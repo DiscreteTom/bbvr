@@ -2,7 +2,7 @@
 
 ## Why there is a gallery
 
-The gun and the room stay the same from one run to the next; the content that
+The gun and the container stay the same from one run to the next; the content that
 goes into them is earned by playing. The **gallery** is the title screen's
 ball collection and loadout view. It shows every ball in the catalogue, whether
 it is unlocked, and which ball the player currently has equipped. Guns and
@@ -25,7 +25,7 @@ devices are no longer displayed here; future gallery content is balls only.
   directly above the exhibit and in front of the gallery plane, and draws after
   the world with a cleared depth range so exhibits cannot cover it. Its
   orientation is frozen when the gallery opens toward the player's initial head
-  position, assumed to be 1.6 m high, rather than following later head or room
+  position, assumed to be 1.6 m high, rather than following later head or container
   movement.
 - The panel shows the ball's name, description, current state, and how to unlock
   it.

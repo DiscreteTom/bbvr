@@ -2,18 +2,18 @@
 //! space.
 //!
 //! Every axis is [`GRID_N`](super::tuning::GRID_N) cells long, and the cube is
-//! centred on the origin of its own space, so the whole room can be turned
+//! centred on the origin of its own space, so the whole container can be turned
 //! about its middle without moving the grid.
 //!
-//! The room has two layers. The **inner room** is the box of cells the field
+//! The container has two layers. The **inner container** is the box of cells the field
 //! grows in: blocks and devices live there and nowhere else. The **outer
 //! layer** is the [`SHELL`](super::tuning::SHELL) cell thick shell around it,
 //! and the field never grows into it — it is the ball's own flight space, one
-//! clear cell between the field and the room's wall on every side.
+//! clear cell between the field and the container's wall on every side.
 //!
 //! Nothing here is aware of a box or a plane. The field is a flat lattice of
 //! cells: a block or a device stands in a cell, or the cell is empty, and the
-//! run is over when no cell of the inner room is empty any more.
+//! run is over when no cell of the inner container is empty any more.
 
 use glam::Vec3;
 
@@ -75,7 +75,7 @@ pub fn batch_hit_points(ordinal: u32) -> i32 {
 ///
 /// The ordinal counts every batch the run has scattered, with the seed core as
 /// batch 1, so `ordinal - 1` rounds have been played when this scatter lands. A
-/// flat [`BLOCKS_PER_ROUND`] a round would take the room's 1000 cells about 125
+/// flat [`BLOCKS_PER_ROUND`] a round would take the container's 1000 cells about 125
 /// rounds to fill; the doubling brings that down to a few dozen, so the field
 /// crowds while the player is still playing it.
 pub fn blocks_per_round(ordinal: u32) -> i32 {
@@ -104,9 +104,9 @@ pub fn in_bounds(i: i32, j: i32, k: i32) -> bool {
     (0..GRID_N).contains(&i) && (0..GRID_N).contains(&j) && (0..GRID_N).contains(&k)
 }
 
-/// Whether a cell is in the inner room: the box of the room the field grows in.
+/// Whether a cell is in the inner container: the box of the container the field grows in.
 ///
-/// The room is one layer bigger than this on every side, and that outer layer
+/// The container is one layer bigger than this on every side, and that outer layer
 /// is never grown into. It is what a ball has left to fly in once the field has
 /// reached its own wall, so a run that is nearly over still has somewhere to
 /// bounce.
@@ -205,9 +205,9 @@ impl Field {
         }
     }
 
-    /// Every empty cell of the inner room.
+    /// Every empty cell of the inner container.
     ///
-    /// Only the inner room counts: the layer around it is the ball's own flight
+    /// Only the inner container counts: the layer around it is the ball's own flight
     /// space, and nothing is ever placed there. This is where the generator
     /// picks a cell for a block or a device from.
     pub fn empty_cells(&self) -> Vec<(i32, i32, i32)> {
@@ -224,11 +224,11 @@ impl Field {
         out
     }
 
-    /// Whether the room is full: every cell of the inner room holds a block or
+    /// Whether the container is full: every cell of the inner container holds a block or
     /// a device, so there is nowhere left for the field to stand.
     ///
     /// This is the run's one ending. The outer layer never counts: it is the
-    /// ball's own room, and the field never enters it.
+    /// ball's own container, and the field never enters it.
     pub fn is_full(&self) -> bool {
         for k in INNER_MIN..=INNER_MAX {
             for j in INNER_MIN..=INNER_MAX {
@@ -284,7 +284,7 @@ impl Field {
             .count()
     }
 
-    /// How many ball pickups are still standing in the room. A pickup already
+    /// How many ball pickups are still standing in the container. A pickup already
     /// collected has left its cell, and its ball has joined the magazine.
     pub fn count_pickups(&self) -> usize {
         self.cells
@@ -293,8 +293,8 @@ impl Field {
             .count()
     }
 
-    /// How many cells of the inner room hold something — a block or a device.
-    /// The room is full when this reaches [`ROOM_CAPACITY`](super::tuning::ROOM_CAPACITY).
+    /// How many cells of the inner container hold something — a block or a device.
+    /// The container is full when this reaches [`CONTAINER_CAPACITY`](super::tuning::CONTAINER_CAPACITY).
     pub fn count_filled(&self) -> usize {
         let mut filled = 0;
         for k in INNER_MIN..=INNER_MAX {
@@ -317,7 +317,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_room_is_a_cube() {
+    fn the_container_is_a_cube() {
         assert_eq!(
             GRID_N * GRID_N * GRID_N,
             (Field::new().entries().len()) as i32
@@ -327,19 +327,19 @@ mod tests {
     }
 
     #[test]
-    fn the_inner_room_is_one_layer_inside_the_room() {
+    fn the_inner_container_is_one_layer_inside_the_container() {
         assert_eq!(INNER_N, GRID_N - 2 * SHELL, "one layer on every side");
         assert_eq!((INNER_MIN, INNER_MAX), (SHELL, GRID_N - 1 - SHELL));
         for i in 0..GRID_N {
             assert_eq!(
                 in_field(i, INNER_MIN, INNER_MIN),
                 (INNER_MIN..=INNER_MAX).contains(&i),
-                "the field's room is the inner cells on every axis, cell {i} included"
+                "the field's container is the inner cells on every axis, cell {i} included"
             );
         }
         assert!(
             !in_field(0, 0, 0) && !in_field(GRID_N - 1, GRID_N - 1, GRID_N - 1),
-            "the room's own corners are the ball's, not the field's"
+            "the container's own corners are the ball's, not the field's"
         );
     }
 
@@ -400,10 +400,10 @@ mod tests {
     }
 
     #[test]
-    fn the_room_is_full_only_when_every_inner_cell_is_taken() {
+    fn the_container_is_full_only_when_every_inner_cell_is_taken() {
         let mut field = Field::new();
-        assert!(!field.is_full(), "an empty room is not full");
-        assert_eq!(field.empty_cells().len(), ROOM_CAPACITY);
+        assert!(!field.is_full(), "an empty container is not full");
+        assert_eq!(field.empty_cells().len(), CONTAINER_CAPACITY);
         assert_eq!(field.count_filled(), 0);
 
         // Fill every inner cell but one.
@@ -419,21 +419,24 @@ mod tests {
                 }
             }
         }
-        assert!(!field.is_full(), "one free cell is still room to grow");
-        assert_eq!(field.count_filled(), ROOM_CAPACITY - 1);
+        assert!(!field.is_full(), "one free cell still leaves space to grow");
+        assert_eq!(field.count_filled(), CONTAINER_CAPACITY - 1);
         assert_eq!(field.empty_cells(), vec![last.unwrap()]);
 
         let (i, j, k) = last.unwrap();
         field.set(i, j, k, Entry::Block(Block { hp: 1 }));
-        assert!(field.is_full(), "with the last cell taken the room is full");
-        assert_eq!(field.count_filled(), ROOM_CAPACITY);
+        assert!(
+            field.is_full(),
+            "with the last cell taken the container is full"
+        );
+        assert_eq!(field.count_filled(), CONTAINER_CAPACITY);
         assert!(field.empty_cells().is_empty());
     }
 
-    /// The outer layer is the ball's own room, so filling it never makes the
-    /// field full: only the inner room counts.
+    /// The outer layer is the ball's own container, so filling it never makes the
+    /// field full: only the inner container counts.
     #[test]
-    fn the_outer_layer_never_counts_toward_the_room_being_full() {
+    fn the_outer_layer_never_counts_toward_the_container_being_full() {
         let mut field = Field::new();
         for k in 0..GRID_N {
             for j in 0..GRID_N {
@@ -444,11 +447,14 @@ mod tests {
                 }
             }
         }
-        assert!(!field.is_full(), "a full outer layer is not a full room");
+        assert!(
+            !field.is_full(),
+            "a full outer layer is not a full container"
+        );
         assert_eq!(
             field.empty_cells().len(),
-            ROOM_CAPACITY,
-            "the room's own inner cells are what count"
+            CONTAINER_CAPACITY,
+            "the container's own inner cells are what count"
         );
     }
 }

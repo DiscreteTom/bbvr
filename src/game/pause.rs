@@ -2,7 +2,7 @@
 //!
 //! The menu button stops the run where it is (see [`super::flow`]), and this is
 //! what stands over it while it is stopped. It is deliberately **not** the main
-//! menu: a paused run is still there — the room held exactly where the pause
+//! menu: a paused run is still there — the container held exactly where the pause
 //! caught it, the balls in the air stopped mid-flight — and the player deciding
 //! whether to carry on is looking at it. So the run stays drawn and the pause
 //! menu is a layer over it, rather than the run stepping out of the way for a
@@ -11,14 +11,14 @@
 //! That is also why the panel is a small one. The main menu, the settings, the
 //! credits, the leaderboard and the summary are read *instead of* the game and
 //! are sized to be read; this one has two words in it, and it stands over the
-//! room the player is looking at without covering it up.
+//! container the player is looking at without covering it up.
 //!
 //! Its two entries are the whole of the decision: *continue* puts the run back
 //! in the player's hands where it stopped, and *main menu* leaves it and goes
 //! back to the title.
 //!
 //! What a panel over the game must not do is let the game be worked under it,
-//! and it is not: the room holds still, the room's own reset and the trigger are
+//! and it is not: the container holds still, the container's own reset and the trigger are
 //! not read, and the run's clock does not tick while it is paused (see
 //! [`super::cube`], [`super::hold`], [`super::input`] and [`super::rules`]).
 
@@ -33,8 +33,8 @@ use crate::game::panel;
 /// The pause menu's own canvas and the size it is drawn at.
 ///
 /// A panel of the game's full size — 1600 × 900 over 1.6 × 0.9 m — would cover
-/// the room it is standing over. This one is a little under half of that in each
-/// direction, which leaves the room read around and below it, and it is still
+/// the container it is standing over. This one is a little under half of that in each
+/// direction, which leaves the container read around and below it, and it is still
 /// 0.9 mm of looking per canvas pixel: a 30 px word is 27 mm of panel, which is
 /// arm's-length reading rather than a label on a wall.
 pub const CANVAS: Vec2 = Vec2::new(800.0, 340.0);

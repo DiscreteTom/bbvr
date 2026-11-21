@@ -1,10 +1,10 @@
-//! Where the cube room is, and how the frame places the player's rig around it.
+//! Where the cube container is, and how the frame places the player's rig around it.
 //!
 //! The simulation never knows this module exists: it thinks in the cube's own
 //! axis-aligned space. Everything here is about where that space is in the play
 //! space — the "play with the cube" half of the game's core loop. How the player
-//! *works* the room, with a squeeze or a thumbstick, is [`super::hold`]; this
-//! module keeps the room's own place, turns and recentres it.
+//! *works* the container, with a squeeze or a thumbstick, is [`super::hold`]; this
+//! module keeps the container's own place, turns and recentres it.
 
 use draclyn::ecs::prelude::World;
 use draclyn::{Quat, RenderEnvironment, Transform, Vec3, XrRuntime};
@@ -14,7 +14,7 @@ use super::hold;
 use super::tuning::*;
 
 /// Where the player's head is, in the play space, and which way it is turned:
-/// what a recentre puts the room in front of.
+/// what a recentre puts the container in front of.
 ///
 /// The runtime's own head pose while it is reporting one, and the place the
 /// engine has put the camera when it is not — the camera is the rig's child, so
@@ -47,25 +47,25 @@ pub(crate) struct HeadPose {
 }
 
 /// How far a rotation has been turned about the vertical, with its pitch and
-/// roll dropped, so the room lands the right way up whatever the head is doing.
+/// roll dropped, so the container lands the right way up whatever the head is doing.
 pub(crate) fn yaw_of(rotation: Quat) -> f32 {
     let forward = rotation * Vec3::NEG_Z;
     f32::atan2(-forward.x, -forward.z)
 }
 
-/// Put the room back in front of the player, wherever it had got to.
+/// Put the container back in front of the player, wherever it had got to.
 ///
-/// The room goes in front of the player's own head, not back to the play
+/// The container goes in front of the player's own head, not back to the play
 /// space's own origin. A headset recentre — the system button's long press —
 /// resets the play space's *base*, and the player is left wherever they happen
-/// to be standing in it: a room put back at the origin would be behind them or
-/// off to one side. The room is placed in the head's own frame instead — out in
+/// to be standing in it: a container put back at the origin would be behind them or
+/// off to one side. The container is placed in the head's own frame instead — out in
 /// front of the eye, below the eye line, and turned to meet the player the way
 /// it meets one standing at the origin. With no head to read it lands on its
 /// plain home.
 ///
 /// A headset recentre lands here (see [`super::recenter`]): it means "I have
-/// lost the room, put it back where I can reach it".
+/// lost the container, put it back where I can reach it".
 fn recentre(pose: &mut CubePose, head: Option<HeadPose>) {
     let Some(head) = head else {
         pose.translation = pose.home;
@@ -77,24 +77,24 @@ fn recentre(pose: &mut CubePose, head: Option<HeadPose>) {
     pose.rotation = facing * CubePose::default().rotation;
 }
 
-/// Put the room back in front of the player after the play space moved, unless
-/// a hand is holding it: a held room walks with the hand and never moved.
-pub(crate) fn recentre_room(world: &mut World) {
+/// Put the container back in front of the player after the play space moved, unless
+/// a hand is holding it: a held container walks with the hand and never moved.
+pub(crate) fn recentre_container(world: &mut World) {
     if world.resource::<CubePose>().grab.is_some() {
         return;
     }
     place_back(world);
 }
 
-/// Put the room back in front of the player, letting go of whatever is holding
+/// Put the container back in front of the player, letting go of whatever is holding
 /// it.
 ///
-/// This is what *start new game* asks for: a fresh run opens with the room in
+/// This is what *start new game* asks for: a fresh run opens with the container in
 /// front of the player rather than wherever the last run left it — or in the
 /// hand that was still carrying it when that run ended, which a plain recentre
-/// would leave alone. The room is set down where the player is looking, so no
-/// run ever opens on a room behind them or in their grip.
-pub(crate) fn reset_room(world: &mut World) {
+/// would leave alone. The container is set down where the player is looking, so no
+/// run ever opens on a container behind them or in their grip.
+pub(crate) fn reset_container(world: &mut World) {
     if world.get_resource::<CubePose>().is_none() {
         return;
     }
@@ -102,7 +102,7 @@ pub(crate) fn reset_room(world: &mut World) {
     place_back(world);
 }
 
-/// Put the room in front of the player's own head, and leave the rig wearing its
+/// Put the container in front of the player's own head, and leave the rig wearing its
 /// new pose.
 fn place_back(world: &mut World) {
     let head = head_pose(world);
@@ -110,10 +110,10 @@ fn place_back(world: &mut World) {
         .get_resource::<RigRefs>()
         .and_then(|refs| world.get::<Transform>(refs.origin).copied());
     recentre(&mut world.resource_mut::<CubePose>(), head);
-    // The room jumped, so the rig it wears has to jump with it in the *same*
+    // The container jumped, so the rig it wears has to jump with it in the *same*
     // frame. Anything that goes back in front of the player right after this —
     // a recentre replaces the open panel (see [`super::recenter`]) — reads the
-    // rig's own `Transform`, and it has to read where the room has just landed,
+    // rig's own `Transform`, and it has to read where the container has just landed,
     // not where it stood when the frame began: a rig left a frame stale puts the
     // panel a whole play space's worth of offset out.
     place_rig(world);
@@ -125,8 +125,8 @@ fn place_back(world: &mut World) {
         super::menu::follow_rig(world, delta);
         super::block_ui::follow_rig(world, delta);
     }
-    // The room jumped rather than moved: the jump is the play space moving, not
-    // the room flying, so a ball on its way home is left with nothing to take
+    // The container jumped rather than moved: the jump is the play space moving, not
+    // the container flying, so a ball on its way home is left with nothing to take
     // out of its flight.
     settle_motion(world);
 }
@@ -147,12 +147,12 @@ fn rig_delta(old: Transform, new: Transform) -> Transform {
     }
 }
 
-/// Put the play-space rig where the room's own pose leaves it.
+/// Put the play-space rig where the container's own pose leaves it.
 ///
-/// The room is kept at its own origin and the rig wears the **inverse** of
-/// where the room sits (see [`CubePose::rig`]), so this one `Transform` is what
-/// moves the player around the room. Whoever has just moved the room — the
-/// frame's own [`update`], or a [`recentre_room`] — leaves the rig wearing the
+/// The container is kept at its own origin and the rig wears the **inverse** of
+/// where the container sits (see [`CubePose::rig`]), so this one `Transform` is what
+/// moves the player around the container. Whoever has just moved the container — the
+/// frame's own [`update`], or a [`recentre_container`] — leaves the rig wearing the
 /// new pose here, so a panel placed against the rig in the same frame lands in
 /// front of where the player really is.
 fn place_rig(world: &mut World) {
@@ -165,7 +165,7 @@ fn place_rig(world: &mut World) {
         transform.rotation = rotation;
     }
     // The XR origin is the player's floor frame. Its heading follows the head
-    // around the vertical, while pitch and roll stay out of the room's axes.
+    // around the vertical, while pitch and roll stay out of the container's axes.
     let facing = head_pose(world)
         .map(|head| Quat::from_rotation_y(yaw_of(head.rotation)))
         .unwrap_or(Quat::IDENTITY);
@@ -173,18 +173,18 @@ fn place_rig(world: &mut World) {
         light.rotation = facing;
     }
     // The overhead light and the environment are both authored in the player's
-    // horizontal view frame. The rig carries that frame in the room's fixed
+    // horizontal view frame. The rig carries that frame in the container's fixed
     // world, so the environment's diffuse and specular lookups turn with the
-    // directional light instead of staying room-aligned.
+    // directional light instead of staying container-aligned.
     if let Some(mut environment) = world.get_resource_mut::<RenderEnvironment>() {
         environment.rotation = rotation * facing;
     }
 }
 
-/// Read the room's motion as standing still from here on.
+/// Read the container's motion as standing still from here on.
 fn settle_motion(world: &mut World) {
     let pose = *world.resource::<CubePose>();
-    if let Some(mut motion) = world.get_resource_mut::<super::components::RoomMotion>() {
+    if let Some(mut motion) = world.get_resource_mut::<super::components::ContainerMotion>() {
         motion.settle(pose);
     }
 }
@@ -208,9 +208,9 @@ pub fn update(world: &mut World) {
         .get_resource::<draclyn::Time>()
         .map(|time| time.delta_secs)
         .unwrap_or(0.0);
-    // A panel is the interface while the run is not being played, and the room
+    // A panel is the interface while the run is not being played, and the container
     // is not something to work under one: the squeeze and the sticks are not
-    // read, so the room — and the play space it turns — holds still while the
+    // read, so the container — and the play space it turns — holds still while the
     // player reads a menu. That is also what keeps a panel standing in the
     // world from swinging away, since it is the rig that would move, not the
     // panel.
@@ -218,37 +218,37 @@ pub fn update(world: &mut World) {
     if working && tracked {
         let mut pose = world.resource_mut::<CubePose>();
         hold::update_grab(&hands, &squeeze, &mut pose);
-        // The sticks turn the room in the player's own frame (see
+        // The sticks turn the container in the player's own frame (see
         // [`hold::update_sticks`]): the player's level yaw, dropped from the
-        // head's pose so a look up or down does not tip the room's axes.
+        // head's pose so a look up or down does not tip the container's axes.
         let facing = head
             .as_ref()
             .map(|head| Quat::from_rotation_y(yaw_of(head.rotation)))
             .unwrap_or(Quat::IDENTITY);
         hold::update_sticks(&sticks, facing, dt, &mut pose);
     }
-    // The room stays in its own space, at the origin; what moves is the player
+    // The container stays in its own space, at the origin; what moves is the player
     // The play-space rig wears the *inverse* of where the cube is being held, so
-    // the room appears in the hand while every block and every ball keeps its
+    // the container appears in the hand while every block and every ball keeps its
     // place in the cube's own space. Moving the physical world to the cube
     // instead would make every static body's world pose stale and rewrite them
     // all every frame; this is one `Transform`.
     place_rig(world);
-    // Note how the room moved this frame, for the ball on its way home: its
-    // flight is measured in the play space, and the room's own motion is taken
+    // Note how the container moved this frame, for the ball on its way home: its
+    // flight is measured in the play space, and the container's own motion is taken
     // out of it.
     let pose = *world.resource::<CubePose>();
     world
-        .resource_mut::<super::components::RoomMotion>()
+        .resource_mut::<super::components::ContainerMotion>()
         .record(pose, dt);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game::components::RoomMotion;
+    use crate::game::components::ContainerMotion;
     use crate::game::flow::Run;
-    use crate::game::physics::RoomCage;
+    use crate::game::physics::ContainerCage;
     use crate::game::spawn::{CubeParts, FaceParts};
     use crate::sim::tuning::CUBE_HALF;
     use draclyn::{
@@ -256,9 +256,9 @@ mod tests {
         XrTracker,
     };
 
-    /// A world with just enough of the view for `update` to place the room: a
-    /// pose, the rig the room is drawn around, and the phase to read it in.
-    /// Nothing else exists, so nothing else can move the room.
+    /// A world with just enough of the view for `update` to place the container: a
+    /// pose, the rig the container is drawn around, and the phase to read it in.
+    /// Nothing else exists, so nothing else can move the container.
     fn cube_world(phase: Run) -> World {
         let mut world = World::new();
         let mut time = draclyn::Time::default();
@@ -266,7 +266,7 @@ mod tests {
         world.insert_resource(time);
         world.insert_resource(CubePose::default());
         world.insert_resource(RenderEnvironment::default());
-        world.insert_resource(RoomMotion::default());
+        world.insert_resource(ContainerMotion::default());
         world.insert_resource(phase);
         let anchor = world.spawn(Transform::default()).id();
         let camera = world
@@ -290,7 +290,7 @@ mod tests {
                 root: anchor,
                 faces: [face(), face(), face(), face(), face(), face()],
             },
-            cage: RoomCage { faces: [anchor; 6] },
+            cage: ContainerCage { faces: [anchor; 6] },
             light,
             impact_flashes: Vec::new(),
             laser_beams: Vec::new(),
@@ -332,9 +332,9 @@ mod tests {
         }
     }
 
-    /// The room is worked while a run is being played.
+    /// The container is worked while a run is being played.
     #[test]
-    fn the_room_turns_while_the_run_is_played() {
+    fn the_container_turns_while_the_run_is_played() {
         let mut world = cube_world(Run::Playing);
         world.insert_resource(turning());
         let before = world.resource::<CubePose>().rotation;
@@ -344,15 +344,15 @@ mod tests {
         assert_ne!(
             world.resource::<CubePose>().rotation,
             before,
-            "the thumbstick turns the room while the run is being played"
+            "the thumbstick turns the container while the run is being played"
         );
     }
 
-    /// The left hand's `Y` is no longer a room-reset button. Resetting belongs
+    /// The left hand's `Y` is no longer a container-reset button. Resetting belongs
     /// to the headset's own long press, which arrives through the recenter path
     /// rather than as controller input.
     #[test]
-    fn the_left_hands_y_button_does_not_reset_the_room() {
+    fn the_left_hands_y_button_does_not_reset_the_container() {
         let mut world = cube_world(Run::Playing);
         let left = CubePose {
             translation: Vec3::new(0.8, 0.6, 0.3),
@@ -378,15 +378,15 @@ mod tests {
         assert_eq!(
             (pose.translation, pose.rotation),
             (left.translation, left.rotation),
-            "Y leaves the room where it is"
+            "Y leaves the container where it is"
         );
     }
 
-    /// A panel is the interface while the run is not being played, and the room
-    /// is not worked under one: the thumbsticks are not read, so the room — and
+    /// A panel is the interface while the run is not being played, and the container
+    /// is not worked under one: the thumbsticks are not read, so the container — and
     /// the play space it would turn — holds still.
     #[test]
-    fn the_room_holds_still_while_a_panel_is_the_interface() {
+    fn the_container_holds_still_while_a_panel_is_the_interface() {
         for phase in [Run::Title, Run::Paused, Run::Over] {
             let mut world = cube_world(phase);
             world.insert_resource(turning());
@@ -398,17 +398,17 @@ mod tests {
             assert_eq!(
                 (after.translation, after.rotation),
                 (before.translation, before.rotation),
-                "{phase:?}: the room is not worked under a panel"
+                "{phase:?}: the container is not worked under a panel"
             );
         }
     }
 
-    /// A recentre moves the room and the rig it wears in the *same* frame, so
+    /// A recentre moves the container and the rig it wears in the *same* frame, so
     /// anything that reads the rig right after — a panel going back in front —
-    /// reads where the room has just landed, not where it stood when the frame
+    /// reads where the container has just landed, not where it stood when the frame
     /// began.
     #[test]
-    fn a_recentre_leaves_the_rig_wearing_the_room_s_new_pose_at_once() {
+    fn a_recentre_leaves_the_rig_wearing_the_container_s_new_pose_at_once() {
         let mut world = cube_world(Run::Title);
         let origin = world.resource::<RigRefs>().origin;
         let head = draclyn::XrPose {
@@ -419,20 +419,20 @@ mod tests {
             Some(head),
         ));
 
-        recentre_room(&mut world);
+        recentre_container(&mut world);
 
         let pose = *world.resource::<CubePose>();
         let placed = *world.get::<Transform>(origin).expect("the rig");
         assert_eq!(
             (placed.translation, placed.rotation),
             pose.rig(),
-            "the rig wears the recentred room the same frame"
+            "the rig wears the recentred container the same frame"
         );
     }
 
     /// All lighting uses the player's frame, including the environment's
-    /// diffuse and specular lookups. When the room turns, the rig and the
-    /// environment therefore turn together while the room stays put.
+    /// diffuse and specular lookups. When the container turns, the rig and the
+    /// environment therefore turn together while the container stays put.
     #[test]
     fn the_environment_turns_with_the_player_rig() {
         let mut world = cube_world(Run::Playing);

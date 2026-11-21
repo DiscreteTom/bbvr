@@ -82,7 +82,7 @@ fn world_with_one_segment() -> (World, Entity, RigRefs) {
         aim_line: vec![segment],
         barrel: segment,
         cube: empty_cube(segment),
-        cage: crate::game::physics::RoomCage {
+        cage: crate::game::physics::ContainerCage {
             faces: [segment; 6],
         },
         light: segment,
@@ -124,7 +124,7 @@ fn the_line_is_drawn_at_its_own_thickness_and_colour() {
 }
 
 /// The aim line is the player's read on the trigger as well as on the shot: it
-/// wears the room's own red while the shot would be refused.
+/// wears the container's own red while the shot would be refused.
 #[test]
 fn a_refused_shot_draws_the_line_red() {
     let (mut world, segment, refs) = world_with_one_segment();
@@ -144,7 +144,7 @@ fn a_refused_shot_draws_the_line_red() {
     let colour = colour_of(&world);
     assert!(
         colour.b > colour.r,
-        "a shot into the room keeps the line's own blue: {colour:?}"
+        "a shot into the container keeps the line's own blue: {colour:?}"
     );
 
     draw_aim_line(&mut world, &refs, &root, &path, AIM_LINE_START, false, true);
@@ -152,7 +152,7 @@ fn a_refused_shot_draws_the_line_red() {
     assert!(colour.r > colour.b, "a refused shot reads red: {colour:?}");
     assert_eq!(
         colour, AIM_LINE_REFUSED_COLOR,
-        "and it is the room's own red: {colour:?}"
+        "and it is the container's own red: {colour:?}"
     );
 }
 
@@ -244,7 +244,7 @@ fn world_with_faces() -> (World, Vec<(Entity, Entity, Entity)>) {
             root,
             faces: parts.try_into().expect("six faces"),
         },
-        cage: crate::game::physics::RoomCage { faces: [root; 6] },
+        cage: crate::game::physics::ContainerCage { faces: [root; 6] },
         light: root,
         impact_flashes: Vec::new(),
         laser_beams: Vec::new(),
@@ -287,10 +287,10 @@ fn the_window_is_the_face_that_reads_as_open() {
     }
 }
 
-/// A ball bouncing off the room is heard but leaves every face looking exactly
-/// as it did. The room itself must not flash in the headset.
+/// A ball bouncing off the container is heard but leaves every face looking exactly
+/// as it did. The container itself must not flash in the headset.
 #[test]
-fn a_wall_bounce_does_not_change_the_room_faces() {
+fn a_wall_bounce_does_not_change_the_container_faces() {
     let (mut world, pairs) = world_with_faces();
     world.insert_resource(Game(crate::sim::Sim::new(1)));
     world.insert_resource(crate::game::audio::Sfx::new());
@@ -341,7 +341,7 @@ fn shown(world: &World, entity: Entity) -> bool {
 /// gun and the balls. It has to step aside with them when a panel is the
 /// interface, or it hangs in front of the menu.
 #[test]
-fn a_flying_reward_steps_aside_with_the_room() {
+fn a_flying_reward_steps_aside_with_the_container() {
     let mut world = crate::game::effects::test_support::world_with(1);
     let dummy = world
         .spawn((Mesh3D::cube(0.1, CUBE_FRAME_COLOR), Transform::default()))
@@ -353,7 +353,7 @@ fn a_flying_reward_steps_aside_with_the_room() {
         aim_line: Vec::new(),
         barrel: dummy,
         cube: empty_cube(dummy),
-        cage: crate::game::physics::RoomCage { faces: [dummy; 6] },
+        cage: crate::game::physics::ContainerCage { faces: [dummy; 6] },
         light: dummy,
         impact_flashes: Vec::new(),
         laser_beams: Vec::new(),
@@ -381,8 +381,8 @@ fn a_flying_reward_steps_aside_with_the_room() {
     );
 }
 
-/// A round ends with every ball back in the gun and the room's next batch just
-/// landed — the one moment in a run the room stands still — so that is where
+/// A round ends with every ball back in the gun and the container's next batch just
+/// landed — the one moment in a run the container stands still — so that is where
 /// the run is written down, and a session that ends here still has a run to
 /// continue.
 #[test]
@@ -416,10 +416,10 @@ fn a_round_that_ends_writes_the_run_down() {
 }
 
 /// The one round that is not written down is the round whose scatter filled the
-/// room: that is the end of the run rather than the end of a round, and the save
+/// container: that is the end of the run rather than the end of a round, and the save
 /// goes with it.
 #[test]
-fn the_round_that_fills_the_room_ends_the_run_instead_of_saving_it() {
+fn the_round_that_fills_the_container_ends_the_run_instead_of_saving_it() {
     let mut world = World::new();
     world.init_resource::<Time>();
     world.spawn((Camera::default_3d(), Transform::default()));
@@ -445,25 +445,25 @@ fn the_round_that_fills_the_room_ends_the_run_instead_of_saving_it() {
     assert_eq!(flow::get(&world), flow::Run::Over, "and the run is over");
 }
 
-/// The room a run is picked back up in draws what the save brought back with it.
+/// The container a run is picked back up in draws what the save brought back with it.
 ///
-/// The frame that continues a run is also the frame the room it was saved with
-/// is built into the scene — and the room is still off screen while that
+/// The frame that continues a run is also the frame the container it was saved with
+/// is built into the scene — and the container is still off screen while that
 /// happens, because the interface has been standing in front of it since the
 /// title screen. The engine resolves a hidden subtree's visibility once, when
-/// it is hidden, and holds the answer on every node: a cell added to the room
-/// while it is away is resolved against the answer the room was wearing then,
-/// and the resolve that follows the room coming back cannot correct it in time.
-/// So the room came back with everything it was rebuilt with invisible: the
+/// it is hidden, and holds the answer on every node: a cell added to the container
+/// while it is away is resolved against the answer the container was wearing then,
+/// and the resolve that follows the container coming back cannot correct it in time.
+/// So the container came back with everything it was rebuilt with invisible: the
 /// blocks, and every device — the round's `+1` ball, the lasers and the
 /// scramblers, each with the marker it wears.
 ///
 /// The devices are the ones this is caught on, and the ones the player is
 /// looking for: a block is drawn by the field's own mesh, which was there
-/// before the room stepped aside, while a device brings its own mesh and its
-/// marker into the room with it.
+/// before the container stepped aside, while a device brings its own mesh and its
+/// marker into the container with it.
 #[test]
-fn the_room_a_run_is_picked_back_up_in_draws_the_devices_in_it() {
+fn the_container_a_run_is_picked_back_up_in_draws_the_devices_in_it() {
     let base = std::env::temp_dir().join("bbvr-resume-visibility");
     std::fs::remove_dir_all(&base).ok();
     let fs = Fs {
@@ -475,7 +475,7 @@ fn the_room_a_run_is_picked_back_up_in_draws_the_devices_in_it() {
     let laser_at = (2, 3, 4);
     let scrambler_at = (7, 7, 7);
 
-    // The session that leaves the run behind: a room with a block in it and
+    // The session that leaves the run behind: a container with a block in it and
     // one of every device the rounds scatter.
     let mut app = App::new_frame_loop();
     app.world.insert_resource(fs.clone());
@@ -516,7 +516,7 @@ fn the_room_a_run_is_picked_back_up_in_draws_the_devices_in_it() {
     flow::save_the_run(&mut app.world);
 
     // The session that opens on it. The title screen is the interface, so the
-    // room has stepped aside, and the engine has resolved it hidden.
+    // container has stepped aside, and the engine has resolved it hidden.
     let mut app = App::new_frame_loop();
     app.world.insert_resource(fs);
     crate::game::build_game(&mut app);
@@ -524,15 +524,15 @@ fn the_room_a_run_is_picked_back_up_in_draws_the_devices_in_it() {
     propagate.add_systems(propagate_visibility);
     step_aside(&mut app.world);
     propagate.run(&mut app.world);
-    let room = app.world.resource::<RigRefs>().cube.root;
+    let container = app.world.resource::<RigRefs>().cube.root;
     assert!(
-        InheritedVisibility::hidden(app.world.get::<InheritedVisibility>(room)),
-        "the title screen has the room off screen"
+        InheritedVisibility::hidden(app.world.get::<InheritedVisibility>(container)),
+        "the title screen has the container off screen"
     );
 
-    // The player presses *continue*: the run is rebuilt, and the room it is
+    // The player presses *continue*: the run is rebuilt, and the container it is
     // built with is drawn once the fade has finished (see [`crate::game::fade`])
-    // — and the room is rebuilt while the menu is still the thing on screen, so
+    // — and the container is rebuilt while the menu is still the thing on screen, so
     // every device's mesh is in it before it is shown.
     assert!(
         flow::resume(&mut app.world),
@@ -551,7 +551,7 @@ fn the_room_a_run_is_picked_back_up_in_draws_the_devices_in_it() {
     // Every device the save brought back is drawn, and so is the drawing it
     // wears — the `+1` and its sparkle, the laser's bars or the scrambler's
     // arrows. The ones left hidden are collected rather than asserted one at a
-    // time, so a room that comes back wrong says everything missing from it.
+    // time, so a container that comes back wrong says everything missing from it.
     let mut missing = Vec::new();
     for (at, what, marks) in [
         (pickup_at, "the `+1` ball", 2),
@@ -559,7 +559,7 @@ fn the_room_a_run_is_picked_back_up_in_draws_the_devices_in_it() {
         (scrambler_at, "the scrambler", 1),
     ] {
         let device = app.world.resource::<Views>().cells[crate::sim::grid::idx(at.0, at.1, at.2)]
-            .unwrap_or_else(|| panic!("{what} the save brought back is in the room"));
+            .unwrap_or_else(|| panic!("{what} the save brought back is in the container"));
         if !drawn(&app.world, device) {
             missing.push(what);
         }
@@ -587,8 +587,8 @@ fn the_room_a_run_is_picked_back_up_in_draws_the_devices_in_it() {
     }
     assert!(
         missing.is_empty(),
-        "the room the run is picked back up in is drawn, and these were left \
-         hidden by the room they were added to: {missing:?}"
+        "the container the run is picked back up in is drawn, and these were left \
+         hidden by the container they were added to: {missing:?}"
     );
     assert!(
         app.world
@@ -598,7 +598,7 @@ fn the_room_a_run_is_picked_back_up_in_draws_the_devices_in_it() {
             .get(block_at.0, block_at.1, block_at.2)
             .block()
             .is_some(),
-        "with the block the save left standing in the room"
+        "with the block the save left standing in the container"
     );
 
     std::fs::remove_dir_all(&base).ok();

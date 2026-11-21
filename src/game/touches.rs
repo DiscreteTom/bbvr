@@ -20,14 +20,14 @@
 //! is built that way: rapier's own contact windows are shut where the world is
 //! installed (see [`super::physics::CONTACT_PREDICTION_DISTANCE`]). That is what
 //! makes a ball jamming in the material pay for what the player sees it do — a
-//! ball has 31 mm of room in a one-cell pocket, so an open window there swallows
+//! ball has 31 mm of clearance in a one-cell pocket, so an open window there swallows
 //! every bounce it makes and reports one unbroken contact instead.
 //!
 //! The transitions are read per physics step, in the fixed update, so the count
 //! is the physics world's rather than the display's: the same contact is one hit
 //! however often the display is drawn.
 //!
-//! A ball touching one of the room's **own faces** is the same kind of contact,
+//! A ball touching one of the container's **own faces** is the same kind of contact,
 //! and it is collected here too — but for a different reader. A wall takes no
 //! damage and every face is a mirror, so nothing about it reaches the rules.
 //! What it is worth is the *sound* of the bounce, so it is gathered with the
@@ -40,9 +40,9 @@ use draclyn::{StepCollisionEvents3D, Transform, Vec3};
 
 use crate::game::balls::BallBody;
 use crate::game::field::Cell;
-use crate::game::physics::RoomWall;
+use crate::game::physics::ContainerWall;
 
-/// One ball's first contact with the room's cage in a physics step.
+/// One ball's first contact with the container's cage in a physics step.
 ///
 /// `at` is the ball's centre where the contact was reported, which is where the
 /// bounce is heard.
@@ -64,7 +64,7 @@ pub struct Touches {
     /// did not advance the world cannot count the same contact twice.
     step: u64,
     hits: HashMap<u32, Vec<(i32, i32, i32)>>,
-    /// Where each ball began touching one of the room's own walls, in the cube's
+    /// Where each ball began touching one of the container's own walls, in the cube's
     /// own space: one entry per ball per step, so a corner is one knock rather
     /// than two. The rules never read this — a wall is nobody's business — but
     /// the sound of the bounce is the player's to perceive.
@@ -114,10 +114,10 @@ pub fn sample(world: &mut World) {
                 (None, Some(ball)) => (ball.0, b, a),
                 _ => continue,
             };
-            // The room's own wall: no damage, no rule, and no visual response.
+            // The container's own wall: no damage, no rule, and no visual response.
             // It is placed where the ball is, which is the wall it just met, so
-            // the view can play the bounce without changing the room.
-            if world.get::<RoomWall>(other).is_some() {
+            // the view can play the bounce without changing the container.
+            if world.get::<ContainerWall>(other).is_some() {
                 let at = world
                     .get::<Transform>(at)
                     .map(|transform| transform.translation)

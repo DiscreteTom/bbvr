@@ -15,16 +15,16 @@ Every tunable number in these documents, in one place. Change the value here and
 
 | Constant | Value |
 | --- | --- |
-| Layers | Two: the inner room the field fills, and a one-cell outer layer around it that the field never enters |
-| Cells per edge | 12: the inner room's 10 plus one clear cell on each side |
+| Layers | Two: the inner container the field fills, and a one-cell outer layer around it that the field never enters |
+| Cells per edge | 12: the inner container's 10 plus one clear cell on each side |
 | Cell size | 7 cm |
 | Block size | Fixed at 96% of a cell, whatever state the block is in: damage is read by colour and by its number, never by size |
 | Cube edge | 84 cm |
-| Room | 12 × 12 × 12 = 1728 cells |
-| Inner room | 10 × 10 × 10 = 1000 cells, one cell in from every face of the room |
+| Container | 12 × 12 × 12 = 1728 cells |
+| Inner container | 10 × 10 × 10 = 1000 cells, one cell in from every face of the container |
 | Seed core | 8 blocks at the corners of a 4 × 4 × 4-cell envelope in the middle, with 2 empty cells between neighbours on every axis; all on 1 hit point |
 | Blocks scattered per round | Arcade: 8, doubling every 10 rounds to 128. Endless: a fixed 32 |
-| Cells the inner room holds | 10 × 10 × 10 = 1000. Arcade ends when every one is taken; endless stops adding content at 900 |
+| Cells the inner container holds | 10 × 10 × 10 = 1000. Arcade ends when every one is taken; endless stops adding content at 900 |
 
 ## The magazine and the volley
 
@@ -34,13 +34,13 @@ Every tunable number in these documents, in one place. Change the value here and
 | Ball pickup bonus | +1 ball, live from the next round |
 | Ball trail | A blended crossed ribbon through up to 16 recent positions, sampled every 12 mm and expiring after 0.18 s. It is 21 mm wide at the ball — half the standard ball's radius on each side — tapers to 12% of that at the tail, and fades toward transparent. Run balls and the menu ball use the equipped ball's trail colour |
 | Recalled ball colour | The ball's normal body, glow and trail are multiplied by 0.58 while it is returning to the gun. The menu ball uses the equipped model and the same dimmed value once its miss timer begins the return |
-| Ball pickups per round | 1 while the magazine plus pickups still waiting in the room is below 99 |
+| Ball pickups per round | 1 while the magazine plus pickups still waiting in the container is below 99 |
 | Maximum magazine | 99 balls: the opening ball plus 98 generated pickups |
 | Balls in flight | None: the whole magazine streams out, one ball every 0.12 s, whether or not the earlier balls are still in the air |
 | Stream interval | 0.12 s between balls |
 | Damage per impact | 1, never changes |
-| A shot the room will not take | Refused: the growth's knock plays, and no ball is spent. The room will not take a line that misses the cube, or a muzzle already inside it |
-| Calling the volley home | Hold `A`, `B`, `X` or `Y` for 0.6 s on a controller. Every ball still out, and every ball the magazine has not fired, goes home at once; the round ends when the last one is caught, and the field grows as it does at the end of any round. A called ball is done with the room as it is called, so nothing in the way can turn it around |
+| A shot the container will not take | Refused: the growth's knock plays, and no ball is spent. The container will not take a line that misses the cube, or a muzzle already inside it |
+| Calling the volley home | Hold `A`, `B`, `X` or `Y` for 0.6 s on a controller. Every ball still out, and every ball the magazine has not fired, goes home at once; the round ends when the last one is caught, and the field grows as it does at the end of any round. A called ball is done with the container as it is called, so nothing in the way can turn it around |
 | Round-growth animation | 0.28 s per scatter. Every newly landed block starts at 8% of its full size and eases out to 100%; existing blocks do not shrink. Firing, the aim line and target highlight are withheld until it finishes |
 | Quitting | Removes the struck quit cube, its word and numbers immediately. The remaining menu fades out over 0.5 s while the ball returns to the gun; exit waits for the fade, any live block-break burst and the ball's return |
 | A volley that touches nothing | Wall bounces do not complete a round. When the last ball comes home, the round stays open with no score change and no scatter, and the player can aim again |
@@ -51,8 +51,8 @@ Every tunable number in these documents, in one place. Change the value here and
 | --- | --- |
 | Ball speed | Drift 1.2, Cannon 1.6, Standard/Pebble 1.8, Draclyn 2.3, Dart 3.0 m/s |
 | Ball diameter | Pebble 26, Dart 34, Standard 42, Draclyn 46, Drift 50, Cannon 98 mm |
-| Ball comes home | By leaving through the window, from outside the room on a line that no longer points into it, or when the player calls the volley home. Never by time or by a count of bounces. A called ball is done with the room the moment it is called, so it flies out through the field and the faces. The last leg is flown in the play space, absolute of how the room is being worked, so a player turning or sliding the room cannot drag the ball off its line |
-| The turn onto the way home | 0.35 s, eased at each end. The ball leaves the room still flying the way it arrived and comes round onto the run at the gun: the handoff at the window is not a corner, and the ball settles onto the gun instead of arriving at it still turning. Read in the play space like the rest of the leg, so the arc is the same however the room is worked. It costs about 0.1 s a round |
+| Ball comes home | By leaving through the window, from outside the container on a line that no longer points into it, or when the player calls the volley home. Never by time or by a count of bounces. A called ball is done with the container the moment it is called, so it flies out through the field and the faces. The last leg is flown in the play space, absolute of how the container is being worked, so a player turning or sliding the container cannot drag the ball off its line |
+| The turn onto the way home | 0.35 s, eased at each end. The ball leaves the container still flying the way it arrived and comes round onto the run at the gun: the handoff at the window is not a corner, and the ball settles onto the gun instead of arriving at it still turning. Read in the play space like the rest of the leg, so the arc is the same however the container is worked. It costs about 0.1 s a round |
 | Ball look in flight | The equipped ball's own model and colour; no change except the dim recalled colour on a returning ball |
 | Ball size in a run | The equipped ball's own diameter, from 26 to 98 mm |
 | Ball collected when | It reaches the gun outside the window |
@@ -61,7 +61,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Aim line reflections shown | 6 |
 | Aim line thickness | 7 mm across, drawn as a beam of a 3.5 mm radius |
 | Aim line starts | 8 cm in front of the muzzle |
-| Aim line colour | The shot's own blue into the room; the room's red while the trigger would be refused |
+| Aim line colour | The shot's own blue into the container; the container's red while the trigger would be refused |
 | Aim target highlight | A translucent cyan shell around the first block on the line or the menu cube under the ray, growing from 3.5% to 5.5% larger than its target while its alpha pulses at 2.4 Hz. It uses neither bloom nor an HDR colour |
 
 ## The window and the faces
@@ -69,7 +69,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Constant | Value |
 | --- | --- |
 | Faces | 6: one window, five closed |
-| Surfaces a ball turns off | The room's own six faces and every block. The inner room's boundary is not a surface: the ball crosses it like any empty cell face |
+| Surfaces a ball turns off | The container's own six faces and every block. The inner container's boundary is not a surface: the ball crosses it like any empty cell face |
 | Window chosen when | The volley is fired: it is the face the volley goes in through |
 | Window during the round | Fixed, even if the gun moves or the cube is turned |
 | Closed faces | Mirrors, from inside and from outside |
@@ -77,7 +77,7 @@ Every tunable number in these documents, in one place. Change the value here and
 
 ## The physical world
 
-A ball's flight and every one of its collisions are the engine's 3D physics world. That world's own space is the cube's own space, and it stays there: the world's base is the identity and nothing in it is ever re-posed. The player holds the room by moving their own frame around it — the play-space rig wears the inverse of the cube's pose — so turning the cube turns the player around it, and nothing in the rules converts a coordinate.
+A ball's flight and every one of its collisions are the engine's 3D physics world. That world's own space is the cube's own space, and it stays there: the world's base is the identity and nothing in it is ever re-posed. The player holds the container by moving their own frame around it — the play-space rig wears the inverse of the cube's pose — so turning the cube turns the player around it, and nothing in the rules converts a coordinate.
 
 | Constant | Value |
 | --- | --- |
@@ -88,9 +88,9 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Block collision | The cube the block is drawn as: 96% of its cell, so a ball reflects off the face the player can see and never off empty space beside it |
 | Wall collision | A slab 20 cm thick reaching outwards from each face. The window's own slab collides with nothing |
 | Device collision | None: a device is a cell the rules watch a ball cross into |
-| An impact | Any contact the ball makes with a block. Grazing a face, brushing a corner and rattling in a one-cell gap all count: the room is stacked against the player, so contacts are the player's friend |
+| An impact | Any contact the ball makes with a block. Grazing a face, brushing a corner and rattling in a one-cell gap all count: the container is stacked against the player, so contacts are the player's friend |
 | Impact accounting | One hit point per **contact**, read from the engine's enter transition: a contact begins the step a ball and a block first touch and ends the step they part, and it is one hit point however many physics steps it lasts. A ball that leaves a block and comes back to it begins a new contact, so a rattle pays per bounce; a ball merely held against a face without separating pays once. The ball flies fast enough that the engine keeps a pair "still touching" for the two or three steps after it has already bounced away, and reading that state instead of the transition charged three hit points for one bounce — a straight shot from two balls broke a six-hit-point block |
-| Contact window | None: the world's own windows are shut. Rapier's defaults are measured for furniture — a contact for any pair within 2 cm of touching, and a pair's answer reused until it has drifted 5 cm — while this game is a 42 mm ball with 31 mm of room in a one-cell pocket. Left open, a ball jamming in the material never left either window: the solver threw it from face to face, which the player saw, while the world reported one unbroken contact, so not one of those bounces paid or was heard. Shut, a contact is the shapes touching, and a pair that parts is seen on the step it parts |
+| Contact window | None: the world's own windows are shut. Rapier's defaults are measured for furniture — a contact for any pair within 2 cm of touching, and a pair's answer reused until it has drifted 5 cm — while this game is a 42 mm ball with 31 mm of clearance in a one-cell pocket. Left open, a ball jamming in the material never left either window: the solver threw it from face to face, which the player saw, while the world reported one unbroken contact, so not one of those bounces paid or was heard. Shut, a contact is the shapes touching, and a pair that parts is seen on the step it parts |
 | Energy check | Twice a second, a ball whose speed has drifted more than 1% from its ball's own speed is put back to it. The engine's bounces are very nearly elastic, not exactly |
 
 ## Field
@@ -98,14 +98,14 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Constant | Value |
 | --- | --- |
 | Scatters per round | 1 |
-| Field's room | The inner room: 10 × 10 × 10, one cell in from every face of the room |
+| Field's container | The inner container: 10 × 10 × 10, one cell in from every face of the container |
 | Blocks per scatter | Arcade opens at 8, dropped into random empty cells, and doubles every 10 rounds to a ceiling of 128: 8 for rounds 1–10, then 16, 32, 64, and 128 from round 41 on. Endless always scatters 32 |
-| Why the scatter doubles | Flat at 8 a round against the room's 1000 cells, a run is about 125 rounds even for a player who clears nothing; the doubling brings a passive run to about 36 rounds and a real one to a few dozen, so the field crowds while the player is still playing |
-| Where a scatter lands | Any empty cell of the inner room, picked at random. A cell that already holds a block or a device is never taken |
-| Cells the player cleared | Room again: a scatter fills empty cells first, wherever they are |
+| Why the scatter doubles | Flat at 8 a round against the container's 1000 cells, a run is about 125 rounds even for a player who clears nothing; the doubling brings a passive run to about 36 rounds and a real one to a few dozen, so the field crowds while the player is still playing |
+| Where a scatter lands | Any empty cell of the inner container, picked at random. A cell that already holds a block or a device is never taken |
+| Cells the player cleared | Space again: a scatter fills empty cells first, wherever they are |
 | Clear layer in front of the field | Always at least 1 cell: the outer layer is never entered |
-| Endless spawn gate | No new blocks, pickup or devices are placed when the inner room already holds 900 or more blocks and devices. The round still completes and advances with an empty scatter |
-| A scatter into a nearly full room | In arcade it takes the empty cells that are left; the round that takes the last one ends the run |
+| Endless spawn gate | No new blocks, pickup or devices are placed when the inner container already holds 900 or more blocks and devices. The round still completes and advances with an empty scatter |
+| A scatter into a nearly full container | In arcade it takes the empty cells that are left; the round that takes the last one ends the run |
 | Hit points per block | The round's ordinal: the seed core is round 1 with 1 hit point, and every round after it scatters its blocks one tougher, capped at 99. Every block generated from batch 99 on has 99 |
 
 ### Hit point numbers
@@ -117,7 +117,7 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Number digits | Seven-segment, one cell wide enough for three marks though the field caps at two digits. Two digits are spaced so their ink never touches: the gap between them is a quarter of a digit's own width |
 | Number lift off the face | 1.2 mm |
 | Number look | White seven-segment digits with a dark edge, unlit, so they read on any material |
-| Number upright | Rolled about its own face's normal until its up is the player's up, whatever the room is turned to |
+| Number upright | Rolled about its own face's normal until its up is the player's up, whatever the container is turned to |
 | Faces left without a number | A face the player is looking along (they are exactly on the axis: a face seen along is a line), and a face with a block in the cell against it: a number floats 1.2 mm off its own block, inside the 2.8 mm slot two touching blocks leave, and nothing can see into that |
 
 ### The pickup's +1
@@ -127,8 +127,8 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Where it is worn | On the white pickup's own surface, 19.6 mm out from its middle (the pickup sphere fills 28% of a cell), on the side the player is standing on |
 | Marker height | 38 mm, on the same page as the numbers, with a `+` drawn in the same stroke |
 | Marker lift off the ball | 1.2 mm, the same gap a block's number leaves off its own surface |
-| Marker facing | Square on to the player's line of sight — the marker's own normal is the way to the eye — and rolled so its up is the player's up, whatever the room is turned to |
-| Marker look | White, unlit, single-sided: a readout, not a surface. Its `+` and `1` use tight marker-only kerning so they read as one compact symbol while staying visually distinct. It is drawn in the room's own space, so a block between the player and the pickup hides it exactly as it hides the ball |
+| Marker facing | Square on to the player's line of sight — the marker's own normal is the way to the eye — and rolled so its up is the player's up, whatever the container is turned to |
+| Marker look | White, unlit, single-sided: a readout, not a surface. Its `+` and `1` use tight marker-only kerning so they read as one compact symbol while staying visually distinct. It is drawn in the container's own space, so a block between the player and the pickup hides it exactly as it hides the ball |
 
 ### The scrambler's arrows
 
@@ -137,8 +137,8 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Where it is worn | On the cyan scrambler's own surface, 19.4 mm out from its middle (the scrambler sphere fills 26% of a cell), on the side the player is standing on |
 | Marker height | 36 mm, a square; the icon is three arrows standing up like a trident — the middle one straight, the outer two leaning ~23° out — drawn in the same round-capped stroke as the numbers |
 | Marker lift off the ball | 1.2 mm, the same gap a block's number leaves off its own surface |
-| Marker facing | Square on to the player's line of sight, and rolled so its up is the player's up, whatever the room is turned to — the same placement the pickup's `+1` gets |
-| Marker look | White, unlit, single-sided: a readout, not a surface. It is drawn in the room's own space, so a block between the player and the scrambler hides it exactly as it hides the ball |
+| Marker facing | Square on to the player's line of sight, and rolled so its up is the player's up, whatever the container is turned to — the same placement the pickup's `+1` gets |
+| Marker look | White, unlit, single-sided: a readout, not a surface. It is drawn in the container's own space, so a block between the player and the scrambler hides it exactly as it hides the ball |
 
 ### Hit points by round
 
@@ -156,14 +156,14 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 
 | Constant | Value |
 | --- | --- |
-| Ball pickup | Exactly one per round while the total already owned or waiting in the room is below 99; after that, none |
+| Ball pickup | Exactly one per round while the total already owned or waiting in the container is below 99; after that, none |
 | Lasers and scramblers per round | At most 3 between them; a round scatters none about 70% of the time |
 | How many once a round has a device | 1 most of the time, one more on a 30% roll, up to 3 |
 | A device is a laser | About 65% of the time; a scrambler otherwise |
 | Scatter cone | 80° around the line the ball entered the cube on, with the azimuth the whole circle: a scattered ball keeps at least cos 80° ≈ 0.17 of its speed along that line, so it can never be sent back out of the window it came in by |
-| Scrambler clear run | 3 cells, 21 cm, of flight: a ball a scrambler has just thrown off is left alone by that scrambler until it has flown that far (about 0.12 s at the standard ball's 1.8 m/s, and the same 21 cm in a slower ball's longer time). The shortest a ball can leave a scrambler's cell and come back is the trip one cell out and one cell back — 3 cells less twice the ball's own radius, about 2.5 cells for a ball that fits a cell-wide gap — so 3 cells clears it with room to spare and the ball is through the cell by the time it is the scrambler's to throw off again |
+| Scrambler clear run | 3 cells, 21 cm, of flight: a ball a scrambler has just thrown off is left alone by that scrambler until it has flown that far (about 0.12 s at the standard ball's 1.8 m/s, and the same 21 cm in a slower ball's longer time). The shortest a ball can leave a scrambler's cell and come back is the trip one cell out and one cell back — 3 cells less twice the ball's own radius, about 2.5 cells for a ball that fits a cell-wide gap — so 3 cells clears it with space to spare and the ball is through the cell by the time it is the scrambler's to throw off again |
 | Device volume | None: a ball flies through a device exactly as it does through an empty cell |
-| Optional device generation | Only unlocked and enabled lasers and scramblers enter the ordinary device roll. The guaranteed `+1` pickup is always generated while the magazine has room |
+| Optional device generation | Only unlocked and enabled lasers and scramblers enter the ordinary device roll. The guaranteed `+1` pickup is always generated while the magazine has capacity |
 | Golden mystery chance | 0.01% (0.0001) per scatter, independent of the laser and scrambler switches. It consumes on contact and grants no reward yet |
 | Laser trigger | Once per ball that reaches it, so a volley fires it as often as it crosses it |
 | Scrambler trigger | Once per ball per clear run, and once per ball per scrambler: a volley is still scattered ball by ball, a ball that has flown clear is scattered again if it comes back, and a second scrambler always throws it off — two can stand one cell apart, which a ball crosses in a fraction of a clear run |
@@ -176,7 +176,7 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 
 | Constant | Value |
 | --- | --- |
-| Impact sounds started per frame | 4, shared by the block hits and the room's own wall bounces |
+| Impact sounds started per frame | 4, shared by the block hits and the container's own wall bounces |
 | Closed-face bounce | The same impact voice as a block, placed where the ball met the wall. A wall takes no damage, so the rules never see the contact: the view collects it from the physics step (one per ball per step, so a corner is one knock) |
 | Rising phrase step | +4.5% pitch per successive impact |
 | Impact pitch stray | ±10% per impact, on top of the phrase's own rise, so no two hits land on the same note |
@@ -259,17 +259,17 @@ Every block is the same material: what a block is, is its hit points.
 | Impact flashes at the impact point | 4, one per impact, drawn around the struck cell (108% of a cell) and grown by 45% as they fade. They are geometry, not lights: a light would make every lit fragment of the cube run one more BRDF for every impact still in flight |
 | Wall impact | No face flash or tint. A bounce keeps the glass, frame and ribs at their normal appearance and is carried by sound alone |
 | Break burst | 32 white additive 3D sparks, one-shot for 0.5 s, starting 65–115 cm/s with 4/s damping and a small outward acceleration, so they stay close to the broken cell. The emitter is removed 0.08 s after its particles finish |
-| Pickup sparkle | 24 white-to-clear additive 3D sparks, 13 mm across, emitted continuously over a 1 s cycle from a 21 mm spherical shell at 12–40 cm/s with 2.2/s damping and no gravity. Velocities cover all directions evenly, so no side is favoured. The pickup owns the emitter, so it moves with the room and disappears with collection |
+| Pickup sparkle | 24 white-to-clear additive 3D sparks, 13 mm across, emitted continuously over a 1 s cycle from a 21 mm spherical shell at 12–40 cm/s with 2.2/s damping and no gravity. Velocities cover all directions evenly, so no side is favoured. The pickup owns the emitter, so it moves with the container and disappears with collection |
 | Gun kick | The barrel kicks on the same three moments the hand feels — firing, ball home, pickup collected — and never on an impact |
 | Scrambled ball | Unchanged in size and colour: its turn and the warble are the whole read |
 | Laser beam | 12 mm thick, fades over 0.18 s after the sweep |
-| Collected pickup | Turns into a dimmed copy of the equipped ball model, flies home to the gun at 1.6 m/s, shrinks over the last two thirds, and lands on the muzzle. The flight is measured in the play space, so a room the player is still working cannot drag the reward off its line. Its landing reuses the ball-home burst, catch sound and controller tick |
+| Collected pickup | Turns into a dimmed copy of the equipped ball model, flies home to the gun at 1.6 m/s, shrinks over the last two thirds, and lands on the muzzle. The flight is measured in the play space, so a container the player is still working cannot drag the reward off its line. Its landing reuses the ball-home burst, catch sound and controller tick |
 
-## The room's light
+## The container's light
 
 | Constant | Value |
 | --- | --- |
-| Where it hangs | The player's own play space, not the room: the key light rides the play-space rig, so turning the room turns the room under it rather than swinging the light around with the hand |
+| Where it hangs | The player's own play space, not the container: the key light rides the play-space rig, so turning the container turns the container under it rather than swinging the light around with the hand |
 | Environment | The analytic sky/IBL is sampled in the same player-relative frame as the key light, so its diffuse fill and specular reflections turn with the rig |
 | Key light | 1.25 energy, warm white, from the XR origin along the player's level view direction, so the face on screen is lit head-on |
 | End of a run | Drops to 0.25 energy, cold blue |
@@ -292,7 +292,7 @@ Every block is the same material: what a block is, is its hit points.
 | --- | --- |
 | What it is | A copy of the gun's body, left standing where the volley was fired from |
 | When it shows | From the trigger pull until the whole volley has left the muzzle: it marks the shot, not the flight, and nothing is marked before the run's first shot |
-| Where it stands | The gun's own fire pose, read in the room's own space: the point the balls leave from, turning with the room |
+| Where it stands | The gun's own fire pose, read in the container's own space: the point the balls leave from, turning with the container |
 | Look | The gun's own body in a paler colour (35% alpha), blended, with no number and no aim line |
 
 ## The cube as an object
@@ -300,39 +300,39 @@ Every block is the same material: what a block is, is its hit points.
 | Constant | Value |
 | --- | --- |
 | Where it sits | 1.35 m in front of the player's eye and 23 cm below it, in the head's own frame: 1.37 m above the floor for a player standing at the play space's origin |
-| How it is held | Squeeze a hand; the cube keeps the position offset the hand took it with and follows only that hand's translation. The hand's rotation is ignored, so turning the wrist neither moves nor turns the room |
+| How it is held | Squeeze a hand; the cube keeps the position offset the hand took it with and follows only that hand's translation. The hand's rotation is ignored, so turning the wrist neither moves nor turns the container |
 | Reach to take hold | Anywhere: the grab is remote, so a squeeze takes the cube wherever the hand is and the player never has to touch a surface they cannot feel |
-| Either stick | The only way to turn the room. It turns about its own middle, its near face going the way the stick is pushed: right swings it right, up tips it up. The push is read in the player's own frame, so the room tips the way they see it however they are turned and a push up is never a roll. 2.5 rad/s at a full push. Both sticks do the same, and working them together is capped at a full push |
-| Moving the room | The squeeze alone: a hand holding the room carries it by position while the room's rotation changes only when a stick turns it. Twisting the wrist does not move or turn it, and no stick translates it |
-| Stick dead zone | 0.05 of a full push: below it a stick reads as resting, and a resting stick never drifts the room. The sticks are read whether or not a hand is holding the room, so a held room can be moved and turned at the same time |
-| Reset | The headset's system-button long press puts the room back in front of the player's own head, wherever the recentred base has left them: 1.35 m ahead of the eye and 23 cm below it, turned to meet them. A room a hand is holding is left alone, and with no head pose to read the room falls back to the play space's own home. Starting or continuing a run resets it too, and lets go of any hand holding it |
+| Either stick | The only way to turn the container. It turns about its own middle, its near face going the way the stick is pushed: right swings it right, up tips it up. The push is read in the player's own frame, so the container tips the way they see it however they are turned and a push up is never a roll. 2.5 rad/s at a full push. Both sticks do the same, and working them together is capped at a full push |
+| Moving the container | The squeeze alone: a hand holding the container carries it by position while the container's rotation changes only when a stick turns it. Twisting the wrist does not move or turn it, and no stick translates it |
+| Stick dead zone | 0.05 of a full push: below it a stick reads as resting, and a resting stick never drifts the container. The sticks are read whether or not a hand is holding the container, so a held container can be moved and turned at the same time |
+| Reset | The headset's system-button long press puts the container back in front of the player's own head, wherever the recentred base has left them: 1.35 m ahead of the eye and 23 cm below it, turned to meet them. A container a hand is holding is left alone, and with no head pose to read the container falls back to the play space's own home. Starting or continuing a run resets it too, and lets go of any hand holding it |
 | Reset with an interface ball out | The ball, its return start and velocity, and every recorded trail point are transformed by the rig's old-to-new world delta in the same frame, preserving its camera-local visual position |
-| Opening the app | The game's own recentre, and the one placement it makes for the player: the first frame the session reports a tracked head higher than **0.3 m** — the height a runtime can report a valid pose at while 6DoF tracking settles, and the height below which the engine's own camera refuses to follow the head — the room and the menu come to the player, exactly where a long press of the system button would leave them. Once: after that the room is the player's to move |
+| Opening the app | The game's own recentre, and the one placement it makes for the player: the first frame the session reports a tracked head higher than **0.3 m** — the height a runtime can report a valid pose at while 6DoF tracking settles, and the height below which the engine's own camera refuses to follow the head — the container and the menu come to the player, exactly where a long press of the system button would leave them. Once: after that the container is the player's to move |
 | Face bars | 12 mm square |
 | Face ribs | 2 each way on a closed face; the window's stand aside |
 | Glass alpha | 0.30 on a closed face, 0.08 on the window |
 | Window frame | Bright cyan, lit; closed faces dark steel |
 
-## The room panels
+## The container panels
 
 | Constant | Value |
 | --- | --- |
-| Where they stand | One run panel above the room and one operation panel below it. The run panel's bottom edge touches the top of the sphere circumscribing the cube; the operation panel's top edge touches the sphere's bottom. The sphere radius is 72.75 cm (`sqrt(3) × 42 cm` half-edge). They move and fade with the room, but their offset does not inherit the room's rotation |
-| Rotation | Each panel's plane is rebuilt every frame from the camera position in room space, with up kept on the world-space vertical, so rotating the room never carries them to the side or rolls the text |
+| Where they stand | One run panel above the container and one operation panel below it. The run panel's bottom edge touches the top of the sphere circumscribing the cube; the operation panel's top edge touches the sphere's bottom. The sphere radius is 72.75 cm (`sqrt(3) × 42 cm` half-edge). They move and fade with the container, but their offset does not inherit the container's rotation |
+| Rotation | Each panel's plane is rebuilt every frame from the camera position in the container's local space, with up kept on the world-space vertical, so rotating the container never carries the panels to the side or rolls the text |
 | Run panel canvas and size | 1960 × 320 logical pixels over 140 × 22.86 cm |
 | Operation panel canvas and size | 1260 × 240 logical pixels over 90 × 17.14 cm |
 | Run line | The round and run timer at 60 canvas pixels on the run panel |
 | Score and smashed | The run panel has two groups on one row at 50 canvas pixels. Each group has a `SCORE N` or `SMASHED N` total and a separate `+M` gain label, where `N` is the standing total and `M` the displayed round gain. A gain is hidden until it is greater than zero: neither `+0` nor an empty placeholder is drawn. Between rounds only the run's score and smashed-block totals remain |
-| Run timer | The run's own clock, `m:ss`, counting up from the first frame: wall-clock seconds, aiming included, and it stops when an arcade room fills. Endless never stops for a loss. Minutes are not capped, so a long run reads `123:45` rather than wrapping |
+| Run timer | The run's own clock, `m:ss`, counting up from the first frame: wall-clock seconds, aiming included, and it stops when the container in an arcade run becomes full. Endless never stops for a loss. Minutes are not capped, so a long run reads `123:45` rather than wrapping |
 | Container fill | A rectangular progress bar under the run line, labelled `CONTAINER FILLED` / `容器填充` at 45 canvas pixels. The label owns a 600-pixel left-aligned region, followed by a 40-pixel gap before the bar, so the long English label cannot reach the track. Its fill is the occupied cells of the 10 × 10 × 10 inner container over the 1000-cell capacity; the outer ball-flight layer does not count |
-| Controls rows | Three rows on the operation panel below the room, at 38 canvas pixels: trigger fire; `A/B/X/Y` passthrough toggle with hold-to-recall; stick rotation and squeeze movement. Each row is centred rather than left-aligned |
-| Refused trigger | The gun's ammunition count gives way for 1.4 s to a red warning naming why the shot did not happen — aim into the room, or take the gun out of it — then returns. The run and operation panels stay in place |
+| Controls rows | Three rows on the operation panel below the container, at 38 canvas pixels: trigger fire; `A/B/X/Y` passthrough toggle with hold-to-recall; stick rotation and squeeze movement. Each row is centred rather than left-aligned |
+| Refused trigger | The gun's ammunition count gives way for 1.4 s to a red warning naming why the shot did not happen — aim into the container, or take the gun out of it — then returns. The run and operation panels stay in place |
 | Round boundary | The completed round's gain and smashed blocks are banked into the run totals; the next aiming phase shows those totals until the next round first earns something |
 | Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
-| Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing. The slate is 92% opaque so passthrough cannot wash out the glyph edges |
+| Look | A dark slate with a steel border and light text, so it reads whatever the container's light is doing. The slate is 92% opaque so passthrough cannot wash out the glyph edges |
 | While a panel is up | Not drawn: the title, gallery, help, the leaderboard, the settings, the credits and the end of a run are the interface while they are up. The run and operation panels are part of the run rather than of the interface screen, so they fade out with the run and back in with it. **The pause menu is the exception**: it stands over a run that is still being looked at, so both panels stay drawn, and readable, under it |
 | Hit popup | One 3.2 cm block-coloured cube per hit point taken off a block by either a ball or a laser. It starts 1.2 cm off the visible face of the struck block, tumbles in flight, begins at 100% scale, reaches 155% at 24% of its flight, then shrinks to 72% and fades over the final 18%. A destroying hit uses the same one popup and has no extra break popup |
-| Hit score flight | 0.55 s to the run panel, eased from the struck cell with a 1.2 cm-room-local arc. The panel holds each hit point back until its popup arrives, then advances by exactly 1; a destroying hit's same popup also advances smashed blocks by 1 |
+| Hit score flight | 0.55 s to the run panel, eased from the struck cell with a 1.2 cm-container-local arc. The panel holds each hit point back until its popup arrives, then advances by exactly 1; a destroying hit's same popup also advances smashed blocks by 1 |
 | Score arrival pulse | Each arriving point can restart a 0.22 s grow-then-settle pulse, peaking at 30% of the duration, but restarts are limited to 30 per second (`1/30 s` apart). The score `+M` grows from 50 to 72.5 canvas-pixel text on every hit; the smashed-block `+M` does so only when that hit destroys a block and otherwise stays at 50. The run panel's background expands by a fixed 40 canvas pixels on every side whenever either gain pulses. The total labels and the operation panel keep a fixed size and place so frequent arrivals remain readable |
 
 ## The hands
@@ -343,11 +343,11 @@ Every block is the same material: what a block is, is its hit points.
 | A helper screen's control | Every button on the gallery, help, the leaderboard, the settings, the credits, the pause menu and the summary is a 1-HP cube. The gun fires the same single equipped-ball model as the title; the first cube it crosses activates that control |
 | The gun's hand | The right hand at the start of a run |
 | Take the gun | The empty hand's trigger. The pull that takes it does not fire; the next pull from the new holding hand does. There is no dedicated swap button |
-| Swap the view | Tapping `A`, `B`, `X` or `Y` on a controller. It works in every phase: a run, the title and its screens, the pause menu and the end-of-run summary. Face buttons only switch the view; the trigger alone confirms a panel control. VR is the app's own view, and AR passthrough shows the player's own room through it; a device that cannot composite the two refuses the swap and keeps the view it had |
+| Swap the view | Tapping `A`, `B`, `X` or `Y` on a controller. It works in every phase: a run, the title and its screens, the pause menu and the end-of-run summary. Face buttons only switch the view; the trigger alone confirms a panel control. VR is the app's own view, and AR passthrough shows the physical environment through it; a device that cannot composite the two refuses the swap and keeps the view it had |
 | Hold to call the volley home | Holding `A`, `B`, `X` or `Y` for 0.60 s. Every ball still out, and every ball the magazine has not fired, goes home at once, and the round is over when the last one is caught. Releasing a press that recalled the volley does not also swap the view |
-| Reset the room | Long-press the headset's system button |
+| Reset the container | Long-press the headset's system button |
 | The menu | The left controller's menu button. A screen opened from the menu closes back to the menu first |
-| The run panels | Two panels above the room; the hands carry no UI and swapping the gun's hand moves nothing |
+| The run panels | Two panels above the container; the hands carry no UI and swapping the gun's hand moves nothing |
 
 ## Content and gallery
 
@@ -362,7 +362,7 @@ Every block is the same material: what a block is, is its hit points.
 | Gallery placement | Curved exhibition wall with three rows of three ball positions, 40 cm apart horizontally and 23 cm apart vertically |
 | Gallery cells | 17 cm recessed cells, with the ball's world model and a standard 6.72 cm menu cube only while that ball can be selected. The select cube has no name label; the ball's name belongs to its laser hover card |
 | Locked displays | A gold cuboid padlock replaces the item model; no select cube is shown |
-| Gallery hover | A gun-laser ray that intersects the ball's model or its 17 × 17 cm background panel shows a 400 × 120 information panel centered 1.2 cm above the ball's own radius and 12 cm in front of the interface plane. The nearest intersected exhibit wins. The panel draws in an overlay group with cleared depth so world geometry cannot cover it. Its orientation is frozen when the gallery opens toward an initial player head at 1.6 m rather than following later head or room movement. It has wrapped name/description text and ball diameter/speed. Unlocked balls do not add an `ENABLED` / “已启用” status line |
+| Gallery hover | A gun-laser ray that intersects the ball's model or its 17 × 17 cm background panel shows a 400 × 120 information panel centered 1.2 cm above the ball's own radius and 12 cm in front of the interface plane. The nearest intersected exhibit wins. The panel draws in an overlay group with cleared depth so world geometry cannot cover it. Its orientation is frozen when the gallery opens toward an initial player head at 1.6 m rather than following later head or container movement. It has wrapped name/description text and ball diameter/speed. Unlocked balls do not add an `ENABLED` / “已启用” status line |
 | Gallery back | The back cube is centered below the three-row grid |
 | Title letters | The mode-selection screen's `BBVR` is built from white cubes at the normal 6.72 cm run-block size, with 6 mm gaps; each block can be struck by the menu ball. Arcade and endless action screens have no title blocks |
 | Title instruction | Localized `- trigger hint -`, on a 900 × 100 canvas over 64 × 7.1 cm at 44 px. On mode selection its centre is 6.4 cm below the title's bottom edge; on action screens it is 11 cm above the compact grid. One 1.8 s pulse starts fully transparent for 0.3 s, eases up for 0.35 s, holds at 100% for 0.8 s, then eases down for 0.35 s |
@@ -374,7 +374,7 @@ The main menu is a world-space three-column grid of floating cubes, summoned in
 front of the player and then fixed in place. It uses the same safe placement as
 the panels: 1.10 m in front of the eye and 0.10 m below it at the grid's root,
 with the cubes themselves 45 cm farther forward. The player's pitch and roll are
-dropped when it is summoned, while the room's own turn stays in. A recentre, the
+dropped when it is summoned, while the container's own turn stays in. A recentre, the
 desktop reset key, or the game's own opening puts the whole grid back in front of
 the player. Leaving a run discards the gameplay panel's remembered pose before
 the reset frame summons the title again.
@@ -405,15 +405,15 @@ screens keep the instruction above their compact grid without the title.
 | Helper cube motion | Every helper-screen button bobs by 1.8 cm at 1.25 rad/s and turns at its own 0.03–0.22 rad/s on each axis. Its three `1` numbers choose the positive or negative face on each axis that faces the player; its word follows the bob and remains square-on |
 | Helper-screen laser | Always visible while the trigger is ready. It stops at the surface of the first button under it, or runs the straight aim ray out to 6 m when it misses every button |
 | Shared menu digits | Every opening control reuses one process-wide prebuilt `1` page and a constant tile aspect; opening a helper screen or returning from the gallery never repaints the digit atlas |
-| The pause | The separate pause panel over a running game. The run's clock does not tick, the physical world does not step, and the room is not worked: balls keep their pose and velocity, and the room holds still, until the run resumes |
+| The pause | The separate pause panel over a running game. The run's clock does not tick, the physical world does not step, and the container is not worked: balls keep their pose and velocity, and the container holds still, until the run resumes |
 | The end of an arcade run | The summary's two columns — the run's numbers and the leaderboard — and two 1-HP cubes: *play again* and *main menu*. Endless has no summary/loss phase |
 | Fade | 0.16 s for one layer to fade out, or in. A switch moves one layer at a time: the pause menu arriving over a run is one leg (0.16 s, with the run drawn at full behind it), and a panel taking the run's place or giving it back — starting a run, continuing one from the title, leaving one for the title — is two legs, the outgoing layer first: 0.32 s end to end. A change between interface screens also takes two legs: the outgoing screen fades out, the replacement is built at the fully transparent seam, then it fades in. So two views are never drawn together, and the middle of a switch holds one going and not yet the next. It is the views' own opacity, never a veil over them, because a black veil is visible in passthrough AR |
 
 ## The pause menu
 
 A small panel standing **over** a stopped run, rather than the full-size screens
-that are read instead of one. The room, its panel and the gun go on being
-drawn behind it, so it is sized to leave the room readable around and below it.
+that are read instead of one. The container, its panel and the gun go on being
+drawn behind it, so it is sized to leave the container readable around and below it.
 
 | Constant | Value |
 | --- | --- |
@@ -422,7 +422,7 @@ drawn behind it, so it is sized to leave the room readable around and below it.
 | Canvas and size | 800 × 340 pixels over 0.72 × 0.306 m: 0.9 mm of panel per canvas pixel, so a 30 px word is 27 mm, and a little over a third of the width and a third of the height of the full-size screens |
 | Entries | Continue, main menu — side by side in one horizontal row; continue is positive green and main menu is navigation slate |
 | Title | `PAUSED` / `已暂停`, 34 px, at the head of the panel |
-| The run under it | Drawn at full: the room, its panel, the field's numbers, the gun and the balls in the air. Held still — no squeeze, no sticks, no trigger, no face-button recall, no clock |
+| The run under it | Drawn at full: the container, its panel, the field's numbers, the gun and the balls in the air. Held still — no squeeze, no sticks, no trigger, no face-button recall, no clock |
 | Main menu | Leaves the run and returns to the title. The run survives as the save written at its last round end, which is what the menu's *continue* offers |
 
 ## The save
@@ -432,11 +432,11 @@ arcade run ends. The slots are machine-local and independent.
 
 | Constant | Value |
 | --- | --- |
-| When it is written | At the end of every completed round — the last ball back in the gun after a block hit or device, with the room's next batch just landed — and once more the moment a run starts. A wall-only volley writes nothing because its round is still in progress |
-| What it holds | The mode, every occupied cell of the room: each block with the hit points it has left, and each device, with the laser's axes. Plus the balls in the magazine — the round's pickup already in it, since the save is written once the bonus has joined it — the round, the score, the smashed-block total, the best round damage, the run's clock, and where the run's own random sequence had got to |
+| When it is written | At the end of every completed round — the last ball back in the gun after a block hit or device, with the container's next batch just landed — and once more the moment a run starts. A wall-only volley writes nothing because its round is still in progress |
+| What it holds | The mode, every occupied cell of the container: each block with the hit points it has left, and each device, with the laser's axes. Plus the balls in the magazine — the round's pickup already in it, since the save is written once the bonus has joined it — the round, the score, the smashed-block total, the best round damage, the run's clock, and where the run's own random sequence had got to |
 | What a save is | A round about to start: nothing is in flight, and the window is chosen again when the next shot is fired |
-| When it is taken down | The moment an arcade run ends: a full room leaves nothing to continue in that slot. The endless save remains |
-| What it is not | Not the player: where the room was held, how it was turned and where the gun was are not in it, so a run picked back up opens with the room in front of the player |
+| When it is taken down | The moment an arcade run ends: a full container leaves nothing to continue in that slot. The endless save remains |
+| What it is not | Not the player: where the container was held, how it was turned and where the gun was are not in it, so a run picked back up opens with the container in front of the player |
 | Where it lives | The user data directory, beside the profile: `run-arcade.txt` and `run-endless.txt`. A pre-mode `run.txt` is read as an arcade save |
 | Text that is not a save | Turned away rather than half-read: *continue* offers nothing rather than a run that cannot be trusted |
 
@@ -478,8 +478,8 @@ none of them is a row in the panel.
 
 | Constant | Value |
 | --- | --- |
-| Trigger | No ball in the room has hit anything for 2.5 s. The count waits while every ball is outside the room, so a shot that is still on its way in gets the whole 2.5 s once it arrives |
-| Response | Spawn one scrambler on the path of the ball in the room, and scatter that ball the same way a scrambler does |
+| Trigger | No ball in the container has hit anything for 2.5 s. The count waits while every ball is outside the container, so a shot that is still on its way in gets the whole 2.5 s once it arrives |
+| Response | Spawn one scrambler on the path of the ball in the container, and scatter that ball the same way a scrambler does |
 | Repeat | Spawn another if it happens again |
 | Spawned scrambler behaviour | Exactly like a scrambler the rounds scatter, clear run and all: it scrambles every ball that reaches it, and the ball the intervention has just thrown off keeps the line it was given and passes through the cell it was thrown off in |
 | Spawned scrambler lifetime | Until the end of the round, whether or not it was reached |
@@ -489,7 +489,7 @@ none of them is a row in the panel.
 
 | Constant | Value |
 | --- | --- |
-| Run length | Arcade has no fixed round limit: its scatter opens at 8 blocks and doubles every 10 rounds, so a player who clears nothing fills the 1000-cell room in about 36 rounds, while clearing more prolongs it. Endless has no ending: it scatters 32 blocks a round until the room holds 900 cells, then advances rounds without adding content |
+| Run length | Arcade has no fixed round limit: its scatter opens at 8 blocks and doubles every 10 rounds, so a player who clears nothing fills the 1000-cell container in about 36 rounds, while clearing more prolongs it. Endless has no ending: it scatters 32 blocks a round until the container holds 900 cells, then advances rounds without adding content |
 | Round length | A second to about a dozen seconds of flight, plus untimed aiming. A ball wedged in a pocket of the field chews its way out rather than slipping out; with every contact counting, that chewing is quick enough to stay inside the dozen in the measured runs |
 | Round length, measured | One seed and one bot, as its own physics world took the flight over: 31 s a run and a longest round of 2.8 s, with a best round of 49 damage, became 54 s and 11.1 s with 725 damage; counting one hit point per contact brought it to 24 rounds in 46.3 s, longest round 6.5 s and best round 193 damage. Scattering blocks at random rather than growing planes, same seed and bot: a 24-round slice runs 38.5 s of flight with a longest round of 10.1 s and a best round of 184 damage. With the scatter doubling, the same 24-round slice runs 26.5 s of flight, longest round 4.3 s, best round 94 damage and 365 blocks left standing — the turn a ball makes onto its way home adds about 0.1 s a round. A ball that keeps rebounding in the material still grinds it down; a ball that is merely held against a face pays once. A whole run is a few dozen rounds, and is not measured here |
 | Restart time after a loss | Under 3 s |

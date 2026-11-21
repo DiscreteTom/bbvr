@@ -101,7 +101,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn new_blocks_grow_quickly_while_the_old_room_stays_put() {
+    fn new_blocks_grow_quickly_while_the_old_container_stays_put() {
         let mut world = World::new();
         let cell = (4, 4, 4);
         begin(&mut world, vec![cell]);

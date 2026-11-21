@@ -11,8 +11,8 @@
 //! sight: a plane through the middle of the ball would be eaten by the ball's
 //! own front, and reading half a mark on a sphere is worse than reading none.
 //! Standing on the surface, the ball is behind it from every angle, and the
-//! marker is still the room's own geometry — a child of the device, drawn where
-//! the room is — so a block between the player and the device hides it exactly
+//! marker is still the container's own geometry — a child of the device, drawn where
+//! the container is — so a block between the player and the device hides it exactly
 //! as it hides the sphere.
 
 use draclyn::ecs::prelude::World;
@@ -21,17 +21,17 @@ use draclyn::{Quat, Vec3};
 use crate::game::components::{Aim, CubePose};
 use crate::game::hp_text::face_rotation;
 
-/// The room's idea of where the player is this frame, so every marker on a
+/// The container's idea of where the player is this frame, so every marker on a
 /// device can be placed without reading the resources once apiece.
 pub struct Facing {
-    /// The room's own turn, taken back out of the marker's step and rotation.
-    room: Quat,
+    /// The container's own turn, taken back out of the marker's step and rotation.
+    container: Quat,
     /// Where the player's head is, in the play space the eye is read in.
     head: Vec3,
     pose: CubePose,
 }
 
-/// Where the player is looking from, or `None` before the room exists.
+/// Where the player is looking from, or `None` before the container exists.
 pub fn facing(world: &World) -> Option<Facing> {
     let pose = world.get_resource::<CubePose>().copied()?;
     // Before the first frame says where the player is, the marker stands on the
@@ -41,14 +41,14 @@ pub fn facing(world: &World) -> Option<Facing> {
         .map(|aim| aim.head)
         .unwrap_or(Vec3::Y);
     Some(Facing {
-        room: pose.rotation.inverse(),
+        container: pose.rotation.inverse(),
         head,
         pose,
     })
 }
 
 impl Facing {
-    /// The local transform — translation and rotation in the room's own frame —
+    /// The local transform — translation and rotation in the container's own frame —
     /// that stands a marker `reach` meters off the middle of a device at
     /// `center`, on the side the player is on, square on to the line of sight.
     pub fn place(&self, center: Vec3, reach: f32) -> (Vec3, Quat) {
@@ -58,10 +58,10 @@ impl Facing {
         // can see.
         let out = (self.head - at).normalize_or(Vec3::NEG_Z);
         (
-            self.room * out * reach,
+            self.container * out * reach,
             // Upright for the player who is reading it, with the same fallback
             // the hit-point numbers use when they look along the marker.
-            self.room * face_rotation(Vec3::Y, out),
+            self.container * face_rotation(Vec3::Y, out),
         )
     }
 }
@@ -81,7 +81,7 @@ mod tests {
             head,
             ..Aim::default()
         });
-        facing(&world).expect("the room is up")
+        facing(&world).expect("the container is up")
     }
 
     /// The marker stands on the sphere's surface, on the player's own side of
@@ -95,7 +95,7 @@ mod tests {
         let reach = 0.021;
 
         let (translation, _) = facing.place(Vec3::ZERO, reach);
-        // Read the placed marker back out of the room's own frame, the way the
+        // Read the placed marker back out of the container's own frame, the way the
         // view will read it.
         let pose = CubePose {
             rotation,

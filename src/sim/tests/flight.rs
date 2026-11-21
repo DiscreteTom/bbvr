@@ -14,7 +14,7 @@ use crate::sim::Refusal;
 #[test]
 fn a_shot_always_opens_the_face_it_is_pointed_at() {
     // The window is not a separate decision from the aim: firing at a face
-    // makes that face the window, so the room opens the way the shot went in.
+    // makes that face the window, so the container opens the way the shot went in.
     for face in Face::ALL {
         let mut sim = at_rest_sim();
         let (muzzle, dir) = shot_at(face);
@@ -50,10 +50,10 @@ fn a_ball_fired_at_the_window_enters_the_cube() {
     assert!(entered, "the ball went in through the window");
 }
 
-/// A ball that has gone in leaves the room again — by the window, the one way
+/// A ball that has gone in leaves the container again — by the window, the one way
 /// out — and coming home is what ends the round.
 #[test]
-fn a_ball_that_leaves_the_room_comes_home() {
+fn a_ball_that_leaves_the_container_comes_home() {
     let mut sim = at_rest_sim();
     let (muzzle, dir) = shot_at(Face::NegZ);
     assert!(sim.fire(muzzle, dir), "the shot went in through the window");
@@ -65,7 +65,7 @@ fn a_ball_that_leaves_the_room_comes_home() {
         sim.events
             .iter()
             .any(|event| matches!(event, Event::Collected { .. })),
-        "the ball left the room and came home"
+        "the ball left the container and came home"
     );
     assert_eq!(sim.state, State::Ready, "and the round ended");
 }
@@ -249,10 +249,10 @@ fn the_player_can_call_the_whole_volley_home() {
     );
 }
 
-/// A room with nothing out to call home is not called home: the button is the
+/// A container with nothing out to call home is not called home: the button is the
 /// volley's, and there is no volley before the trigger or after the round.
 #[test]
-fn a_room_with_no_volley_is_not_called_home() {
+fn a_container_with_no_volley_is_not_called_home() {
     let mut sim = at_rest_sim();
     assert!(!sim.recall(), "nothing is out to call home");
 
@@ -274,29 +274,35 @@ fn a_room_with_no_volley_is_not_called_home() {
     );
 }
 
-/// The gun only fires into the room, from outside it: a trigger pull that would
+/// The gun only fires into the container, from outside it: a trigger pull that would
 /// send the ball off into the play space does nothing at all, and neither does
 /// one whose muzzle is already in the cube. The round is still the player's to
 /// take either way.
 #[test]
-fn a_shot_the_room_will_not_take_is_refused() {
+fn a_shot_the_container_will_not_take_is_refused() {
     let mut sim = at_rest_sim();
-    // The room behind the gun, and the gun pointed away from it.
+    // The container behind the gun, and the gun pointed away from it.
     let away = Vec3::new(0.0, 0.0, -4.0);
-    assert!(!sim.fire(away, Vec3::NEG_Z), "a shot away from the room");
-    // Beside the room and aimed past it: the line never reaches the cube
+    assert!(
+        !sim.fire(away, Vec3::NEG_Z),
+        "a shot away from the container"
+    );
+    // Beside the container and aimed past it: the line never reaches the cube
     // either, so it is not a shot.
     let beside = Vec3::new(CUBE_HALF + 0.4, 0.0, -CUBE_HALF - 0.4);
-    assert!(!sim.fire(beside, Vec3::Z), "a shot past the room");
+    assert!(!sim.fire(beside, Vec3::Z), "a shot past the container");
     // Inside the cube, aimed at a face: there is no window for it to enter by.
     let inside = cell_center(MID, MID, MID);
-    assert!(!sim.fire(inside, Vec3::Z), "a shot from inside the room");
+    assert!(
+        !sim.fire(inside, Vec3::Z),
+        "a shot from inside the container"
+    );
 
     assert_eq!(sim.state, State::Ready, "the round never started");
     assert_eq!(sim.magazine, 1, "and no ball was spent");
     assert!(sim.balls.is_empty(), "and nothing left the gun");
-    // Each refusal names why the room would not take the shot, so the view can
-    // say which one it was: the two lines that miss the room, and the muzzle
+    // Each refusal names why the container would not take the shot, so the view can
+    // say which one it was: the two lines that miss the container, and the muzzle
     // already inside it.
     let refusals: Vec<Refusal> = sim
         .events
@@ -319,10 +325,10 @@ fn a_shot_the_room_will_not_take_is_refused() {
     );
 }
 
-/// Nothing cuts a shot off outside the room: fired at the room from far out,
+/// Nothing cuts a shot off outside the container: fired at the container from far out,
 /// the ball crosses the gap and goes in.
 #[test]
-fn a_shot_from_far_outside_reaches_the_room() {
+fn a_shot_from_far_outside_reaches_the_container() {
     let mut sim = at_rest_sim();
     let muzzle = Vec3::new(0.0, 0.0, -4.0);
     assert!(sim.fire(muzzle, Vec3::Z));
@@ -343,14 +349,14 @@ fn a_shot_from_far_outside_reaches_the_room() {
     assert!(entered, "the ball crossed the gap and went in");
 }
 
-/// A ball outside the room has to be on a line into it. The shot's own line is
+/// A ball outside the container has to be on a line into it. The shot's own line is
 /// one; a line a bounce has turned across the play space is not, and there is
 /// nothing out there for the ball to reach, so it is called home.
 #[test]
-fn a_ball_outside_the_room_has_to_be_on_a_line_into_it() {
+fn a_ball_outside_the_container_has_to_be_on_a_line_into_it() {
     let mut sim = at_rest_sim();
     let muzzle = Vec3::new(0.0, 0.0, -CUBE_HALF - 0.4);
-    assert!(sim.fire(muzzle, Vec3::Z), "a shot into the room");
+    assert!(sim.fire(muzzle, Vec3::Z), "a shot into the container");
 
     let mut flight = Flight::default();
     flight.step(&mut sim, STEP);
@@ -374,12 +380,12 @@ fn a_ball_outside_the_room_has_to_be_on_a_line_into_it() {
     );
 
     // Bounced off the closed -Z face: the line it is on now runs away from the
-    // room, where there is nothing to hit.
+    // container, where there is nothing to hit.
     sim.update(STEP, &report(Vec3::NEG_Z));
     assert_eq!(
         sim.balls[0].phase,
         Phase::Home,
-        "a ball outside the room that is not heading into it comes home"
+        "a ball outside the container that is not heading into it comes home"
     );
 }
 

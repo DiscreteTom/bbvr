@@ -6,7 +6,7 @@ use super::*;
 use crate::game::balls::Balls;
 use crate::game::components::{CubePose, Grab, RigRefs};
 use crate::game::meta::Meta;
-use crate::game::physics::RoomCage;
+use crate::game::physics::ContainerCage;
 use crate::game::spawn::{CubeParts, FaceParts};
 use crate::game::tuning::CUBE_HOME_OFFSET;
 use crate::sim::{BallType, RunSave};
@@ -63,54 +63,54 @@ fn a_pause_is_a_live_run_that_is_not_being_played() {
 }
 
 #[test]
-fn leaving_the_game_resets_the_room_pose_for_the_menu() {
-    let room = CubePose {
+fn leaving_the_game_resets_the_container_pose_for_the_menu() {
+    let container = CubePose {
         translation: Vec3::new(0.9, 0.7, 0.4),
         rotation: Quat::from_rotation_y(2.0),
         ..Default::default()
     };
-    let (mut world, head) = world_with_a_room(room);
+    let (mut world, head) = world_with_a_container(container);
 
     set(&mut world, Run::Playing);
     let playing = *world.resource::<CubePose>();
-    assert_eq!(playing.translation, room.translation);
-    assert_eq!(playing.rotation, room.rotation);
+    assert_eq!(playing.translation, container.translation);
+    assert_eq!(playing.rotation, container.rotation);
 
     set(&mut world, Run::Paused);
     assert_eq!(
         world.resource::<CubePose>().rotation,
-        room.rotation,
-        "the pause keeps the room the run was using"
+        container.rotation,
+        "the pause keeps the container the run was using"
     );
 
     set(&mut world, Run::Title);
     let reset = *world.resource::<CubePose>();
     assert!(
-        (reset.translation - room_in_front_of(head)).length() < 1e-4,
-        "leaving the run puts the room back in front of the player"
+        (reset.translation - container_in_front_of(head)).length() < 1e-4,
+        "leaving the run puts the container back in front of the player"
     );
     assert_eq!(
         reset.rotation,
         Quat::from_rotation_y(crate::game::cube::yaw_of(head.rotation))
             * CubePose::default().rotation,
-        "the menu does not inherit the game's room rotation"
+        "the menu does not inherit the game container's rotation"
     );
 }
 
 #[test]
-fn ending_the_game_resets_the_room_before_the_summary() {
-    let room = CubePose {
+fn ending_the_game_resets_the_container_before_the_summary() {
+    let container = CubePose {
         translation: Vec3::new(0.2, 1.1, -0.5),
         rotation: Quat::from_rotation_y(1.4),
         ..Default::default()
     };
-    let (mut world, head) = world_with_a_room(room);
+    let (mut world, head) = world_with_a_container(container);
 
     set(&mut world, Run::Playing);
     set(&mut world, Run::Over);
 
     let reset = *world.resource::<CubePose>();
-    assert!((reset.translation - room_in_front_of(head)).length() < 1e-4);
+    assert!((reset.translation - container_in_front_of(head)).length() < 1e-4);
     assert_eq!(
         reset.rotation,
         Quat::from_rotation_y(crate::game::cube::yaw_of(head.rotation))
@@ -210,18 +210,18 @@ fn continue_resumes_the_run_in_memory_rather_than_the_save() {
 }
 
 /// With no run in memory, *continue* rebuilds the run saved at the end of its
-/// last round: its numbers, its room and the round it stopped at — and a run
-/// opens with the room in front of the player, so that is where the saved one
+/// last round: its numbers, its container and the round it stopped at — and a run
+/// opens with the container in front of the player, so that is where the saved one
 /// opens too.
 #[test]
 fn continue_rebuilds_the_saved_run_when_there_is_no_run_in_memory() {
     let saved = saved_run(6, 1500, 4);
-    let room = CubePose {
+    let container = CubePose {
         translation: Vec3::new(0.9, 0.7, 0.4),
         rotation: Quat::from_rotation_y(2.0),
         ..Default::default()
     };
-    let (mut world, head) = world_with_a_room(room);
+    let (mut world, head) = world_with_a_container(container);
     world.resource_mut::<Meta>().runs[GameMode::Arcade.index()] = Some(saved.clone());
 
     assert!(resume(&mut world), "there was a run to continue");
@@ -234,12 +234,12 @@ fn continue_rebuilds_the_saved_run_when_there_is_no_run_in_memory() {
     assert_eq!(
         game.0.field.entries(),
         Sim::restore(&saved, BallType::Standard).field.entries(),
-        "the room the save left standing"
+        "the container the save left standing"
     );
     let pose = *world.resource::<CubePose>();
     assert!(
-        (pose.translation - room_in_front_of(head)).length() < 1e-4,
-        "and the room is in front of the player, not where the last run left it"
+        (pose.translation - container_in_front_of(head)).length() < 1e-4,
+        "and the container is in front of the player, not where the last run left it"
     );
 }
 
@@ -257,10 +257,10 @@ fn continue_with_nothing_to_continue_leaves_the_game_where_it_is() {
 }
 
 /// A save can name a run that was already over — a file a hand has edited, or
-/// one from some other build — and a full room has no move left in it. Such a
+/// one from some other build — and a full container has no move left in it. Such a
 /// save is let go of rather than opened on a run that can never be fired.
 #[test]
-fn continue_lets_go_of_a_save_whose_room_is_already_full() {
+fn continue_lets_go_of_a_save_whose_container_is_already_full() {
     use crate::sim::tuning::{INNER_MAX, INNER_MIN};
     use crate::sim::{Block, Entry};
 
@@ -276,8 +276,8 @@ fn continue_lets_go_of_a_save_whose_room_is_already_full() {
             }
         }
     }
-    let full_room = world.resource::<Game>().0.save();
-    world.resource_mut::<Meta>().runs[GameMode::Arcade.index()] = Some(full_room);
+    let full_container = world.resource::<Game>().0.save();
+    world.resource_mut::<Meta>().runs[GameMode::Arcade.index()] = Some(full_container);
 
     assert!(!resume(&mut world), "there was no run to play");
 
@@ -314,12 +314,12 @@ fn the_physics_world_steps_only_while_a_run_is_being_played() {
     assert!(!world.resource::<PhysicsWorld3D>().is_active());
 }
 
-/// A world with a rig so a head can be read, and a room in the given pose. The
-/// player stands off to the side and turned away from the room's own home, the
+/// A world with a rig so a head can be read, and a container in the given pose. The
+/// player stands off to the side and turned away from the container's own home, the
 /// way they are after looking about the title screen.
-fn world_with_a_room(room: CubePose) -> (World, Transform) {
+fn world_with_a_container(container: CubePose) -> (World, Transform) {
     let mut world = world();
-    world.insert_resource(room);
+    world.insert_resource(container);
     let origin = world.spawn(Transform::default()).id();
     let head = Transform {
         translation: Vec3::new(-0.9, 1.5, 0.7),
@@ -342,7 +342,7 @@ fn world_with_a_room(room: CubePose) -> (World, Transform) {
             root: origin,
             faces: [face(), face(), face(), face(), face(), face()],
         },
-        cage: RoomCage { faces: [origin; 6] },
+        cage: ContainerCage { faces: [origin; 6] },
         light: origin,
         impact_flashes: Vec::new(),
         laser_beams: Vec::new(),
@@ -350,32 +350,32 @@ fn world_with_a_room(room: CubePose) -> (World, Transform) {
     (world, head)
 }
 
-/// Where a reset leaves the room for a player standing and turned as `head`: in
+/// Where a reset leaves the container for a player standing and turned as `head`: in
 /// front of their own eye, out past it and below it, and turned to meet them.
-fn room_in_front_of(head: Transform) -> Vec3 {
+fn container_in_front_of(head: Transform) -> Vec3 {
     let facing = Quat::from_rotation_y(crate::game::cube::yaw_of(head.rotation));
     head.translation + facing * CUBE_HOME_OFFSET
 }
 
-/// A run opens with the room in front of the player rather than wherever the
+/// A run opens with the container in front of the player rather than wherever the
 /// last run left it: the player has been reading the menu and looking about,
-/// and the room has held its place in the world while they did.
+/// and the container has held its place in the world while they did.
 #[test]
-fn starting_a_run_puts_the_room_back_in_front_of_the_player() {
-    let room = CubePose {
+fn starting_a_run_puts_the_container_back_in_front_of_the_player() {
+    let container = CubePose {
         translation: Vec3::new(0.9, 0.7, 0.4),
         rotation: Quat::from_rotation_y(2.0),
         ..Default::default()
     };
-    let (mut world, head) = world_with_a_room(room);
+    let (mut world, head) = world_with_a_container(container);
 
     start_run(&mut world);
 
     let pose = *world.resource::<CubePose>();
-    let in_front = room_in_front_of(head);
+    let in_front = container_in_front_of(head);
     assert!(
         (pose.translation - in_front).length() < 1e-4,
-        "the room is in front of the player at {:?} against {in_front:?}",
+        "the container is in front of the player at {:?} against {in_front:?}",
         pose.translation
     );
     assert_eq!(
@@ -386,12 +386,12 @@ fn starting_a_run_puts_the_room_back_in_front_of_the_player() {
     );
 }
 
-/// A recentre leaves a room a hand is holding alone, but a run being started
-/// sets it down: the run opens with the room in front of the player rather than
+/// A recentre leaves a container a hand is holding alone, but a run being started
+/// sets it down: the run opens with the container in front of the player rather than
 /// in their grip.
 #[test]
-fn starting_a_run_takes_the_room_out_of_a_hand() {
-    let room = CubePose {
+fn starting_a_run_takes_the_container_out_of_a_hand() {
+    let container = CubePose {
         translation: Vec3::new(0.2, 1.1, -0.5),
         grab: Some(Grab {
             hand: draclyn::XrHand::Right,
@@ -399,14 +399,17 @@ fn starting_a_run_takes_the_room_out_of_a_hand() {
         }),
         ..Default::default()
     };
-    let (mut world, head) = world_with_a_room(room);
+    let (mut world, head) = world_with_a_container(container);
 
     start_run(&mut world);
 
     let pose = *world.resource::<CubePose>();
-    assert!(pose.grab.is_none(), "the run opens with the room set down");
     assert!(
-        (pose.translation - room_in_front_of(head)).length() < 1e-4,
+        pose.grab.is_none(),
+        "the run opens with the container set down"
+    );
+    assert!(
+        (pose.translation - container_in_front_of(head)).length() < 1e-4,
         "and in front of the player"
     );
 }

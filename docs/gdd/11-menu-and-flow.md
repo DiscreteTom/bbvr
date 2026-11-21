@@ -14,7 +14,7 @@ player wants before it offers that mode's saved run.
 | --- | --- | --- |
 | Title | mode selection, then the chosen mode's run actions | none yet |
 | Playing | none | live, its clock counting |
-| Paused | the pause menu, **over** the run | live but held: the clock and the room both stop |
+| Paused | the pause menu, **over** the run | live but held: the clock and the container both stop |
 | Over | the arcade summary, in the run's place | finished, the score banked |
 
 - The game opens on the **title** screen. The menu is the whole interface, and
@@ -22,7 +22,7 @@ player wants before it offers that mode's saved run.
 - The title opens **in front of the player**, wherever in the play space they
   happen to be standing: the game makes the recentre the player would otherwise
   have to ask for, once the session can see them (see
-  [What the menu does with the room](#what-the-menu-does-with-the-room)).
+  [What the menu does with the container](#what-the-menu-does-with-the-container)).
 - The title first shows **Arcade** and **Endless**. Choosing either opens that
   mode's own *continue*, *new game* and *back* actions. The mode's saved run is
   the one *continue* offers (see
@@ -41,7 +41,7 @@ player wants before it offers that mode's saved run.
 - **Paused** is a run with the **pause menu** over the top. The run is still
   there, held exactly where the pause caught it, and it goes on being drawn under
   the panel (see [The pause menu](#the-pause-menu)).
-- **Over** is an arcade run whose room has filled. The summary takes over from
+- **Over** is an arcade run whose container is full. The summary takes over from
   the menu and banks the score; an endless run has no loss phase (see
   [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)).
 
@@ -165,7 +165,7 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   screen closes the old one.
 - A miss keeps flying for **0.5 s**, then bends home to the current muzzle over
   **0.35 s**. The bend starts from the ball's outgoing velocity and eases to a
-  stop at the muzzle, like the run's own ball turning home from the room, so
+  stop at the muzzle, like the run's own ball turning home from the container, so
   there is no speed or direction jump at the handoff. The next shot is available
   only after the ball has landed, so the menu can never have two balls out at
   once.
@@ -201,9 +201,9 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
 - The same button resumes: a pause is closed the way it was opened.
 - The pause panel is small on purpose. Help, the settings, the credits, the
   leaderboard and the summary are read *instead of* the game and are sized to be
-  read; the pause menu has two words in it, so it stands over the room it is
+  read; the pause menu has two words in it, so it stands over the container it is
   about without covering it up.
-- Nothing about the run is worked under it: the room holds still, the room's own
+- Nothing about the run is worked under it: the container holds still, the container's own
   reset, the trigger and the call home are not read, and the run's clock does not
   tick (see
   [Pausing holds the run, not just the input](#pausing-holds-the-run-not-just-the-input)).
@@ -213,21 +213,21 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   was played since that round end is left out of it, exactly as it would be if
   the session had been closed mid-round.
 - Leaving the game for the title, or ending the run at the summary, resets the
-  room's play-space pose before the menu is shown. Menus use their own interface
-  coordinates and never inherit the turn the room had during play. A pause is
-  different: it stands over the live run and keeps the room exactly as it was.
+  container's play-space pose before the menu is shown. Menus use their own interface
+  coordinates and never inherit the turn the container had during play. A pause is
+  different: it stands over the live run and keeps the container exactly as it was.
 - The panel stands where the interface stands (see
-  [What the menu does with the room](#what-the-menu-does-with-the-room)), and a
+  [What the menu does with the container](#what-the-menu-does-with-the-container)), and a
   run being played lets that place go — so the first pause of a run puts the
   panel in front of the player, and a recentred play space puts it back there.
   Leaving the run also lets the pause's place go, because that place belongs to
-  the gameplay frame the room has just reset.
+  the gameplay frame the container has just reset.
 
 ## The run is written down every round
 
 - A run is saved at the end of every round: the moment the last ball is back in
-  the gun and the room has grown its next batch of blocks.
-- What the save holds is the room and the gun. Every cell that has something
+  the gun and the next batch of blocks has landed in the container.
+- What the save holds is the container and the gun. Every cell that has something
   standing in it — each block with the hit points it has left, and each device —
   along with the balls in the magazine, the round, the score, the smashed-block
   total and the run's own clock. The balls are the balls the run has **after** the round that just
@@ -235,14 +235,14 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   bonus joins the magazine before the round is over.
 - A run is saved once more the moment it starts, so a run that has not finished
   a round yet is still a run to continue.
-- What *continue* picks up is a round about to start: the room with the field
+- What *continue* picks up is a round about to start: the container with the field
   the last scatter left standing, the gun with the balls it had, and the player
   aiming again. A volley that was in the air when the session ended is not in the
-  save — a save is written when the room is still — so that round is played
+  save — a save is written when the container is still — so that round is played
   again from the trigger.
-- The room does not come back as the player had turned it. A saved run opens
-  with the room in front of the player, like any other run about to be played.
-- A finished arcade run leaves no arcade save behind: the room is full, the run
+- The container does not come back as the player had turned it. A saved run opens
+  with the container in front of the player, like any other run about to be played.
+- A finished arcade run leaves no arcade save behind: the container is full, the run
   is over, and there is nothing to continue. The endless save remains separate.
 - There is **one save per mode**, both the machine's own, like the profile's
   records. Playing or finishing one mode never overwrites the other mode's
@@ -260,25 +260,25 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
 - No time passes on the run's clock either, so a long look at the menu costs the
   player nothing but the wait.
 
-## What the menu does with the room
+## What the menu does with the container
 
 - While a panel is the interface — the gallery, help, the leaderboard, the
-  settings, the credits or the summary — the room and the gun step aside rather than sitting
+  settings, the credits or the summary — the container and the gun step aside rather than sitting
   between the player and the text. Stepping aside is a fade on the run's side,
   not a cut (see
   [The interface fades, and one layer moves at a time](#the-interface-fades-and-one-layer-moves-at-a-time)).
-- The title is the exception that makes the menu playable: the room and its panel
+- The title is the exception that makes the menu playable: the container and its panel
   step aside, but the gun stays in the player's hand and the ammunition counter
   is hidden. The floating cubes and the gun's straight laser are the title
   interface.
-- **The pause menu is the one panel that does not put the room aside**, because
-  the run it stands over is the thing the player is deciding about: the room, the
-  gun and the panel above the room go on being drawn behind it, and a paused
+- **The pause menu is the one panel that does not put the container aside**, because
+  the run it stands over is the thing the player is deciding about: the container, the
+  gun and the panel above the container go on being drawn behind it, and a paused
   run is read at a glance as a game that is still there (see
   [The pause menu](#the-pause-menu)).
-- The room is also held still: the squeeze and thumbsticks are part of *playing*
-  the room, so a panel over the game leaves it exactly where it was. Working the
-  room under a menu would also swing the menu — a thing standing in the world —
+- The container is also held still: the squeeze and thumbsticks are part of *playing*
+  the container, so a panel over the game leaves it exactly where it was. Working the
+  container under a menu would also swing the menu — a thing standing in the world —
   out of the player's view.
 - The menu and its helper screens stand in the world. Every selectable control
   on every screen is hit directly by the gun's one menu ball.
@@ -289,7 +289,7 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
 - A panel stands **level with the ground**. The player's pitch and roll are
   dropped when it is put up, so looking up or down, or cocking the head over,
   never leaves the menu hanging crooked; what it keeps is the player's share of
-  the turn about the vertical, and the room's own turn, which is the ground they
+  the turn about the vertical, and the container's own turn, which is the ground they
   are standing on rather than a tilt of their head.
 - The cube grid and the screens opened from it are **one interface standing in one
   place**. Help, the leaderboard, the settings and the credits are put up where
@@ -298,20 +298,20 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   being played has no panel over it, so its place is let go. Leaving a run lets
   the gameplay panel's place go too: the first pause of a run, the title after
   leaving one, and the summary at the end are each summoned against the current
-  room frame instead of inheriting the old gameplay-room turn.
+  container frame instead of inheriting the old gameplay-container turn.
 - Only what moves the *player* out from under a panel puts it back in front: a
   recentred play space, or the game's own opening — the first frame the session
   reports a head it can place the interface against, which is what keeps an app
   opened from off the play space's base from opening on a menu behind the player
   who launched it.
-- **Starting a run puts the room back in front of the player.** The title's
-  menu and the summary's *play again* both reset the room — out of a hand still
-  carrying it, if that is where it was — so a run never opens on a room the
+- **Starting a run puts the container back in front of the player.** The title's
+  menu and the summary's *play again* both reset the container — out of a hand still
+  carrying it, if that is where it was — so a run never opens on a container the
   player has turned away from. *Continue* resumes a run instead of starting one,
-  so resuming a pause leaves the room exactly where the run was paused. A
+  so resuming a pause leaves the container exactly where the run was paused. A
   *continue* that picks a saved run back up has no such place to leave it — the
-  room the save names has never been in this player's hands — so that run opens
-  with the room in front of the player, like a fresh one.
+  container the save names has never been in this player's hands — so that run opens
+  with the container in front of the player, like a fresh one.
 - That automatic reset carries any interface ball with the play-space rig. Its
   position, return path, velocity and recorded trail are transformed by the rig
   delta in the same frame, so the ball keeps its visual place instead of
@@ -332,10 +332,10 @@ stand is the phase's own word:
 - A layer takes **0.16 s** to fade out, or to fade in.
 - **Only one layer moves at a time.** A switch that moved both at once would put
   two half-drawn layers on screen together — a half-transparent menu over a
-  half-transparent room — and the middle of it reads as one washed-together
+  half-transparent container — and the middle of it reads as one washed-together
   double instead of as one thing leaving and another arriving.
 - Where a panel stands **over** the run, the run does not move at all: the pause
-  menu fades in over a room that is drawn at full, and fades back out of it. A
+  menu fades in over a container that is drawn at full, and fades back out of it. A
   pause is that one 0.16 s fade, and the run under it is never touched — which is
   what makes a pause read as the game still being there rather than as the game
   restarting behind a menu.
@@ -344,14 +344,14 @@ stand is the phase's own word:
   after the other, the layer going out first: **0.32 s end to end**. The seam
   between the two legs is a moment with nothing drawn at all — one frame of it,
   at most. That is not a black veil over the frame either: it is simply nothing,
-  so in passthrough AR the moment shows the player's own room, which is the one
+  so in passthrough AR the moment shows the physical environment, which is the one
   thing a transition here can never cover.
 - The fade is the two layers' **own opacity** — the engine's subtree modulate,
   and nothing else. The obvious way to move between screens, a black rectangle
   drawn over the frame with the swap hidden behind it, is the one thing this game
-  cannot do: in passthrough AR the app is drawn over the player's own room, and a
+  cannot do: in passthrough AR the app is drawn over the physical environment, and a
   black veil is a black veil stretched across it.
-- What fades on the run's side is everything the run *is*: the room, its panel,
+- What fades on the run's side is everything the run *is*: the container, its panel,
   its field, the numbers on the blocks, the gun and the balls in the air. They
   arrive and leave as one thing. The title keeps the gun visible as the menu's
   input, and its muzzle readout stays visible too, showing the interface's
@@ -365,8 +365,8 @@ stand is the phase's own word:
   zero opacity where the old one stood, then fades in over the same 0.16 s.
   Closing a helper screen fades it out before the menu level that opened it
   returns the same way. The two screens are never half-drawn over each other.
-  *Main menu* first resets and lets go of the room frame, then summons the title
-  cubes against the player's current frame while the room the pause menu was
+  *Main menu* first resets and lets go of the container frame, then summons the title
+  cubes against the player's current frame while the container the pause menu was
   standing over fades out from under both.
 - A panel on its way out is still drawn while it fades, but it is not the
   interface any more: it answers no button, and the menu it is fading into is not
@@ -390,7 +390,8 @@ stand is the phase's own word:
 - The summary is two columns: the run's numbers on the left and the machine's
   leaderboard on the right, so the run that just finished is read against the
   ones before it. The run is banked onto the board before the panel is drawn.
-- The save goes with it: the run ended when the room filled, so there is nothing
-  for *continue* to pick up, and the menu behind the summary offers none.
+- The save goes with it: the run ended when the container became full, so there
+  is nothing for *continue* to pick up, and the menu behind the summary offers
+  none.
 - It offers **play again** and **main menu**: the first starts the next run on
   the spot, the second goes back to the title for a player who is done.

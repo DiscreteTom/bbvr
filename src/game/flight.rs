@@ -6,8 +6,8 @@
 //! player's current ball model in the dim colour of a recalled shot.
 //!
 //! The reward comes home the way a shot ball does: it heads for the muzzle, and
-//! its flight is measured in the play space rather than the room's own, so a
-//! room the player is still working cannot drag it off its line. Both flights
+//! its flight is measured in the play space rather than the container's own, so a
+//! container the player is still working cannot drag it off its line. Both flights
 //! end at the one point [`super::rules::home_target`] names, so the extra ball
 //! and the reward that won it arrive at the same place. What the reward keeps
 //! for itself is its look: a small green sphere that shrinks away as it lands,
@@ -25,7 +25,7 @@ use crate::sim::Event;
 struct Flight {
     entity: Entity,
     /// Where the reward set out from, in the play space: the pickup's own
-    /// place, wherever the room was held when it was collected.
+    /// place, wherever the container was held when it was collected.
     from: Vec3,
     elapsed: f32,
     secs: f32,
@@ -47,10 +47,10 @@ impl Flights {
 
 /// Send a collected pickup home to the gun.
 pub fn start(world: &mut World, at: (i32, i32, i32)) {
-    // The reward is drawn in the room's own space, like everything the
+    // The reward is drawn in the container's own space, like everything the
     // simulation owns, but its flight is measured in the player's: the pickup's
     // place is read out into the play space here, and turned back into the
-    // room's on every frame it is drawn.
+    // container's on every frame it is drawn.
     let pose = *world.resource::<CubePose>();
     let from = pose.to_world(cell_center(at.0, at.1, at.2));
     let ball = world.resource::<Game>().0.ball_type;
@@ -73,7 +73,7 @@ pub fn update(world: &mut World, dt: f32) {
     let target = super::rules::home_target(world);
     let pose = *world.resource::<CubePose>();
     // Pickup particles and sounds live in the scene's own space, exactly like
-    // the room and the gun. The flight is authored in the play space, so its
+    // the container and the gun. The flight is authored in the play space, so its
     // landing point has to be brought back here before it is drawn.
     let target_in_scene = pose.to_local(target);
     let mut list = std::mem::take(&mut world.resource_mut::<Flights>().list);
@@ -83,12 +83,12 @@ pub fn update(world: &mut World, dt: f32) {
         // Ease out, so the reward decelerates into the gun.
         let k = 1.0 - (1.0 - t) * (1.0 - t);
         // The leg is flown in the play space and ends on the muzzle, so the
-        // reward lands at the gun however the room is being worked.
+        // reward lands at the gun however the container is being worked.
         let at = flight.from.lerp(target, k);
         if let Some(mut transform) = world.get_mut::<Transform>(flight.entity) {
             transform.translation = pose.to_local(at);
             // And it shrinks away as it closes, so a pickup on its way in is
-            // never a blob filling the room.
+            // never a blob filling the container.
             let close = ((t - COLLECT_SHRINK_FROM) / (1.0 - COLLECT_SHRINK_FROM)).clamp(0.0, 1.0);
             transform.scale = Vec3::splat(1.0 - COLLECT_SHRINK * close);
         }
@@ -98,7 +98,7 @@ pub fn update(world: &mut World, dt: f32) {
             return true;
         }
         // The reward has reached the gun. It lands with the same burst, catch
-        // sound and controller tick as a ball returning from the room.
+        // sound and controller tick as a ball returning from the container.
         super::feedback::home(world, target_in_scene, None);
         super::magazine::landed_pickup(world);
         despawn_recursive(world, flight.entity);
@@ -134,7 +134,7 @@ mod tests {
         XrInterface, XrRuntime, XrSessionState,
     };
 
-    /// A world with the room turned as asked and its simulation told the muzzle
+    /// A world with the container turned as asked and its simulation told the muzzle
     /// the view is aiming with, as the game does every frame. The reward's home
     /// target is then the gun the player sees: [`muzzle`].
     fn aiming_world(seed: u64, turn: Quat) -> World {
@@ -209,7 +209,7 @@ mod tests {
     }
 
     /// Where a flying pickup is, in the play space: the flight itself is drawn
-    /// in the room's own space, so what the player sees is the room's own turn
+    /// in the container's own space, so what the player sees is the container's own turn
     /// laid on top of it.
     fn seen(world: &World, entity: Entity) -> Vec3 {
         let pose = *world.resource::<CubePose>();
@@ -303,7 +303,7 @@ mod tests {
     }
 
     /// A reward landing is a home moment: it gets the same blue burst, catch
-    /// sound and controller tick as a ball returning from the room.
+    /// sound and controller tick as a ball returning from the container.
     #[test]
     fn a_reward_landing_uses_the_ball_home_feedback() {
         let mut world = aiming_world(11, Quat::IDENTITY);
@@ -448,11 +448,11 @@ mod tests {
 
     /// The reward comes home the way a ball does: its flight is measured in the
     /// play space and ends on the muzzle, the point a ball's last leg ends on.
-    /// Turning the room has to turn the flight's start with it and leave its end
-    /// on the gun: a reward that follows the room's own pose instead lands
+    /// Turning the container has to turn the flight's start with it and leave its end
+    /// on the gun: a reward that follows the container's own pose instead lands
     /// somewhere the player is not.
     #[test]
-    fn a_reward_lands_on_the_muzzle_however_the_room_is_turned() {
+    fn a_reward_lands_on_the_muzzle_however_the_container_is_turned() {
         for turn in [
             Quat::IDENTITY,
             Quat::from_rotation_y(1.1),
@@ -465,14 +465,14 @@ mod tests {
                 seen(&world, entity)
                     .distance(world.resource::<CubePose>().to_world(cell_center(4, 4, 4)))
                     < 1e-4,
-                "the reward starts at the pickup, wherever the room is turned"
+                "the reward starts at the pickup, wherever the container is turned"
             );
 
             let landed = fly_to_the_end(&mut world, (4, 4, 4));
             let gun = muzzle(&world);
             assert!(
                 landed.distance(gun) < 0.05,
-                "the reward ended {:.3} m from the gun with the room turned {turn:?}",
+                "the reward ended {:.3} m from the gun with the container turned {turn:?}",
                 landed.distance(gun)
             );
         }

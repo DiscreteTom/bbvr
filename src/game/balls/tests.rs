@@ -115,11 +115,11 @@ fn the_speed_is_checked_twice_a_second() {
     assert_eq!(checks, 20, "ten seconds of flight, two checks a second");
 }
 
-/// A ball on its way home leaves the room flying the way it arrived, and is
+/// A ball on its way home leaves the container flying the way it arrived, and is
 /// bent onto the run at the gun a little at a time rather than turned on the
 /// spot: that is the difference between a corner in its path and a curve.
 #[test]
-fn a_ball_leaving_the_room_is_bent_round_onto_the_gun() {
+fn a_ball_leaving_the_container_is_bent_round_onto_the_gun() {
     let launch = Vec3::Z;
     let way = Vec3::X;
     let corner = launch.angle_between(way);

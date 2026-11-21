@@ -1,11 +1,11 @@
 //! AR / VR: changing the headset between an opaque view and passthrough.
 //!
 //! VR is the app owning the whole view. AR passthrough blends the app with the
-//! real room, which shows through wherever the scene drew nothing — the cube
-//! floats in the player's own space instead of a void. The runtime owns the
-//! headset's camera feed, so the whole switch is one request to the compositor
-//! for a different environment blend mode; the engine then clears the eye pass
-//! transparent so the real world is what the app is drawn over.
+//! physical environment, which shows through wherever the scene drew nothing —
+//! the cube floats in the player's own space instead of a void. The runtime owns
+//! the headset's camera feed, so the whole switch is one request to the
+//! compositor for a different environment blend mode; the engine then clears the
+//! eye pass transparent so the real world is what the app is drawn over.
 //!
 //! A device that cannot composite the session with the real world (a plain PC VR
 //! runtime) refuses the request, and the mode stays put rather than half
@@ -127,7 +127,7 @@ mod tests {
         assert_eq!(
             mode_of(&world),
             XrEnvironmentBlendMode::AlphaBlend,
-            "a tap turns the real room on"
+            "a tap enables passthrough"
         );
 
         // The next tap turns it back off.
@@ -173,7 +173,7 @@ mod tests {
             assert_eq!(
                 mode_of(&world),
                 XrEnvironmentBlendMode::AlphaBlend,
-                "a tap turns the real room on at the {phase:?} screen"
+                "a tap enables passthrough at the {phase:?} screen"
             );
         }
     }

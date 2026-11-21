@@ -19,7 +19,7 @@
   does not fire; the next pull from the hand now holding the gun does. There is
   no separate hand-swap button.
 - The gun can be pointed anywhere the arm can point, but it only fires into the
-  room from outside it: a trigger pull whose line would leave the cube, or one
+  container from outside it: a trigger pull whose line would leave the cube, or one
   made with the muzzle already inside the cube, is refused, and nothing is spent
   on it.
 
@@ -78,21 +78,21 @@ cube's surface, and how much of the cube it covers on the way is the shot.
 
 - The cube is a physical object in the play space, and the ball is fired at it
   from outside.
-- The shot comes from outside the room: the trigger is refused unless the muzzle
+- The shot comes from outside the container: the trigger is refused unless the muzzle
   is outside the cube and the line goes into it, so no ball is ever fired off
-  into the play space, and none is ever fired from inside the room. A shot can
+  into the play space, and none is ever fired from inside the container. A shot can
   be wasted by geometry, never by arithmetic.
 - A ball bounces off the outside of the closed faces, which means the outside of
   the cube is a mirror too. Banking a shot off the outside into the window is
   allowed and occasionally useful.
 - A ball out there is on its way in or on its way home. A bounce that leaves it
-  on a line that misses the room is the one dead end: it is called home, because
+  on a line that misses the container is the one dead end: it is called home, because
   there is nothing out there to hit.
 
 ## Firing
 
 - One trigger pull fires the **whole magazine**.
-- The shot has to go into the room, from outside it. A pull that would send the
+- The shot has to go into the container, from outside it. A pull that would send the
   line past the cube and off into the play space, or one made with the muzzle
   already inside the cube, is refused: no ball leaves the gun, and the round is
   still the player's to take. The aim line turns red while the shot would be
@@ -106,7 +106,7 @@ cube's surface, and how much of the cube it covers on the way is the shot.
   partial magazine and no second trigger pull in a round. The other hand's
   trigger can still take the gun while the volley is out.
 - Firing is uninterruptible. Once committed, the round plays out.
-- A volley that only bounces off the room's closed faces touches nothing in
+- A volley that only bounces off the container's closed faces touches nothing in
   the field. When its last ball comes home, the round stays open: nothing is
   scored, the field does not grow, and the player may fire the next attempt.
 
@@ -114,16 +114,16 @@ cube's surface, and how much of the cube it covers on the way is the shot.
 
 - The flight is simulated: the engine's 3D physics world flies the ball, and the
   cube's own space is that world's space. Turning the cube turns the physical
-  world with it, so a ball in flight is exactly where it was in the room.
+  world with it, so a ball in flight is exactly where it was in the container.
 - **No gravity.** The cube has none. Balls travel in perfectly straight lines.
 - **No energy loss.** Reflections off faces and blocks cost nothing. A ball is
   exactly as fast on its twentieth bounce as on its first — the engine's bounces
   are very nearly elastic, so the rules check a ball's speed twice a second and
   put it back if it has really drifted.
-- **The field's own boundary is not a surface.** The field fills the room's
+- **The field's own boundary is not a surface.** The field fills the container's
   inner layer, and the boundary of that layer is nothing at all: a ball crosses it
-  exactly as it crosses any other empty cell face. Only the room's own six faces
-  and the blocks turn a ball around, so a ball always has the room's clear outer
+  exactly as it crosses any other empty cell face. Only the container's own six faces
+  and the blocks turn a ball around, so a ball always has the container's clear outer
   layer to fly in, however full the field is.
 - **Mirror reflections.** A ball reflects off the face it struck, using that
   face's normal. Every face in the cube is flat and aligned with the grid, so a
@@ -133,7 +133,7 @@ cube's surface, and how much of the cube it covers on the way is the shot.
   is what lets a stream share one line without destroying itself at the muzzle.
 - **Balls do not collide with the player.** The ball is inside the cube and the
   player is outside it.
-- **Width is real.** A ball is a sphere of its own diameter in the room, so it
+- **Width is real.** A ball is a sphere of its own diameter in the container, so it
   fits through the openings its own size fits through — and a ball wedged in a
   pocket of the field stays there until it grinds its way out or finds the
   window.
@@ -168,7 +168,7 @@ its own punishment.
   enter to exit — takes exactly **1 hit point** off the block, however many
   physics steps the ball spends in it. Damage never scales with anything, but
   the number of contacts a shot earns is its own reward.
-- This is deliberate. The room is stacked against the player, so a shot that
+- This is deliberate. The container is stacked against the player, so a shot that
   keeps finding material — brushing a corner, bouncing in a pocket of the field,
   grinding a wall on the way past — is a shot that is working. Width is real
   here, and so is every contact the ball makes with what it meets.
@@ -207,19 +207,19 @@ the outside.
   Nothing else lets it out.
 - Once outside, the ball flies to the gun, wherever the player is holding it.
   The last stretch of the flight is not physics: the ball is caught.
-- That last leg is measured in the play space, not the room's own: the ball has
-  left the cube, so the player turning or sliding the room carries the room out
+- That last leg is measured in the play space, not the container's own: the ball has
+  left the cube, so the player turning or sliding the container carries the container out
   from under it rather than dragging the ball off its line. A ball on its way
-  home always reaches the gun, however hard the room is being worked.
-- **It is a bend, not a corner.** The ball leaves the room still flying the way
+  home always reaches the gun, however hard the container is being worked.
+- **It is a bend, not a corner.** The ball leaves the container still flying the way
   it arrived, and is turned onto the run at the gun over **0.35 s**, eased at
   each end: it leaves without a step at the window and settles onto the gun
   rather than arriving at it still turning. Where the gun is when a ball comes
   out is the player's own business — it is in their hand — so a ball can leave
-  the room going one way with most of a metre of play space to cover sideways,
+  the container going one way with most of a metre of play space to cover sideways,
   and that turn is the flight, not a change of velocity.
 - The bend is read in the play space like the rest of the leg, so it is the same
-  arc however the room is being worked.
+  arc however the container is being worked.
 - The player never has to pick anything up and never has to catch.
 - The round ends when the last ball is in the gun again.
 - A round only ends after the volley has touched a block or reached a device.
@@ -230,11 +230,11 @@ the outside.
 - A ball inside the cube comes home when it leaves through the window, and only
   then. It is never called home by time, by how far it has travelled, or by how
   many times it has bounced.
-- A ball keeps its full colour while it is working through the room. Once it is
+- A ball keeps its full colour while it is working through the container. Once it is
   on its way home, it and its trail dim to a muted version of that colour, so a
   recalled ball reads as spent rather than as another live shot. The menu's
   ball does the same when its miss timer starts the return journey.
-- A shot is only fired into the room, so there is no shot to call home from open
+- A shot is only fired into the container, so there is no shot to call home from open
   space. A ball a bounce has turned off across the play space is called home
   instead, since out there it has nothing left to reach.
 - A ball that is bouncing without reaching anything is what the cube's
@@ -243,7 +243,7 @@ the outside.
 
 ### Calling the volley home
 
-The room can close around a ball faster than the ball can work its way out. The
+The container can close around a ball faster than the ball can work its way out. The
 round is the player's to end, so it does not have to be waited on.
 
 - Holding `A`, `B`, `X` or `Y` calls the volley home: every ball still out goes
@@ -251,14 +251,14 @@ round is the player's to end, so it does not have to be waited on.
 - The whole volley is called, not only the balls in the air: the balls the
   magazine has not fired yet never leave the muzzle, so a round called home is
   over rather than carried on with a thinner volley.
-- A called ball is done with the room the moment it is called. It passes through
-  the field and the room's own faces on its way out, so nothing standing in the
+- A called ball is done with the container the moment it is called. It passes through
+  the field and the container's own faces on its way out, so nothing standing in the
   way can turn it around, and a ball wedged where it cannot fly is called out of
   the wedge like any other.
 - The rest of the flight is the last leg every ball flies: it leaves still going
   the way it was, is bent onto the run at the gun, and is caught by the player's
-  own hand however the room is being worked. It is as if the ball had found its
-  way out of the room on the far side of the field.
+  own hand however the container is being worked. It is as if the ball had found its
+  way out of the container on the far side of the field.
 - The round ends when the last called ball is caught, exactly as a round that
   was fired and flown ends.
 - It costs the round: the field grows at the end of a called round like any
@@ -272,7 +272,7 @@ round is the player's to end, so it does not have to be waited on.
 These are the intended shapes of high-skill play. The round's scatter and the
 device design should make all of them available.
 
-1. **Threading** — finding a line that stays clear across the room, so the ball
+1. **Threading** — finding a line that stays clear across the container, so the ball
    reaches the far side of the cube.
 2. **Banking** — using the closed faces to reach a part of the field that has no
    straight line to it.
@@ -312,5 +312,5 @@ device design should make all of them available.
   no aim line: it is a marker, not a second gun.
 - It goes up the instant the trigger is pulled and is gone once the whole volley
   has left the muzzle: it marks the moment of firing, not the flight.
-- It stands in the room's own space, so it stays on the spot the volley came from
-  however the player works the room afterwards.
+- It stands in the container's own space, so it stays on the spot the volley came from
+  however the player works the container afterwards.

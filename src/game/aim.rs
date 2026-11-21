@@ -326,9 +326,9 @@ mod tests {
     }
 
     /// The line is the whole prediction: it is drawn out to the tuning's own
-    /// reach, bending off the room's faces on the way.
+    /// reach, bending off the container's faces on the way.
     #[test]
-    fn the_line_runs_out_to_its_own_reach_and_bends_with_the_room() {
+    fn the_line_runs_out_to_its_own_reach_and_bends_with_the_container() {
         let sim = Sim::new(1);
         let aim = Aim {
             local_muzzle: Vec3::new(0.0, 0.0, -1.5),
@@ -338,7 +338,10 @@ mod tests {
 
         let drawn = path(&sim, &aim);
 
-        assert!(drawn.len() > 2, "the line bends off the room: {drawn:?}");
+        assert!(
+            drawn.len() > 2,
+            "the line bends off the container: {drawn:?}"
+        );
         let travelled: f32 = drawn.windows(2).map(|run| run[0].distance(run[1])).sum();
         assert!(
             (AIM_LINE_LEN * 0.9..=AIM_LINE_LEN * 1.1).contains(&travelled),

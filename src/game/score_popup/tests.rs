@@ -7,7 +7,7 @@ use crate::sim::{Sim, State};
 
 fn popup_world() -> World {
     let mut world = World::new();
-    let room = world.spawn(Transform::default()).id();
+    let container = world.spawn(Transform::default()).id();
     world.insert_resource(flow::Run::Playing);
     world.insert_resource(Game(Sim::new(1)));
     world.insert_resource(CubePose::default());
@@ -15,15 +15,15 @@ fn popup_world() -> World {
         head: Vec3::new(0.0, 1.6, 0.0),
         ..Aim::default()
     });
-    let panel = super::super::room_score::spawn(&mut world, room);
+    let panel = super::super::container_score::spawn(&mut world, container);
     world.insert_resource(panel);
     world.insert_resource(ScorePopups::new());
     world
 }
 
-fn shown_stats(world: &mut World) -> super::super::room_score::Stats {
-    super::super::room_score::update(world, 0.0);
-    let panel = *world.resource::<super::super::room_score::RoomScore>();
+fn shown_stats(world: &mut World) -> super::super::container_score::Stats {
+    super::super::container_score::update(world, 0.0);
+    let panel = *world.resource::<super::super::container_score::ContainerScore>();
     let content = |entity, what| {
         world
             .get::<UiText>(entity)
@@ -31,7 +31,7 @@ fn shown_stats(world: &mut World) -> super::super::room_score::Stats {
             .content
             .clone()
     };
-    super::super::room_score::Stats {
+    super::super::container_score::Stats {
         score: content(panel.score_text, "score"),
         score_gain: content(panel.score_gain_text, "score gain"),
         smashed: content(panel.smashed_text, "smashed count"),
@@ -44,8 +44,8 @@ fn stats(
     score_gain: &str,
     smashed: &str,
     smashed_gain: &str,
-) -> super::super::room_score::Stats {
-    super::super::room_score::Stats {
+) -> super::super::container_score::Stats {
+    super::super::container_score::Stats {
         score: score.into(),
         score_gain: score_gain.into(),
         smashed: smashed.into(),
@@ -92,7 +92,7 @@ fn a_destroying_hit_arrives_at_the_run_panel_and_credits_both_stats() {
         "the UI waits for the flying block"
     );
 
-    update(&mut world, ROOM_SCORE_POPUP_SECS);
+    update(&mut world, CONTAINER_SCORE_POPUP_SECS);
     assert_eq!(
         shown_stats(&mut world),
         stats("SCORE 0", "+11", "SMASHED 0", "+1"),
@@ -109,20 +109,20 @@ fn the_popup_grows_then_shrinks_while_flying_to_the_run_panel() {
     let popup = world.resource::<ScorePopups>().active[0].entity;
     let start = world.resource::<ScorePopups>().active[0].start;
 
-    update(&mut world, ROOM_SCORE_POPUP_SECS * 0.24);
+    update(&mut world, CONTAINER_SCORE_POPUP_SECS * 0.24);
     let grown = *world.get::<Transform>(popup).expect("the popup");
     assert!(
         grown.scale.x > 1.4,
         "the popup enlarges first: {:?}",
         grown.scale
     );
-    let target = super::super::room_score::anchor(&world).expect("the score anchor");
+    let target = super::super::container_score::anchor(&world).expect("the score anchor");
     assert!(
         grown.translation.distance(target) < start.distance(target),
         "and it flies toward the run panel"
     );
 
-    update(&mut world, ROOM_SCORE_POPUP_SECS * 0.45);
+    update(&mut world, CONTAINER_SCORE_POPUP_SECS * 0.45);
     let shrunk = *world.get::<Transform>(popup).expect("the popup");
     assert!(
         shrunk.scale.x < grown.scale.x,
@@ -136,7 +136,7 @@ fn the_popup_grows_then_shrinks_while_flying_to_the_run_panel() {
         "it has not arrived yet"
     );
 
-    update(&mut world, ROOM_SCORE_POPUP_SECS);
+    update(&mut world, CONTAINER_SCORE_POPUP_SECS);
     assert!(world.resource::<ScorePopups>().active.is_empty());
     assert_eq!(
         shown_stats(&mut world),
@@ -151,17 +151,17 @@ fn two_popups_credit_the_run_panel_one_at_a_time() {
     world.resource_mut::<Game>().0.score = 12;
     world.resource_mut::<Game>().0.state = State::Resolving;
     spawn_for_block_hit(&mut world, (4, 4, 4), block_color(4), false);
-    update(&mut world, ROOM_SCORE_POPUP_SECS * 0.85);
+    update(&mut world, CONTAINER_SCORE_POPUP_SECS * 0.85);
     spawn_for_block_hit(&mut world, (5, 4, 4), block_color(9), false);
 
-    update(&mut world, ROOM_SCORE_POPUP_SECS * 0.2);
+    update(&mut world, CONTAINER_SCORE_POPUP_SECS * 0.2);
     assert_eq!(
         shown_stats(&mut world),
         stats("SCORE 0", "+11", "SMASHED 0", ""),
         "the first popup adds only its own point"
     );
 
-    update(&mut world, ROOM_SCORE_POPUP_SECS);
+    update(&mut world, CONTAINER_SCORE_POPUP_SECS);
     assert_eq!(
         shown_stats(&mut world),
         stats("SCORE 0", "+12", "SMASHED 0", ""),
@@ -174,18 +174,18 @@ fn the_merged_panel_and_score_gain_pulse_when_a_plus_one_arrives() {
     let mut world = popup_world();
     world.resource_mut::<Game>().0.score = 11;
     world.resource_mut::<Game>().0.state = State::Resolving;
-    let panel = *world.resource::<super::super::room_score::RoomScore>();
-    super::super::room_score::update(&mut world, 0.0);
+    let panel = *world.resource::<super::super::container_score::ContainerScore>();
+    super::super::container_score::update(&mut world, 0.0);
     assert_eq!(
         world
             .get::<UiNode>(panel.hud_panel)
             .map(|node| node.offset_max - node.offset_min),
-        Some(ROOM_HUD_CANVAS)
+        Some(CONTAINER_HUD_CANVAS)
     );
     spawn_for_block_hit(&mut world, (4, 4, 4), block_color(4), false);
 
-    update(&mut world, ROOM_SCORE_POPUP_SECS);
-    super::super::room_score::update(&mut world, 0.0);
+    update(&mut world, CONTAINER_SCORE_POPUP_SECS);
+    super::super::container_score::update(&mut world, 0.0);
     let font_size = |world: &World, text| {
         world
             .get::<UiText>(text)
@@ -224,29 +224,30 @@ fn the_merged_panel_and_score_gain_pulse_when_a_plus_one_arrives() {
         "the gain label is a sibling of the fixed panel background"
     );
     for total in [panel.score_text, panel.smashed_text] {
-        assert_eq!(font_size(&world, total), ROOM_HUD_STAT_FONT);
+        assert_eq!(font_size(&world, total), CONTAINER_HUD_STAT_FONT);
     }
     for gain in [panel.score_gain_text, panel.smashed_gain_text] {
-        assert_eq!(font_size(&world, gain), ROOM_HUD_STAT_FONT);
+        assert_eq!(font_size(&world, gain), CONTAINER_HUD_STAT_FONT);
     }
-    assert_eq!(panel_size(&world), ROOM_HUD_CANVAS);
+    assert_eq!(panel_size(&world), CONTAINER_HUD_CANVAS);
 
-    super::super::room_score::update(&mut world, ROOM_STAT_PULSE_SECS * 0.3);
+    super::super::container_score::update(&mut world, CONTAINER_STAT_PULSE_SECS * 0.3);
     assert!(
-        (font_size(&world, panel.score_gain_text) - ROOM_HUD_STAT_FONT * ROOM_STAT_PULSE_PEAK)
+        (font_size(&world, panel.score_gain_text)
+            - CONTAINER_HUD_STAT_FONT * CONTAINER_STAT_PULSE_PEAK)
             .abs()
             < 1e-4,
         "a score-only arrival enlarges the score gain"
     );
     assert_eq!(
         font_size(&world, panel.smashed_gain_text),
-        ROOM_HUD_STAT_FONT,
+        CONTAINER_HUD_STAT_FONT,
         "a score-only arrival leaves the smashed gain at its normal size"
     );
     for total in [panel.score_text, panel.smashed_text] {
         assert_eq!(
             font_size(&world, total),
-            ROOM_HUD_STAT_FONT,
+            CONTAINER_HUD_STAT_FONT,
             "the totals keep their readable size"
         );
     }
@@ -259,10 +260,10 @@ fn the_merged_panel_and_score_gain_pulse_when_a_plus_one_arrives() {
         "the root carrying the text never scales"
     );
     let grown = panel_size(&world);
-    let growth = grown - ROOM_HUD_CANVAS;
+    let growth = grown - CONTAINER_HUD_CANVAS;
     assert_eq!(
         growth,
-        Vec2::splat(ROOM_HUD_PULSE_MARGIN * 2.0),
+        Vec2::splat(CONTAINER_HUD_PULSE_MARGIN * 2.0),
         "the panel grows by the same fixed margin on every side"
     );
     assert_eq!(
@@ -274,17 +275,17 @@ fn the_merged_panel_and_score_gain_pulse_when_a_plus_one_arrives() {
         "the operation panel stays still"
     );
 
-    super::super::room_score::update(&mut world, ROOM_STAT_PULSE_SECS);
+    super::super::container_score::update(&mut world, CONTAINER_STAT_PULSE_SECS);
     for gain in [panel.score_gain_text, panel.smashed_gain_text] {
         assert_eq!(
             font_size(&world, gain),
-            ROOM_HUD_STAT_FONT,
+            CONTAINER_HUD_STAT_FONT,
             "and both gain labels settle back to their normal size"
         );
     }
     assert_eq!(
         panel_size(&world),
-        ROOM_HUD_CANVAS,
+        CONTAINER_HUD_CANVAS,
         "and the panel background settles back to its normal size"
     );
 }
@@ -296,10 +297,10 @@ fn a_destroying_hit_pulses_both_gain_labels() {
     world.resource_mut::<Game>().0.blocks_smashed = 1;
     world.resource_mut::<Game>().0.state = State::Resolving;
     spawn_for_block_hit(&mut world, (4, 4, 4), block_color(4), true);
-    update(&mut world, ROOM_SCORE_POPUP_SECS);
-    let panel = *world.resource::<super::super::room_score::RoomScore>();
+    update(&mut world, CONTAINER_SCORE_POPUP_SECS);
+    let panel = *world.resource::<super::super::container_score::ContainerScore>();
 
-    super::super::room_score::update(&mut world, ROOM_STAT_PULSE_SECS * 0.3);
+    super::super::container_score::update(&mut world, CONTAINER_STAT_PULSE_SECS * 0.3);
 
     for gain in [panel.score_gain_text, panel.smashed_gain_text] {
         let size = world
@@ -307,7 +308,7 @@ fn a_destroying_hit_pulses_both_gain_labels() {
             .and_then(|text| text.font_size)
             .expect("the gain font size");
         assert!(
-            (size - ROOM_HUD_STAT_FONT * ROOM_STAT_PULSE_PEAK).abs() < 1e-4,
+            (size - CONTAINER_HUD_STAT_FONT * CONTAINER_STAT_PULSE_PEAK).abs() < 1e-4,
             "a destroying hit enlarges both gains"
         );
     }
@@ -316,33 +317,33 @@ fn a_destroying_hit_pulses_both_gain_labels() {
 #[test]
 fn rapid_gains_wait_for_the_pulse_rate_cap_before_restarting() {
     let mut world = popup_world();
-    let panel = *world.resource::<super::super::room_score::RoomScore>();
+    let panel = *world.resource::<super::super::container_score::ContainerScore>();
     let font_size = |world: &World| {
         world
             .get::<UiText>(panel.score_gain_text)
             .and_then(|text| text.font_size)
             .expect("the score gain font size")
     };
-    super::super::room_score::update(&mut world, 0.0);
+    super::super::container_score::update(&mut world, 0.0);
 
-    super::super::room_score::credit_score(&mut world, false);
-    super::super::room_score::update(&mut world, ROOM_STAT_PULSE_MIN_GAP_SECS * 0.5);
+    super::super::container_score::credit_score(&mut world, false);
+    super::super::container_score::update(&mut world, CONTAINER_STAT_PULSE_MIN_GAP_SECS * 0.5);
     let before = font_size(&world);
 
-    super::super::room_score::credit_score(&mut world, false);
-    super::super::room_score::update(&mut world, 0.01);
+    super::super::container_score::credit_score(&mut world, false);
+    super::super::container_score::update(&mut world, 0.01);
     let after = font_size(&world);
     assert!(
-        after > ROOM_HUD_STAT_FONT * 1.1,
+        after > CONTAINER_HUD_STAT_FONT * 1.1,
         "an arrival inside the cooldown must not restart the pulse: {before} then {after}"
     );
 
-    super::super::room_score::update(&mut world, ROOM_STAT_PULSE_MIN_GAP_SECS);
-    super::super::room_score::credit_score(&mut world, false);
-    super::super::room_score::update(&mut world, 0.0);
+    super::super::container_score::update(&mut world, CONTAINER_STAT_PULSE_MIN_GAP_SECS);
+    super::super::container_score::credit_score(&mut world, false);
+    super::super::container_score::update(&mut world, 0.0);
     assert_eq!(
         font_size(&world),
-        ROOM_HUD_STAT_FONT,
+        CONTAINER_HUD_STAT_FONT,
         "once the rate cap has passed, the next arrival starts a fresh pulse"
     );
 }

@@ -22,7 +22,7 @@ pub struct FaceParts {
     pub ribs: Vec<Entity>,
 }
 
-/// The cube room: the root everything the simulation owns is parented to, and
+/// The cube container: the root everything the simulation owns is parented to, and
 /// the six faces that say which way in is open.
 #[derive(Clone, Debug)]
 pub struct CubeParts {
@@ -35,9 +35,9 @@ pub struct CubeParts {
 ///
 /// Everything the game places lives in the play space: the origin is where the
 /// player is standing, and the camera is its child, so the head's own transform
-/// is the pose the game reads the player by. The room is not a child of it —
+/// is the pose the game reads the player by. The container is not a child of it —
 /// the world *is* the cube's own space, and the rig wears the inverse of the
-/// cube's pose instead (see [`super::cube::update`]), so turning the room turns
+/// cube's pose instead (see [`super::cube::update`]), so turning the container turns
 /// the player around it.
 pub fn spawn_xr_rig(app: &mut App) -> (Entity, Entity) {
     let origin = app
@@ -67,10 +67,10 @@ pub fn spawn_xr_rig(app: &mut App) -> (Entity, Entity) {
 /// Lighting. The XR renderers shade from the lights in the scene plus a small
 /// ambient term, so a scene with no light renders almost black.
 ///
-/// The key light is the player's, not the room's: it rides the play-space rig,
+/// The key light is the player's, not the container's: it rides the play-space rig,
 /// so it keeps its bearing on the player however they turn the cube. Left at
-/// the scene root instead it would sit in the room's own space with the blocks,
-/// and turning the room would swing the lit side of the field around with it.
+/// the scene root instead it would sit in the container's own space with the blocks,
+/// and turning the container would swing the lit side of the field around with it.
 ///
 /// The key light comes back so the loss can drop the play space down.
 pub fn spawn_lighting(app: &mut App, origin: Entity) -> Entity {
@@ -120,7 +120,7 @@ pub fn spawn_impact_flashes(app: &mut App, cube: Entity) -> Vec<Entity> {
                         scale: Vec3::ZERO,
                         ..Default::default()
                     },
-                    // The room's own space, like the blocks the markers sit on:
+                    // The container's own space, like the blocks the markers sit on:
                     // a flash is drawn where it was struck, not in front of the
                     // player.
                     ChildOf(cube),
@@ -131,7 +131,7 @@ pub fn spawn_impact_flashes(app: &mut App, cube: Entity) -> Vec<Entity> {
 }
 
 /// The beams a laser's sweep is drawn with: one per axis and direction, plus
-/// room for a second laser firing in the same round.
+/// space for a second laser firing in the same round.
 pub fn spawn_laser_beams(app: &mut App, cube: Entity) -> Vec<Entity> {
     (0..LASER_BEAM_POOL)
         .map(|_| {
@@ -153,20 +153,20 @@ pub fn spawn_laser_beams(app: &mut App, cube: Entity) -> Vec<Entity> {
         .collect()
 }
 
-/// The cube room: a cage of five faces and one window.
+/// The cube container: a cage of five faces and one window.
 ///
 /// Every face is drawn as glass with a frame and a few ribs, so the player can
 /// see the field inside from any angle. The window's own face is drawn bright
 /// and clear instead, and it is the one the ball can leave by — so the look of
 /// the cube *is* the rule the player is playing with.
-/// The room lives in its own space: its root sits at the origin and everything
+/// The container lives in its own space: its root sits at the origin and everything
 /// inside is authored in cube coordinates. The player's rig carries the inverse
-/// of where the cube is held (see [`super::cube::update`]), so turning the room
-/// turns the player around it instead of moving the room.
+/// of where the cube is held (see [`super::cube::update`]), so turning the container
+/// turns the player around it instead of moving the container.
 pub fn spawn_cube(app: &mut App) -> CubeParts {
-    // The room is the common parent of world UI as well as its geometry. A
+    // The container is the common parent of world UI as well as its geometry. A
     // `UiNode` makes that scene root a layout root, so panels attached above the
-    // room are reachable rather than reported as dangling controls.
+    // container are reachable rather than reported as dangling controls.
     let root = app
         .world
         .spawn((
@@ -293,7 +293,7 @@ pub struct GunModels {
 }
 
 pub fn spawn_gun(app: &mut App, origin: Entity) -> GunParts {
-    // The gun is the player's, not the room's: it rides the play-space rig, and
+    // The gun is the player's, not the container's: it rides the play-space rig, and
     // the pose the aim system writes is read in the rig's own frame.
     let root = app
         .world
@@ -492,18 +492,18 @@ pub(crate) fn apply_gun_type(world: &mut World, gun: GunType) {
 /// It is the gun's own shape in a paler colour, with no aim line and no number:
 /// the marker is only there to say where the volley came from, and it is placed
 /// by [`super::ghost`].
-pub fn spawn_gun_ghost(app: &mut App, room: Entity) -> (Entity, Vec<GunVariant>) {
+pub fn spawn_gun_ghost(app: &mut App, container: Entity) -> (Entity, Vec<GunVariant>) {
     let root = app
         .world
         .spawn((
-            // The copy marks a spot in the room, so it lives in the room's own
+            // The copy marks a spot in the container, so it lives in the container's own
             // space and turns with it. It starts put away: there is no shot to
             // mark until the first trigger pull.
             Transform {
                 scale: Vec3::ZERO,
                 ..Default::default()
             },
-            ChildOf(room),
+            ChildOf(container),
         ))
         .id();
     let styles: Vec<GunVariant> = GunType::ALL
@@ -547,17 +547,17 @@ mod tests {
         placed
     }
 
-    /// The key light is a lamp in the play space, not a part of the room:
-    /// turning the room turns the room under it, so the light keeps the bearing
-    /// it was authored with however the room is held.
+    /// The key light is a lamp in the play space, not a part of the container:
+    /// turning the container turns the container under it, so the light keeps the bearing
+    /// it was authored with however the container is held.
     #[test]
-    fn the_key_light_keeps_its_bearing_however_the_room_is_turned() {
+    fn the_key_light_keeps_its_bearing_however_the_container_is_turned() {
         let mut app = App::new_frame_loop();
         let (origin, _) = spawn_xr_rig(&mut app);
         let light = spawn_lighting(&mut app, origin);
         let authored = *app.world.get::<Transform>(light).expect("a placed light");
 
-        for room in [
+        for container in [
             Quat::IDENTITY,
             CubePose::default().rotation,
             Quat::from_rotation_y(2.4) * Quat::from_rotation_x(-0.9),
@@ -565,7 +565,7 @@ mod tests {
             // The rig the player's own things ride wears the inverse of where
             // the cube is held.
             let (translation, rotation) = CubePose {
-                rotation: room,
+                rotation: container,
                 ..Default::default()
             }
             .rig();
@@ -577,11 +577,11 @@ mod tests {
 
             // A directional light shines along its own -Z, and what the player
             // sees is the world direction taken back into their own frame.
-            let seen = room * (world_transform(&app.world, light).rotation * Vec3::NEG_Z);
+            let seen = container * (world_transform(&app.world, light).rotation * Vec3::NEG_Z);
             let want = authored.rotation * Vec3::NEG_Z;
             assert!(
                 (seen - want).length() < 1e-4,
-                "the light turned with the room: {seen:?} against {want:?}"
+                "the light turned with the container: {seen:?} against {want:?}"
             );
         }
     }
@@ -619,13 +619,13 @@ mod tests {
         let light = spawn_lighting(&mut app, origin);
         let authored = *app.world.get::<Transform>(light).expect("a placed light");
 
-        for room in [
+        for container in [
             Quat::IDENTITY,
             CubePose::default().rotation,
             Quat::from_rotation_y(2.4) * Quat::from_rotation_x(-0.9),
         ] {
             let (translation, rotation) = CubePose {
-                rotation: room,
+                rotation: container,
                 ..Default::default()
             }
             .rig();
@@ -640,7 +640,7 @@ mod tests {
                 .into_iter()
                 .next()
                 .expect("the key light reaches the renderer");
-            let seen = room * light.forward;
+            let seen = container * light.forward;
             let want = authored.rotation * Vec3::NEG_Z;
             assert!(
                 (seen - want).length() < 1e-4,
@@ -686,20 +686,20 @@ mod tests {
 
     /// The copy a shot leaves is the gun's own body — a barrel and the grip
     /// under it — in a paler, blended colour, with no aim line and no number on
-    /// it. It lives in the room and starts put away.
+    /// it. It lives in the container and starts put away.
     #[test]
     fn the_shot_s_marker_is_a_paler_copy_of_the_gun() {
         let mut app = App::new_frame_loop();
-        let room = app.world.spawn(()).id();
-        let (ghost, styles) = spawn_gun_ghost(&mut app, room);
+        let container = app.world.spawn(()).id();
+        let (ghost, styles) = spawn_gun_ghost(&mut app, container);
 
         assert_eq!(
             app.world
                 .get::<ChildOf>(ghost)
-                .expect("the copy is in the room")
+                .expect("the copy is in the container")
                 .0,
-            room,
-            "the marker lives in the room's own space"
+            container,
+            "the marker lives in the container's own space"
         );
         assert_eq!(
             app.world
