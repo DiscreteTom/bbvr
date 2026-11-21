@@ -132,8 +132,8 @@ pub const MENU_HINT_BRIGHT_SECS: f32 = 0.80;
 
 /// The run information sits in one panel above the room. The controls sit in a
 /// second, smaller panel below it.
-pub const ROOM_HUD_CANVAS: Vec2 = Vec2::new(1260.0, 320.0);
-pub const ROOM_HUD_METERS: Vec2 = Vec2::new(0.90, 0.228_571_43);
+pub const ROOM_HUD_CANVAS: Vec2 = Vec2::new(1960.0, 320.0);
+pub const ROOM_HUD_METERS: Vec2 = Vec2::new(1.40, 0.228_571_43);
 pub const ROOM_PROMPT_CANVAS: Vec2 = Vec2::new(1260.0, 240.0);
 pub const ROOM_PROMPT_METERS: Vec2 = Vec2::new(0.90, 0.171_428_57);
 pub const ROOM_PANEL_RADIUS: f32 = crate::sim::tuning::CUBE_HALF * 1.732_050_8;
@@ -141,17 +141,17 @@ pub const ROOM_HUD_READOUT_FONT: f32 = 60.0;
 pub const ROOM_HUD_READOUT_Y: f32 = 16.0;
 pub const ROOM_HUD_READOUT_HEIGHT: f32 = 94.0;
 pub const ROOM_HUD_STAT_FONT: f32 = 50.0;
-pub const ROOM_HUD_TOTAL_WIDTH: f32 = 360.0;
-pub const ROOM_HUD_GAIN_WIDTH: f32 = 190.0;
-pub const ROOM_HUD_SCORE_X: f32 = 48.0;
-pub const ROOM_HUD_SCORE_GAIN_X: f32 = 416.0;
-pub const ROOM_HUD_SMASHED_X: f32 = 646.0;
-pub const ROOM_HUD_SMASHED_GAIN_X: f32 = 1014.0;
+pub const ROOM_HUD_TOTAL_WIDTH: f32 = 560.0;
+pub const ROOM_HUD_GAIN_WIDTH: f32 = 296.0;
+pub const ROOM_HUD_SCORE_X: f32 = 75.0;
+pub const ROOM_HUD_SCORE_GAIN_X: f32 = 647.0;
+pub const ROOM_HUD_SMASHED_X: f32 = 1005.0;
+pub const ROOM_HUD_SMASHED_GAIN_X: f32 = 1577.0;
 pub const ROOM_HUD_STAT_Y: f32 = 116.0;
 pub const ROOM_HUD_STAT_HEIGHT: f32 = 72.0;
-pub const ROOM_HUD_PROGRESS_LABEL_X: f32 = 54.0;
-pub const ROOM_HUD_PROGRESS_LABEL_WIDTH: f32 = 248.0;
-pub const ROOM_HUD_PROGRESS_X: f32 = 310.0;
+pub const ROOM_HUD_PROGRESS_LABEL_X: f32 = 84.0;
+pub const ROOM_HUD_PROGRESS_LABEL_WIDTH: f32 = 600.0;
+pub const ROOM_HUD_PROGRESS_X: f32 = 724.0;
 pub const ROOM_HUD_PROGRESS_Y: f32 = 218.0;
 pub const ROOM_HUD_PROGRESS_HEIGHT: f32 = 58.0;
 pub const ROOM_HUD_PROGRESS_FONT: f32 = 45.0;

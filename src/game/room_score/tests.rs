@@ -160,6 +160,10 @@ fn the_run_line_and_stats_use_the_requested_format_in_every_language() {
 
 #[test]
 fn the_run_panel_keeps_every_value_in_one_compact_layout() {
+    assert!(
+        (ROOM_HUD_METERS.x - 1.40).abs() < 1e-5,
+        "the merged run panel is 50 cm wider than its original 90 cm width"
+    );
     for (canvas, meters, name) in [
         (ROOM_HUD_CANVAS, ROOM_HUD_METERS, "run"),
         (ROOM_PROMPT_CANVAS, ROOM_PROMPT_METERS, "operation"),
@@ -203,6 +207,10 @@ fn the_run_panel_keeps_every_value_in_one_compact_layout() {
     assert!(
         ROOM_HUD_PROGRESS_FONT < ROOM_HUD_PROGRESS_HEIGHT
             && ROOM_HUD_PROGRESS_FONT > ROOM_HUD_PROGRESS_HEIGHT * 0.5
+    );
+    assert!(
+        ROOM_HUD_PROGRESS_X >= ROOM_HUD_PROGRESS_LABEL_X + ROOM_HUD_PROGRESS_LABEL_WIDTH + 32.0,
+        "the progress bar leaves the fill label a wide, uncluttered English-safe region"
     );
     assert!(ROOM_HUD_CANVAS.x > ROOM_HUD_PROGRESS_X);
 }

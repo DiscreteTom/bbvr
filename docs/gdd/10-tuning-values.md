@@ -319,12 +319,12 @@ Every block is the same material: what a block is, is its hit points.
 | --- | --- |
 | Where they stand | One run panel above the room and one operation panel below it. The run panel's bottom edge touches the top of the sphere circumscribing the cube; the operation panel's top edge touches the sphere's bottom. The sphere radius is 72.75 cm (`sqrt(3) × 42 cm` half-edge). They move and fade with the room, but their offset does not inherit the room's rotation |
 | Rotation | Each panel's plane is rebuilt every frame from the camera position in room space, with up kept on the world-space vertical, so rotating the room never carries them to the side or rolls the text |
-| Run panel canvas and size | 1260 × 320 logical pixels over 90 × 22.86 cm |
+| Run panel canvas and size | 1960 × 320 logical pixels over 140 × 22.86 cm |
 | Operation panel canvas and size | 1260 × 240 logical pixels over 90 × 17.14 cm |
 | Run line | The round and run timer at 60 canvas pixels on the run panel |
 | Score and smashed | The run panel has two groups on one row at 50 canvas pixels. Each group has a `SCORE N` or `SMASHED N` total and a separate `+M` gain label, where `N` is the standing total and `M` the displayed round gain. A gain is hidden until it is greater than zero: neither `+0` nor an empty placeholder is drawn. Between rounds only the run's score and smashed-block totals remain |
 | Run timer | The run's own clock, `m:ss`, counting up from the first frame: wall-clock seconds, aiming included, and it stops when an arcade room fills. Endless never stops for a loss. Minutes are not capped, so a long run reads `123:45` rather than wrapping |
-| Container fill | A rectangular progress bar under the run line, labelled `CONTAINER FILLED` / `容器填充` at 45 canvas pixels. Its fill is the occupied cells of the 10 × 10 × 10 inner container over the 1000-cell capacity; the outer ball-flight layer does not count |
+| Container fill | A rectangular progress bar under the run line, labelled `CONTAINER FILLED` / `容器填充` at 45 canvas pixels. The label owns a 600-pixel left-aligned region, followed by a 40-pixel gap before the bar, so the long English label cannot reach the track. Its fill is the occupied cells of the 10 × 10 × 10 inner container over the 1000-cell capacity; the outer ball-flight layer does not count |
 | Controls rows | Three rows on the operation panel below the room, at 38 canvas pixels: trigger fire; `A/B/X/Y` passthrough toggle with hold-to-recall; stick rotation and squeeze movement. Each row is centred rather than left-aligned |
 | Refused trigger | The gun's ammunition count gives way for 1.4 s to a red warning naming why the shot did not happen — aim into the room, or take the gun out of it — then returns. The run and operation panels stay in place |
 | Round boundary | The completed round's gain and smashed blocks are banked into the run totals; the next aiming phase shows those totals until the next round first earns something |
