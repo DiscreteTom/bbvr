@@ -865,7 +865,14 @@ fn starting_from_a_mode_starts_that_mode_and_writes_its_save_slot() {
 
         select(&mut app.world, Item::Start);
 
-        assert_eq!(get(&app.world), Run::Playing);
+        assert_eq!(
+            get(&app.world),
+            match mode {
+                GameMode::Arcade => Run::Briefing,
+                GameMode::Endless => Run::Playing,
+            },
+            "{mode:?} starts in its expected phase"
+        );
         assert_eq!(app.world.resource::<Game>().0.mode, mode);
         assert_eq!(
             app.world.resource::<Meta>().run(mode).map(|save| save.mode),
@@ -1107,7 +1114,11 @@ fn the_trigger_fires_one_ball_and_a_hit_selects_the_option() {
             break;
         }
     }
-    assert_eq!(get(&app.world), Run::Playing, "the cube started the run");
+    assert_eq!(
+        get(&app.world),
+        Run::Briefing,
+        "the cube started the arcade briefing"
+    );
     assert!(!is_open(&app.world), "and the menu stood down");
     assert!(
         particles(&mut app.world)

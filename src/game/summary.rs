@@ -229,7 +229,7 @@ pub(crate) fn replace_in_front(world: &mut World) {
     }
 }
 
-fn close(world: &mut World) {
+pub(crate) fn close(world: &mut World) {
     let root = world.resource_mut::<Summary>().root.take();
     if let Some(root) = root {
         super::block_ui::close(world, root);
@@ -250,7 +250,11 @@ fn play_again(world: &mut World) {
     // [`super::fade::dismiss`]).
     let mode = world.resource::<Game>().0.mode;
     flow::start_run_in(world, mode);
-    close(world);
+    if mode == crate::sim::GameMode::Arcade {
+        super::fade::replace(world, super::fade::Panel::ArcadeBriefing);
+    } else {
+        close(world);
+    }
 }
 
 /// Go back to the title screen, leaving the finished run behind.

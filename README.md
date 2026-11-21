@@ -29,6 +29,11 @@ is over and the score is final.
 There is no launch zone and no reload: the decision the game asks for is which
 face of the cube to open, and with which line.
 
+A new arcade game first shows the loss condition, “DON'T LET THE BLOCKS FILL
+THE CONTAINER!”, before the container fades in. When the container does fill,
+shooting stops, a failure sound plays over the frozen board, and the summary
+fades in after the container leaves.
+
 The design is in [`docs/gdd/`](./docs/gdd/README.md).
 
 ## Layout

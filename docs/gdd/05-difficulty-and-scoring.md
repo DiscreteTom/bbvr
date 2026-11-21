@@ -125,12 +125,14 @@ as long as their volley keeps clearing what the rounds scatter.
 
 - No continue, no revive, no second chance: the save goes with the run, so a
   container that filled cannot be picked back up.
-- The loss is shown as the cube stopping, not as a punishment. The light drops,
-  the sound cuts, and the summary appears.
+- The loss is shown as the cube stopping, not as a punishment. Shooting stops,
+  the light drops, one failure sound plays while the final board holds, and the
+  container then fades out before the summary fades in.
 - The summary leads with the score, then the rounds played and the biggest
   single-round damage, and sets the run against the machine's leaderboard. The
   player should leave with a measurement, not a verdict.
-- Time from loss to the start of a new run: under three seconds.
+- Time from loss to the start of a new run: under six seconds, including the
+  three-second arcade objective.
 
 Endless never enters this loss state. If the 900-cell gate has stopped new
 content and the container is still full, the next completed round simply advances

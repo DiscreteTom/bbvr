@@ -406,8 +406,24 @@ screens keep the instruction above their compact grid without the title.
 | Helper-screen laser | Always visible while the trigger is ready. It stops at the surface of the first button under it, or runs the straight aim ray out to 6 m when it misses every button |
 | Shared menu digits | Every opening control reuses one process-wide prebuilt `1` page and a constant tile aspect; opening a helper screen or returning from the gallery never repaints the digit atlas |
 | The pause | The separate pause panel in place of a running game. The run's clock does not tick, the physical world does not step, and the container is not worked or drawn: balls keep their pose and velocity while the container and its run panels are hidden, until the run resumes |
-| The end of an arcade run | The summary's two columns — the run's numbers and the leaderboard — and two 1-HP cubes: *play again* and *main menu*. Endless has no summary/loss phase |
-| Fade | 0.16 s for one layer to fade out, or in. A switch moves one layer at a time. A panel taking the run's place or giving it back — starting a run, pausing, continuing, leaving one for the title, or reaching the summary — takes two legs, the outgoing layer first: 0.32 s end to end. A change between interface screens also takes two legs: the outgoing screen fades out, the replacement is built at the fully transparent seam, then it fades in. So two views are never drawn together, and the middle of a switch holds one going and not yet the next. It is the views' own opacity, never a veil over them, because a black veil is visible in passthrough AR |
+| The end of an arcade run | The final board holds for 1 s while a 0.9 s failure sound plays, then fades out before the summary fades in. The summary has two columns — the run's numbers and the leaderboard — and two 1-HP cubes: *play again* and *main menu*. Endless has no summary/loss phase |
+| Fade | 0.16 s for one layer to fade out, or in. A switch moves one layer at a time. A panel taking the run's place or giving it back — starting a run, pausing, continuing, leaving one for the title, or reaching the summary — takes two legs, the outgoing layer first: 0.32 s end to end. A new arcade run first fades its title screen out, fades the centred objective panel in for a 3 s hold, then fades it out before bringing the container and run panels in. A change between interface screens also takes two legs: the outgoing screen fades out, the replacement is built at the fully transparent seam, then it fades in. So two views are never drawn together, and the middle of a switch holds one going and not yet the next. It is the views' own opacity, never a veil over them, because a black veil is visible in passthrough AR |
+
+## The arcade objective
+
+The loss condition is shown before a new arcade run, never over the live
+container.
+
+| Constant | Value |
+| --- | --- |
+| Text | `DON'T LET THE BLOCKS FILL THE CONTAINER!` / `不要让方块填满容器！` |
+| Type | 44 canvas pixels, centred in a 1120 × 106-pixel text box |
+| Panel | A head-following world-space panel, 1200 × 180 logical pixels over 0.84 × 0.126 m. Its dark slate is 1200 × 180 pixels with an 18-pixel corner and a steel border |
+| Following | Locked with no smoothing at 1.2 m in front of the camera, vertically centred at zero offset. The real stereo depth keeps the eye's focus and convergence together |
+| Sequence | The panel fades in through the interface seam, stays fully visible for 3 s, then fades out before the container and both run panels fade in |
+| Input | None: the built run is held in `Briefing`, with its clock, physics and trigger inactive |
+| Gun | The equipped gun model remains visible in every phase, including the objective panel |
+| Other starts | Continuing a run skips the objective. Endless new games also skip it because they have no loss condition |
 
 ## The pause menu
 
@@ -422,7 +438,7 @@ hidden, leaving the pause menu's two choices as the interface.
 | Canvas and size | 800 × 340 pixels over 0.72 × 0.306 m: 0.9 mm of panel per canvas pixel, so a 30 px word is 27 mm, and a little over a third of the width and a third of the height of the full-size screens |
 | Entries | Continue, main menu — side by side in one horizontal row; continue is positive green and main menu is navigation slate |
 | Title | `PAUSED` / `已暂停`, 34 px, at the head of the panel |
-| The run under it | Drawn at full: the container, its panel, the field's numbers, the gun and the balls in the air. Held still — no squeeze, no sticks, no trigger, no face-button recall, no clock |
+| The run under it | Hidden with the container and both run panels. The held simulation keeps its exact pose, velocity and clock, ready to return after *continue* |
 | Main menu | Leaves the run and returns to the title. The run survives as the save written at its last round end, which is what the menu's *continue* offers |
 
 ## The save
@@ -492,7 +508,7 @@ none of them is a row in the panel.
 | Run length | Arcade has no fixed round limit: its scatter opens at 8 blocks and doubles every 10 rounds, so a player who clears nothing fills the 1000-cell container in about 36 rounds, while clearing more prolongs it. Endless has no ending: it scatters 32 blocks a round until the container holds 900 cells, then advances rounds without adding content |
 | Round length | A second to about a dozen seconds of flight, plus untimed aiming. A ball wedged in a pocket of the field chews its way out rather than slipping out; with every contact counting, that chewing is quick enough to stay inside the dozen in the measured runs |
 | Round length, measured | One seed and one bot, as its own physics world took the flight over: 31 s a run and a longest round of 2.8 s, with a best round of 49 damage, became 54 s and 11.1 s with 725 damage; counting one hit point per contact brought it to 24 rounds in 46.3 s, longest round 6.5 s and best round 193 damage. Scattering blocks at random rather than growing planes, same seed and bot: a 24-round slice runs 38.5 s of flight with a longest round of 10.1 s and a best round of 184 damage. With the scatter doubling, the same 24-round slice runs 26.5 s of flight, longest round 4.3 s, best round 94 damage and 365 blocks left standing — the turn a ball makes onto its way home adds about 0.1 s a round. A ball that keeps rebounding in the material still grinds it down; a ball that is merely held against a face pays once. A whole run is a few dozen rounds, and is not measured here |
-| Restart time after a loss | Under 3 s |
+| Restart time after a loss | Under 6 s, including the 3 s arcade objective |
 | Pause | Any moment, mid-volley included: the run's clock and the physical world both stop and resume exactly where they were. Nothing but the wait is spent |
 | Minimum play space | About 1.5 × 1.0 m: the cube is held, not walked to |
 

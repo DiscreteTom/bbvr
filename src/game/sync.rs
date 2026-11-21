@@ -83,6 +83,8 @@ pub fn drive_world(world: &mut World) {
     super::help::update(world);
     super::credits::update(world);
     super::summary::update(world);
+    super::arcade_intro::update(world, dt);
+    super::loss::update(world, dt);
     // Where the interface has got to: the run and the panel standing over it
     // trade the frame over a fade, and both of them are about to be drawn.
     super::fade::update(world, dt);
@@ -116,8 +118,7 @@ pub fn drive_world(world: &mut World) {
 /// which is where the cube is held and where the gun is pointing. The panel is
 /// the interface while it is up — at the title, during a pause, or at the end of
 /// a run — so the container, its field, the balls, and the container's panels
-/// step aside. The gun remains when the menu uses its laser to operate cube
-/// controls.
+/// step aside. The equipped gun model remains visible in every phase.
 ///
 /// Stepping aside is a fade, not a cut: the run clears before the panel arrives
 /// (see [`super::fade`]), so a menu never appears over the container and its
@@ -133,14 +134,10 @@ fn step_aside(world: &mut World) {
         return;
     };
     let alpha = super::fade::run_alpha(world);
-    // The floating-cube title uses the run's own gun as its pointer, so the gun
-    // stays in hand while the rest of the run (the container and balls)
-    // steps aside.
-    let gun_alpha = if super::menu::is_open(world) || super::block_ui::is_active(world) {
-        1.0
-    } else {
-        alpha
-    };
+    // The gun model is the player's persistent interface pointer. It stays
+    // visible in every phase, including the arcade briefing, pause, failure and
+    // summary, while the run itself steps aside.
+    let gun_alpha = 1.0;
     let mut pieces = vec![refs.cube.root];
     pieces.extend(
         world
@@ -300,7 +297,7 @@ fn round_ended(world: &mut World, round: u32) {
         }
     );
     if over {
-        super::summary::on_run_lost(world);
+        super::loss::begin(world);
         dim_the_container(world);
     } else {
         super::flow::save_the_run(world);

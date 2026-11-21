@@ -448,6 +448,35 @@ fn pausing_hides_the_container_and_its_panels_until_the_run_resumes() {
     );
 }
 
+#[test]
+fn the_gun_stays_drawn_in_every_phase() {
+    let mut app = App::new_frame_loop();
+    crate::game::build_game(&mut app);
+    let mut propagate = Schedule::default();
+    propagate.add_systems(propagate_visibility);
+
+    for phase in [
+        flow::Run::Title,
+        flow::Run::Briefing,
+        flow::Run::Playing,
+        flow::Run::Paused,
+        flow::Run::Failing,
+        flow::Run::Over,
+    ] {
+        flow::set(&mut app.world, phase);
+        app.world
+            .insert_resource(crate::game::fade::Fade::settled(&app.world));
+        step_aside(&mut app.world);
+        propagate.run(&mut app.world);
+
+        let gun = app.world.resource::<RigRefs>().gun;
+        assert!(
+            drawn(&app.world, gun),
+            "the gun model stays visible in {phase:?}"
+        );
+    }
+}
+
 /// A round ends with every ball back in the gun and the container's next batch just
 /// landed — the one moment in a run the container stands still — so that is where
 /// the run is written down, and a session that ends here still has a run to
@@ -483,10 +512,11 @@ fn a_round_that_ends_writes_the_run_down() {
 }
 
 /// The one round that is not written down is the round whose scatter filled the
-/// container: that is the end of the run rather than the end of a round, and the save
-/// goes with it.
+/// container. It starts the failure beat with shooting disabled and the final
+/// board still visible; only after that hold does the summary open and the save
+/// go away.
 #[test]
-fn the_round_that_fills_the_container_ends_the_run_instead_of_saving_it() {
+fn the_round_that_fills_the_container_starts_the_failure_sequence() {
     let mut world = World::new();
     world.init_resource::<Time>();
     world.spawn((Camera::default_3d(), Transform::default()));
@@ -502,6 +532,21 @@ fn the_round_that_fills_the_container_ends_the_run_instead_of_saving_it() {
 
     round_ended(&mut world, 8);
 
+    assert_eq!(
+        flow::get(&world),
+        flow::Run::Failing,
+        "the final board is held for the failure sound"
+    );
+    assert!(!flow::playing(&world), "the player can no longer fire");
+    assert!(
+        !world.resource::<summary::Summary>().is_open(),
+        "the summary waits for the failure beat"
+    );
+
+    crate::game::loss::update(&mut world, crate::game::tuning::LOSS_HOLD_SECS * 0.5);
+    assert_eq!(flow::get(&world), flow::Run::Failing);
+
+    crate::game::loss::update(&mut world, crate::game::tuning::LOSS_HOLD_SECS);
     assert!(
         world
             .resource::<Meta>()
@@ -509,7 +554,11 @@ fn the_round_that_fills_the_container_ends_the_run_instead_of_saving_it() {
             .is_none(),
         "there is nothing left to continue"
     );
-    assert_eq!(flow::get(&world), flow::Run::Over, "and the run is over");
+    assert_eq!(flow::get(&world), flow::Run::Over, "the run is over");
+    assert!(
+        world.resource::<summary::Summary>().is_open(),
+        "and the summary opens after the failure beat"
+    );
 }
 
 /// The container a run is picked back up in draws what the save brought back with it.

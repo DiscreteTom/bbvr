@@ -3,6 +3,7 @@
 
 pub mod aim;
 pub mod ar;
+pub mod arcade_intro;
 pub mod audio;
 pub mod balls;
 pub mod block_ui;
@@ -34,6 +35,7 @@ pub mod input;
 pub mod laser_fx;
 pub mod leaderboard;
 pub mod locale;
+pub mod loss;
 pub mod magazine;
 pub mod marker;
 pub mod menu;
@@ -167,6 +169,8 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(recenter::Opening::default());
     app.world.insert_resource(menu::MainMenu::default());
     app.world.insert_resource(menu::MenuShot::default());
+    app.world
+        .insert_resource(arcade_intro::ArcadeIntro::default());
     app.world.insert_resource(pause::Pause::default());
     app.world.insert_resource(help::Help::default());
     app.world.insert_resource(gallery::Gallery::default());

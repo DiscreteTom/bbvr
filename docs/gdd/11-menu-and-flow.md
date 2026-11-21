@@ -13,7 +13,9 @@ player wants before it offers that mode's saved run.
 | Phase | The panel | The run |
 | --- | --- | --- |
 | Title | mode selection, then the chosen mode's run actions | none yet |
+| Briefing | the arcade objective, in the run's place | built and saved, held with no input or clock |
 | Playing | none | live, its clock counting |
+| Failing | none; the final board is held | finished, with no further shots |
 | Paused | the pause menu, in the run's place | live but held: the clock and the container both stop |
 | Over | the arcade summary, in the run's place | finished, the score banked |
 
@@ -35,14 +37,24 @@ player wants before it offers that mode's saved run.
   [07-comfort-and-accessibility.md](./07-comfort-and-accessibility.md)).
 - **Playing** is the game with no menu up. This is the only phase a run
   advances in.
+- A new **arcade** game first shows the objective on a centred world-space panel
+  that follows the head at a fixed distance: it fades in, stays fully readable
+  for 3 s, then fades out before the container and run panels fade in. Nothing
+  in the run advances while the panel is up.
+- A new **endless** game has no loss objective, so it fades directly into its
+  run.
 - When a round finishes, its new blocks scale into place before play resumes.
   The round is already scattered and saved, but the player cannot fire or read
   the aim line until the growth animation has completed.
+- **Failing** is the arcade scatter taking the last empty cell. The final board
+  stays visible while one failure sound plays, but the clock and input are
+  already stopped. After a 1 s hold, the container fades out and the summary
+  fades in.
 - **Paused** is a run held with the **pause menu** in its place. The container,
   field, balls, and run panels are hidden; the held state returns unchanged when
   the player continues (see [The pause menu](#the-pause-menu)).
-- **Over** is an arcade run whose container is full. The summary takes over from
-  the menu and banks the score; an endless run has no loss phase (see
+- **Over** is the summary after the failure sequence. The run is banked and the
+  summary takes the container's place; an endless run has no loss phase (see
   [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)).
 
 ## The entries
@@ -68,7 +80,7 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
 | Entry | What it does |
 | --- | --- |
 | Continue | Picks this mode's saved run back up. The first entry, and only there when there is one |
-| Start new game | Begins a fresh run, throwing away whatever run there was |
+| Start new game | Begins a fresh run, throwing away whatever run there was. Arcade starts with its objective panel; endless starts directly |
 | Leaderboard | Opens the arcade machine's best finished runs; arcade only |
 | Back | Returns to mode selection |
 
@@ -271,7 +283,8 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   interface.
 - **The pause menu puts the container aside too.** Its two choices are the whole
   interface: the container, its field, the balls, and the run panels above and
-  below it are hidden. The gun stays available to operate the menu cubes.
+  below it are hidden. The equipped gun model stays visible in every phase as
+  the interface pointer.
 - The container is also held still: the squeeze and thumbsticks are part of *playing*
   the container, so a panel over the game leaves it exactly where it was. Working the
   container under a menu would also swing the menu — a thing standing in the world —
@@ -321,11 +334,17 @@ stand is the phase's own word:
 | Phase | The run | The panel |
 | --- | --- | --- |
 | Playing | drawn | — |
+| Briefing | — | the arcade objective, in the run's place |
 | Paused | — | the pause menu, in its place |
+| Failing | drawn | — |
 | Title | — | the floating cubes and the player's gun, in the run's place |
 | Over | — | the summary, in the run's place |
 
 - A layer takes **0.16 s** to fade out, or to fade in.
+- **A new arcade run is three legs:** the title screen fades out, the objective
+  panel fades in and holds for 3 s, then the objective fades out before the
+  container and run panels fade in. The run does not advance until its panel is
+  gone.
 - **Only one layer moves at a time.** A switch that moved both at once would put
   two half-drawn layers on screen together — a half-transparent menu over a
   half-transparent container — and the middle of it reads as one washed-together
@@ -378,6 +397,12 @@ stand is the phase's own word:
 
 ## The end of a run
 
+- The scatter that fills the container starts the failure beat immediately:
+  shooting and the run clock stop, while the final board remains visible and the
+  failure sound plays for 0.9 s.
+- After a 1 s hold, the container and its run panels fade out. Only then does the
+  summary fade in, using the same one-layer-at-a-time rule as the other phase
+  changes.
 - The summary is two columns: the run's numbers on the left and the machine's
   leaderboard on the right, so the run that just finished is read against the
   ones before it. The run is banked onto the board before the panel is drawn.
@@ -385,4 +410,5 @@ stand is the phase's own word:
   is nothing for *continue* to pick up, and the menu behind the summary offers
   none.
 - It offers **play again** and **main menu**: the first starts the next run on
-  the spot, the second goes back to the title for a player who is done.
+  the spot, including the arcade objective when the finished run was arcade; the
+  second goes back to the title for a player who is done.

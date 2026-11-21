@@ -108,6 +108,9 @@ space, and its 900-cell gate caps how much new material the container can gain.
 - A run starts with eight blocks in the middle of the container, arranged as the
   corners of a 4 × 4 × 4-cell envelope with two empty cells between neighbours
   on every axis, one ball in the magazine, and a gun in the player's hand.
+- A new arcade run first shows its loss condition on an interface panel; the
+  container and both run panels fade in only after that panel has been read and
+  faded out.
 - Every arcade round scatters its batch of blocks and carries one ball pickup.
   The batch doubles every ten rounds, from eight up to 128. Every endless round
   scatters 32 blocks instead. Striking the pickup adds one ball to the magazine,
@@ -117,7 +120,9 @@ space, and its 900-cell gate caps how much new material the container can gain.
   what takes some back.
 - An arcade run ends the moment the container is full: every cell of the inner container
   holds a block or a device, and the scatter that put the last one there is the
-  round the run ends on. Endless never enters that loss state; once the container
+  round the run ends on. Shooting stops immediately, the final board holds while
+  one failure sound plays, and the summary follows after the container fades
+  away. Endless never enters that loss state; once the container
   reaches 900 occupied cells, later rounds add no blocks or devices.
 - The container's outer layer is never filled: it is the ball's own flight space, one
   clear cell deep, wherever the field has spread. See

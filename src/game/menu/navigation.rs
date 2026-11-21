@@ -99,7 +99,11 @@ pub(crate) fn select(world: &mut World, item: Item) {
             let mode = current_mode(world).unwrap_or_default();
             flow::start_run_in(world, mode);
             reset_to_modes(world);
-            super::close(world);
+            if mode == GameMode::Arcade {
+                super::super::fade::replace(world, super::super::fade::Panel::ArcadeBriefing);
+            } else {
+                super::close(world);
+            }
         }
         Item::Continue => {
             let Some(mode) = current_mode(world) else {

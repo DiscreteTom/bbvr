@@ -129,7 +129,11 @@ fn starting_a_run_replaces_whatever_run_there_was() {
 
     start_run(&mut world);
 
-    assert_eq!(get(&world), Run::Playing, "the fresh run is being played");
+    assert_eq!(
+        get(&world),
+        Run::Briefing,
+        "the fresh arcade run waits for its objective"
+    );
     assert_eq!(world.resource::<Game>().0.score, 0, "and it is a new run");
     assert_eq!(world.resource::<Game>().0.round, 1);
 }

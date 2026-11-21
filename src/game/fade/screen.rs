@@ -15,6 +15,8 @@ use crate::game::{credits, gallery, help, leaderboard, menu, settings};
 pub(crate) enum Panel {
     /// The main cube menu, optionally changing which menu level it shows.
     Menu(Option<menu::Screen>),
+    /// The objective shown before a new arcade run.
+    ArcadeBriefing,
     Gallery,
     Help,
     Leaderboard,
@@ -87,6 +89,7 @@ pub(super) fn apply(world: &mut World, panel: Panel) {
             }
             menu::open(world);
         }
+        Panel::ArcadeBriefing => crate::game::arcade_intro::open(world),
         Panel::Gallery => gallery::open(world),
         Panel::Help => help::open(world),
         Panel::Leaderboard => leaderboard::open(world),
@@ -117,5 +120,11 @@ fn close_current(world: &mut World) {
     }
     if world.get_resource::<credits::Credits>().is_some() && credits::is_open(world) {
         credits::close(world);
+    }
+    if world
+        .get_resource::<crate::game::summary::Summary>()
+        .is_some_and(crate::game::summary::Summary::is_open)
+    {
+        crate::game::summary::close(world);
     }
 }

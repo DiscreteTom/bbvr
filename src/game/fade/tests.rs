@@ -62,6 +62,42 @@ fn the_pause_menu_replaces_the_run() {
     );
 }
 
+/// A failed run stays on screen through its hold, then clears before the
+/// summary fades in.
+#[test]
+fn the_failed_board_clears_before_the_summary_arrives() {
+    let mut world = world_on(flow::Run::Failing);
+    assert_eq!(
+        (run_alpha(&world), panel_alpha(&world)),
+        (1.0, 0.0),
+        "the final board is still visible while its loss sound plays"
+    );
+    let summary = world.spawn(PanelRoot).id();
+    world.insert_resource(flow::Run::Over);
+    update(&mut world, 0.0);
+
+    let mut frames = 0;
+    while panel_alpha(&world) < 1.0 {
+        assert!(
+            run_alpha(&world) == 0.0 || panel_alpha(&world) == 0.0,
+            "the container clears before the summary arrives"
+        );
+        assert_eq!(
+            worn(&world, summary),
+            drawn_at(panel_alpha(&world)),
+            "the summary is drawn at its own share"
+        );
+        update(&mut world, FRAME);
+        frames += 1;
+        assert!(frames < 1000, "the summary arrives");
+    }
+    assert_eq!(run_alpha(&world), 0.0, "the failed container is gone");
+    assert!(
+        (frames as f32 * FRAME - 2.0 * FADE_SECS).abs() <= 2.0 * FRAME,
+        "the container clears and then the summary fades in: {frames} frames"
+    );
+}
+
 /// The title's menu is the other case: the run is not there at all, so the menu
 /// goes out of the frame *before* the run comes in. The two are never drawn
 /// together — crossed at once they put a half-transparent panel over a

@@ -29,10 +29,16 @@ pub enum Run {
     Title,
     /// A run is in progress and the player is playing it.
     Playing,
+    /// A new arcade run is about to start. The container and run panels are
+    /// hidden while the objective panel explains the loss condition.
+    Briefing,
     /// A run is in progress and the pause menu is up in its place (see
     /// [`super::pause`]). The run and its clock wait unchanged, while the
     /// container, balls, and container panels step aside.
     Paused,
+    /// The arcade container has filled. The run is frozen with its final state
+    /// still visible while the failure sound plays, before the summary opens.
+    Failing,
     /// The container is full and the run is done: the summary is up.
     Over,
 }
@@ -76,9 +82,17 @@ pub fn set(world: &mut World, phase: Run) {
         return;
     }
     let leaving_game = matches!(phase, Run::Title | Run::Over)
-        && matches!(before, Run::Playing | Run::Paused | Run::Over);
+        && matches!(
+            before,
+            Run::Playing | Run::Briefing | Run::Paused | Run::Failing | Run::Over
+        );
     if leaving_game {
-        super::cube::reset_container(world);
+        // The failure keeps the final container pose while its sound plays. It
+        // is hidden by the fade before the summary appears, so resetting it
+        // here would visibly snap the losing board just before it goes away.
+        if !(before == Run::Failing && phase == Run::Over) {
+            super::cube::reset_container(world);
+        }
         // The panel that stood over the run was placed in the gameplay rig's
         // frame. Its world pose must not survive into the next interface: the
         // container has just been reset, and the title or summary must be summoned
@@ -121,7 +135,14 @@ pub fn start_run_in(world: &mut World, mode: GameMode) {
     // container in front of them rather than wherever the last one left it — or in a
     // hand still carrying it, so the run never starts on a container behind them.
     super::cube::reset_container(world);
-    set(world, Run::Playing);
+    set(
+        world,
+        if mode == GameMode::Arcade {
+            Run::Briefing
+        } else {
+            Run::Playing
+        },
+    );
     // A run is written down the moment it starts, so *continue* always has the
     // run that is really in progress to offer — a run not a round old yet
     // included — and every round it plays writes it again (see [`save_the_run`]).

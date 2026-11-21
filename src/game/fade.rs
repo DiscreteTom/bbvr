@@ -9,7 +9,9 @@
 //! | Phase | Run | Panel |
 //! | --- | --- | --- |
 //! | Playing | drawn | — |
+//! | Briefing | — | the arcade objective, in the run's place |
 //! | Paused | — | the pause menu, in the run's place |
+//! | Failing | drawn | — |
 //! | Title, Over | — | the menu, or the summary, in its place |
 //!
 //! **The pause menu takes the run's place.** The run is held exactly where the
@@ -140,9 +142,13 @@ fn targets(phase: flow::Run) -> (f32, f32) {
     match phase {
         // The run, with nothing over it.
         flow::Run::Playing => (1.0, 0.0),
-        // A menu is the whole interface, and the run has stepped aside. A paused
-        // run keeps its state, but not its drawing.
-        flow::Run::Paused | flow::Run::Title | flow::Run::Over => (0.0, 1.0),
+        // A menu is the whole interface, and the run has stepped aside. A
+        // briefing or paused run keeps its state, but not its drawing.
+        flow::Run::Briefing | flow::Run::Paused | flow::Run::Title | flow::Run::Over => (0.0, 1.0),
+        // The failed board stays visible while its loss sound plays. Once the
+        // summary opens, the phase becomes `Over` and the normal two-layer fade
+        // clears the run before bringing the summary in.
+        flow::Run::Failing => (1.0, 0.0),
     }
 }
 

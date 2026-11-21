@@ -74,6 +74,8 @@ pub enum Key {
     },
     /// The one-line instruction under the BBVR title blocks.
     MenuHint,
+    /// The loss condition shown before a new arcade run.
+    ArcadeObjective,
     /// The warning a refused trigger wears on the gun's readout — why the shot
     /// did not happen — one key per way the container refuses a shot.
     RefusedOutside,
@@ -219,6 +221,10 @@ impl I18nKey<Language> for Key {
             Key::MenuHint => match locale {
                 En => Cow::Borrowed("- PRESS THE TRIGGER TO FIRE -"),
                 Zh => Cow::Borrowed("- 按下扳机键开火 -"),
+            },
+            Key::ArcadeObjective => match locale {
+                En => Cow::Borrowed("DON'T LET THE BLOCKS FILL THE CONTAINER!"),
+                Zh => Cow::Borrowed("不要让方块填满容器！"),
             },
             Key::RefusedOutside => match locale {
                 En => Cow::Borrowed("SHOT REFUSED — AIM INTO THE CONTAINER"),
@@ -647,7 +653,7 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 86] = [
+    const ALL: [Key; 87] = [
         Key::Controls,
         Key::ContainerFill,
         Key::Readout { round: 3, secs: 83 },
@@ -662,6 +668,7 @@ mod tests {
             round: false,
         },
         Key::MenuHint,
+        Key::ArcadeObjective,
         Key::RefusedOutside,
         Key::RefusedInside,
         Key::ArcadeMode,

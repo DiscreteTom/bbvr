@@ -255,8 +255,9 @@ itself: the container's free cells are visible, and they are the run's clock.
 
 There is no extra warning and no countdown: the container filling is the one signal,
 and it is the same one the player has been reading all run. When it is full, the
-cube stops. The light drops, the sound cuts to nothing, and the field freezes.
-Then the summary appears.
+cube stops taking input. The light drops, the field freezes, and one failure
+sound plays. The final board holds for a beat, fades out, and then the summary
+fades in.
 
 The summary is summoned in front of the player and then left standing in the
 world. It does not ride the head: looking around does not carry it along, so the

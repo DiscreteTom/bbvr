@@ -151,10 +151,6 @@ impl Default for Sfx {
 /// but which the player hears all the same.
 pub fn play(world: &mut World, events: &[Event], walls: &[WallHit]) {
     let now = sound_clock(world);
-    let lost = world
-        .get_resource::<Game>()
-        .map(|game| game.0.state == crate::sim::State::Lost)
-        .unwrap_or(false);
     let mut queued: Vec<Play> = Vec::new();
 
     {
@@ -236,13 +232,7 @@ pub fn play(world: &mut World, events: &[Event], walls: &[WallHit]) {
                 }
                 Event::RoundEnded { dealt_damage, .. } => {
                     sfx.chain = 0;
-                    if lost {
-                        queued.push(Play::Flat {
-                            clip: sfx.loss.clone(),
-                            volume: Volume::Decibels(-4.0),
-                            speed: 1.0,
-                        });
-                    } else if !dealt_damage {
+                    if !dealt_damage {
                         // A round that took nothing off a block gets one flat
                         // tone on top of whatever it bounced off. No penalty and
                         // no other signal: the player reads it as a misfire of
@@ -301,6 +291,18 @@ pub fn play(world: &mut World, events: &[Event], walls: &[WallHit]) {
             }
         }
     }
+}
+
+/// Play the arcade failure voice once, when the full container starts its loss
+/// sequence.
+pub(crate) fn play_loss(world: &mut World) {
+    let Some(clip) = world.get_resource::<Sfx>().map(|sfx| sfx.loss.clone()) else {
+        return;
+    };
+    world.spawn((
+        AudioStreamPlayer::new(clip),
+        settings(Volume::Decibels(-4.0), 1.0),
+    ));
 }
 
 /// Start a new frame's shared impact-voice budget.
@@ -544,6 +546,20 @@ mod tests {
             impacts_at(&mut world),
             vec![home],
             "the catch is heard where the ball reached the gun"
+        );
+    }
+
+    #[test]
+    fn a_failed_run_plays_the_loss_voice() {
+        let mut world = audio_world();
+
+        play_loss(&mut world);
+
+        let mut players = QueryState::<&AudioStreamPlayer>::new(&mut world);
+        assert_eq!(
+            players.iter(&world).count(),
+            1,
+            "the failure sequence starts one flat loss voice"
         );
     }
 

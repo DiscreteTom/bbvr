@@ -220,6 +220,10 @@ pub const FACE_BUTTON_HOLD_SECS: f32 = 0.60;
 /// out going first and the one coming in after it. A pause, a run starting, or
 /// a run returning to the title therefore takes twice this end to end.
 pub const FADE_SECS: f32 = 0.16;
+/// How long the arcade objective stays fully visible before the run fades in.
+pub const ARCADE_INTRO_HOLD_SECS: f32 = 3.0;
+/// How long the failed board stays visible while the loss sound plays.
+pub const LOSS_HOLD_SECS: f32 = 1.0;
 /// How fast a thumbstick turns the container, radians per second at a full push in
 /// one axis. Both sticks turn it, and doing the same on both is capped at a
 /// full push, so this is the top rate however they are worked.
