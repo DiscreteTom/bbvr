@@ -18,7 +18,7 @@ channels, so a hit is never missed.
 | --- | --- |
 | Surface | The struck block flashes |
 | Flash | A flash at the impact point |
-| Score flight | A block-coloured cube leaves each block hit and flies to the first room panel |
+| Score flight | A block-coloured cube leaves each block hit and flies to the run panel above the room |
 | Break burst | A short radial spray of sparks where a block loses its last hit point |
 | Sound | A material-specific impact, pitch rising with the chain |
 
@@ -105,10 +105,10 @@ player has to be able to tell before they pull, not only after.
 - A refused pull still makes a sound — the growth's knock — so a player who
   pulls without watching the line hears that no shot happened rather than
   hearing a shot go somewhere.
-- A refused pull also says *why* on the information panel: the round line gives
-  way for a moment to a short line naming the refusal — aiming into the room, or
-  taking the gun back out of it — and then comes back. The red line answers a
-  look; the warning answers a pull.
+- A refused pull also says *why* on the operation panel below the room: the
+  controls give way for a moment to a short line naming the refusal — aiming
+  into the room, or taking the gun back out of it — and then come back. The red
+  aim line answers a look; the warning answers a pull.
 
 ## Devices
 
@@ -306,29 +306,29 @@ the list of the runs it is measured by.
   gun, together with its catch feedback, showing the temporary `+1` before it
   joins the next round's magazine. The remaining side counts down one ball at a
   time as the stream leaves and back up as each ball is caught.
-- Two stacked panels above the cube room share one camera-facing plane. The
-  information panel is on top; the wide, compressed score strip is below it and
-  carries only score and smashed blocks. The player's hands carry no UI, so that
+- One run panel above the cube carries the round, timer, score, smashed-block
+  count and room fill. A second operation panel below the cube carries the
+  controls and refusal messages. The player's hands carry no UI, so that
   interface stays with the object being played rather than moving with either
   controller.
-- The score strip writes `SCORE N` and `SMASHED N` with separate `+M` gain
-  labels beside them on one line once the current round has earned either
-  value: `N` is the standing total and `M` is the current round's displayed
+- The run panel writes `ROUND N    TIME M:SS` on its first row, then `SCORE N`
+  and `SMASHED N` with separate `+M` gain labels beside them, with room fill
+  below. `N` is the standing total and `M` is the current round's displayed
   gain. When the round ends, the next aiming phase hides the gains and shows the
-  run's score and smashed-block totals until the next round first earns
-  something. The stack starts on the sphere circumscribing the cube and turns
-  square-on to the camera instead of inheriting the room's rotation.
+  run totals until the next round first earns something. The run panel touches
+  the top of the sphere circumscribing the cube, the operation panel touches its
+  bottom, and each turns square-on to the camera instead of inheriting the
+  room's rotation.
 - The panels' slate is 92% opaque in both views, so passthrough cannot soften
-  the contrast around the glyphs. They are deliberately thin: the two round
-  values share one line on the score strip, while the run's round, timer, fill
-  and controls are on the information panel above.
+  the contrast around the glyphs. The run panel is compact enough to keep the
+  five run values together; the controls get their own panel below the room.
 - Every hit point taken off a block by a ball or a laser starts a small cube in
   that block's colour on the visible side of the cell. It tumbles, first scales
-  up, then scales down and fades while flying to the first panel. Its lit PBR
+  up, then scales down and fades while flying to the run panel. Its lit PBR
   material matches the field's blocks; only its alpha changes for the fade. The
   panel holds that point back until the cube lands, then adds one to its
   displayed score and, for a destroying hit, one to smashed blocks. It pulses
-  the score `+M` and the score strip's background up and back down; a destroying
+  the score `+M` and the run panel's background up and back down; a destroying
   hit also pulses the smashed-block `+M`, while a score-only hit leaves that
   label still. The total labels keep a fixed size and position so frequent
   arrivals stay readable. The background grows by a fixed margin on every side,
@@ -342,8 +342,8 @@ the list of the runs it is measured by.
   magazine and no state word. A run has no round limit — it lasts while the room
   has an empty cell — so there is nothing to count down to, and what is left in
   the cube and in the gun is read off the cube and the volley themselves.
-- The information panel carries the game's controls under the fill, in four
-  rows: the trigger fires the gun in hand and the empty hand's trigger takes it;
+- The operation panel below the room carries the game's controls in four rows:
+  the trigger fires the gun in hand and the empty hand's trigger takes it;
   tapping `A`, `B`, `X` or `Y` swaps between the opaque VR view and AR
   passthrough, where the real room shows through around the cube, and holding
   any of them calls every ball of the volley home; the system button's long

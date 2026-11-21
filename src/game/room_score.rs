@@ -1,10 +1,11 @@
-//! The two run panels above the room.
+//! The run information above the room and operation prompt below it.
 //!
-//! The first carries only the round's score and smashed-block count. The second
-//! carries the round number, run timer, room fill, controls and refusal
-//! warnings. Both stay on the world-space vertical above the room centre while
-//! turning square-on to the camera. Only the two `+M` labels pulse when a
-//! flying block arrives; the panels and their total labels stay fixed.
+//! One panel carries the round number, run timer, room fill, score and
+//! smashed-block count. A second, smaller panel below the room carries the
+//! controls and the refusal message that briefly replaces them. Both sit on the
+//! sphere circumscribing the room and turn square-on to the camera. Only the
+//! two `+M` labels grow when a flying block arrives; the merged panel wears a
+//! matching background pulse while its total labels stay fixed.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{I18nKey, ProgressBar, UiText, Vec3};
@@ -12,8 +13,8 @@ use draclyn::{I18nKey, ProgressBar, UiText, Vec3};
 use crate::game::components::Game;
 use crate::game::i18n::{self, Key};
 use crate::game::tuning::{
-    ROOM_INFO_NOTICE_COLOR, ROOM_INFO_NOTICE_SECS, ROOM_PANEL_TEXT_COLOR,
-    ROOM_STATS_PULSE_MIN_GAP_SECS, ROOM_STATS_PULSE_PEAK, ROOM_STATS_PULSE_SECS,
+    ROOM_PANEL_TEXT_COLOR, ROOM_PROMPT_NOTICE_COLOR, ROOM_PROMPT_NOTICE_SECS,
+    ROOM_STAT_PULSE_MIN_GAP_SECS, ROOM_STAT_PULSE_PEAK, ROOM_STAT_PULSE_SECS,
 };
 use crate::sim::options::Language;
 use crate::sim::tuning::ROOM_CAPACITY;
@@ -21,15 +22,18 @@ use crate::sim::{Event, Refusal, Sim};
 
 mod layout;
 
-/// The two world panels above the room and the labels they write.
+/// The merged run panel, the operation prompt, and the labels they write.
 #[derive(Resource, Clone, Copy, Debug)]
 pub struct RoomScore {
-    /// The first panel, carrying only score and smashed blocks.
-    pub stats_root: Entity,
-    /// The score strip's fixed background.
-    pub stats_panel: Entity,
-    /// The second panel, carrying every other run message.
-    pub info_root: Entity,
+    /// The room the panels belong to.
+    pub room: Entity,
+    /// The merged run panel above the room.
+    pub hud_root: Entity,
+    /// The merged panel's background.
+    pub hud_panel: Entity,
+    /// The controls and refusal panel below the room.
+    pub prompt_root: Entity,
+    pub prompt_panel: Entity,
     pub score_text: Entity,
     pub score_gain_text: Entity,
     pub smashed_text: Entity,
@@ -52,7 +56,7 @@ struct Notice {
     left: f32,
 }
 
-/// The information panel's round line.
+/// The merged panel's round line.
 pub fn readout(sim: &Sim, language: Language) -> String {
     Key::Readout {
         round: sim.round,
@@ -121,9 +125,11 @@ pub fn stats(sim: &Sim, shown_score: u64, shown_smashed: u64, language: Language
 pub fn spawn(world: &mut World, room: Entity) -> RoomScore {
     let panels = layout::spawn(world, room);
     RoomScore {
-        stats_root: panels.stats_root,
-        stats_panel: panels.stats_panel,
-        info_root: panels.info_root,
+        room,
+        hud_root: panels.hud_root,
+        hud_panel: panels.hud_panel,
+        prompt_root: panels.prompt_root,
+        prompt_panel: panels.prompt_panel,
         score_text: panels.score_text,
         score_gain_text: panels.score_gain_text,
         smashed_text: panels.smashed_text,
@@ -140,7 +146,7 @@ pub fn spawn(world: &mut World, room: Entity) -> RoomScore {
     }
 }
 
-/// Write this frame's values, the information message, and both panel poses.
+/// Write this frame's values, the prompt, and both panel poses.
 pub fn update(world: &mut World, dt: f32) {
     let Some(panel) = world.get_resource::<RoomScore>().copied() else {
         return;
@@ -169,17 +175,25 @@ pub fn update(world: &mut World, dt: f32) {
             progress_text.content = progress_content;
         }
     }
-    let notice = tick_notice(world, dt);
-    let content = match notice {
-        Some(key) => key.tr(language).into_owned(),
-        None => readout(&world.resource::<Game>().0, language),
-    };
-    let colour = if notice.is_some() {
-        ROOM_INFO_NOTICE_COLOR
-    } else {
-        ROOM_PANEL_TEXT_COLOR
-    };
+    let readout_content = readout(&world.resource::<Game>().0, language);
     if let Some(mut text) = world.get_mut::<UiText>(panel.readout) {
+        if text.content != readout_content {
+            text.content = readout_content;
+        }
+        if text.color != Some(ROOM_PANEL_TEXT_COLOR) {
+            text.color = Some(ROOM_PANEL_TEXT_COLOR);
+        }
+    }
+    let notice = tick_notice(world, dt);
+    let content = notice
+        .map(|key| key.tr(language).into_owned())
+        .unwrap_or_else(|| Key::Controls.tr(language).into_owned());
+    let colour = if notice.is_some() {
+        ROOM_PROMPT_NOTICE_COLOR
+    } else {
+        crate::game::tuning::ROOM_PROMPT_COLOR
+    };
+    if let Some(mut text) = world.get_mut::<UiText>(panel.controls) {
         if text.content != content {
             text.content = content;
         }
@@ -203,7 +217,7 @@ pub fn update(world: &mut World, dt: f32) {
     layout::place(world, panel, score_pulse, smashed_pulse);
 }
 
-/// Take a refused trigger as a warning on the information panel.
+/// Take a refused trigger as a warning on the operation prompt.
 pub fn refuse(world: &mut World, reason: Refusal) {
     let key = match reason {
         Refusal::Inside => Key::RefusedInside,
@@ -214,11 +228,11 @@ pub fn refuse(world: &mut World, reason: Refusal) {
     };
     panel.notice = Some(Notice {
         key,
-        left: ROOM_INFO_NOTICE_SECS,
+        left: ROOM_PROMPT_NOTICE_SECS,
     });
 }
 
-/// Answer the frame's last refused trigger on the information panel.
+/// Answer the frame's last refused trigger on the operation prompt.
 pub fn on_events(world: &mut World, events: &[Event]) {
     let mut refusal = None;
     for event in events {
@@ -245,13 +259,13 @@ fn tick_notice(world: &mut World, dt: f32) -> Option<Key> {
     None
 }
 
-/// Where a flying block lands: the bottom-centre of the first panel.
+/// Where a flying block lands: the bottom-centre of the merged run panel.
 pub(crate) fn anchor(world: &World) -> Option<Vec3> {
     layout::anchor(world)
 }
 
 /// Hold one block-hit point and, for a destroying hit, its smashed block back
-/// until the flying block reaches the first panel.
+/// until the flying block reaches the merged run panel.
 pub(crate) fn begin_score(world: &mut World, destroyed: bool) {
     if let Some(mut panel) = world.get_resource_mut::<RoomScore>() {
         panel.pending_score = panel.pending_score.saturating_add(1);
@@ -284,7 +298,7 @@ pub(crate) fn reset_pending(world: &mut World) {
 }
 
 fn request_pulse(elapsed: &mut Option<f32>) {
-    if elapsed.is_none_or(|elapsed| elapsed >= ROOM_STATS_PULSE_MIN_GAP_SECS) {
+    if elapsed.is_none_or(|elapsed| elapsed >= ROOM_STAT_PULSE_MIN_GAP_SECS) {
         *elapsed = Some(0.0);
     }
 }
@@ -305,17 +319,17 @@ fn advance_pulse(slot: &mut Option<f32>, dt: f32) -> f32 {
     };
     *elapsed += dt;
     let elapsed = *elapsed;
-    let progress = (elapsed / ROOM_STATS_PULSE_SECS).clamp(0.0, 1.0);
+    let progress = (elapsed / ROOM_STAT_PULSE_SECS).clamp(0.0, 1.0);
     if progress >= 1.0 {
         *slot = None;
         return 1.0;
     }
     let peak_at = 0.3;
     if progress < peak_at {
-        1.0 + (ROOM_STATS_PULSE_PEAK - 1.0) * smooth(progress / peak_at)
+        1.0 + (ROOM_STAT_PULSE_PEAK - 1.0) * smooth(progress / peak_at)
     } else {
-        ROOM_STATS_PULSE_PEAK
-            + (1.0 - ROOM_STATS_PULSE_PEAK) * smooth((progress - peak_at) / (1.0 - peak_at))
+        ROOM_STAT_PULSE_PEAK
+            + (1.0 - ROOM_STAT_PULSE_PEAK) * smooth((progress - peak_at) / (1.0 - peak_at))
     }
 }
 

@@ -153,31 +153,30 @@ Two comparisons should be available: total score, and damage dealt in a single
 round. The second is the one experienced players will chase, because it is the
 one number that says whether the volley was any good.
 
-The run's top interface has two stacked panels. The lower, wide score strip
-shows only **score** and **smashed blocks**; the information panel above it
-carries the round, timer, room fill, controls and refusal messages. Once the
-current round has earned a score or smashed a block, the score strip shows both
-standing totals and their round gains on one line: `SCORE 100` followed by a
-separate `+123`, beside `SMASHED 20` followed by a separate `+8`. When the round
-ends, the next aiming phase hides the gains and shows the run totals until that
-round first earns something. Smashed blocks are a count for reading the run;
-they do not award score, so the destroying hit still scores only one point for
-the hit point it removed.
+The run's information is one panel above the room: the round and timer on the
+first row, **score** and **smashed blocks** with their round gains on the second,
+and the room-fill bar below them. Once the current round has earned a score or
+smashed a block, the panel shows both standing totals and their round gains:
+`SCORE 100` followed by a separate `+123`, beside `SMASHED 20` followed by a
+separate `+8`. When the round ends, the next aiming phase hides the gains and
+shows the run totals until that round first earns something. Smashed blocks are
+a count for reading the run; they do not award score, so the destroying hit
+still scores only one point for the hit point it removed. Controls and refusal
+messages live in a separate panel below the room.
 
 Each hit point taken off a block makes a small cube in that block's colour at
-its cell. The cube tumbles, grows, shrinks as it flies to the first panel, and
+its cell. The cube tumbles, grows, shrinks as it flies to the run panel, and
 releases its point into the displayed score only when it arrives. The one cube
 for a destroying hit also releases the smashed-block count, so the panel never
 counts a break before its visible shard has landed. Hits that arrive together
 therefore count one point at a time rather than making the panel jump ahead of
-the feedback. Each arrival gives the score gain and the score strip's background
+the feedback. Each arrival gives the score gain and the run panel's background
 a short grow-then-settle pulse. A destroying hit also pulses the smashed-block
-gain; a hit that only scores leaves it still. The total labels and the
-information panel stay still. The background expands by an equal margin on every
-side rather than by a percentage, so its 13:1 proportions do not exaggerate the
-horizontal growth. A new pulse can restart at most 30 times per second, so a
-fast stream of points updates the numbers without resetting the scale more often
-than the display can show.
+gain; a hit that only scores leaves it still. The total labels and the operation
+panel stay still. The run panel's background expands by an equal margin on every
+side rather than by a percentage. A new pulse can restart at most 30 times per
+second, so a fast stream of points updates the numbers without resetting the
+scale more often than the display can show.
 
 ## The arcade leaderboard
 

@@ -122,8 +122,7 @@ pub(crate) fn spawn_for_block_hit(
     }
     let Some(room) = world
         .get_resource::<super::room_score::RoomScore>()
-        .and_then(|score| world.get::<ChildOf>(score.stats_root))
-        .map(|parent| parent.0)
+        .map(|score| score.room)
     else {
         return;
     };
