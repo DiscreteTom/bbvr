@@ -231,7 +231,6 @@ fn handle_events(world: &mut World, walls: &[super::touches::WallHit]) {
     super::audio::begin_frame(world);
     super::effects::on_events(world, &events);
     super::audio::play(world, &events, walls);
-    super::wall_fx::on_hits(world, walls);
     // A refused trigger is answered on the room panel as well as in the sound:
     // this is what turns the red aim line into a reason the player can read.
     super::room_score::on_events(world, &events);
@@ -376,7 +375,6 @@ fn sync_faces(world: &mut World) {
             }
         }
     }
-    super::wall_fx::paint(world);
 }
 
 /// Point the aim line at whatever is under it, and let the barrel kick back.

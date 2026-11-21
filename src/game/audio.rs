@@ -466,10 +466,7 @@ mod tests {
     fn a_wall_bounce_plays_an_impact_where_the_ball_struck() {
         let mut world = audio_world();
         let at = Vec3::new(0.4, 0.0, 0.42);
-        let hit = WallHit {
-            face: crate::sim::Face::PosZ,
-            at,
-        };
+        let hit = WallHit { at };
 
         play(&mut world, &[], std::slice::from_ref(&hit));
 
@@ -560,7 +557,6 @@ mod tests {
         play_impact(&mut world, Vec3::X, false);
         let walls: Vec<WallHit> = (0..10)
             .map(|i| WallHit {
-                face: crate::sim::Face::PosZ,
                 at: Vec3::new(i as f32 * 0.01, 0.0, 0.4),
             })
             .collect();

@@ -31,17 +31,6 @@ pub const FACE_RIBS: i32 = 2;
 /// Alpha of a closed face's glass, and of the window's own.
 pub const CAGE_GLASS_ALPHA: f32 = 0.30;
 pub const WINDOW_GLASS_ALPHA: f32 = 0.08;
-/// The cool tint and peak values a closed face wears when a ball strikes it.
-///
-/// The flash stays translucent so the field behind it remains readable while
-/// the struck wall announces itself.
-pub const WALL_IMPACT_COLOR: Color = Color::rgb(0.36, 0.48, 0.66);
-pub const WALL_IMPACT_GLASS_ALPHA: f32 = 0.10;
-/// Peak tinted emission on a struck wall's frame and ribs. The glass carries the
-/// face-sized read; these narrow pieces stay below full white so the flash
-/// remains an impact rather than becoming a glare in the headset.
-pub const WALL_IMPACT_FRAME_GLOW: f32 = 0.0875;
-pub const WALL_IMPACT_RIB_GLOW: f32 = 0.05;
 
 /// Where the room sits when it is put back in front of the player, relative to
 /// their own eye: a little over a metre out, and below the eye line, so it is

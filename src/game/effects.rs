@@ -69,7 +69,6 @@ pub fn update(world: &mut World, dt: f32) {
     // in step.
     super::laser_fx::update(world, dt);
     flashes_and_markers(world, dt);
-    super::wall_fx::update(world, dt);
     super::break_fx::update(world, dt);
     super::muzzle_fx::update(world, dt);
     super::flight::update(world, dt);

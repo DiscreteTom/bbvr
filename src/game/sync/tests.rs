@@ -287,6 +287,48 @@ fn the_window_is_the_face_that_reads_as_open() {
     }
 }
 
+/// A ball bouncing off the room is heard but leaves every face looking exactly
+/// as it did. The room itself must not flash in the headset.
+#[test]
+fn a_wall_bounce_does_not_change_the_room_faces() {
+    let (mut world, pairs) = world_with_faces();
+    world.insert_resource(Game(crate::sim::Sim::new(1)));
+    world.insert_resource(crate::game::audio::Sfx::new());
+    sync_faces(&mut world);
+    let look = |world: &World| {
+        pairs
+            .iter()
+            .map(|(glass, rib, frame)| {
+                let glass = world.get::<Mesh3D>(*glass).expect("glass");
+                let rib = world.get::<Transform>(*rib).expect("rib");
+                let frame = world.get::<Mesh3D>(*frame).expect("frame");
+                (
+                    glass.color,
+                    glass.emissive,
+                    frame.color,
+                    frame.emissive,
+                    rib.scale,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    let before = look(&world);
+
+    handle_events(
+        &mut world,
+        &[crate::game::touches::WallHit {
+            at: Vec3::new(0.12, -0.08, 0.4),
+        }],
+    );
+    sync_faces(&mut world);
+
+    assert_eq!(
+        look(&world),
+        before,
+        "a wall bounce changes no glass, frame or rib"
+    );
+}
+
 /// Whether the view is drawing this entity.
 fn shown(world: &World, entity: Entity) -> bool {
     !matches!(
