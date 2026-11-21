@@ -236,6 +236,9 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   interface coordinates and never inherit the turn the container had during
   play. A pause keeps the live run's state exactly as it was, but hides its
   drawing.
+- A failed run's key light is restored to its authored energy and colour when
+  the title is summoned. The dim failure light belongs to the failed board, not
+  to the menu that follows it.
 - The panel stands where the interface stands (see
   [What the menu does with the container](#what-the-menu-does-with-the-container)), and a
   run being played lets that place go — so the first pause of a run puts the

@@ -125,6 +125,11 @@ pub(crate) fn begin_summary(world: &mut World) {
 pub(crate) fn finish_handover(world: &mut World) {
     match get(world) {
         Run::ReturningToTitle => {
+            // The title is a fresh interface, not the failed run's final frame.
+            // The failure beat drops the key light; restore its authored energy
+            // and colour before the play-space reset rebuilds the title against
+            // the player.
+            super::sync::restore_the_container(world);
             reset_for_interface(world);
             set(world, Run::Title);
         }

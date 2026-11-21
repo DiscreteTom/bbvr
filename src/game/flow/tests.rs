@@ -11,7 +11,7 @@ use crate::game::spawn::{CubeParts, FaceParts};
 use crate::game::tuning::CUBE_HOME_OFFSET;
 use crate::sim::{BallType, RunSave};
 use draclyn::ecs::prelude::World;
-use draclyn::{Quat, Transform, Vec3};
+use draclyn::{Light3D, Quat, RenderEnvironment, Transform, Vec3};
 
 /// A world with the things a flow transition touches and nothing that draws.
 fn world() -> World {
@@ -103,6 +103,61 @@ fn leaving_the_game_waits_for_the_interface_seam_to_reset_the_container() {
         Quat::from_rotation_y(crate::game::cube::yaw_of(head.rotation))
             * CubePose::default().rotation,
         "the menu does not inherit the game container's rotation"
+    );
+}
+
+#[test]
+fn returning_to_the_title_restores_the_key_light_frame_and_state() {
+    let container = CubePose {
+        translation: Vec3::new(0.2, 1.1, -0.5),
+        rotation: Quat::from_rotation_y(1.4) * Quat::from_rotation_x(-0.3),
+        ..Default::default()
+    };
+    let (mut world, _head) = world_with_a_container(container);
+    let origin = world.resource::<RigRefs>().origin;
+    let light = world
+        .spawn((
+            Transform::default(),
+            Light3D {
+                energy: crate::game::tuning::LOSS_LIGHT_ENERGY,
+                color: crate::game::tuning::LOSS_LIGHT_COLOR,
+                ..Default::default()
+            },
+        ))
+        .id();
+    world.resource_mut::<RigRefs>().light = light;
+    world.insert_resource(RenderEnvironment {
+        rotation: Quat::from_rotation_y(2.0),
+        ..Default::default()
+    });
+
+    set(&mut world, Run::Playing);
+    set(&mut world, Run::Failing);
+    set(&mut world, Run::Over);
+    begin_return_to_title(&mut world);
+    finish_handover(&mut world);
+
+    assert_eq!(get(&world), Run::Title);
+    let key = world.get::<Light3D>(light).expect("the key light");
+    assert_eq!(key.energy, crate::game::tuning::KEY_LIGHT_ENERGY);
+    assert_eq!(key.color, crate::game::tuning::KEY_LIGHT_COLOR);
+
+    let rig = *world.get::<Transform>(origin).expect("the play-space rig");
+    let lamp = *world
+        .get::<Transform>(light)
+        .expect("the key light transform");
+    let light_frame = rig.rotation * lamp.rotation;
+    let authored = CubePose::default().rotation.inverse();
+    assert!(
+        light_frame.dot(authored).abs() > 1.0 - 1e-5,
+        "the light's relative frame did not return to its opening pose: \
+         {light_frame:?} against {authored:?}"
+    );
+    let environment = world.resource::<RenderEnvironment>();
+    assert!(
+        environment.rotation.dot(authored).abs() > 1.0 - 1e-5,
+        "the environment frame did not return to its opening pose: {:?}",
+        environment.rotation
     );
 }
 

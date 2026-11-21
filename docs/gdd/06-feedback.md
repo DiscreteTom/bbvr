@@ -281,7 +281,9 @@ the list of the runs it is measured by.
   one player-relative basis instead of mixing a moving key with a container-fixed
   fill.
 - The light carries the run's state as much as its look: it is steady while the
-  run lasts, and it drops when the field runs out of container.
+  run lasts, and it drops when the field runs out of container. Returning to the
+  title restores the key light's authored energy and colour at the interface
+  seam, so the menu is lit exactly like it was when the app opened.
 
 ## What the player reads
 
