@@ -217,8 +217,8 @@ impl I18nKey<Language> for Key {
                 }
             }
             Key::MenuHint => match locale {
-                En => Cow::Borrowed("- PRESS THE TRIGGER TO FIRE THE BALL -"),
-                Zh => Cow::Borrowed("- 按下扳机键发射小球 -"),
+                En => Cow::Borrowed("- PRESS THE TRIGGER TO FIRE -"),
+                Zh => Cow::Borrowed("- 按下扳机键开火 -"),
             },
             Key::RefusedOutside => match locale {
                 En => Cow::Borrowed("SHOT REFUSED — AIM INTO THE CONTAINER"),
@@ -792,6 +792,15 @@ mod tests {
                 "{key:?} still calls the play space a room: {text}"
             );
         }
+    }
+
+    #[test]
+    fn the_menu_hint_names_the_trigger_action() {
+        assert_eq!(
+            Key::MenuHint.tr(Language::En),
+            "- PRESS THE TRIGGER TO FIRE -"
+        );
+        assert_eq!(Key::MenuHint.tr(Language::Zh), "- 按下扳机键开火 -");
     }
 
     /// The two tables are different where they should be: a key that reads the
