@@ -63,7 +63,7 @@ fn a_pause_is_a_live_run_that_is_not_being_played() {
 }
 
 #[test]
-fn leaving_the_game_resets_the_container_pose_for_the_menu() {
+fn leaving_the_game_waits_for_the_interface_seam_to_reset_the_container() {
     let container = CubePose {
         translation: Vec3::new(0.9, 0.7, 0.4),
         rotation: Quat::from_rotation_y(2.0),
@@ -83,7 +83,16 @@ fn leaving_the_game_resets_the_container_pose_for_the_menu() {
         "the pause keeps the container the run was using"
     );
 
-    set(&mut world, Run::Title);
+    begin_return_to_title(&mut world);
+    assert_eq!(get(&world), Run::ReturningToTitle);
+    assert_eq!(
+        world.resource::<CubePose>().rotation,
+        container.rotation,
+        "the old gameplay pose survives the pause menu's fade"
+    );
+
+    finish_handover(&mut world);
+    assert_eq!(get(&world), Run::Title);
     let reset = *world.resource::<CubePose>();
     assert!(
         (reset.translation - container_in_front_of(head)).length() < 1e-4,
@@ -98,23 +107,24 @@ fn leaving_the_game_resets_the_container_pose_for_the_menu() {
 }
 
 #[test]
-fn ending_the_game_resets_the_container_before_the_summary() {
+fn the_failed_board_keeps_its_pose_until_the_summary_handover() {
     let container = CubePose {
         translation: Vec3::new(0.2, 1.1, -0.5),
         rotation: Quat::from_rotation_y(1.4),
         ..Default::default()
     };
-    let (mut world, head) = world_with_a_container(container);
+    let (mut world, _head) = world_with_a_container(container);
 
     set(&mut world, Run::Playing);
-    set(&mut world, Run::Over);
+    set(&mut world, Run::Failing);
+    begin_summary(&mut world);
 
-    let reset = *world.resource::<CubePose>();
-    assert!((reset.translation - container_in_front_of(head)).length() < 1e-4);
+    assert_eq!(get(&world), Run::AwaitingSummary);
+    let waiting = *world.resource::<CubePose>();
     assert_eq!(
-        reset.rotation,
-        Quat::from_rotation_y(crate::game::cube::yaw_of(head.rotation))
-            * CubePose::default().rotation
+        (waiting.translation, waiting.rotation),
+        (container.translation, container.rotation),
+        "the container is reset only after the failed board has faded"
     );
 }
 

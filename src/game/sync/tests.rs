@@ -14,6 +14,8 @@ use draclyn::{
     UiPointers, Vec2,
 };
 
+mod laser_tests;
+
 fn gun_at(origin: Vec3) -> Transform {
     Transform {
         translation: origin,
@@ -524,7 +526,7 @@ fn the_round_that_fills_the_container_starts_the_failure_sequence() {
     world.insert_resource(Meta::default());
     world.insert_resource(UiEvents::default());
     world.insert_resource(UiPointers::default());
-    world.insert_resource(flow::Run::default());
+    world.insert_resource(flow::Run::Playing);
     let mut sim = Sim::new(8);
     sim.state = State::Lost;
     sim.score = 2400;
@@ -547,18 +549,16 @@ fn the_round_that_fills_the_container_starts_the_failure_sequence() {
     assert_eq!(flow::get(&world), flow::Run::Failing);
 
     crate::game::loss::update(&mut world, crate::game::tuning::LOSS_HOLD_SECS);
-    assert!(
-        world
-            .resource::<Meta>()
-            .run(crate::sim::GameMode::Arcade)
-            .is_none(),
-        "there is nothing left to continue"
+    assert_eq!(
+        flow::get(&world),
+        flow::Run::AwaitingSummary,
+        "the failed board clears before the summary is built"
     );
-    assert_eq!(flow::get(&world), flow::Run::Over, "the run is over");
     assert!(
-        world.resource::<summary::Summary>().is_open(),
-        "and the summary opens after the failure beat"
+        !world.resource::<summary::Summary>().is_open(),
+        "the summary waits for the container fade"
     );
+    assert_eq!(flow::get(&world), flow::Run::AwaitingSummary);
 }
 
 /// The container a run is picked back up in draws what the save brought back with it.

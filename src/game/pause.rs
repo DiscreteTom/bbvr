@@ -111,9 +111,10 @@ fn continue_run(world: &mut World) {
 /// *continue* still has the run the player was in — as the last round left it,
 /// which is what a save is (see [`super::flow`]).
 fn back_to_menu(world: &mut World) {
-    flow::set(world, Run::Title);
-    // This is a phase change rather than a page change: the title takes the
-    // pause panel's place while the run fades out from under both.
+    // Keep the gameplay pose until the pause menu has completely faded. The
+    // fade then resets the container and lets the title menu be built in the
+    // resulting play-space frame.
+    flow::begin_return_to_title(world);
     close(world);
     log::debug!("back to the main menu from a pause");
 }

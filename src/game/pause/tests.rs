@@ -53,6 +53,22 @@ fn click(world: &mut World, entity: Entity) {
     update(world);
 }
 
+/// Drive the pause-to-title handover through its fade. The transition finishes
+/// at the transparent seam, after which the main menu is allowed to be built.
+fn finish_return_to_title(world: &mut World) {
+    let mut frames = 0;
+    while get(world) == Run::ReturningToTitle {
+        assert!(
+            !menu::is_open(world),
+            "the title waits until the pause menu has faded"
+        );
+        crate::game::fade::update(world, 1.0 / 90.0);
+        frames += 1;
+        assert!(frames < 1000, "the pause menu reaches the title seam");
+    }
+    assert_eq!(get(world), Run::Title, "the handover reaches the title");
+}
+
 /// The left controller's menu button, pressed this frame.
 fn press_the_menu_button(world: &mut World) {
     let mut input = XrControllerInput::default();
@@ -220,6 +236,18 @@ fn main_menu_leaves_the_run_and_goes_back_to_the_title() {
 
     click(&mut app.world, out);
 
+    assert_eq!(
+        get(&app.world),
+        Run::ReturningToTitle,
+        "the pause menu fades before the play-space reset"
+    );
+    assert!(
+        !is_open(&app.world),
+        "and the pause menu is no longer interactive"
+    );
+    assert!(!menu::is_open(&app.world), "the title has not appeared yet");
+
+    finish_return_to_title(&mut app.world);
     assert_eq!(get(&app.world), Run::Title, "the game is back at the title");
     assert!(!is_open(&app.world), "and the pause menu is gone");
 
@@ -262,6 +290,7 @@ fn the_title_does_not_reuse_the_pause_menu_pose_after_leaving_the_container() {
     *app.world.get_mut::<Transform>(camera).expect("the camera") = head;
     let out = app.world.resource::<Pause>().menu.expect("the entry");
     click(&mut app.world, out);
+    finish_return_to_title(&mut app.world);
     menu::update(&mut app.world);
 
     let title = {
@@ -289,6 +318,80 @@ fn the_title_does_not_reuse_the_pause_menu_pose_after_leaving_the_container() {
         (title.translation - pause_at.translation).length() > 0.5,
         "the title does not inherit the pause menu's gameplay-container pose"
     );
+}
+
+/// The gameplay rig stays on its old pose for the whole pause fade. Only at the
+/// transparent seam is the container reset, and the title is built after that
+/// reset against the player's interface frame.
+#[test]
+fn main_menu_waits_for_the_pause_to_fade_before_the_pose_reset() {
+    for mode in [crate::sim::GameMode::Arcade, crate::sim::GameMode::Endless] {
+        let mut app = pause_app();
+        app.world
+            .insert_resource(crate::game::components::Game(crate::sim::Sim::with_mode(
+                7,
+                crate::sim::BallType::Standard,
+                mode,
+            )));
+        let gameplay_pose = CubePose {
+            translation: Vec3::new(0.4, 1.0, -0.7),
+            rotation: Quat::from_rotation_y(1.8),
+            ..Default::default()
+        };
+        app.world.insert_resource(gameplay_pose);
+        flow::set(&mut app.world, Run::Playing);
+        press_the_menu_button(&mut app.world);
+        update(&mut app.world);
+        let out = app.world.resource::<Pause>().menu.expect("the entry");
+
+        click(&mut app.world, out);
+        assert_eq!(get(&app.world), Run::ReturningToTitle);
+        assert_eq!(
+            world_pose(&app.world),
+            (gameplay_pose.translation, gameplay_pose.rotation),
+            "{mode:?}: the pause fade still wears the gameplay frame"
+        );
+
+        let mut frames = 0;
+        while get(&app.world) == Run::ReturningToTitle {
+            crate::game::fade::update(&mut app.world, 1.0 / 90.0);
+            frames += 1;
+            assert!(frames < 1000, "the pause menu reaches the title seam");
+            if get(&app.world) == Run::ReturningToTitle {
+                assert_eq!(
+                    world_pose(&app.world),
+                    (gameplay_pose.translation, gameplay_pose.rotation),
+                    "{mode:?}: no visible frame resets the paused container"
+                );
+                assert!(
+                    !menu::is_open(&app.world),
+                    "the title is not built until after the reset"
+                );
+            }
+        }
+
+        let reset = world_pose(&app.world);
+        assert_ne!(
+            reset,
+            (gameplay_pose.translation, gameplay_pose.rotation),
+            "{mode:?}: the seam resets the play-space pose"
+        );
+        assert!(
+            !menu::is_open(&app.world),
+            "and only then may the title open"
+        );
+
+        menu::update(&mut app.world);
+        assert!(
+            menu::is_open(&app.world),
+            "{mode:?}: the main menu fades in from the reset frame"
+        );
+    }
+}
+
+fn world_pose(world: &World) -> (Vec3, Quat) {
+    let pose = world.resource::<CubePose>();
+    (pose.translation, pose.rotation)
 }
 
 /// The pause menu is summoned in front of the player, not where the title's menu

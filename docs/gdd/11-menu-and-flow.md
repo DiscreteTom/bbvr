@@ -48,8 +48,9 @@ player wants before it offers that mode's saved run.
   the aim line until the growth animation has completed.
 - **Failing** is the arcade scatter taking the last empty cell. The final board
   stays visible while one failure sound plays, but the clock and input are
-  already stopped. After a 1 s hold, the container fades out and the summary
-  fades in.
+  already stopped. After a 1 s hold, the container and its panels fade out.
+  Only at the transparent seam is the container reset, after which the summary
+  is built in interface space and fades in.
 - **Paused** is a run held with the **pause menu** in its place. The container,
   field, balls, and run panels are hidden; the held state returns unchanged when
   the player continues (see [The pause menu](#the-pause-menu)).
@@ -137,6 +138,11 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   the same single menu ball, wearing the equipped ball's model, and the first
   cube it crosses activates that one control. A miss flies for 0.5 s and then
   bends home over 0.35 s; a second ball cannot be fired until the first is home.
+- The muzzle laser belongs to the layer currently being shown. It stays hidden
+  through the arcade briefing, fades in with the container when the room starts,
+  and fades out with the room or outgoing menu before the next interface's laser
+  fades in. Returning to the title therefore never cuts from one laser path to
+  the other.
 - The helper-screen laser is always drawn while the trigger is ready. A cube
   under it stops the beam at the cube's surface; with no cube under it, the beam
   continues along the aim direction for the same six-metre reach instead of
@@ -223,9 +229,13 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   was played since that round end is left out of it, exactly as it would be if
   the session had been closed mid-round.
 - Leaving the game for the title, or ending the run at the summary, resets the
-  container's play-space pose before the menu is shown. Menus use their own interface
-  coordinates and never inherit the turn the container had during play. A pause
-  keeps the live run's state exactly as it was, but hides its drawing.
+  container's play-space pose at the transparent seam after the outgoing screen
+  has faded. The pause menu therefore keeps the gameplay frame for its entire
+  fade, and the title menu is built only after the reset. The failed board does
+  the same before the summary is built. Menus and summaries use their own
+  interface coordinates and never inherit the turn the container had during
+  play. A pause keeps the live run's state exactly as it was, but hides its
+  drawing.
 - The panel stands where the interface stands (see
   [What the menu does with the container](#what-the-menu-does-with-the-container)), and a
   run being played lets that place go — so the first pause of a run puts the
@@ -375,9 +385,10 @@ stand is the phase's own word:
   zero opacity where the old one stood, then fades in over the same 0.16 s.
   Closing a helper screen fades it out before the menu level that opened it
   returns the same way. The two screens are never half-drawn over each other.
-  *Main menu* first resets and lets go of the container frame, then summons the
-  title cubes against the player's current frame. The container was already
-  hidden by the pause.
+  *Main menu* first fades the pause or summary out completely. At that invisible
+  seam it resets the container and lets go of the old container frame, then
+  summons and fades in the title cubes against the player's current frame. The
+  same handover applies to both arcade and endless pauses.
 - A panel on its way out is still drawn while it fades, but it is not the
   interface any more: it answers no button, and the menu it is fading into is not
   put up until it has gone. Pausing again in the middle of a fade takes the panel
@@ -400,9 +411,13 @@ stand is the phase's own word:
 - The scatter that fills the container starts the failure beat immediately:
   shooting and the run clock stop, while the final board remains visible and the
   failure sound plays for 0.9 s.
-- After a 1 s hold, the container and its run panels fade out. Only then does the
-  summary fade in, using the same one-layer-at-a-time rule as the other phase
+- After a 1 s hold, the container and its run panels fade out. At the
+  transparent seam the container pose is reset; only then is the summary built
+  and faded in, using the same one-layer-at-a-time rule as the other phase
   changes.
+- Resetting before the summary exists means the panel is placed directly in the
+  player's interface frame and cannot inherit the container's final gameplay
+  rotation.
 - The summary is two columns: the run's numbers on the left and the machine's
   leaderboard on the right, so the run that just finished is read against the
   ones before it. The run is banked onto the board before the panel is drawn.

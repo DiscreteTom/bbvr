@@ -23,7 +23,7 @@ pub(crate) fn begin(world: &mut World) {
     log::info!("arcade failure: the final board holds while its loss sound plays");
 }
 
-/// Advance the failure beat, then open the summary through its two-layer fade.
+/// Advance the failure beat, then clear the failed board before its summary.
 pub fn update(world: &mut World, dt: f32) {
     if flow::get(world) != Run::Failing {
         return;
@@ -41,15 +41,18 @@ pub fn update(world: &mut World, dt: f32) {
     if world.get_resource::<super::summary::Summary>().is_none() {
         return;
     }
-    super::summary::on_run_lost(world);
+    // Keep the board and its gameplay frame visible for the hold, then clear
+    // them first. `fade::update` resets the play space and opens the summary at
+    // the transparent seam.
+    flow::begin_summary(world);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use draclyn::{Camera, Time, Transform, UiEvents, UiPointers};
+    use draclyn::{Camera, Time, Transform, UiEvents, UiPointers, Vec3};
 
-    use crate::game::components::Game;
+    use crate::game::components::{CubePose, Game};
     use crate::game::meta::Meta;
     use crate::sim::{Sim, State};
 
@@ -61,6 +64,11 @@ mod tests {
         world.insert_resource(Meta::default());
         world.insert_resource(UiEvents::default());
         world.insert_resource(UiPointers::default());
+        world.insert_resource(CubePose {
+            translation: Vec3::new(0.6, 1.0, -0.4),
+            rotation: draclyn::Quat::from_rotation_y(1.7),
+            ..Default::default()
+        });
         world.insert_resource(Run::Playing);
         world.insert_resource(crate::game::fade::Fade::settled(&world));
         let mut sim = Sim::new(8);
@@ -92,15 +100,47 @@ mod tests {
         assert_eq!(crate::game::fade::run_alpha(&world), 1.0);
 
         update(&mut world, tuning::LOSS_HOLD_SECS);
+        assert_eq!(
+            flow::get(&world),
+            Run::AwaitingSummary,
+            "the failed board clears before the summary is built"
+        );
+        assert!(
+            !world.resource::<super::super::summary::Summary>().is_open(),
+            "the summary waits for the container fade"
+        );
+
+        let gameplay_rotation = world.resource::<CubePose>().rotation;
+        let mut frames = 0;
+        while crate::game::fade::run_alpha(&world) > 0.0 {
+            assert!(
+                !world.resource::<super::super::summary::Summary>().is_open(),
+                "the summary is not built over the failed board"
+            );
+            assert_eq!(
+                world.resource::<CubePose>().rotation,
+                gameplay_rotation,
+                "the failed board keeps its pose while it fades"
+            );
+            crate::game::fade::update(&mut world, 1.0 / 90.0);
+            frames += 1;
+            assert!(frames < 1000, "the failed board clears");
+        }
+
         assert_eq!(flow::get(&world), Run::Over);
         assert!(
             world.resource::<super::super::summary::Summary>().is_open(),
-            "the summary is ready after the hold"
+            "the summary is built at the transparent seam"
+        );
+        assert_ne!(
+            world.resource::<CubePose>().rotation,
+            gameplay_rotation,
+            "the play-space reset happens before the summary appears"
         );
         assert_eq!(
             crate::game::fade::panel_alpha(&world),
             0.0,
-            "but the summary is still transparent when the container starts to clear"
+            "and the new summary starts its own fade-in from nothing"
         );
     }
 }

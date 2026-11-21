@@ -12,6 +12,7 @@
 //! | Briefing | — | the arcade objective, in the run's place |
 //! | Paused | — | the pause menu, in the run's place |
 //! | Failing | drawn | — |
+//! | AwaitingSummary, ReturningToTitle | — | — |
 //! | Title, Over | — | the menu, or the summary, in its place |
 //!
 //! **The pause menu takes the run's place.** The run is held exactly where the
@@ -25,6 +26,11 @@
 //! same frame — a half-transparent menu over a half-transparent container — and the
 //! middle of it reads as one washed-together double instead of as one thing
 //! leaving and another arriving.
+//!
+//! **A play-space reset waits for the seam.** Leaving a run for the title, or a
+//! failed board for its summary, first fades the outgoing layer to nothing.
+//! Only at that transparent seam does [`flow::finish_handover`] reset the
+//! container; the next interface is then built against the reset player frame.
 //!
 //! **The fade is the two layers' own opacity, not a veil over them.** The
 //! obvious way to cross from one screen to the next — draw a black rectangle
@@ -137,6 +143,26 @@ pub fn panel_alpha(world: &World) -> f32 {
     }
 }
 
+/// How much of the gun's aim line is drawn.
+///
+/// The line belongs to whichever layer is the interface: it is part of the room
+/// while a run is being played or briefed, and part of the panel while the
+/// pause, title, summary, or a handover between them is up. A new arcade run
+/// therefore keeps the line hidden through its briefing, then brings it in with
+/// the room; leaving a run fades it out with the old layer before the next
+/// menu's own laser fades in.
+pub fn aim_line_alpha(world: &World) -> f32 {
+    match flow::get(world) {
+        flow::Run::Playing
+        | flow::Run::Briefing
+        | flow::Run::Failing
+        | flow::Run::AwaitingSummary => run_alpha(world),
+        flow::Run::Paused | flow::Run::Title | flow::Run::ReturningToTitle | flow::Run::Over => {
+            panel_alpha(world)
+        }
+    }
+}
+
 /// What each of the two layers is drawn at in `phase`.
 fn targets(phase: flow::Run) -> (f32, f32) {
     match phase {
@@ -146,9 +172,10 @@ fn targets(phase: flow::Run) -> (f32, f32) {
         // briefing or paused run keeps its state, but not its drawing.
         flow::Run::Briefing | flow::Run::Paused | flow::Run::Title | flow::Run::Over => (0.0, 1.0),
         // The failed board stays visible while its loss sound plays. Once the
-        // summary opens, the phase becomes `Over` and the normal two-layer fade
-        // clears the run before bringing the summary in.
+        // handover begins, the run clears with no panel waiting to replace it;
+        // the summary is built only after the transparent seam.
         flow::Run::Failing => (1.0, 0.0),
+        flow::Run::AwaitingSummary | flow::Run::ReturningToTitle => (0.0, 0.0),
     }
 }
 
@@ -254,6 +281,12 @@ pub fn update(world: &mut World, dt: f32) {
         } else {
             world.resource_mut::<Fade>().leaving.push(root);
         }
+    }
+    // Phase transitions that reset the play space wait for this seam. The old
+    // layer has faded and its entity is gone, so the reset cannot move a visible
+    // pause menu, failed board, or a panel still standing in the gameplay frame.
+    if run_target == 0.0 && panel_target == 0.0 && panel <= 0.0 && run_alpha(world) <= 0.0 {
+        flow::finish_handover(world);
     }
 }
 

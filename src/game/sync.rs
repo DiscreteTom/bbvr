@@ -154,6 +154,13 @@ fn step_aside(world: &mut World) {
         super::fade::apply(world, entity, alpha);
         set_visible(world, entity, alpha > 0.0);
     }
+    // The aim line belongs to the interface rather than the gun model: it is
+    // hidden through the arcade briefing, fades in with the room, and changes
+    // hands to the menu layer during a return to the title.
+    let aim_alpha = super::fade::aim_line_alpha(world);
+    for entity in &refs.aim_line {
+        super::fade::apply(world, *entity, aim_alpha);
+    }
     super::fade::apply(world, refs.gun, gun_alpha);
     set_visible(world, refs.gun, gun_alpha > 0.0);
 }

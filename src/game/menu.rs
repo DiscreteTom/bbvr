@@ -125,7 +125,12 @@ pub fn toggle(world: &mut World) {
             flow::set(world, Run::Playing);
             log::info!("the run resumes");
         }
-        Run::Title | Run::Briefing | Run::Failing | Run::Over => {}
+        Run::Title
+        | Run::Briefing
+        | Run::Failing
+        | Run::AwaitingSummary
+        | Run::ReturningToTitle
+        | Run::Over => {}
     }
 }
 

@@ -39,6 +39,12 @@ pub enum Run {
     /// The arcade container has filled. The run is frozen with its final state
     /// still visible while the failure sound plays, before the summary opens.
     Failing,
+    /// The failed board has faded out. The container waits to be reset before
+    /// the summary is built against the player's interface frame.
+    AwaitingSummary,
+    /// A panel is fading out before the game returns to the title. The
+    /// container stays in its gameplay pose until the interface seam.
+    ReturningToTitle,
     /// The container is full and the run is done: the summary is up.
     Over,
 }
@@ -76,29 +82,15 @@ pub fn live(world: &World) -> bool {
 }
 
 /// Move to `phase`, if that is not where the game already is.
+///
+/// A phase change alone does not reset the container. Transitions that leave
+/// gameplay go through [`begin_return_to_title`] or [`begin_summary`], then
+/// [`finish_handover`] performs the reset at the fully transparent interface
+/// seam so no visible layer snaps with the play-space rig.
 pub fn set(world: &mut World, phase: Run) {
     let before = get(world);
     if before == phase {
         return;
-    }
-    let leaving_game = matches!(phase, Run::Title | Run::Over)
-        && matches!(
-            before,
-            Run::Playing | Run::Briefing | Run::Paused | Run::Failing | Run::Over
-        );
-    if leaving_game {
-        // The failure keeps the final container pose while its sound plays. It
-        // is hidden by the fade before the summary appears, so resetting it
-        // here would visibly snap the losing board just before it goes away.
-        if !(before == Run::Failing && phase == Run::Over) {
-            super::cube::reset_container(world);
-        }
-        // The panel that stood over the run was placed in the gameplay rig's
-        // frame. Its world pose must not survive into the next interface: the
-        // container has just been reset, and the title or summary must be summoned
-        // again against the resulting player frame rather than standing where
-        // the pause menu happened to be.
-        super::panel::forget(world);
     }
     *world.resource_mut::<Run>() = phase;
     // A run that is being played has no panel over it, so the interface's place
@@ -109,6 +101,45 @@ pub fn set(world: &mut World, phase: Run) {
         super::panel::forget(world);
     }
     log::debug!("phase -> {phase:?}");
+}
+
+/// Start leaving a paused or finished run for the title.
+///
+/// The current panel fades out first. [`finish_handover`] resets the container
+/// only once that panel has reached the transparent seam, and only then moves
+/// to [`Run::Title`] so the main menu is summoned in the new interface frame.
+pub(crate) fn begin_return_to_title(world: &mut World) {
+    set(world, Run::ReturningToTitle);
+}
+
+/// Start clearing the failed board before its summary is built.
+pub(crate) fn begin_summary(world: &mut World) {
+    set(world, Run::AwaitingSummary);
+}
+
+/// Finish a handover once both visible layers have reached the transparent seam.
+///
+/// The fade owns the timing and calls this at the seam. Resetting here keeps the
+/// old container and its panels in place for their whole fade, then gives the
+/// title or summary a clean interface frame to be built in.
+pub(crate) fn finish_handover(world: &mut World) {
+    match get(world) {
+        Run::ReturningToTitle => {
+            reset_for_interface(world);
+            set(world, Run::Title);
+        }
+        Run::AwaitingSummary => super::summary::on_run_lost(world),
+        _ => {}
+    }
+}
+
+/// Reset the play-space pose and let the old panel frame go.
+///
+/// This is deliberately separate from [`set`]: the caller chooses the seam at
+/// which the visible interface has finished fading.
+pub(crate) fn reset_for_interface(world: &mut World) {
+    super::cube::reset_container(world);
+    super::panel::forget(world);
 }
 
 /// Start a fresh run and play it.

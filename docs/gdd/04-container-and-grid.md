@@ -145,11 +145,15 @@ Endless holds the batch at 32.
   is not a resume, so it never begins with the container behind the player or
   still in their grip.
 - Leaving the game for the title, or ending the run at the summary, also resets
-  the container pose. The title, gallery, and helper screens use interface space
-  and do not inherit the container's rotation during play. The interface place
-  held by a pause is discarded with that reset, so the next title or summary is
-  summoned against the player's reset frame. Pausing alone does not reset the
-  container: the run keeps the same pose while the container is hidden.
+  the container pose, but only after the outgoing screen has completely faded.
+  A pause keeps the gameplay pose while the pause menu is visible and through
+  its whole fade; the reset then happens at the transparent seam, before the
+  title menu is built. The failed board likewise keeps its pose through its
+  sound and fade, and the summary is built only after the reset. The title,
+  gallery, helper screens, and summary therefore use interface space and do not
+  inherit the container's rotation during play. The interface place held by a
+  pause is discarded with that reset. Pausing alone does not reset the
+  container.
 - **The game does it by itself when it opens.** The play space's base is fixed
   and the player is standing somewhere in it, so an app opened by a player off
   that base — or turned away from it — opens with the container behind them and

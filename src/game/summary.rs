@@ -74,6 +74,10 @@ pub fn on_run_lost(world: &mut World) {
     // menu's *continue* has nothing to offer from here on — and the save a
     // round end would have written is taken down with it.
     super::meta::discard_run(world, mode);
+    // The failed board has already faded by the time the normal transition gets
+    // here. Reset before the panel is built so its pose comes from the player's
+    // interface frame rather than the container's last gameplay rotation.
+    flow::reset_for_interface(world);
     flow::set(world, Run::Over);
     log::info!("run over: {rounds} rounds, best round {best_round} damage, {score} score");
     open(world, rounds, best_round, score);
@@ -259,7 +263,7 @@ fn play_again(world: &mut World) {
 
 /// Go back to the title screen, leaving the finished run behind.
 fn back_to_menu(world: &mut World) {
-    flow::set(world, Run::Title);
+    flow::begin_return_to_title(world);
     close(world);
     log::debug!("back to the main menu");
 }
@@ -289,6 +293,7 @@ pub fn update(world: &mut World) {
 /// Open the summary straight away, for iterating on the panel without playing a
 /// whole run first.
 pub fn debug_open(app: &mut draclyn::App) {
+    flow::reset_for_interface(&mut app.world);
     open(&mut app.world, 21, 12, 2400);
 }
 
