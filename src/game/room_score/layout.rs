@@ -7,7 +7,7 @@
 use draclyn::ecs::prelude::{ChildOf, Entity, World};
 use draclyn::{
     LabelBuilder, PanelBuilder, ProgressBarBuilder, TextAlign, Transform, Translated, UiNode,
-    UiPresenter, Vec2, Vec3,
+    UiPresenter, UiText, Vec2, Vec3,
 };
 
 use crate::game::components::{Aim, CubePose, RigRefs};
@@ -20,9 +20,12 @@ use super::RoomScore;
 
 pub(super) struct Panels {
     pub stats_root: Entity,
+    pub stats_panel: Entity,
     pub info_root: Entity,
     pub score_text: Entity,
+    pub score_gain_text: Entity,
     pub smashed_text: Entity,
+    pub smashed_gain_text: Entity,
     pub readout: Entity,
     pub controls: Entity,
     pub progress: Entity,
@@ -37,11 +40,38 @@ pub(super) fn spawn(world: &mut World, room: Entity) -> Panels {
         .unwrap_or_default();
     let base = panel_base_in_room(rotation);
     let (stats_at, _, info_at) = stacked_panel_pose(base, up_in_room(rotation), Vec3::Z);
-    let stats_root = spawn_panel(world, room, ROOM_STATS_CANVAS, ROOM_STATS_METERS, stats_at);
-    let info_root = spawn_panel(world, room, ROOM_INFO_CANVAS, ROOM_INFO_METERS, info_at);
+    let (stats_root, stats_panel) =
+        spawn_panel(world, room, ROOM_STATS_CANVAS, ROOM_STATS_METERS, stats_at);
+    let (info_root, _) = spawn_panel(world, room, ROOM_INFO_CANVAS, ROOM_INFO_METERS, info_at);
 
-    let score_text = stat_label(world, stats_root, ROOM_STATS_SCORE_X);
-    let smashed_text = stat_label(world, stats_root, ROOM_STATS_SMASHED_X);
+    let score_text = stat_label(
+        world,
+        stats_root,
+        ROOM_STATS_SCORE_X,
+        ROOM_STATS_TOTAL_WIDTH,
+        TextAlign::Right,
+    );
+    let score_gain_text = stat_label(
+        world,
+        stats_root,
+        ROOM_STATS_SCORE_GAIN_X,
+        ROOM_STATS_GAIN_WIDTH,
+        TextAlign::Left,
+    );
+    let smashed_text = stat_label(
+        world,
+        stats_root,
+        ROOM_STATS_SMASHED_X,
+        ROOM_STATS_TOTAL_WIDTH,
+        TextAlign::Right,
+    );
+    let smashed_gain_text = stat_label(
+        world,
+        stats_root,
+        ROOM_STATS_SMASHED_GAIN_X,
+        ROOM_STATS_GAIN_WIDTH,
+        TextAlign::Left,
+    );
     let readout = LabelBuilder::new("")
         .font_size(ROOM_INFO_FONT)
         .colored(ROOM_PANEL_TEXT_COLOR)
@@ -109,9 +139,12 @@ pub(super) fn spawn(world: &mut World, room: Entity) -> Panels {
         );
     Panels {
         stats_root,
+        stats_panel,
         info_root,
         score_text,
+        score_gain_text,
         smashed_text,
+        smashed_gain_text,
         readout,
         controls,
         progress,
@@ -119,22 +152,28 @@ pub(super) fn spawn(world: &mut World, room: Entity) -> Panels {
     }
 }
 
-fn stat_label(world: &mut World, parent: Entity, x: f32) -> Entity {
+fn stat_label(world: &mut World, parent: Entity, x: f32, width: f32, align: TextAlign) -> Entity {
     LabelBuilder::new("")
         .font_size(ROOM_STATS_FONT)
         .colored(ROOM_PANEL_TEXT_COLOR)
-        .aligned(TextAlign::Center)
+        .aligned(align)
         .spawn(
             world,
             UiNode::at(
                 Vec2::new(x, ROOM_STATS_LABEL_Y),
-                Vec2::new(ROOM_STATS_LABEL_WIDTH, ROOM_STATS_LABEL_HEIGHT),
+                Vec2::new(width, ROOM_STATS_LABEL_HEIGHT),
             ),
             Some(parent),
         )
 }
 
-fn spawn_panel(world: &mut World, room: Entity, canvas: Vec2, meters: Vec2, at: Vec3) -> Entity {
+fn spawn_panel(
+    world: &mut World,
+    room: Entity,
+    canvas: Vec2,
+    meters: Vec2,
+    at: Vec3,
+) -> (Entity, Entity) {
     let root = world
         .spawn((
             UiPresenter::panel(canvas, meters),
@@ -145,17 +184,18 @@ fn spawn_panel(world: &mut World, room: Entity, canvas: Vec2, meters: Vec2, at: 
             ChildOf(room),
         ))
         .id();
-    PanelBuilder::new()
+    let background = PanelBuilder::new()
         .fill(ROOM_PANEL_BACKDROP)
         .corner_radius(18.0)
         .border(ROOM_PANEL_BORDER)
         .border_width(2.0)
         .spawn(world, UiNode::full_rect(), Some(root));
-    root
+    (root, background)
 }
 
-/// Face both panels at the camera. Only the first receives the pulse scale.
-pub(super) fn place(world: &mut World, panel: RoomScore, pulse: f32) {
+/// Face both panels at the camera. The score strip grows by an equal margin on
+/// every side while each round-gain label follows its own pulse.
+pub(super) fn place(world: &mut World, panel: RoomScore, score_pulse: f32, smashed_pulse: f32) {
     let Some(eye) = camera_in_room(world) else {
         return;
     };
@@ -167,7 +207,21 @@ pub(super) fn place(world: &mut World, panel: RoomScore, pulse: f32) {
     if let Some(mut transform) = world.get_mut::<Transform>(panel.stats_root) {
         transform.translation = stats_at;
         transform.rotation = stats_rotation;
-        transform.scale = Vec3::splat(pulse);
+        transform.scale = Vec3::ONE;
+    }
+    if let Some(mut node) = world.get_mut::<UiNode>(panel.stats_panel) {
+        let pulse = score_pulse.max(smashed_pulse);
+        let strength = (pulse - 1.0) / (ROOM_STATS_PULSE_PEAK - 1.0);
+        let margin = ROOM_STATS_PANEL_PULSE_MARGIN * strength;
+        *node = UiNode::centered(ROOM_STATS_CANVAS + Vec2::splat(margin * 2.0));
+    }
+    for (entity, pulse) in [
+        (panel.score_gain_text, score_pulse),
+        (panel.smashed_gain_text, smashed_pulse),
+    ] {
+        if let Some(mut text) = world.get_mut::<UiText>(entity) {
+            text.font_size = Some(ROOM_STATS_FONT * pulse);
+        }
     }
     if let Some(mut transform) = world.get_mut::<Transform>(panel.info_root) {
         transform.translation = info_at;

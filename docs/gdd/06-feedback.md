@@ -311,13 +311,13 @@ the list of the runs it is measured by.
   carries only score and smashed blocks. The player's hands carry no UI, so that
   interface stays with the object being played rather than moving with either
   controller.
-- The score strip writes `SCORE N +M` and `SMASHED N +M` side by side on one
-  line once the current round has earned either value: `N` is the standing total
-  and `M` is the current round's displayed gain. When the round ends, the next
-  aiming phase shows the run's score and smashed-block totals until the next
-  round first earns something. The stack starts on the sphere circumscribing the
-  cube and turns square-on to the camera instead of inheriting the room's
-  rotation.
+- The score strip writes `SCORE N` and `SMASHED N` with separate `+M` gain
+  labels beside them on one line once the current round has earned either
+  value: `N` is the standing total and `M` is the current round's displayed
+  gain. When the round ends, the next aiming phase hides the gains and shows the
+  run's score and smashed-block totals until the next round first earns
+  something. The stack starts on the sphere circumscribing the cube and turns
+  square-on to the camera instead of inheriting the room's rotation.
 - The panels' slate is 92% opaque in both views, so passthrough cannot soften
   the contrast around the glyphs. They are deliberately thin: the two round
   values share one line on the score strip, while the run's round, timer, fill
@@ -328,8 +328,14 @@ the list of the runs it is measured by.
   material matches the field's blocks; only its alpha changes for the fade. The
   panel holds that point back until the cube lands, then adds one to its
   displayed score and, for a destroying hit, one to smashed blocks. It pulses
-  only the first panel up and back down. Multiple hits keep their own cubes and
-  arrive independently, so the displayed values advance one point at a time.
+  the score `+M` and the score strip's background up and back down; a destroying
+  hit also pulses the smashed-block `+M`, while a score-only hit leaves that
+  label still. The total labels keep a fixed size and position so frequent
+  arrivals stay readable. The background grows by a fixed margin on every side,
+  not by its long-axis percentage. Pulse restarts are capped at 30 per second,
+  so rapid scoring cannot restart the scale more often than the display can
+  show. Multiple hits keep their own cubes and arrive independently, so the
+  displayed values advance one point at a time.
   The timer counts *up*, from the moment the run starts: it is a measurement of
   the run, not a budget to spend, and it goes on rising while the player thinks.
   There is no countdown to the end of the run, no name for the window, no

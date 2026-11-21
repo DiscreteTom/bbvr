@@ -52,20 +52,21 @@ fn the_first_panel_has_only_score_and_smashed_blocks() {
     let (mut world, _, panel) = world_with_sim(sim);
     update(&mut world, 0.0);
 
-    assert_eq!(shown(&world, panel.score_text), "SCORE 100 +123");
-    assert_eq!(shown(&world, panel.smashed_text), "SMASHED 20 +13");
-    assert_eq!(
-        world
-            .get::<ChildOf>(panel.score_text)
-            .map(|parent| parent.0),
-        Some(panel.stats_root)
-    );
-    assert_eq!(
-        world
-            .get::<ChildOf>(panel.smashed_text)
-            .map(|parent| parent.0),
-        Some(panel.stats_root)
-    );
+    assert_eq!(shown(&world, panel.score_text), "SCORE 100");
+    assert_eq!(shown(&world, panel.score_gain_text), "+123");
+    assert_eq!(shown(&world, panel.smashed_text), "SMASHED 20");
+    assert_eq!(shown(&world, panel.smashed_gain_text), "+13");
+    for label in [
+        panel.score_text,
+        panel.score_gain_text,
+        panel.smashed_text,
+        panel.smashed_gain_text,
+    ] {
+        assert_eq!(
+            world.get::<ChildOf>(label).map(|parent| parent.0),
+            Some(panel.stats_root)
+        );
+    }
 }
 
 #[test]
@@ -117,7 +118,9 @@ fn between_rounds_the_first_panel_returns_to_run_totals() {
     update(&mut world, 0.0);
 
     assert_eq!(shown(&world, panel.score_text), "SCORE 456");
+    assert_eq!(shown(&world, panel.score_gain_text), "");
     assert_eq!(shown(&world, panel.smashed_text), "SMASHED 17");
+    assert_eq!(shown(&world, panel.smashed_gain_text), "");
 }
 
 #[test]
@@ -127,10 +130,12 @@ fn a_refused_trigger_warns_on_the_second_panel_without_touching_the_first() {
     world.resource_mut::<Game>().0.blocks_smashed = 3;
     world.resource_mut::<Game>().0.state = State::Resolving;
     update(&mut world, 0.0);
-    let stats = (
+    let stats = [
         shown(&world, panel.score_text),
+        shown(&world, panel.score_gain_text),
         shown(&world, panel.smashed_text),
-    );
+        shown(&world, panel.smashed_gain_text),
+    ];
     let readout = shown(&world, panel.readout);
 
     on_events(
@@ -145,10 +150,12 @@ fn a_refused_trigger_warns_on_the_second_panel_without_touching_the_first() {
     assert_eq!(warning.content, Key::RefusedInside.tr(Language::En));
     assert_eq!(warning.color, Some(ROOM_INFO_NOTICE_COLOR));
     assert_eq!(
-        (
+        [
             shown(&world, panel.score_text),
-            shown(&world, panel.smashed_text)
-        ),
+            shown(&world, panel.score_gain_text),
+            shown(&world, panel.smashed_text),
+            shown(&world, panel.smashed_gain_text),
+        ],
         stats,
         "the refusal leaves the first panel alone"
     );
@@ -171,11 +178,21 @@ fn the_run_line_and_stats_use_the_requested_format_in_every_language() {
     assert_eq!(readout(&sim, Language::Zh), "回合 1    时间 12:34");
     assert_eq!(
         stats(&sim, sim.score, sim.blocks_smashed, Language::En),
-        ("SCORE 0 +223".into(), "SMASHED 0 +13".into())
+        Stats {
+            score: "SCORE 0".into(),
+            score_gain: "+223".into(),
+            smashed: "SMASHED 0".into(),
+            smashed_gain: "+13".into(),
+        }
     );
     assert_eq!(
         stats(&sim, sim.score, sim.blocks_smashed, Language::Zh),
-        ("分数 0 +223".into(), "击碎 0 +13".into())
+        Stats {
+            score: "分数 0".into(),
+            score_gain: "+223".into(),
+            smashed: "击碎 0".into(),
+            smashed_gain: "+13".into(),
+        }
     );
 }
 
@@ -201,12 +218,20 @@ fn the_score_panel_is_a_wide_single_line_panel() {
         "the score panel is shorter than the information panel"
     );
     assert!(
-        ROOM_STATS_SCORE_X + ROOM_STATS_LABEL_WIDTH <= ROOM_STATS_SMASHED_X,
+        ROOM_STATS_SCORE_GAIN_X + ROOM_STATS_GAIN_WIDTH <= ROOM_STATS_SMASHED_X,
         "score and smashed blocks use separate columns on one line"
     );
     assert!(
-        ROOM_STATS_SMASHED_X + ROOM_STATS_LABEL_WIDTH <= ROOM_STATS_CANVAS.x,
+        ROOM_STATS_SMASHED_GAIN_X + ROOM_STATS_GAIN_WIDTH <= ROOM_STATS_CANVAS.x,
         "the smashed-block column stays inside the score panel"
+    );
+    assert!(
+        ROOM_STATS_SCORE_X + ROOM_STATS_TOTAL_WIDTH <= ROOM_STATS_SCORE_GAIN_X,
+        "the score total and its gain are separate labels"
+    );
+    assert!(
+        ROOM_STATS_SMASHED_X + ROOM_STATS_TOTAL_WIDTH <= ROOM_STATS_SMASHED_GAIN_X,
+        "the smashed total and its gain are separate labels"
     );
     assert!(ROOM_STATS_LABEL_Y + ROOM_STATS_LABEL_HEIGHT <= ROOM_STATS_CANVAS.y);
     assert!(ROOM_INFO_LINE_Y + ROOM_INFO_LINE_HEIGHT <= ROOM_INFO_PROGRESS_Y);

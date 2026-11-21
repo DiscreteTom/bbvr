@@ -118,17 +118,20 @@ pub const MENU_HINT_BRIGHT_SECS: f32 = 0.80;
 
 /// Two stacked panels: stats below, every other run message above.
 pub const ROOM_PANEL_GAP: f32 = 0.04;
-pub const ROOM_STATS_CANVAS: Vec2 = Vec2::new(1512.0, 1512.0 / 13.0);
-pub const ROOM_STATS_METERS: Vec2 = Vec2::new(1.08, 1.08 / 13.0);
+pub const ROOM_STATS_CANVAS: Vec2 = Vec2::new(1680.0, 1680.0 / 13.0);
+pub const ROOM_STATS_METERS: Vec2 = Vec2::new(1.20, 1.20 / 13.0);
 pub const ROOM_INFO_CANVAS: Vec2 = Vec2::new(1260.0, 480.0);
 pub const ROOM_INFO_METERS: Vec2 = Vec2::new(0.90, 0.342_857_14);
 pub const ROOM_PANEL_RADIUS: f32 = crate::sim::tuning::CUBE_HALF * 1.732_050_8;
-pub const ROOM_STATS_FONT: f32 = 48.0;
-pub const ROOM_STATS_LABEL_WIDTH: f32 = 676.0;
-pub const ROOM_STATS_SCORE_X: f32 = 56.0;
-pub const ROOM_STATS_SMASHED_X: f32 = 780.0;
-pub const ROOM_STATS_LABEL_Y: f32 = (1512.0 / 13.0 - ROOM_STATS_LABEL_HEIGHT) * 0.5;
-pub const ROOM_STATS_LABEL_HEIGHT: f32 = 92.0;
+pub const ROOM_STATS_FONT: f32 = 56.0;
+pub const ROOM_STATS_TOTAL_WIDTH: f32 = 444.0;
+pub const ROOM_STATS_GAIN_WIDTH: f32 = 256.0;
+pub const ROOM_STATS_SCORE_X: f32 = 52.0;
+pub const ROOM_STATS_SCORE_GAIN_X: f32 = 496.0;
+pub const ROOM_STATS_SMASHED_X: f32 = 928.0;
+pub const ROOM_STATS_SMASHED_GAIN_X: f32 = 1372.0;
+pub const ROOM_STATS_LABEL_Y: f32 = (1680.0 / 13.0 - ROOM_STATS_LABEL_HEIGHT) * 0.5;
+pub const ROOM_STATS_LABEL_HEIGHT: f32 = 106.0;
 pub const ROOM_INFO_FONT: f32 = 62.0;
 pub const ROOM_INFO_LINE_Y: f32 = 16.0;
 pub const ROOM_INFO_LINE_HEIGHT: f32 = 102.0;
@@ -151,7 +154,12 @@ pub const ROOM_SCORE_POPUP_SECS: f32 = 0.55;
 pub const ROOM_SCORE_POPUP_PEAK: f32 = 1.55;
 pub const ROOM_SCORE_POPUP_END: f32 = 0.72;
 pub const ROOM_STATS_PULSE_SECS: f32 = 0.22;
-pub const ROOM_STATS_PULSE_PEAK: f32 = 1.16;
+pub const ROOM_STATS_PULSE_MIN_GAP_SECS: f32 = 1.0 / 30.0;
+pub const ROOM_STATS_PULSE_PEAK: f32 = 1.45;
+/// How far the score strip's background expands on every side at the pulse
+/// peak, in logical canvas pixels. Equal margins keep its 13:1 proportions from
+/// exaggerating the horizontal expansion.
+pub const ROOM_STATS_PANEL_PULSE_MARGIN: f32 = 24.0;
 pub const ROOM_PANEL_BACKDROP: Color = Color::rgba(0.025, 0.04, 0.065, 0.92);
 pub const ROOM_PANEL_BORDER: Color = Color::rgba(0.42, 0.70, 0.95, 0.9);
 pub const ROOM_PANEL_TEXT_COLOR: Color = Color::rgb(0.94, 0.98, 1.0);

@@ -3,8 +3,8 @@
 //! The first carries only the round's score and smashed-block count. The second
 //! carries the round number, run timer, room fill, controls and refusal
 //! warnings. Both stay on the world-space vertical above the room centre while
-//! turning square-on to the camera. Only the first panel pulses when a flying
-//! block arrives.
+//! turning square-on to the camera. Only the two `+M` labels pulse when a
+//! flying block arrives; the panels and their total labels stay fixed.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{I18nKey, ProgressBar, UiText, Vec3};
@@ -12,8 +12,8 @@ use draclyn::{I18nKey, ProgressBar, UiText, Vec3};
 use crate::game::components::Game;
 use crate::game::i18n::{self, Key};
 use crate::game::tuning::{
-    ROOM_INFO_NOTICE_COLOR, ROOM_INFO_NOTICE_SECS, ROOM_PANEL_TEXT_COLOR, ROOM_STATS_PULSE_PEAK,
-    ROOM_STATS_PULSE_SECS,
+    ROOM_INFO_NOTICE_COLOR, ROOM_INFO_NOTICE_SECS, ROOM_PANEL_TEXT_COLOR,
+    ROOM_STATS_PULSE_MIN_GAP_SECS, ROOM_STATS_PULSE_PEAK, ROOM_STATS_PULSE_SECS,
 };
 use crate::sim::options::Language;
 use crate::sim::tuning::ROOM_CAPACITY;
@@ -26,17 +26,22 @@ mod layout;
 pub struct RoomScore {
     /// The first panel, carrying only score and smashed blocks.
     pub stats_root: Entity,
+    /// The score strip's fixed background.
+    pub stats_panel: Entity,
     /// The second panel, carrying every other run message.
     pub info_root: Entity,
     pub score_text: Entity,
+    pub score_gain_text: Entity,
     pub smashed_text: Entity,
+    pub smashed_gain_text: Entity,
     pub readout: Entity,
     pub controls: Entity,
     pub progress: Entity,
     pub progress_text: Entity,
     pending_score: u64,
     pending_smashed: u64,
-    pulse_elapsed: Option<f32>,
+    score_pulse: Option<f32>,
+    smashed_pulse: Option<f32>,
     notice: Option<Notice>,
 }
 
@@ -57,18 +62,22 @@ pub fn readout(sim: &Sim, language: Language) -> String {
     .into_owned()
 }
 
-/// The first panel's two values.
+/// One frame of the score strip's four labels.
+#[derive(Debug, PartialEq, Eq)]
+pub struct Stats {
+    pub score: String,
+    pub score_gain: String,
+    pub smashed: String,
+    pub smashed_gain: String,
+}
+
+/// The score strip's two totals and their round gains.
 ///
 /// Once the current round has earned anything, both values are the standing
-/// total and that round's gain in `N +M` form. Between rounds they are the
-/// run's totals. A displayed gain can lag the simulation while its flying block
-/// is still on the way.
-pub fn stats(
-    sim: &Sim,
-    shown_score: u64,
-    shown_smashed: u64,
-    language: Language,
-) -> (String, String) {
+/// total and a separate `+M` gain. Between rounds the gain labels are empty.
+/// A displayed gain can lag the simulation while its flying block is still on
+/// the way.
+pub fn stats(sim: &Sim, shown_score: u64, shown_smashed: u64, language: Language) -> Stats {
     let round = sim.score_this_round() > 0 || sim.smashed_this_round() > 0;
     let (score_standing, score_gain, smashed_standing, smashed_gain) = if round {
         (
@@ -80,22 +89,31 @@ pub fn stats(
     } else {
         (shown_score, 0, shown_smashed, 0)
     };
-    (
-        Key::ScoreStat {
+    let gain = |value| {
+        if round && value > 0 {
+            format!("+{value}")
+        } else {
+            String::new()
+        }
+    };
+    Stats {
+        score: Key::ScoreStat {
             standing: score_standing,
-            gain: score_gain,
-            round,
+            gain: 0,
+            round: false,
         }
         .tr(language)
         .into_owned(),
-        Key::SmashedStat {
+        score_gain: gain(score_gain),
+        smashed: Key::SmashedStat {
             standing: smashed_standing,
-            gain: smashed_gain,
-            round,
+            gain: 0,
+            round: false,
         }
         .tr(language)
         .into_owned(),
-    )
+        smashed_gain: gain(smashed_gain),
+    }
 }
 
 /// Attach both panels to the room's draw subtree so they move and fade with the
@@ -104,16 +122,20 @@ pub fn spawn(world: &mut World, room: Entity) -> RoomScore {
     let panels = layout::spawn(world, room);
     RoomScore {
         stats_root: panels.stats_root,
+        stats_panel: panels.stats_panel,
         info_root: panels.info_root,
         score_text: panels.score_text,
+        score_gain_text: panels.score_gain_text,
         smashed_text: panels.smashed_text,
+        smashed_gain_text: panels.smashed_gain_text,
         readout: panels.readout,
         controls: panels.controls,
         progress: panels.progress,
         progress_text: panels.progress_text,
         pending_score: 0,
         pending_smashed: 0,
-        pulse_elapsed: None,
+        score_pulse: None,
+        smashed_pulse: None,
         notice: None,
     }
 }
@@ -165,15 +187,20 @@ pub fn update(world: &mut World, dt: f32) {
             text.color = Some(colour);
         }
     }
-    for (entity, content) in [(panel.score_text, stats.0), (panel.smashed_text, stats.1)] {
+    for (entity, content) in [
+        (panel.score_text, stats.score),
+        (panel.smashed_text, stats.smashed),
+        (panel.score_gain_text, stats.score_gain),
+        (panel.smashed_gain_text, stats.smashed_gain),
+    ] {
         if let Some(mut text) = world.get_mut::<UiText>(entity) {
             if text.content != content {
                 text.content = content;
             }
         }
     }
-    let pulse = advance_pulse(world, dt);
-    layout::place(world, panel, pulse);
+    let (score_pulse, smashed_pulse) = advance_pulses(world, dt);
+    layout::place(world, panel, score_pulse, smashed_pulse);
 }
 
 /// Take a refused trigger as a warning on the information panel.
@@ -240,8 +267,9 @@ pub(crate) fn credit_score(world: &mut World, destroyed: bool) {
         panel.pending_score = panel.pending_score.saturating_sub(1);
         if destroyed {
             panel.pending_smashed = panel.pending_smashed.saturating_sub(1);
+            request_pulse(&mut panel.smashed_pulse);
         }
-        panel.pulse_elapsed = Some(0.0);
+        request_pulse(&mut panel.score_pulse);
     }
 }
 
@@ -250,21 +278,36 @@ pub(crate) fn reset_pending(world: &mut World) {
     if let Some(mut panel) = world.get_resource_mut::<RoomScore>() {
         panel.pending_score = 0;
         panel.pending_smashed = 0;
-        panel.pulse_elapsed = None;
+        panel.score_pulse = None;
+        panel.smashed_pulse = None;
     }
 }
 
-fn advance_pulse(world: &mut World, dt: f32) -> f32 {
+fn request_pulse(elapsed: &mut Option<f32>) {
+    if elapsed.is_none_or(|elapsed| elapsed >= ROOM_STATS_PULSE_MIN_GAP_SECS) {
+        *elapsed = Some(0.0);
+    }
+}
+
+fn advance_pulses(world: &mut World, dt: f32) -> (f32, f32) {
     let Some(mut panel) = world.get_resource_mut::<RoomScore>() else {
-        return 1.0;
+        return (1.0, 1.0);
     };
-    let Some(elapsed) = panel.pulse_elapsed.as_mut() else {
+    (
+        advance_pulse(&mut panel.score_pulse, dt),
+        advance_pulse(&mut panel.smashed_pulse, dt),
+    )
+}
+
+fn advance_pulse(slot: &mut Option<f32>, dt: f32) -> f32 {
+    let Some(elapsed) = slot.as_mut() else {
         return 1.0;
     };
     *elapsed += dt;
-    let progress = (*elapsed / ROOM_STATS_PULSE_SECS).clamp(0.0, 1.0);
+    let elapsed = *elapsed;
+    let progress = (elapsed / ROOM_STATS_PULSE_SECS).clamp(0.0, 1.0);
     if progress >= 1.0 {
-        panel.pulse_elapsed = None;
+        *slot = None;
         return 1.0;
     }
     let peak_at = 0.3;
