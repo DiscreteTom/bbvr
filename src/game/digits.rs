@@ -46,7 +46,7 @@ const PLUS_ONE: &str = "+1";
 /// the ordinary two-digit advance leaves the gap between the two visible marks
 /// much wider than it looks in a normal pair, so this marker gets its own tight
 /// kerning while every number keeps [`GAP`].
-const PLUS_ONE_STEP: f32 = 3.0;
+const PLUS_ONE_STEP: f32 = 4.0;
 /// One cell of the page, in font units: the widest number it holds, plus the
 /// margin. Every value is drawn centred in a cell this size, so a number
 /// always sits in the middle of the face that wears it.
@@ -484,8 +484,10 @@ mod tests {
         let first = (0..w).find(|column| alpha(*column) > 0).expect("ink");
         let last = (0..w).rev().find(|column| alpha(*column) > 0).expect("ink");
         let clear = (first..=last).filter(|column| alpha(*column) == 0).count();
+        let half_unit = PX_PER_UNIT as usize / 2;
+        let unit_and_a_half = PX_PER_UNIT as usize * 3 / 2;
         assert!(
-            (1..=PX_PER_UNIT as usize * 2).contains(&clear),
+            (half_unit..=unit_and_a_half).contains(&clear),
             "the pickup's `+1` leaves {clear} clear columns, which is either too tight or too wide"
         );
     }
