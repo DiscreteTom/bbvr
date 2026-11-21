@@ -310,26 +310,27 @@ Every block is the same material: what a block is, is its hit points.
 | Glass alpha | 0.30 on a closed face, 0.08 on the window |
 | Window frame | Bright cyan, lit; closed faces dark steel |
 
-## The room panel
+## The room panels
 
 | Constant | Value |
 | --- | --- |
-| Where it stands | One panel above the room. The centre of its **bottom edge** is the base position, above the room centre on the world-space vertical and on the sphere circumscribing the cube: 72.75 cm from its centre (`sqrt(3) × 42 cm` half-edge). The panel extends upward from that base. It moves and fades with the room, but its offset does not inherit the room's rotation |
-| Rotation | Rebuilt every frame from the camera position in room space, with its up kept on the world-space vertical, so rotating the room never carries the panel to the side or rolls the text |
-| Canvas and size | 2240 × 480 logical pixels over 160 × 34.29 cm; the panel is deliberately wider than the room so the run stays readable from a relaxed viewing distance |
-| Run line | The round, score and run timer at 88 canvas pixels |
-| Score | `standing +this-round` while the round gain is non-zero, for example `100 +123`. With no gain, only `standing` is shown, so `+0` is omitted |
+| Where they stand | Two side-by-side panels above the room. Their shared **bottom-edge base** is above the room centre on the world-space vertical and on the sphere circumscribing the cube: 72.75 cm from its centre (`sqrt(3) × 42 cm` half-edge). They move and fade with the room, but their offset does not inherit the room's rotation |
+| Rotation | Both sit in one plane rebuilt every frame from the camera position in room space, with up kept on the world-space vertical, so rotating the room never carries them to the side or rolls the text |
+| Stats canvas and size | 924 × 480 logical pixels over 66 × 34.29 cm. The first panel carries only score and smashed blocks |
+| Info canvas and size | 1260 × 480 logical pixels over 90 × 34.29 cm. A 4 cm gap separates it from the first panel, keeping the pair 160 cm wide |
+| Run line | The round and run timer at 62 canvas pixels on the second panel |
+| Score and smashed | The first panel has two centred rows at 76 canvas pixels. Once the current round has earned either value it shows `SCORE N +M` and `SMASHED N +M`, where `N` is the standing total and `M` the displayed round gain; the other row shows `+0` until it moves. Between rounds it shows the run's score and smashed-block totals |
 | Run timer | The run's own clock, `m:ss`, counting up from the first frame: wall-clock seconds, aiming included, and it stops when an arcade room fills. Endless never stops for a loss. Minutes are not capped, so a long run reads `123:45` rather than wrapping |
-| Room fill | A full-width rectangular progress bar under the run line, labelled `ROOM FILLED` / `房间填充`. Its fill is the occupied cells of the 10 × 10 × 10 inner room over the 1000-cell capacity; the outer ball-flight layer does not count. The label and percentage use the same 52 px text height as the controls, never the widget's smaller default |
-| Controls rows | Three rows under the numbers, at 52 canvas pixels, one per group of controls: the gun (the trigger fires and the empty hand's trigger takes it), the hand's other controls (tapping any face button swaps between VR and AR passthrough, holding any face button calls all the balls home, and a system-button long press recentres the room) and the room (either stick turns it, squeeze moves it). Each row is centred on the panel rather than left-aligned to the one above it |
-| Refused trigger | The run's numbers give way for 1.4 s to a warning naming why the shot did not happen — aim into the room, or take the gun out of it — worn in the refused red, then the numbers come back. The controls stay in place |
-| Round boundary | The completed round's gain is banked into the standing score and the new round starts with the standing score alone; `+0` is omitted |
+| Room fill | A rectangular progress bar under the run line, labelled `ROOM FILLED` / `房间填充` at 45 canvas pixels. Its fill is the occupied cells of the 10 × 10 × 10 inner room over the 1000-cell capacity; the outer ball-flight layer does not count |
+| Controls rows | Four rows under the information panel's fill, at 38 canvas pixels: the gun, AR/VR tapping, recall and recentre holds, and room movement/turning. Each row is centred rather than left-aligned |
+| Refused trigger | The second panel's round line gives way for 1.4 s to a warning naming why the shot did not happen — aim into the room, or take the gun out of it — worn in the refused red, then comes back. The first panel and controls stay in place |
+| Round boundary | The completed round's gain and smashed blocks are banked into the run totals; the next aiming phase shows those totals until the next round first earns something |
 | Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing. The slate is 92% opaque so passthrough cannot wash out the glyph edges |
-| While a panel is up | Not drawn: the title, gallery, help, the leaderboard, the settings, the credits and the end of a run are the interface while they are up. It is part of the run rather than of the panel, so it fades out with the run and back in with it. **The pause menu is the exception**: it stands over a run that is still being looked at, so the room panel stays drawn, and readable, under it |
+| While a panel is up | Not drawn: the title, gallery, help, the leaderboard, the settings, the credits and the end of a run are the interface while they are up. The two room panels are part of the run rather than of the interface screen, so they fade out with the run and back in with it. **The pause menu is the exception**: it stands over a run that is still being looked at, so both room panels stay drawn, and readable, under it |
 | Hit popup | One 3.2 cm block-coloured cube per hit point taken off a block by either a ball or a laser. It starts 1.2 cm off the visible face of the struck block, tumbles in flight, begins at 100% scale, reaches 155% at 24% of its flight, then shrinks to 72% and fades over the final 18%. A destroying hit uses the same one popup and has no extra break popup |
-| Hit score flight | 0.55 s to the room panel, eased from the struck cell with a 1.2 cm-room-local arc. The panel holds each hit point back until its popup arrives, then advances by exactly 1 |
-| Score arrival pulse | Each arriving point grows the panel to 116% over 30% of a 0.22 s pulse, then eases back to 100%. A later arrival restarts the pulse |
+| Hit score flight | 0.55 s to the first panel, eased from the struck cell with a 1.2 cm-room-local arc. The panel holds each hit point back until its popup arrives, then advances by exactly 1; a destroying hit's same popup also advances smashed blocks by 1 |
+| Score arrival pulse | Each arriving point grows only the first panel to 116% over 30% of a 0.22 s pulse, then eases back to 100%. A later arrival restarts the pulse; the information panel does not move |
 
 ## The hands
 
@@ -343,7 +344,7 @@ Every block is the same material: what a block is, is its hit points.
 | Hold to call the volley home | Holding `A`, `B`, `X` or `Y` for 0.60 s. Every ball still out, and every ball the magazine has not fired, goes home at once, and the round is over when the last one is caught. Releasing a press that recalled the volley does not also swap the view |
 | Reset the room | Long-press the headset's system button |
 | The menu | The left controller's menu button. A screen opened from the menu closes back to the menu first |
-| The run panel | One panel above the room; the hands carry no UI and swapping the gun's hand moves nothing |
+| The run panels | Two panels above the room; the hands carry no UI and swapping the gun's hand moves nothing |
 
 ## Content and gallery
 
@@ -429,7 +430,7 @@ arcade run ends. The slots are machine-local and independent.
 | Constant | Value |
 | --- | --- |
 | When it is written | At the end of every completed round — the last ball back in the gun after a block hit or device, with the room's next batch just landed — and once more the moment a run starts. A wall-only volley writes nothing because its round is still in progress |
-| What it holds | The mode, every occupied cell of the room: each block with the hit points it has left, and each device, with the laser's axes. Plus the balls in the magazine — the round's pickup already in it, since the save is written once the bonus has joined it — the round, the score, the best round damage, the run's clock, and where the run's own random sequence had got to |
+| What it holds | The mode, every occupied cell of the room: each block with the hit points it has left, and each device, with the laser's axes. Plus the balls in the magazine — the round's pickup already in it, since the save is written once the bonus has joined it — the round, the score, the smashed-block total, the best round damage, the run's clock, and where the run's own random sequence had got to |
 | What a save is | A round about to start: nothing is in flight, and the window is chosen again when the next shot is fired |
 | When it is taken down | The moment an arcade run ends: a full room leaves nothing to continue in that slot. The endless save remains |
 | What it is not | Not the player: where the room was held, how it was turned and where the gun was are not in it, so a run picked back up opens with the room in front of the player |

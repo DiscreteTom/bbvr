@@ -3,7 +3,7 @@ use draclyn::UiText;
 
 use crate::game::components::{Aim, Game};
 use crate::game::flow;
-use crate::sim::Sim;
+use crate::sim::{Sim, State};
 
 fn popup_world() -> World {
     let mut world = World::new();
@@ -15,61 +15,83 @@ fn popup_world() -> World {
         head: Vec3::new(0.0, 1.6, 0.0),
         ..Aim::default()
     });
-    let score = super::super::room_score::spawn(&mut world, room);
-    world.insert_resource(score);
+    let panel = super::super::room_score::spawn(&mut world, room);
+    world.insert_resource(panel);
     world.insert_resource(ScorePopups::new());
     world
 }
 
-fn shown_score(world: &mut World) -> String {
+fn shown_stats(world: &mut World) -> (String, String) {
     super::super::room_score::update(world, 0.0);
-    let line = world
-        .get::<UiText>(world.resource::<super::super::room_score::RoomScore>().text)
-        .expect("the room panel's run text")
+    let panel = *world.resource::<super::super::room_score::RoomScore>();
+    let score = world
+        .get::<UiText>(panel.score_text)
+        .expect("the first panel's score")
         .content
         .clone();
-    line.split("SCORE ")
-        .nth(1)
-        .and_then(|rest| rest.split("    TIME").next())
-        .expect("the score item in the run line")
-        .to_string()
+    let smashed = world
+        .get::<UiText>(panel.smashed_text)
+        .expect("the first panel's smashed count")
+        .content
+        .clone();
+    (score, smashed)
 }
 
 #[test]
-fn every_block_hit_starts_its_own_shard() {
+fn every_block_hit_starts_its_own_shard_for_the_first_panel() {
     let mut world = popup_world();
     world.resource_mut::<Game>().0.score = 12;
+    world.resource_mut::<Game>().0.state = State::Resolving;
 
-    spawn_for_block_hit(&mut world, (4, 4, 4), block_color(4));
-    spawn_for_block_hit(&mut world, (5, 4, 4), block_color(7));
+    spawn_for_block_hit(&mut world, (4, 4, 4), block_color(4), false);
+    spawn_for_block_hit(&mut world, (5, 4, 4), block_color(7), false);
 
     assert_eq!(
         world.resource::<ScorePopups>().active.len(),
         2,
-        "two block eliminations make two cubes"
+        "two block hits make two cubes"
     );
     assert_eq!(
-        shown_score(&mut world),
-        "0 +10",
-        "both hit points are held back until they reach the scoreboard"
+        shown_stats(&mut world),
+        ("SCORE 0 +10".into(), "SMASHED 0 +0".into()),
+        "both score points are held back until they reach the first panel"
     );
 }
 
 #[test]
-fn the_popup_grows_then_shrinks_while_flying_and_credits_one_point() {
+fn a_destroying_hit_arrives_at_the_first_panel_and_credits_both_stats() {
     let mut world = popup_world();
-    world.resource_mut::<Game>().0.score = 10;
-    assert_eq!(shown_score(&mut world), "0 +10");
-
     world.resource_mut::<Game>().0.score = 11;
-    spawn_for_block_hit(&mut world, (4, 4, 4), block_color(4));
+    world.resource_mut::<Game>().0.blocks_smashed = 1;
+    world.resource_mut::<Game>().0.state = State::Resolving;
+    assert_eq!(
+        shown_stats(&mut world),
+        ("SCORE 0 +11".into(), "SMASHED 0 +1".into())
+    );
+
+    spawn_for_block_hit(&mut world, (4, 4, 4), block_color(4), true);
+    assert_eq!(
+        shown_stats(&mut world),
+        ("SCORE 0 +10".into(), "SMASHED 0 +0".into()),
+        "the UI waits for the flying block"
+    );
+
+    update(&mut world, ROOM_SCORE_POPUP_SECS);
+    assert_eq!(
+        shown_stats(&mut world),
+        ("SCORE 0 +11".into(), "SMASHED 0 +1".into()),
+        "one destroying hit credits one score and one smashed block"
+    );
+}
+
+#[test]
+fn the_popup_grows_then_shrinks_while_flying_to_the_first_panel() {
+    let mut world = popup_world();
+    world.resource_mut::<Game>().0.score = 11;
+    world.resource_mut::<Game>().0.state = State::Resolving;
+    spawn_for_block_hit(&mut world, (4, 4, 4), block_color(4), false);
     let popup = world.resource::<ScorePopups>().active[0].entity;
     let start = world.resource::<ScorePopups>().active[0].start;
-    assert_eq!(
-        shown_score(&mut world),
-        "0 +10",
-        "the UI waits for the popup"
-    );
 
     update(&mut world, ROOM_SCORE_POPUP_SECS * 0.24);
     let grown = *world.get::<Transform>(popup).expect("the popup");
@@ -81,7 +103,7 @@ fn the_popup_grows_then_shrinks_while_flying_and_credits_one_point() {
     let target = super::super::room_score::anchor(&world).expect("the score anchor");
     assert!(
         grown.translation.distance(target) < start.distance(target),
-        "and it flies toward the scoreboard"
+        "and it flies toward the first panel"
     );
 
     update(&mut world, ROOM_SCORE_POPUP_SECS * 0.45);
@@ -92,62 +114,95 @@ fn the_popup_grows_then_shrinks_while_flying_and_credits_one_point() {
         shrunk.scale,
         grown.scale
     );
-    assert_eq!(shown_score(&mut world), "0 +10", "it has not arrived yet");
+    assert_eq!(
+        shown_stats(&mut world),
+        ("SCORE 0 +10".into(), "SMASHED 0 +0".into()),
+        "it has not arrived yet"
+    );
 
     update(&mut world, ROOM_SCORE_POPUP_SECS);
     assert!(world.resource::<ScorePopups>().active.is_empty());
     assert_eq!(
-        shown_score(&mut world),
-        "0 +11",
-        "arrival releases exactly one block-hit point into the UI"
+        shown_stats(&mut world),
+        ("SCORE 0 +11".into(), "SMASHED 0 +0".into()),
+        "arrival releases exactly one score point"
     );
 }
 
 #[test]
-fn two_popups_credit_the_ui_one_at_a_time() {
+fn two_popups_credit_the_first_panel_one_at_a_time() {
     let mut world = popup_world();
     world.resource_mut::<Game>().0.score = 12;
-    spawn_for_block_hit(&mut world, (4, 4, 4), block_color(4));
+    world.resource_mut::<Game>().0.state = State::Resolving;
+    spawn_for_block_hit(&mut world, (4, 4, 4), block_color(4), false);
     update(&mut world, ROOM_SCORE_POPUP_SECS * 0.85);
-    spawn_for_block_hit(&mut world, (5, 4, 4), block_color(9));
-    assert_eq!(shown_score(&mut world), "0 +10");
+    spawn_for_block_hit(&mut world, (5, 4, 4), block_color(9), false);
 
     update(&mut world, ROOM_SCORE_POPUP_SECS * 0.2);
     assert_eq!(
-        shown_score(&mut world),
-        "0 +11",
+        shown_stats(&mut world),
+        ("SCORE 0 +11".into(), "SMASHED 0 +0".into()),
         "the first popup adds only its own point"
     );
 
     update(&mut world, ROOM_SCORE_POPUP_SECS);
     assert_eq!(
-        shown_score(&mut world),
-        "0 +12",
+        shown_stats(&mut world),
+        ("SCORE 0 +12".into(), "SMASHED 0 +0".into()),
         "the second popup adds the next point"
     );
 }
 
 #[test]
-fn the_scoreboard_text_pulses_when_a_plus_one_arrives() {
+fn only_the_first_panel_pulses_when_a_plus_one_arrives() {
     let mut world = popup_world();
     world.resource_mut::<Game>().0.score = 11;
-    spawn_for_block_hit(&mut world, (4, 4, 4), block_color(4));
-    let root = world.resource::<super::super::room_score::RoomScore>().root;
+    world.resource_mut::<Game>().0.state = State::Resolving;
+    spawn_for_block_hit(&mut world, (4, 4, 4), block_color(4), false);
+    let panel = *world.resource::<super::super::room_score::RoomScore>();
 
     update(&mut world, ROOM_SCORE_POPUP_SECS);
     super::super::room_score::update(&mut world, 0.0);
     assert_eq!(
-        world.get::<Transform>(root).expect("the score panel").scale,
+        world
+            .get::<Transform>(panel.stats_root)
+            .expect("the first panel")
+            .scale,
+        Vec3::ONE
+    );
+    assert_eq!(
+        world
+            .get::<Transform>(panel.info_root)
+            .expect("the second panel")
+            .scale,
         Vec3::ONE
     );
 
-    super::super::room_score::update(&mut world, ROOM_SCORE_PULSE_SECS * 0.3);
-    let grown = world.get::<Transform>(root).expect("the score panel").scale;
-    assert!(grown.x > 1.1, "arrival enlarges the score UI: {:?}", grown);
-
-    super::super::room_score::update(&mut world, ROOM_SCORE_PULSE_SECS);
+    super::super::room_score::update(&mut world, ROOM_STATS_PULSE_SECS * 0.3);
+    let grown = world
+        .get::<Transform>(panel.stats_root)
+        .expect("the first panel")
+        .scale;
+    assert!(
+        grown.x > 1.1,
+        "arrival enlarges the first panel: {:?}",
+        grown
+    );
     assert_eq!(
-        world.get::<Transform>(root).expect("the score panel").scale,
+        world
+            .get::<Transform>(panel.info_root)
+            .expect("the second panel")
+            .scale,
+        Vec3::ONE,
+        "the information panel stays still"
+    );
+
+    super::super::room_score::update(&mut world, ROOM_STATS_PULSE_SECS);
+    assert_eq!(
+        world
+            .get::<Transform>(panel.stats_root)
+            .expect("the first panel")
+            .scale,
         Vec3::ONE,
         "and it settles back to its normal size"
     );
@@ -158,7 +213,7 @@ fn a_hit_popup_is_a_small_cube_in_the_struck_blocks_colour() {
     let mut world = popup_world();
     let color = block_color(13);
 
-    spawn_for_block_hit(&mut world, (4, 4, 4), color);
+    spawn_for_block_hit(&mut world, (4, 4, 4), color, false);
 
     let popup = world.resource::<ScorePopups>().active[0].entity;
     let mesh = world.get::<Mesh3D>(popup).expect("the popup mesh");

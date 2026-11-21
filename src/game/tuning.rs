@@ -127,46 +127,47 @@ pub const MENU_HINT_DIM_SECS: f32 = 0.30;
 pub const MENU_HINT_FADE_SECS: f32 = 0.35;
 pub const MENU_HINT_BRIGHT_SECS: f32 = 0.80;
 
-/// The run panel whose bottom edge stands on the sphere circumscribing the cube.
-///
-/// It carries the run's numbers and the controls. The canvas and the presented
-/// size keep the same aspect, so no text is stretched.
-pub const ROOM_SCORE_CANVAS: Vec2 = Vec2::new(2240.0, 480.0);
-pub const ROOM_SCORE_METERS: Vec2 = Vec2::new(1.60, 0.342_857_14);
-/// `sqrt(3) * CUBE_HALF`: the distance from the cube's centre to any corner.
-pub const ROOM_SCORE_RADIUS: f32 = crate::sim::tuning::CUBE_HALF * 1.732_050_8;
-/// The run's numbers, and the rows of controls under them.
-pub const ROOM_SCORE_FONT: f32 = 88.0;
-pub const ROOM_SCORE_LINE_Y: f32 = 24.0;
-pub const ROOM_SCORE_LINE_HEIGHT: f32 = 144.0;
-pub const ROOM_SCORE_HINT_FONT: f32 = 52.0;
-pub const ROOM_SCORE_HINT_Y: f32 = 238.0;
-pub const ROOM_SCORE_HINT_HEIGHT: f32 = 214.0;
-pub const ROOM_SCORE_HINT_COLOR: Color = Color::rgb(0.62, 0.72, 0.86);
-/// The room-fill row: its label, bar and the space reserved above the controls.
-pub const ROOM_SCORE_PROGRESS_LABEL_X: f32 = 140.0;
-pub const ROOM_SCORE_PROGRESS_LABEL_WIDTH: f32 = 300.0;
-pub const ROOM_SCORE_PROGRESS_X: f32 = 460.0;
-pub const ROOM_SCORE_PROGRESS_Y: f32 = 174.0;
-pub const ROOM_SCORE_PROGRESS_HEIGHT: f32 = 64.0;
-pub const ROOM_SCORE_PROGRESS_FONT: f32 = 52.0;
-pub const ROOM_SCORE_PROGRESS_TRACK: Color = Color::rgba(0.10, 0.14, 0.20, 0.96);
-pub const ROOM_SCORE_PROGRESS_FILL: Color = Color::rgb(0.32, 0.82, 1.0);
-pub const ROOM_SCORE_PROGRESS_CORNER: f32 = 12.0;
+/// Two side-by-side panels: stats first, every other run message second.
+pub const ROOM_PANEL_GAP: f32 = 0.04;
+pub const ROOM_STATS_CANVAS: Vec2 = Vec2::new(924.0, 480.0);
+pub const ROOM_STATS_METERS: Vec2 = Vec2::new(0.66, 0.342_857_14);
+pub const ROOM_INFO_CANVAS: Vec2 = Vec2::new(1260.0, 480.0);
+pub const ROOM_INFO_METERS: Vec2 = Vec2::new(0.90, 0.342_857_14);
+pub const ROOM_PANEL_WIDTH: f32 = ROOM_STATS_METERS.x + ROOM_PANEL_GAP + ROOM_INFO_METERS.x;
+pub const ROOM_PANEL_RADIUS: f32 = crate::sim::tuning::CUBE_HALF * 1.732_050_8;
+pub const ROOM_STATS_FONT: f32 = 76.0;
+pub const ROOM_STATS_LABEL_WIDTH: f32 = ROOM_STATS_CANVAS.x - 60.0;
+pub const ROOM_STATS_SCORE_Y: f32 = 28.0;
+pub const ROOM_STATS_SMASHED_Y: f32 = 252.0;
+pub const ROOM_STATS_LABEL_HEIGHT: f32 = 180.0;
+pub const ROOM_INFO_FONT: f32 = 62.0;
+pub const ROOM_INFO_LINE_Y: f32 = 16.0;
+pub const ROOM_INFO_LINE_HEIGHT: f32 = 102.0;
+pub const ROOM_INFO_HINT_FONT: f32 = 38.0;
+pub const ROOM_INFO_HINT_Y: f32 = 208.0;
+pub const ROOM_INFO_HINT_HEIGHT: f32 = 248.0;
+pub const ROOM_INFO_HINT_COLOR: Color = Color::rgb(0.62, 0.72, 0.86);
+pub const ROOM_INFO_PROGRESS_LABEL_X: f32 = 54.0;
+pub const ROOM_INFO_PROGRESS_LABEL_WIDTH: f32 = 248.0;
+pub const ROOM_INFO_PROGRESS_X: f32 = 310.0;
+pub const ROOM_INFO_PROGRESS_Y: f32 = 132.0;
+pub const ROOM_INFO_PROGRESS_HEIGHT: f32 = 58.0;
+pub const ROOM_INFO_PROGRESS_FONT: f32 = 45.0;
+pub const ROOM_INFO_PROGRESS_TRACK: Color = Color::rgba(0.10, 0.14, 0.20, 0.96);
+pub const ROOM_INFO_PROGRESS_FILL: Color = Color::rgb(0.32, 0.82, 1.0);
+pub const ROOM_INFO_PROGRESS_CORNER: f32 = 12.0;
 pub const ROOM_SCORE_POPUP_CUBE_SIZE: f32 = 0.032;
 pub const ROOM_SCORE_POPUP_LIFT: f32 = 0.012;
 pub const ROOM_SCORE_POPUP_SECS: f32 = 0.55;
 pub const ROOM_SCORE_POPUP_PEAK: f32 = 1.55;
 pub const ROOM_SCORE_POPUP_END: f32 = 0.72;
-pub const ROOM_SCORE_PULSE_SECS: f32 = 0.22;
-pub const ROOM_SCORE_PULSE_PEAK: f32 = 1.16;
-pub const ROOM_SCORE_BACKDROP: Color = Color::rgba(0.025, 0.04, 0.065, 0.92);
-pub const ROOM_SCORE_BORDER: Color = Color::rgba(0.42, 0.70, 0.95, 0.9);
-pub const ROOM_SCORE_TEXT_COLOR: Color = Color::rgb(0.94, 0.98, 1.0);
-/// The warning a refused trigger wears in place of the run's numbers, and how
-/// long it stays there.
-pub const ROOM_SCORE_NOTICE_SECS: f32 = 1.4;
-pub const ROOM_SCORE_NOTICE_COLOR: Color = Color::rgb(1.0, 0.42, 0.34);
+pub const ROOM_STATS_PULSE_SECS: f32 = 0.22;
+pub const ROOM_STATS_PULSE_PEAK: f32 = 1.16;
+pub const ROOM_PANEL_BACKDROP: Color = Color::rgba(0.025, 0.04, 0.065, 0.92);
+pub const ROOM_PANEL_BORDER: Color = Color::rgba(0.42, 0.70, 0.95, 0.9);
+pub const ROOM_PANEL_TEXT_COLOR: Color = Color::rgb(0.94, 0.98, 1.0);
+pub const ROOM_INFO_NOTICE_SECS: f32 = 1.4;
+pub const ROOM_INFO_NOTICE_COLOR: Color = Color::rgb(1.0, 0.42, 0.34);
 /// Where the barrel's centre sits along the gun's own axis, in meters behind the
 /// muzzle.
 ///

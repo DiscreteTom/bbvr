@@ -18,7 +18,7 @@ hit is never missed.
 | --- | --- |
 | Surface | The struck block flashes, or the struck closed wall face lights |
 | Flash | A flash at the impact point |
-| Score flight | A block-coloured cube leaves each block hit and flies to the room score |
+| Score flight | A block-coloured cube leaves each block hit and flies to the first room panel |
 | Break burst | A short radial spray of sparks where a block loses its last hit point |
 | Sound | A material-specific impact, pitch rising with the chain |
 
@@ -107,10 +107,10 @@ player has to be able to tell before they pull, not only after.
 - A refused pull still makes a sound — the growth's knock — so a player who
   pulls without watching the line hears that no shot happened rather than
   hearing a shot go somewhere.
-- A refused pull also says *why* on the room panel: the run's numbers give way for
-  a moment to a short line naming the refusal — aiming into the room, or taking
-  the gun back out of it — and then come back. The red line answers a look; the
-  warning answers a pull.
+- A refused pull also says *why* on the information panel: the round line gives
+  way for a moment to a short line naming the refusal — aiming into the room, or
+  taking the gun back out of it — and then comes back. The red line answers a
+  look; the warning answers a pull.
 
 ## Devices
 
@@ -308,42 +308,43 @@ the list of the runs it is measured by.
   gun, together with its catch feedback, showing the temporary `+1` before it
   joins the next round's magazine. The remaining side counts down one ball at a
   time as the stream leaves and back up as each ball is caught.
-- One panel above the cube room carries the run's numbers — the round, the score
-  and how long the run has been going — a room-fill progress bar and the
-  controls. The player's hands carry no UI, so that interface stays with the
-  object being played rather than moving with either controller.
-- The score is written as `standing +this-round` (for example `100 +123`). While
-  this round's gain is zero, it shows only the standing score rather than a
-  `+0` suffix. Its bottom centre is the base anchor: that point stays on the
-  world-space vertical above the room centre, on the sphere circumscribing the
-  cube, while the panel grows upward from it. It turns square-on to the camera
-  instead of inheriting the room's rotation, so turning the room never carries
-  the panel around to its side or rolls the text.
-- The panel's slate is 92% opaque in both views, so passthrough cannot soften
-  the contrast around the glyphs. It is the whole of the run interface and is
-  deliberately thin: the three run numbers, their current-round score gain, and
-  the controls.
+- Two side-by-side panels above the cube room share one base and one camera-
+  facing plane. The first carries only score and smashed blocks. The second
+  carries the round, timer, room-fill progress and controls. The player's hands
+  carry no UI, so that interface stays with the object being played rather than
+  moving with either controller.
+- The first panel writes `SCORE N +M` and `SMASHED N +M` once the current round
+  has earned either value: `N` is the standing total and `M` is the current
+  round's displayed gain. When the round ends, the next aiming phase shows the
+  run's score and smashed-block totals until the next round first earns
+  something. Both panels keep the same bottom-anchor placement on the sphere
+  circumscribing the cube and turn square-on to the camera instead of inheriting
+  the room's rotation.
+- The panels' slate is 92% opaque in both views, so passthrough cannot soften
+  the contrast around the glyphs. They are deliberately thin: the two round
+  values on the first, and the run's round, timer, fill and controls on the
+  second.
 - Every hit point taken off a block by a ball or a laser starts a small cube in
   that block's colour on the visible side of the cell. It tumbles, first scales
-  up, then scales down and fades while flying to the score panel. Its lit PBR
+  up, then scales down and fades while flying to the first panel. Its lit PBR
   material matches the field's blocks; only its alpha changes for the fade. The
   panel holds that point back until the cube lands, then adds one to its
-  displayed score and pulses the score text up before settling it back down.
-  Multiple hits keep their own cubes and arrive independently, so the displayed
-  score advances one point at a time.
+  displayed score and, for a destroying hit, one to smashed blocks. It pulses
+  only the first panel up and back down. Multiple hits keep their own cubes and
+  arrive independently, so the displayed values advance one point at a time.
   The timer counts *up*, from the moment the run starts: it is a measurement of
   the run, not a budget to spend, and it goes on rising while the player thinks.
   There is no countdown to the end of the run, no name for the window, no
   magazine and no state word. A run has no round limit — it lasts while the room
   has an empty cell — so there is nothing to count down to, and what is left in
   the cube and in the gun is read off the cube and the volley themselves.
-- The panel carries the game's controls under the numbers, in three rows: the
-  trigger fires the gun in hand and the empty hand's trigger takes it; tapping
-  `A`, `B`, `X` or `Y` swaps between the opaque VR view and AR passthrough, where
-  the real room shows through around the cube, and holding any of them calls
-  every ball of the volley home; the system button's long press recentres the
-  play space and brings the room back; and either stick is the only way to turn
-  the room while squeeze moves it. So the game can be played without being told
-  anything and without a tutorial.
+- The information panel carries the game's controls under the fill, in four
+  rows: the trigger fires the gun in hand and the empty hand's trigger takes it;
+  tapping `A`, `B`, `X` or `Y` swaps between the opaque VR view and AR
+  passthrough, where the real room shows through around the cube, and holding
+  any of them calls every ball of the volley home; the system button's long
+  press recentres the play space and brings the room back; and either stick is
+  the only way to turn the room while squeeze moves it. So the game can be
+  played without being told anything and without a tutorial.
 - The numbers are written there because the physical alternatives are not built
   yet. The end state replaces the panel with objects in the room.

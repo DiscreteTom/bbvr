@@ -58,8 +58,9 @@ In:
   magazine and the numbers — so *continue* picks it back up from the title
   screen and a run outlives the session that played it. A finished run leaves
   nothing behind.
-- A run panel above the cube room carrying the round, score, timer and controls;
-  the player's hands carry no UI.
+- Two run panels above the cube room: score and smashed blocks on the first,
+  the round, timer, room fill and controls on the second. The player's hands
+  carry no UI.
 - A laser's beam sweeping the lines it cleared, and a collected pickup flying to
   the player.
 - Either hand can aim the gun, and either hand can hold the cube.

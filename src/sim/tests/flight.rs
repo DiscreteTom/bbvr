@@ -129,6 +129,11 @@ fn the_hit_that_destroys_a_block_awards_the_same_single_point() {
         SCORE_PER_BLOCK_HIT,
         "and that hit is the round's entire score gain"
     );
+    assert_eq!(
+        sim.blocks_smashed, 1,
+        "the destroying hit is also the round's one smashed block"
+    );
+    assert_eq!(sim.smashed_this_round(), 1);
 }
 
 #[test]

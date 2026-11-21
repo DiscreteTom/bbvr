@@ -20,9 +20,9 @@ space: the cube is held in front of the player, not walked to.
 - The gun stays in the hand the player keeps it in, and never moves to the other
   one on its own. Pulling the other hand's trigger takes it there; that pull is a
   handover, and the next pull on the new holding hand fires.
-- The run's numbers and controls ride one panel above the cube, so the interface
-  stays with the object being played and neither controller carries text. The
-  panel turns toward the player instead of moving with either hand.
+- The run's numbers and controls ride two panels above the cube, so the
+  interface stays with the object being played and neither controller carries
+  text. The panels turn toward the player instead of moving with either hand.
 - The menus — the title, help, the pause, the leaderboard, the settings, the
   credits and the end-of-run summary — are panels standing in the world rather
   than labels on the player's face: they are summoned in front of the player and
@@ -117,10 +117,11 @@ is the lowest demand a VR action game can have while still being about the body.
   at all. The game must be playable in monochrome.
 - **Low vision.** A block's colour goes by how much material it has left rather
   than by how far away it is, and the aim line is drawn thick and bright enough
-  to read against any room. The run panel belongs to the room rather than being
-  fixed to the view, so the player can bring it as close as their own eyes want
-  it. Every word has a dark glyph-shaped outline so passthrough cannot erase its
-  edge against the room; menu words use the heavier version of that stroke.
+  to read against any room. The run panels belong to the room rather than being
+  fixed to the view, so the player can bring them as close as their own eyes
+  want them. Every word has a dark glyph-shaped outline so passthrough cannot
+  erase its edge against the room; menu words use the heavier version of that
+  stroke.
 - **Hearing.** Every sound that carries gameplay information has a visual
   equivalent, because sound is a primary information channel here. The growth,
   the laser trigger, the pickup and the loss all have visible signals. The music
@@ -129,7 +130,7 @@ is the lowest demand a VR action game can have while still being about the body.
 - **Touch.** The controller's buzz is the one channel that needs neither the
   eyes nor the ears, and it is the only one that can be switched off without
   losing anything: every word it says is also said in sound and light.
-- **Language.** Every word the game shows is translated: the room panel, the
+- **Language.** Every word the game shows is translated: both room panels, the
   settings and the end-of-run panel. A language is added by adding one variant
   to the locale — the build then fails until every key has that language's text,
   so no screen can be left behind in the old one.

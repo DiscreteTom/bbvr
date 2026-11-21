@@ -229,8 +229,8 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   the gun and the room has grown its next batch of blocks.
 - What the save holds is the room and the gun. Every cell that has something
   standing in it — each block with the hit points it has left, and each device —
-  along with the balls in the magazine, the round, the score and the run's own
-  clock. The balls are the balls the run has **after** the round that just
+  along with the balls in the magazine, the round, the score, the smashed-block
+  total and the run's own clock. The balls are the balls the run has **after** the round that just
   ended: a pickup the round struck is already counted, because the round's
   bonus joins the magazine before the round is over.
 - A run is saved once more the moment it starts, so a run that has not finished

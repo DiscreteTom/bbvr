@@ -49,6 +49,8 @@ pub struct RunSave {
     /// next.
     pub round: u32,
     pub score: u64,
+    /// Blocks destroyed during the run so far.
+    pub blocks_smashed: u64,
     /// The balls in the gun: what the next trigger pull fires. The pickup the
     /// last round won is already in it.
     pub magazine: u32,
@@ -78,6 +80,7 @@ impl RunSave {
             mode: GameMode::Arcade,
             round: 1,
             score: 0,
+            blocks_smashed: 0,
             magazine: MAGAZINE_START,
             best_round_damage: 0,
             run_secs: 0,
@@ -90,10 +93,11 @@ impl RunSave {
     /// every cell that holds something.
     pub fn to_text(&self) -> String {
         let mut text = format!(
-            "run={RUN_VERSION}\nmode={}\nround={}\nscore={}\nmagazine={}\nbest_round_damage={}\nrun_secs={}\nrng={}\n",
+            "run={RUN_VERSION}\nmode={}\nround={}\nscore={}\nblocks_smashed={}\nmagazine={}\nbest_round_damage={}\nrun_secs={}\nrng={}\n",
             self.mode.name(),
             self.round,
             self.score,
+            self.blocks_smashed,
             self.magazine,
             self.best_round_damage,
             self.run_secs,
@@ -141,6 +145,9 @@ impl RunSave {
                 "mode" => save.mode = GameMode::from_name(value).unwrap_or(save.mode),
                 "round" => save.round = value.parse().unwrap_or(save.round),
                 "score" => save.score = value.parse().unwrap_or(save.score),
+                "blocks_smashed" => {
+                    save.blocks_smashed = value.parse().unwrap_or(save.blocks_smashed)
+                }
                 "magazine" => save.magazine = value.parse().unwrap_or(save.magazine),
                 "best_round_damage" => {
                     save.best_round_damage = value.parse().unwrap_or(save.best_round_damage)
@@ -237,6 +244,7 @@ impl Sim {
             mode: self.mode,
             round: self.round,
             score: self.score,
+            blocks_smashed: self.blocks_smashed,
             magazine: self.magazine,
             best_round_damage: self.best_round_damage,
             run_secs: self.run_secs.max(0.0) as u32,
@@ -265,9 +273,11 @@ impl Sim {
         }
         sim.round = save.round.max(1);
         sim.score = save.score;
+        sim.blocks_smashed = save.blocks_smashed;
         // A save is written between rounds, so all of its score is the
         // standing total and the next round starts with no gain yet.
         sim.score_at_round_start = save.score;
+        sim.smashed_at_round_start = save.blocks_smashed;
         // A run always has at least one ball and never more than the cap: a
         // save that has lost the magazine — or that a hand has set beyond the
         // rule — comes back playable and legal.
@@ -305,6 +315,7 @@ mod tests {
         sim.field.set(7, 7, 7, Entry::Device(Device::scrambler()));
         sim.round = 5;
         sim.score = 1234;
+        sim.blocks_smashed = 40;
         sim.magazine = 7;
         sim.best_round_damage = 41;
         sim.run_secs = 93.6;
@@ -325,6 +336,9 @@ mod tests {
 
         assert_eq!(restored.round, sim.round);
         assert_eq!(restored.score, sim.score);
+        assert_eq!(restored.blocks_smashed, sim.blocks_smashed);
+        assert_eq!(restored.smashed_before_round(), restored.blocks_smashed);
+        assert_eq!(restored.smashed_this_round(), 0);
         assert_eq!(
             restored.score_before_round(),
             restored.score,

@@ -10,7 +10,7 @@
   Starting from one, the run generates 98 pickups and then stops scattering
   them; pickups still waiting in the room count toward the limit.
 - One trigger pull fires the whole magazine along one locked line.
-- The count is worn on the gun, not on the room panel, as `remaining/total`:
+- The count is worn on the gun, not on the room panels, as `remaining/total`:
   balls still in the gun over the round's magazine. The pair
   updates one ball at a time as the stream leaves and as the balls return. The
   total temporarily includes the `+1` from a pickup when that pickup reaches
@@ -91,5 +91,5 @@ pickup's flight home.
   a real cost.
 - Damage per impact is never for sale and never changes.
 - The magazine is never for sale: it grows by playing, not by paying.
-- Ball size and speed must both be readable from the ball itself: the room panel
-  carries the run's numbers and controls, not the catalogue's statistics.
+- Ball size and speed must both be readable from the ball itself: the room panels
+  carry the run's numbers and controls, not the catalogue's statistics.

@@ -78,6 +78,7 @@ fn a_run_picked_back_up_plays_on_exactly_as_the_run_it_came_from() {
 
     assert_eq!(restored.round, original.round);
     assert_eq!(restored.score, original.score);
+    assert_eq!(restored.blocks_smashed, original.blocks_smashed);
     assert_eq!(restored.magazine, original.magazine);
     assert_eq!(restored.best_round_damage, original.best_round_damage);
     assert_eq!(restored.batches, original.batches, "the field is as old");

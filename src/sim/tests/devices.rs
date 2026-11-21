@@ -117,6 +117,11 @@ fn a_laser_scores_every_block_it_hits() {
 
     assert_eq!(sim.damage_this_round, 2, "both struck blocks take damage");
     assert_eq!(
+        sim.blocks_smashed, 1,
+        "only the block the laser destroys counts as smashed"
+    );
+    assert_eq!(sim.smashed_this_round(), 1);
+    assert_eq!(
         sim.score - before,
         2 * SCORE_PER_BLOCK_HIT,
         "the surviving and shattered blocks each score one point, while the laser itself adds nothing"

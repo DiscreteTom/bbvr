@@ -153,6 +153,9 @@ impl Sim {
         }
         self.round_contact = true;
         let destroyed = self.field.damage(cell.0, cell.1, cell.2);
+        if destroyed {
+            self.blocks_smashed = self.blocks_smashed.saturating_add(1);
+        }
         self.damage_this_round += 1;
         self.score += SCORE_PER_BLOCK_HIT;
         self.field_dirty = true;
@@ -185,6 +188,9 @@ impl Sim {
                 self.damage_this_round = self
                     .damage_this_round
                     .saturating_add(shot.cells.len() as u32);
+                self.blocks_smashed = self
+                    .blocks_smashed
+                    .saturating_add(u64::from(shot.destroyed));
                 self.score += shot.cells.len() as u64 * SCORE_PER_BLOCK_HIT;
                 self.field_dirty = true;
                 events.push(Event::Laser { at, shot });
@@ -343,6 +349,7 @@ impl Sim {
         self.damage_this_round = 0;
         self.round_contact = false;
         self.score_at_round_start = self.score;
+        self.smashed_at_round_start = self.blocks_smashed;
         self.round = played + 1;
         self.since_impact = 0.0;
         self.emit_timer = 0.0;
@@ -418,23 +425,22 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_finished_round_banks_its_gain_into_the_next_rounds_standing_score() {
+    fn a_finished_round_banks_its_gain_into_the_next_rounds_standing_totals() {
         let mut sim = Sim::new(1);
-        assert_eq!(
-            sim.room_score_text(),
-            "0",
-            "a score with no gain does not wear a +0 suffix"
-        );
         sim.score_at_round_start = 100;
         sim.score = 223;
+        sim.smashed_at_round_start = 12;
+        sim.blocks_smashed = 20;
         assert_eq!(sim.score_before_round(), 100);
         assert_eq!(sim.score_this_round(), 123);
-        assert_eq!(sim.room_score_text(), "100 +123");
+        assert_eq!(sim.smashed_before_round(), 12);
+        assert_eq!(sim.smashed_this_round(), 8);
 
         sim.end_round(&mut Vec::new());
 
         assert_eq!(sim.score_before_round(), sim.score);
         assert_eq!(sim.score_this_round(), 0);
-        assert_eq!(sim.room_score_text(), sim.score.to_string());
+        assert_eq!(sim.smashed_before_round(), sim.blocks_smashed);
+        assert_eq!(sim.smashed_this_round(), 0);
     }
 }

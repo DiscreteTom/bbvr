@@ -153,20 +153,23 @@ Two comparisons should be available: total score, and damage dealt in a single
 round. The second is the one experienced players will chase, because it is the
 one number that says whether the volley was any good.
 
-During a run, the score is also shown above the room as `standing +round`, for
-example `100 +123`. The first number is the score carried into the current
-round and the second is the number of hit points taken off blocks in it so far.
-When the round ends, its gain is banked into the standing score and the next
-round begins with the standing score alone; the `+gain` part appears only once a
-block has been hit.
+The run's top interface has two panels. The first shows only **score** and
+**smashed blocks**; the second carries the round, timer, room fill, controls and
+refusal messages. Once the current round has earned a score or smashed a block,
+the first panel shows both values as standing totals followed by round gains,
+for example `SCORE 100 +123` and `SMASHED 20 +8`. When the round ends, the next
+aiming phase shows the run totals until that round first earns something.
+Smashed blocks are a count for reading the run; they do not award score, so the
+destroying hit still scores only one point for the hit point it removed.
 
 Each hit point taken off a block makes a small cube in that block's colour at
-its cell. The cube tumbles, grows, shrinks as it flies to the scoreboard, and
-releases its one point into the displayed score only when it arrives. Hits that
-arrive together therefore count onto the panel one point at a time rather than
-making the total jump ahead of the visible feedback. Each arrival also gives the
-score text a short grow-then-settle pulse so the increment is visible even when
-the player is watching the field.
+its cell. The cube tumbles, grows, shrinks as it flies to the first panel, and
+releases its point into the displayed score only when it arrives. The one cube
+for a destroying hit also releases the smashed-block count, so the panel never
+counts a break before its visible shard has landed. Hits that arrive together
+therefore count one point at a time rather than making the panel jump ahead of
+the feedback. Each arrival gives the first panel a short grow-then-settle pulse;
+the information panel stays still.
 
 ## The arcade leaderboard
 

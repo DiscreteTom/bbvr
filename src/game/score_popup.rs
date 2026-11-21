@@ -19,6 +19,7 @@ struct Popup {
     elapsed: f32,
     color: Color,
     spin: Vec3,
+    destroyed: bool,
 }
 
 /// The hit-point popups still flying toward the scoreboard.
@@ -60,7 +61,7 @@ pub fn update(world: &mut World, dt: f32) {
         let progress = (popup.elapsed / ROOM_SCORE_POPUP_SECS).clamp(0.0, 1.0);
         if progress >= 1.0 {
             world.despawn(popup.entity);
-            super::room_score::credit_score(world);
+            super::room_score::credit_score(world, popup.destroyed);
             continue;
         }
 
@@ -110,13 +111,18 @@ pub(crate) fn clear(world: &mut World) {
 ///
 /// This is called by the shared block-hit feedback for every hit, so balls and
 /// lasers award the same score flight whether or not the block breaks.
-pub(crate) fn spawn_for_block_hit(world: &mut World, cell: (i32, i32, i32), color: Color) {
+pub(crate) fn spawn_for_block_hit(
+    world: &mut World,
+    cell: (i32, i32, i32),
+    color: Color,
+    destroyed: bool,
+) {
     if world.get_resource::<ScorePopups>().is_none() {
         world.insert_resource(ScorePopups::new());
     }
     let Some(room) = world
         .get_resource::<super::room_score::RoomScore>()
-        .and_then(|score| world.get::<ChildOf>(score.root))
+        .and_then(|score| world.get::<ChildOf>(score.stats_root))
         .map(|parent| parent.0)
     else {
         return;
@@ -154,8 +160,9 @@ pub(crate) fn spawn_for_block_hit(world: &mut World, cell: (i32, i32, i32), colo
         elapsed: 0.0,
         color,
         spin: spin_for(cell),
+        destroyed,
     });
-    super::room_score::begin_score(world);
+    super::room_score::begin_score(world, destroyed);
 }
 
 /// A deterministic tumble for a shard from `cell`, so a row of hits does not

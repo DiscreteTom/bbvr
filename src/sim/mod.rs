@@ -136,9 +136,13 @@ pub struct Sim {
     /// have finished are [`Sim::rounds_survived`], one less.
     pub round: u32,
     pub score: u64,
-    /// The run's score when its current round began. The room scoreboard shows
-    /// this as the standing total and the points earned since as the `+` value.
+    /// The run's score when its current round began. The first room panel uses
+    /// it to show the round's gain as a `+` value.
     score_at_round_start: u64,
+    /// Blocks whose last hit point has been taken off during this run.
+    pub blocks_smashed: u64,
+    /// The run's smashed-block count when its current round began.
+    smashed_at_round_start: u64,
     /// The balls the player has. Every collected ball pickup adds one, and the
     /// extra ball is live from the next round.
     pub magazine: u32,
@@ -220,6 +224,8 @@ impl Sim {
             round: 1,
             score: 0,
             score_at_round_start: 0,
+            blocks_smashed: 0,
+            smashed_at_round_start: 0,
             magazine: MAGAZINE_START,
             bonus: 0,
             pending: 0,
@@ -334,30 +340,15 @@ impl Sim {
         self.score.saturating_sub(self.score_at_round_start)
     }
 
-    /// The room scoreboard's line: the standing score, followed by this round's
-    /// gain only while there is one.
-    pub fn room_score_text(&self) -> String {
-        self.room_score_text_for(self.score)
+    /// The blocks smashed before the current round.
+    pub fn smashed_before_round(&self) -> u64 {
+        self.smashed_at_round_start
     }
 
-    /// The room scoreboard's line for a displayed total that may deliberately
-    /// lag the simulation while damage gains are still flying to the panel.
-    pub fn room_score_text_for(&self, shown: u64) -> String {
-        let (standing, gain) = self.score_parts_for(shown);
-        if gain == 0 {
-            standing.to_string()
-        } else {
-            format!("{standing} +{gain}")
-        }
-    }
-
-    /// Split a displayed total into the score banked before this round and the
-    /// gain earned in it. A displayed total that lags the simulation can sit
-    /// below the standing score while an earlier block-hit point is still in
-    /// flight.
-    pub fn score_parts_for(&self, shown: u64) -> (u64, u64) {
-        let standing = self.score_before_round().min(shown);
-        (standing, shown - standing)
+    /// The blocks smashed in the current round.
+    pub fn smashed_this_round(&self) -> u64 {
+        self.blocks_smashed
+            .saturating_sub(self.smashed_at_round_start)
     }
 
     /// Call the whole volley home, wherever it has got to.

@@ -47,17 +47,30 @@ pub fn tr(world: &World, key: Key) -> String {
 /// Every word the game says.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Key {
-    /// The three controls, under the run's numbers on the room panel.
+    /// The controls under the run's information on the second room panel.
     Controls,
     /// The label beside the room's fill bar.
     RoomFill,
-    /// The run's numbers themselves: the round, the score in the room panel's
-    /// `standing +gain` form, and how long the run has been going.
+    /// The round and run timer on the information panel.
     Readout {
         round: u32,
-        standing_score: u64,
-        score_gain: u64,
         secs: u32,
+    },
+    /// The score on the first room panel. During a round it is the standing
+    /// total followed by the round's gain in `N +M` form; between rounds it is
+    /// the run's total.
+    ScoreStat {
+        standing: u64,
+        gain: u64,
+        round: bool,
+    },
+    /// The smashed-block count on the first room panel, shown as the round's
+    /// standing and gain in `N +M` form while it is being played, and as the
+    /// run's total between rounds.
+    SmashedStat {
+        standing: u64,
+        gain: u64,
+        round: bool,
     },
     /// The one-line instruction under the BBVR title blocks.
     MenuHint,
@@ -154,40 +167,54 @@ impl I18nKey<Language> for Key {
         match self {
             Key::Controls => match locale {
                 En => Cow::Borrowed(
-                    "TRIGGER FIRES   EMPTY HAND'S TRIGGER TAKES THE GUN\n\
-                     TAP A/B/X/Y TO SWAP AR / VR   HOLD TO RECALL   HOLD SYSTEM TO RECENTER\n\
-                     STICK TURNS THE ROOM   SQUEEZE MOVES THE ROOM",
+                    "TRIGGER FIRES / EMPTY HAND'S TRIGGER TAKES THE GUN\n\
+                     TAP A/B/X/Y FOR AR / VR\n\
+                     HOLD A/B/X/Y TO RECALL / HOLD SYSTEM TO RECENTER\n\
+                     STICK TURNS / SQUEEZE MOVES THE ROOM",
                 ),
                 Zh => Cow::Borrowed(
-                    "扳机开火   空手扳机接管枪\n\
-                     面键短按切换 AR / VR   长按面键召回小球   长按系统键复位\n\
-                     摇杆旋转房间   抓握移动房间",
+                    "扳机开火 / 空手扳机接管枪\n\
+                     面键短按切换 AR / VR\n\
+                     面键长按召回小球 / 长按系统键复位\n\
+                     摇杆旋转房间 / 抓握移动房间",
                 ),
             },
             Key::RoomFill => match locale {
                 En => Cow::Borrowed("ROOM FILLED"),
                 Zh => Cow::Borrowed("房间填充"),
             },
-            Key::Readout {
+            Key::Readout { round, secs } => match locale {
+                En => Cow::Owned(format!("ROUND {round}    TIME {}", clock(secs))),
+                Zh => Cow::Owned(format!("回合 {round}    时间 {}", clock(secs))),
+            },
+            Key::ScoreStat {
+                standing,
+                gain,
                 round,
-                standing_score,
-                score_gain,
-                secs,
             } => {
-                let score = if score_gain == 0 {
-                    standing_score.to_string()
+                let value = if round {
+                    format!("{standing} +{gain}")
                 } else {
-                    format!("{standing_score} +{score_gain}")
+                    standing.to_string()
                 };
                 match locale {
-                    En => Cow::Owned(format!(
-                        "ROUND {round}    SCORE {score}    TIME {}",
-                        clock(secs)
-                    )),
-                    Zh => Cow::Owned(format!(
-                        "回合 {round}    得分 {score}    时间 {}",
-                        clock(secs)
-                    )),
+                    En => Cow::Owned(format!("SCORE {value}")),
+                    Zh => Cow::Owned(format!("分数 {value}")),
+                }
+            }
+            Key::SmashedStat {
+                standing,
+                gain,
+                round,
+            } => {
+                let value = if round {
+                    format!("{standing} +{gain}")
+                } else {
+                    standing.to_string()
+                };
+                match locale {
+                    En => Cow::Owned(format!("SMASHED {value}")),
+                    Zh => Cow::Owned(format!("击碎 {value}")),
                 }
             }
             Key::MenuHint => match locale {
@@ -617,14 +644,19 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 83] = [
+    const ALL: [Key; 85] = [
         Key::Controls,
         Key::RoomFill,
-        Key::Readout {
-            round: 3,
-            standing_score: 1000,
-            score_gain: 200,
-            secs: 83,
+        Key::Readout { round: 3, secs: 83 },
+        Key::ScoreStat {
+            standing: 1000,
+            gain: 200,
+            round: true,
+        },
+        Key::SmashedStat {
+            standing: 30,
+            gain: 9,
+            round: false,
         },
         Key::MenuHint,
         Key::RefusedOutside,
@@ -754,35 +786,52 @@ mod tests {
     #[test]
     fn numbers_are_formatted_into_the_line() {
         assert_eq!(
-            Key::Readout {
-                round: 7,
-                standing_score: 2000,
-                score_gain: 400,
-                secs: 5
-            }
-            .tr(Language::En),
-            "ROUND 7    SCORE 2000 +400    TIME 0:05"
+            Key::Readout { round: 7, secs: 5 }.tr(Language::En),
+            "ROUND 7    TIME 0:05"
         );
         assert_eq!(
             Key::Readout {
                 round: 7,
-                standing_score: 2000,
-                score_gain: 400,
                 secs: 754
             }
             .tr(Language::Zh),
-            "回合 7    得分 2000 +400    时间 12:34"
+            "回合 7    时间 12:34"
         );
         assert_eq!(
-            Key::Readout {
-                round: 7,
-                standing_score: 2400,
-                score_gain: 0,
-                secs: 5
+            Key::ScoreStat {
+                standing: 2400,
+                gain: 0,
+                round: false
             }
             .tr(Language::En),
-            "ROUND 7    SCORE 2400    TIME 0:05",
-            "a zero round gain does not add a +0 suffix"
+            "SCORE 2400"
+        );
+        assert_eq!(
+            Key::ScoreStat {
+                standing: 100,
+                gain: 123,
+                round: true
+            }
+            .tr(Language::Zh),
+            "分数 100 +123"
+        );
+        assert_eq!(
+            Key::SmashedStat {
+                standing: 20,
+                gain: 8,
+                round: true
+            }
+            .tr(Language::En),
+            "SMASHED 20 +8"
+        );
+        assert_eq!(
+            Key::SmashedStat {
+                standing: 21,
+                gain: 0,
+                round: false
+            }
+            .tr(Language::Zh),
+            "击碎 21"
         );
         assert_eq!(
             Key::RoundsAndBest {
