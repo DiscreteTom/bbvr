@@ -71,7 +71,7 @@ shuts down cleanly rather than remaining alive without an output.
 
 The game opens on the main menu with the left controller's menu button. It is
 where a run is started or continued, and where the help panel
-(every headset operation), the settings panel (the language, the controller
+(every headset operation), the settings panel (the language, render scale, controller
 vibration and the rest), the leaderboard of the machine's best runs, and the
 credits live. Moving between the menu, its mode screens and those panels fades
 the outgoing screen out and the new one in. Opening the menu over a run pauses

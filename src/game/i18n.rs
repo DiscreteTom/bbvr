@@ -135,6 +135,7 @@ pub enum Key {
     MusicRow,
     EffectsRow,
     LanguageRow,
+    RenderScaleRow,
     /// A language's own name for itself, which is what a language picker shows:
     /// a player looking for their language looks for these words, whichever
     /// language the game is currently speaking.
@@ -611,6 +612,10 @@ impl I18nKey<Language> for Key {
                 En => Cow::Borrowed("LANGUAGE"),
                 Zh => Cow::Borrowed("语言"),
             },
+            Key::RenderScaleRow => match locale {
+                En => Cow::Borrowed("RENDER SCALE"),
+                Zh => Cow::Borrowed("渲染缩放"),
+            },
             Key::Language(value) => match value {
                 Language::En => Cow::Borrowed("ENGLISH"),
                 Language::Zh => Cow::Borrowed("中文"),
@@ -644,7 +649,7 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 85] = [
+    const ALL: [Key; 86] = [
         Key::Controls,
         Key::RoomFill,
         Key::Readout { round: 3, secs: 83 },
@@ -738,6 +743,7 @@ mod tests {
         Key::MusicRow,
         Key::EffectsRow,
         Key::LanguageRow,
+        Key::RenderScaleRow,
         Key::Language(Language::En),
         Key::Language(Language::Zh),
         Key::RoundsAndBest {

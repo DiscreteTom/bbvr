@@ -6,7 +6,8 @@ Every tunable number in these documents, in one place. Change the value here and
 
 | Constant | Value |
 | --- | --- |
-| Eye-buffer scale | 125% of the OpenXR runtime's recommended per-eye size. On Pico 4 the recommendation is 1440 × 1584, so BBVR renders each eye at 1800 × 1980 before the compositor presents it |
+| Eye-buffer scale | Player choice: 100%, 110%, 120%, 130%, 140% or 150% of the OpenXR runtime's recommended per-eye size. The default is 120%; on Pico 4 that renders at 1728 × 1901. A live change rebuilds the session's composition swapchain and XR render targets without restarting the OpenXR session |
+| Pico 4 performance evidence | At 72 Hz, the measured complex scene held 72 FPS at 100% with about 10.5–12.2 ms GPU frame time, 74–88% GPU use and 60°C. 125% produced 46–65 FPS at 14.8–17.5 ms; 140% produced 38–64 FPS at 15.5–20.5 ms; 150% produced 41–66 FPS at 15.3–24.5 ms. The setting therefore exposes sharpness as a player-controlled performance tradeoff |
 | Scale limit | The result is clamped independently on each axis to the runtime's `max_image_rect_width` / `max_image_rect_height` |
 | Anti-aliasing | Off. The extra eye-buffer resolution is the first sharpness improvement; scene MSAA remains `MsaaQuality::Off` |
 
@@ -460,6 +461,7 @@ entry, and saved with the profile. None of them changes a rule.
 | Option | Values |
 | --- | --- |
 | Vibration | Minus and plus cubes step from silent to full in 5% increments, scaling every haptic pulse |
+| Render scale | Six cubes choose 100%, 110%, 120%, 130%, 140% or 150% of the runtime-recommended eye buffer. The change is saved and applied live by rebuilding the XR swapchain; the default is 120% |
 | Music | Minus and plus cubes step from silent to the music's own −10 dB in 5% increments |
 | Effects | Minus and plus cubes step from silent to the level the effects were mixed at in 5% increments |
 | Language | English or Chinese (中文), each in its own name; saved as `en` / `zh`. The default is the system's own: a first launch with no profile opens in the system's language — Chinese on a system set to Chinese, English on any other |

@@ -93,6 +93,16 @@ fn language_label(app: &App, wanted: Language) -> Entity {
         .expect("the panel offers this language")
 }
 
+fn scale_button(app: &App, wanted: RenderScale) -> (Entity, Entity) {
+    app.world
+        .resource::<SettingsPanel>()
+        .scales
+        .iter()
+        .find(|(_, _, scale)| *scale == wanted)
+        .map(|(button, label, _)| (*button, *label))
+        .expect("the panel offers this render scale")
+}
+
 /// The minus, plus and readout of one level row.
 fn level_controls(app: &App, wanted: Level) -> (Entity, Entity, Entity) {
     app.world
@@ -130,6 +140,11 @@ fn the_panel_offers_every_setting_the_design_lists() {
         3,
         "and a pair of blocks for each of the vibration, music and effects"
     );
+    assert_eq!(
+        panel.scales.len(),
+        RenderScale::ALL.len(),
+        "a button per render-scale tier"
+    );
     assert!(panel.buttons.iter().all(|(cube, _, _)| {
         app.world
             .get::<crate::game::block_ui::BlockButton>(*cube)
@@ -150,6 +165,25 @@ fn the_panel_offers_every_setting_the_design_lists() {
             .is_some(),
         "back is a one-hit-point cube too"
     );
+}
+
+#[test]
+fn choosing_a_render_scale_saves_and_marks_it() {
+    let mut app = settings_app();
+    open(&mut app.world);
+    let (button, label) = scale_button(&app, RenderScale::Pct140);
+
+    click(&mut app.world, button);
+
+    assert_eq!(
+        app.world.resource::<Settings>().0.render_scale,
+        RenderScale::Pct140
+    );
+    assert_eq!(
+        app.world.resource::<Meta>().profile.options.render_scale,
+        RenderScale::Pct140
+    );
+    assert_eq!(label_of(&app.world, label), "- 140% -");
 }
 
 #[test]

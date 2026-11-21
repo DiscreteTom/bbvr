@@ -95,6 +95,12 @@ pub fn build_game(app: &mut App) {
     physics::install(app);
 
     let profile = meta::load(&app.world);
+    if let Some(mut xr) = app.world.get_resource_mut::<draclyn::XrRuntime>() {
+        let percent = profile.options.render_scale.percent();
+        if let Err(error) = xr.set_render_scale_percent(percent) {
+            log::warn!("could not apply saved render scale {percent}%: {error}");
+        }
+    }
     let (origin, camera) = spawn::spawn_xr_rig(app);
     let light = spawn::spawn_lighting(app, origin);
     let pose = CubePose::default();

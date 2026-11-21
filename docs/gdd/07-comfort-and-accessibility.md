@@ -107,6 +107,7 @@ is the lowest demand a VR action game can have while still being about the body.
 | One-handed | One hand can move the cube with its squeeze and turn it with its stick in turn, while the other fires the gun, with no loss |
 | Seated | Fully supported: the cube is held, not reached for on a floor |
 | Vibration | A level from silent to full, picked in the settings panel and saved with the profile. A level of zero drops every pulse before it reaches a controller |
+| Render scale | 100%, 110%, 120%, 130%, 140% or 150% eye-buffer scale, picked in the settings panel and saved with the profile. Higher values sharpen the image at a higher GPU cost; the default is 120%, and the change applies live |
 | Language | English or Chinese, picked in the settings panel and saved with the profile. A launch with no profile to read opens in the language the system itself is set to |
 
 ## Perception variants

@@ -64,8 +64,9 @@ In:
 - A laser's beam sweeping the lines it cleared, and a collected pickup flying to
   the player.
 - Either hand can aim the gun, and either hand can hold the cube.
-- A settings panel for the language and the levels the game plays at — the
-  controllers' buzz, the music and the effects. It is opened from the main menu.
+- A settings panel for the language, the render-scale tier and the levels the
+  game plays at — the controllers' buzz, the music and the effects. It is opened
+  from the main menu.
 - One material for every block, with one impact and one shatter voice, strayed
   per hit, and a look of its own for every ball type.
 

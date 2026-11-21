@@ -14,8 +14,8 @@ use crate::game::components::PanelRoot;
 use crate::game::i18n::{self, Key};
 use crate::game::meta::{flush, Meta};
 use crate::game::panel::{self, CANVAS, METERS};
-use crate::game::tuning::{UI_NEGATIVE_COLOR, UI_POSITIVE_COLOR};
-use crate::sim::options::Language;
+use crate::game::tuning::{UI_CONFIGURE_COLOR, UI_NEGATIVE_COLOR, UI_POSITIVE_COLOR};
+use crate::sim::options::{Language, RenderScale};
 use crate::sim::Options;
 
 /// The current settings, as the view reads them.
@@ -24,8 +24,8 @@ pub struct Settings(pub Options);
 
 /// Where the rows start, how far apart they are, and the column the controls sit
 /// in. There are only four rows now, so they stand well apart.
-const ROW_TOP: f32 = 150.0;
-const ROW_STEP: f32 = 125.0;
+const ROW_TOP: f32 = 130.0;
+const ROW_STEP: f32 = 105.0;
 const CONTROL_X: f32 = 560.0;
 const CONTROL_WIDTH: f32 = 760.0;
 /// The readout beside a level's two block controls.
@@ -81,6 +81,8 @@ impl Level {
 enum Row {
     /// Buttons, one per value.
     Choices(Key, Vec<Language>),
+    /// The eye-buffer scale buttons.
+    RenderScale(Key),
     /// A minus/plus pair.
     Level(Key, Level),
 }
@@ -90,6 +92,7 @@ impl Row {
     fn title(&self) -> Key {
         match self {
             Row::Choices(key, _) => *key,
+            Row::RenderScale(key) => *key,
             Row::Level(key, _) => *key,
         }
     }
@@ -101,6 +104,8 @@ pub struct SettingsPanel {
     root: Option<Entity>,
     /// Every language cube, its label, and the language hitting it picks.
     buttons: Vec<(Entity, Entity, Language)>,
+    /// Every render-scale cube, its label, and the scale hitting it picks.
+    scales: Vec<(Entity, Entity, RenderScale)>,
     /// Every level's minus and plus cubes, the level they change, and the
     /// label that reads it back.
     levels: Vec<LevelControl>,
@@ -158,12 +163,14 @@ pub(crate) fn open(world: &mut World) {
 
     let settings = *world.resource::<Settings>();
     let mut buttons = Vec::new();
+    let mut scales = Vec::new();
     let mut levels = Vec::new();
     let tile = super::block_ui::number_tile();
     // The rows, top to bottom. The language comes first: it is the one setting a
     // player who cannot read the rest of the panel is looking for.
     let rows = [
         Row::Choices(Key::LanguageRow, Language::ALL.to_vec()),
+        Row::RenderScale(Key::RenderScaleRow),
         Row::Level(Key::HapticsRow, Level::Haptics),
         Row::Level(Key::MusicRow, Level::Music),
         Row::Level(Key::EffectsRow, Level::Effects),
@@ -202,6 +209,29 @@ pub(crate) fn open(world: &mut World) {
                         .entity_mut(button.label)
                         .remove::<draclyn::Translated<Key>>();
                     buttons.push((button.cube, button.label, *language));
+                }
+            }
+            Row::RenderScale(_) => {
+                let span = RenderScale::ALL.len() as f32;
+                for (slot, scale) in RenderScale::ALL.iter().enumerate() {
+                    let width = CONTROL_WIDTH / span;
+                    let button = super::block_ui::button_with_text(
+                        world,
+                        root,
+                        super::block_ui::local(
+                            CANVAS,
+                            METERS,
+                            Vec2::new(
+                                CONTROL_X + slot as f32 * (width + 10.0) + width * 0.5,
+                                y + 24.0,
+                            ),
+                            0.08,
+                        ),
+                        &tile,
+                        &format!("{}%", scale.percent()),
+                        UI_CONFIGURE_COLOR,
+                    );
+                    scales.push((button.cube, button.label, *scale));
                 }
             }
             Row::Level(_, level) => {
@@ -270,6 +300,7 @@ pub(crate) fn open(world: &mut World) {
         let mut panel = world.resource_mut::<SettingsPanel>();
         panel.root = Some(root);
         panel.buttons = buttons;
+        panel.scales = scales;
         panel.levels = levels;
         panel.close = Some(close_button);
     }
@@ -286,6 +317,7 @@ pub(crate) fn close(world: &mut World) {
     }
     let mut panel = world.resource_mut::<SettingsPanel>();
     panel.buttons.clear();
+    panel.scales.clear();
     panel.levels.clear();
     panel.close = None;
     log::debug!("settings panel closed");
@@ -301,9 +333,14 @@ pub fn update(world: &mut World) {
     if !is_open(world) {
         return;
     }
-    let (buttons, levels, close_button) = {
+    let (buttons, scales, levels, close_button) = {
         let panel = world.resource::<SettingsPanel>();
-        (panel.buttons.clone(), panel.levels.clone(), panel.close)
+        (
+            panel.buttons.clone(),
+            panel.scales.clone(),
+            panel.levels.clone(),
+            panel.close,
+        )
     };
     let mut changed = false;
     if let Some(pressed) = super::block_ui::take_pressed(world) {
@@ -318,6 +355,13 @@ pub fn update(world: &mut World) {
                     i18n.set_locale(*language);
                 }
                 log::debug!("settings: {}", describe(*language));
+            }
+        } else if let Some((_, _, scale)) = scales.iter().find(|(button, _, _)| *button == pressed)
+        {
+            if apply_scale(&mut world.resource_mut::<Settings>().0, *scale) {
+                changed = true;
+                apply_live_scale(world, *scale);
+                log::debug!("settings: render scale -> {}%", scale.percent());
             }
         } else if let Some(control) = levels
             .iter()
@@ -373,6 +417,25 @@ fn apply(options: &mut Options, language: Language) -> bool {
     *options != before
 }
 
+/// Pick an eye-buffer scale. Returns whether it changed anything.
+fn apply_scale(options: &mut Options, scale: RenderScale) -> bool {
+    let changed = options.render_scale != scale;
+    options.render_scale = scale;
+    changed
+}
+
+fn apply_live_scale(world: &mut World, scale: RenderScale) {
+    let Some(mut runtime) = world.get_resource_mut::<draclyn::XrRuntime>() else {
+        return;
+    };
+    if let Err(error) = runtime.set_render_scale_percent(scale.percent()) {
+        log::warn!(
+            "settings: could not apply render scale {}%: {error}",
+            scale.percent()
+        );
+    }
+}
+
 /// A level as the panel reads it back: a percentage.
 fn percent(level: f32) -> String {
     format!("{}%", (level.clamp(0.0, 1.0) * 100.0).round() as i32)
@@ -405,6 +468,15 @@ fn refresh(world: &mut World, options: &Options) {
                 .iter()
                 .map(|control| (control.readout, percent(control.level.of(options)))),
         );
+        writes.extend(panel.scales.iter().map(|(_, label, scale)| {
+            let value = format!("{}%", scale.percent());
+            let text = if options.render_scale == *scale {
+                format!("- {value} -")
+            } else {
+                value
+            };
+            (*label, text)
+        }));
         writes
     };
     for (entity, content) in writes {

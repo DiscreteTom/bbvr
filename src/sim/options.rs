@@ -32,6 +32,53 @@ impl Language {
     }
 }
 
+/// The per-eye rendering scale, as a percentage of the OpenXR runtime's
+/// recommendation.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum RenderScale {
+    Pct100,
+    Pct110,
+    #[default]
+    Pct120,
+    Pct130,
+    Pct140,
+    Pct150,
+}
+
+impl RenderScale {
+    pub const ALL: [RenderScale; 6] = [
+        RenderScale::Pct100,
+        RenderScale::Pct110,
+        RenderScale::Pct120,
+        RenderScale::Pct130,
+        RenderScale::Pct140,
+        RenderScale::Pct150,
+    ];
+
+    pub const fn percent(self) -> u16 {
+        match self {
+            RenderScale::Pct100 => 100,
+            RenderScale::Pct110 => 110,
+            RenderScale::Pct120 => 120,
+            RenderScale::Pct130 => 130,
+            RenderScale::Pct140 => 140,
+            RenderScale::Pct150 => 150,
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        let percent = match text {
+            // 125% was the old default. Keep a profile from that build on the
+            // nearest current tier rather than resetting it to the default.
+            "125" => 120,
+            other => other.parse::<u16>().ok()?,
+        };
+        Self::ALL
+            .into_iter()
+            .find(|scale| scale.percent() == percent)
+    }
+}
+
 /// Everything the player can adjust about the presentation.
 ///
 /// The three levels — the controllers' buzz, the music and the effects — are
@@ -42,6 +89,8 @@ pub struct Options {
     /// heard: every pulse is scaled by it, so zero is a silent hand rather than
     /// a second code path.
     pub haptics: f32,
+    /// The eye-buffer scale the player wants the headset renderer to use.
+    pub render_scale: RenderScale,
     /// How loud the background music plays.
     pub music: f32,
     /// How loud the sound effects play.
@@ -56,6 +105,7 @@ impl Default for Options {
     fn default() -> Self {
         Self {
             haptics: 1.0,
+            render_scale: RenderScale::default(),
             music: 1.0,
             effects: 1.0,
             language: Language::default(),
@@ -67,8 +117,9 @@ impl Options {
     /// The profile lines for these options.
     pub fn to_text(&self) -> String {
         format!(
-            "haptics={:.2}\nmusic={:.2}\neffects={:.2}\nlanguage={}\n",
+            "haptics={:.2}\nrender_scale={}\nmusic={:.2}\neffects={:.2}\nlanguage={}\n",
             self.haptics,
+            self.render_scale.percent(),
             self.music,
             self.effects,
             self.language.name(),
@@ -80,6 +131,9 @@ impl Options {
     pub fn read(&mut self, key: &str, value: &str) {
         match key {
             "haptics" => self.haptics = level(value).unwrap_or(self.haptics),
+            "render_scale" => {
+                self.render_scale = RenderScale::parse(value).unwrap_or(self.render_scale)
+            }
             "music" => self.music = level(value).unwrap_or(self.music),
             "effects" => self.effects = level(value).unwrap_or(self.effects),
             "language" => self.language = Language::parse(value).unwrap_or(self.language),
@@ -109,6 +163,7 @@ mod tests {
     fn the_defaults_are_the_designs_defaults() {
         let options = Options::default();
         assert_eq!(options.haptics, 1.0);
+        assert_eq!(options.render_scale, RenderScale::Pct120);
         assert_eq!(options.music, 1.0);
         assert_eq!(options.effects, 1.0);
         assert_eq!(options.language, Language::En);
@@ -118,6 +173,7 @@ mod tests {
     fn every_setting_survives_a_round_trip_through_text() {
         let options = Options {
             haptics: 0.35,
+            render_scale: RenderScale::Pct140,
             music: 0.0,
             effects: 0.6,
             language: Language::Zh,
@@ -137,8 +193,31 @@ mod tests {
         let mut options = Options::default();
         options.read("laser_sweep", "quick");
         options.read("music", "loud");
+        options.read("render_scale", "123");
         options.read("nonsense", "1");
         assert_eq!(options, Options::default());
+    }
+
+    #[test]
+    fn render_scale_only_accepts_the_offered_tiers() {
+        let mut options = Options::default();
+        options.read("render_scale", "140");
+        assert_eq!(options.render_scale, RenderScale::Pct140);
+        options.read("render_scale", "150");
+        assert_eq!(options.render_scale, RenderScale::Pct150);
+        options.read("render_scale", "151");
+        assert_eq!(
+            options.render_scale,
+            RenderScale::Pct150,
+            "an unknown tier leaves the last valid choice alone"
+        );
+    }
+
+    #[test]
+    fn the_old_125_percent_default_lands_on_120() {
+        let mut options = Options::default();
+        options.read("render_scale", "125");
+        assert_eq!(options.render_scale, RenderScale::Pct120);
     }
 
     /// The levels were switches before they were sliders, and a player who
