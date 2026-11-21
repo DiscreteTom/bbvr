@@ -153,13 +153,14 @@ Two comparisons should be available: total score, and damage dealt in a single
 round. The second is the one experienced players will chase, because it is the
 one number that says whether the volley was any good.
 
-The run's top interface has two panels. The first shows only **score** and
-**smashed blocks**; the second carries the round, timer, room fill, controls and
-refusal messages. Once the current round has earned a score or smashed a block,
-the first panel shows both values as standing totals followed by round gains,
-for example `SCORE 100 +123` and `SMASHED 20 +8`. When the round ends, the next
-aiming phase shows the run totals until that round first earns something.
-Smashed blocks are a count for reading the run; they do not award score, so the
+The run's top interface has two stacked panels. The lower, wide score strip
+shows only **score** and **smashed blocks**; the information panel above it
+carries the round, timer, room fill, controls and refusal messages. Once the
+current round has earned a score or smashed a block, the score strip shows both
+values on one line as standing totals followed by round gains, for example
+`SCORE 100 +123` beside `SMASHED 20 +8`. When the round ends, the next aiming
+phase shows the run totals until that round first earns something. Smashed
+blocks are a count for reading the run; they do not award score, so the
 destroying hit still scores only one point for the hit point it removed.
 
 Each hit point taken off a block makes a small cube in that block's colour at

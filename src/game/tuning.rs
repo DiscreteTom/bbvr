@@ -116,19 +116,19 @@ pub const MENU_HINT_DIM_SECS: f32 = 0.30;
 pub const MENU_HINT_FADE_SECS: f32 = 0.35;
 pub const MENU_HINT_BRIGHT_SECS: f32 = 0.80;
 
-/// Two side-by-side panels: stats first, every other run message second.
+/// Two stacked panels: stats below, every other run message above.
 pub const ROOM_PANEL_GAP: f32 = 0.04;
-pub const ROOM_STATS_CANVAS: Vec2 = Vec2::new(924.0, 480.0);
-pub const ROOM_STATS_METERS: Vec2 = Vec2::new(0.66, 0.342_857_14);
+pub const ROOM_STATS_CANVAS: Vec2 = Vec2::new(1512.0, 1512.0 / 13.0);
+pub const ROOM_STATS_METERS: Vec2 = Vec2::new(1.08, 1.08 / 13.0);
 pub const ROOM_INFO_CANVAS: Vec2 = Vec2::new(1260.0, 480.0);
 pub const ROOM_INFO_METERS: Vec2 = Vec2::new(0.90, 0.342_857_14);
-pub const ROOM_PANEL_WIDTH: f32 = ROOM_STATS_METERS.x + ROOM_PANEL_GAP + ROOM_INFO_METERS.x;
 pub const ROOM_PANEL_RADIUS: f32 = crate::sim::tuning::CUBE_HALF * 1.732_050_8;
-pub const ROOM_STATS_FONT: f32 = 76.0;
-pub const ROOM_STATS_LABEL_WIDTH: f32 = ROOM_STATS_CANVAS.x - 60.0;
-pub const ROOM_STATS_SCORE_Y: f32 = 28.0;
-pub const ROOM_STATS_SMASHED_Y: f32 = 252.0;
-pub const ROOM_STATS_LABEL_HEIGHT: f32 = 180.0;
+pub const ROOM_STATS_FONT: f32 = 48.0;
+pub const ROOM_STATS_LABEL_WIDTH: f32 = 676.0;
+pub const ROOM_STATS_SCORE_X: f32 = 56.0;
+pub const ROOM_STATS_SMASHED_X: f32 = 780.0;
+pub const ROOM_STATS_LABEL_Y: f32 = (1512.0 / 13.0 - ROOM_STATS_LABEL_HEIGHT) * 0.5;
+pub const ROOM_STATS_LABEL_HEIGHT: f32 = 92.0;
 pub const ROOM_INFO_FONT: f32 = 62.0;
 pub const ROOM_INFO_LINE_Y: f32 = 16.0;
 pub const ROOM_INFO_LINE_HEIGHT: f32 = 102.0;

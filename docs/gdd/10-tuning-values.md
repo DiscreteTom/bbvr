@@ -315,23 +315,23 @@ Every block is the same material: what a block is, is its hit points.
 
 | Constant | Value |
 | --- | --- |
-| Where they stand | Two side-by-side panels above the room. Their shared **bottom-edge base** is above the room centre on the world-space vertical and on the sphere circumscribing the cube: 72.75 cm from its centre (`sqrt(3) × 42 cm` half-edge). They move and fade with the room, but their offset does not inherit the room's rotation |
+| Where they stand | Two stacked panels above the room. The score strip is at the bottom and the information panel sits above it with a 4 cm vertical gap. The stack's bottom edge is above the room centre on the world-space vertical and on the sphere circumscribing the cube: 72.75 cm from its centre (`sqrt(3) × 42 cm` half-edge). They move and fade with the room, but their offset does not inherit the room's rotation |
 | Rotation | Both sit in one plane rebuilt every frame from the camera position in room space, with up kept on the world-space vertical, so rotating the room never carries them to the side or rolls the text |
-| Stats canvas and size | 924 × 480 logical pixels over 66 × 34.29 cm. The first panel carries only score and smashed blocks |
-| Info canvas and size | 1260 × 480 logical pixels over 90 × 34.29 cm. A 4 cm gap separates it from the first panel, keeping the pair 160 cm wide |
-| Run line | The round and run timer at 62 canvas pixels on the second panel |
-| Score and smashed | The first panel has two centred rows at 76 canvas pixels. Once the current round has earned either value it shows `SCORE N +M` and `SMASHED N +M`, where `N` is the standing total and `M` the displayed round gain; the other row shows `+0` until it moves. Between rounds it shows the run's score and smashed-block totals |
+| Score canvas and size | 1512 × 116.31 logical pixels over 108 × 8.31 cm: a 13:1 wide, horizontally elongated strip |
+| Info canvas and size | 1260 × 480 logical pixels over 90 × 34.29 cm, centred above the score strip |
+| Run line | The round and run timer at 62 canvas pixels on the information panel |
+| Score and smashed | The score strip has two centred columns on one line at 48 canvas pixels. Once the current round has earned either value it shows `SCORE N +M` and `SMASHED N +M`, where `N` is the standing total and `M` the displayed round gain; the other column shows `+0` until it moves. Between rounds it shows the run's score and smashed-block totals |
 | Run timer | The run's own clock, `m:ss`, counting up from the first frame: wall-clock seconds, aiming included, and it stops when an arcade room fills. Endless never stops for a loss. Minutes are not capped, so a long run reads `123:45` rather than wrapping |
 | Room fill | A rectangular progress bar under the run line, labelled `ROOM FILLED` / `房间填充` at 45 canvas pixels. Its fill is the occupied cells of the 10 × 10 × 10 inner room over the 1000-cell capacity; the outer ball-flight layer does not count |
 | Controls rows | Four rows under the information panel's fill, at 38 canvas pixels: the gun, AR/VR tapping, recall and recentre holds, and room movement/turning. Each row is centred rather than left-aligned |
-| Refused trigger | The second panel's round line gives way for 1.4 s to a warning naming why the shot did not happen — aim into the room, or take the gun out of it — worn in the refused red, then comes back. The first panel and controls stay in place |
+| Refused trigger | The information panel's round line gives way for 1.4 s to a warning naming why the shot did not happen — aim into the room, or take the gun out of it — worn in the refused red, then comes back. The score strip and controls stay in place |
 | Round boundary | The completed round's gain and smashed blocks are banked into the run totals; the next aiming phase shows those totals until the next round first earns something |
 | Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window, no magazine and no state word: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the room's light is doing. The slate is 92% opaque so passthrough cannot wash out the glyph edges |
 | While a panel is up | Not drawn: the title, gallery, help, the leaderboard, the settings, the credits and the end of a run are the interface while they are up. The two room panels are part of the run rather than of the interface screen, so they fade out with the run and back in with it. **The pause menu is the exception**: it stands over a run that is still being looked at, so both room panels stay drawn, and readable, under it |
 | Hit popup | One 3.2 cm block-coloured cube per hit point taken off a block by either a ball or a laser. It starts 1.2 cm off the visible face of the struck block, tumbles in flight, begins at 100% scale, reaches 155% at 24% of its flight, then shrinks to 72% and fades over the final 18%. A destroying hit uses the same one popup and has no extra break popup |
-| Hit score flight | 0.55 s to the first panel, eased from the struck cell with a 1.2 cm-room-local arc. The panel holds each hit point back until its popup arrives, then advances by exactly 1; a destroying hit's same popup also advances smashed blocks by 1 |
-| Score arrival pulse | Each arriving point grows only the first panel to 116% over 30% of a 0.22 s pulse, then eases back to 100%. A later arrival restarts the pulse; the information panel does not move |
+| Hit score flight | 0.55 s to the score strip, eased from the struck cell with a 1.2 cm-room-local arc. The panel holds each hit point back until its popup arrives, then advances by exactly 1; a destroying hit's same popup also advances smashed blocks by 1 |
+| Score arrival pulse | Each arriving point grows only the score strip to 116% over 30% of a 0.22 s pulse, then eases back to 100%. A later arrival restarts the pulse; the information panel does not move |
 
 ## The hands
 

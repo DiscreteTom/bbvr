@@ -180,7 +180,7 @@ fn the_run_line_and_stats_use_the_requested_format_in_every_language() {
 }
 
 #[test]
-fn both_panels_keep_their_aspect_and_rows_fit() {
+fn the_score_panel_is_a_wide_single_line_panel() {
     for (canvas, meters, name) in [
         (ROOM_STATS_CANVAS, ROOM_STATS_METERS, "stats"),
         (ROOM_INFO_CANVAS, ROOM_INFO_METERS, "info"),
@@ -192,8 +192,23 @@ fn both_panels_keep_their_aspect_and_rows_fit() {
             "the {name} panel must not stretch: {canvas_aspect} vs {physical_aspect}"
         );
     }
-    assert!(ROOM_STATS_SCORE_Y + ROOM_STATS_LABEL_HEIGHT <= ROOM_STATS_SMASHED_Y);
-    assert!(ROOM_STATS_SMASHED_Y + ROOM_STATS_LABEL_HEIGHT <= ROOM_STATS_CANVAS.y);
+    assert!(
+        (ROOM_STATS_CANVAS.x / ROOM_STATS_CANVAS.y - 13.0).abs() < 1e-4,
+        "the score strip keeps the designed 13:1 ratio"
+    );
+    assert!(
+        ROOM_STATS_METERS.y < ROOM_INFO_METERS.y,
+        "the score panel is shorter than the information panel"
+    );
+    assert!(
+        ROOM_STATS_SCORE_X + ROOM_STATS_LABEL_WIDTH <= ROOM_STATS_SMASHED_X,
+        "score and smashed blocks use separate columns on one line"
+    );
+    assert!(
+        ROOM_STATS_SMASHED_X + ROOM_STATS_LABEL_WIDTH <= ROOM_STATS_CANVAS.x,
+        "the smashed-block column stays inside the score panel"
+    );
+    assert!(ROOM_STATS_LABEL_Y + ROOM_STATS_LABEL_HEIGHT <= ROOM_STATS_CANVAS.y);
     assert!(ROOM_INFO_LINE_Y + ROOM_INFO_LINE_HEIGHT <= ROOM_INFO_PROGRESS_Y);
     assert!(ROOM_INFO_PROGRESS_Y + ROOM_INFO_PROGRESS_HEIGHT <= ROOM_INFO_HINT_Y);
     assert!(ROOM_INFO_HINT_Y + ROOM_INFO_HINT_HEIGHT <= ROOM_INFO_CANVAS.y);
@@ -256,7 +271,7 @@ fn the_room_fill_bar_is_on_the_second_panel_and_follows_the_inner_room() {
 }
 
 #[test]
-fn both_panels_stay_world_up_and_face_the_camera() {
+fn both_panels_stack_above_the_room_and_face_the_camera() {
     let (mut world, room, panel) = world_with_score();
     assert!(
         (ROOM_PANEL_RADIUS - CUBE_HALF * 3.0_f32.sqrt()).abs() < 1e-5,
@@ -285,11 +300,8 @@ fn both_panels_stay_world_up_and_face_the_camera() {
 
         let pair_base = pose.translation + Vec3::Y * ROOM_PANEL_RADIUS;
         let pair_to_eye = (eye - pair_base).normalize();
-        let mut bottoms = Vec::new();
-        for (root, meters) in [
-            (panel.stats_root, ROOM_STATS_METERS),
-            (panel.info_root, ROOM_INFO_METERS),
-        ] {
+        let mut transforms = Vec::new();
+        for root in [panel.stats_root, panel.info_root] {
             let transform = *world.get::<Transform>(root).expect("room panel");
             let at = pose.to_world(transform.translation);
             let played_rotation = pose.rotation * transform.rotation;
@@ -303,15 +315,30 @@ fn both_panels_stay_world_up_and_face_the_camera() {
                 (played_rotation * Vec3::Y).dot(upright) > 0.999,
                 "the room's turn does not roll the panel"
             );
-            bottoms.push(at - played_rotation * Vec3::Y * (meters.y * 0.5));
+            transforms.push((at, played_rotation));
         }
+        let (stats_at, rotation) = transforms[0];
+        let (info_at, info_rotation) = transforms[1];
+        let stack = rotation * Vec3::Y;
+        let side = rotation * Vec3::X;
+        let stats_bottom = stats_at - stack * (ROOM_STATS_METERS.y * 0.5);
+        let stats_top = stats_at + stack * (ROOM_STATS_METERS.y * 0.5);
+        let info_bottom = info_at - info_rotation * Vec3::Y * (ROOM_INFO_METERS.y * 0.5);
         assert!(
-            (bottoms[0].y - bottoms[1].y).abs() < 1e-4,
-            "both panel bottoms share the base height"
+            stats_bottom.distance(pair_base) < 1e-4,
+            "the score panel's bottom is the stack's base above the room"
         );
         assert!(
-            bottoms[0].distance(bottoms[1]) > ROOM_STATS_METERS.x * 0.5,
-            "the panels stand side by side"
+            (info_at - stats_at).dot(side).abs() < 1e-4,
+            "the information panel is centred over the score panel"
+        );
+        assert!(
+            (info_bottom.distance(stats_top) - ROOM_PANEL_GAP).abs() < 1e-4,
+            "the information panel sits above the score panel with the designed gap"
+        );
+        assert!(
+            info_bottom.y > stats_top.y,
+            "the information panel is above the score panel"
         );
     }
 }

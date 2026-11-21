@@ -20,7 +20,7 @@ space: the cube is held in front of the player, not walked to.
 - The gun stays in the hand the player keeps it in, and never moves to the other
   one on its own. Pulling the other hand's trigger takes it there; that pull is a
   handover, and the next pull on the new holding hand fires.
-- The run's numbers and controls ride two panels above the cube, so the
+- The run's numbers and controls ride two stacked panels above the cube, so the
   interface stays with the object being played and neither controller carries
   text. The panels turn toward the player instead of moving with either hand.
 - The menus — the title, help, the pause, the leaderboard, the settings, the

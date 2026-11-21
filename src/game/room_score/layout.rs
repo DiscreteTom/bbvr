@@ -1,8 +1,8 @@
 //! Drawing and placing the two panels above the room.
 //!
-//! This module owns the physical layout: the first panel's two stat rows, the
-//! second panel's run information, and the shared bottom anchor both panels
-//! stand on. The state and animation policy stay in the parent module.
+//! This module owns the physical layout: the score strip's two one-line
+//! columns, the information panel's run data, and the vertical stack they form
+//! above the room. The state and animation policy stay in the parent module.
 
 use draclyn::ecs::prelude::{ChildOf, Entity, World};
 use draclyn::{
@@ -36,14 +36,12 @@ pub(super) fn spawn(world: &mut World, room: Entity) -> Panels {
         .map(|pose| pose.rotation)
         .unwrap_or_default();
     let base = panel_base_in_room(rotation);
-    let (stats_offset, info_offset) = panel_offsets();
-    let stats_at = base + Vec3::X * stats_offset + Vec3::Y * (ROOM_STATS_METERS.y * 0.5);
-    let info_at = base + Vec3::X * info_offset + Vec3::Y * (ROOM_INFO_METERS.y * 0.5);
+    let (stats_at, _, info_at) = stacked_panel_pose(base, up_in_room(rotation), Vec3::Z);
     let stats_root = spawn_panel(world, room, ROOM_STATS_CANVAS, ROOM_STATS_METERS, stats_at);
     let info_root = spawn_panel(world, room, ROOM_INFO_CANVAS, ROOM_INFO_METERS, info_at);
 
-    let score_text = stat_label(world, stats_root, ROOM_STATS_SCORE_Y);
-    let smashed_text = stat_label(world, stats_root, ROOM_STATS_SMASHED_Y);
+    let score_text = stat_label(world, stats_root, ROOM_STATS_SCORE_X);
+    let smashed_text = stat_label(world, stats_root, ROOM_STATS_SMASHED_X);
     let readout = LabelBuilder::new("")
         .font_size(ROOM_INFO_FONT)
         .colored(ROOM_PANEL_TEXT_COLOR)
@@ -121,16 +119,16 @@ pub(super) fn spawn(world: &mut World, room: Entity) -> Panels {
     }
 }
 
-fn stat_label(world: &mut World, parent: Entity, y: f32) -> Entity {
+fn stat_label(world: &mut World, parent: Entity, x: f32) -> Entity {
     LabelBuilder::new("")
         .font_size(ROOM_STATS_FONT)
         .colored(ROOM_PANEL_TEXT_COLOR)
         .aligned(TextAlign::Center)
         .spawn(
             world,
-            UiNode::bar(
+            UiNode::at(
+                Vec2::new(x, ROOM_STATS_LABEL_Y),
                 Vec2::new(ROOM_STATS_LABEL_WIDTH, ROOM_STATS_LABEL_HEIGHT),
-                y,
             ),
             Some(parent),
         )
@@ -165,8 +163,7 @@ pub(super) fn place(world: &mut World, panel: RoomScore, pulse: f32) {
         return;
     };
     let base = panel_base_in_room(rotation);
-    let (stats_at, stats_rotation, info_at, info_rotation) =
-        paired_panel_pose(base, up_in_room(rotation), eye);
+    let (stats_at, stats_rotation, info_at) = stacked_panel_pose(base, up_in_room(rotation), eye);
     if let Some(mut transform) = world.get_mut::<Transform>(panel.stats_root) {
         transform.translation = stats_at;
         transform.rotation = stats_rotation;
@@ -174,7 +171,7 @@ pub(super) fn place(world: &mut World, panel: RoomScore, pulse: f32) {
     }
     if let Some(mut transform) = world.get_mut::<Transform>(panel.info_root) {
         transform.translation = info_at;
-        transform.rotation = info_rotation;
+        transform.rotation = stats_rotation;
         transform.scale = Vec3::ONE;
     }
 }
@@ -184,7 +181,7 @@ pub(super) fn anchor(world: &World) -> Option<Vec3> {
     let rotation = world.get_resource::<CubePose>()?.rotation;
     let eye = camera_in_room(world)?;
     let base = panel_base_in_room(rotation);
-    let (stats_at, stats_rotation, _, _) = paired_panel_pose(base, up_in_room(rotation), eye);
+    let (stats_at, stats_rotation, _) = stacked_panel_pose(base, up_in_room(rotation), eye);
     Some(stats_at - stats_rotation * Vec3::Y * (ROOM_STATS_METERS.y * 0.5))
 }
 
@@ -192,26 +189,13 @@ fn panel_base_in_room(rotation: draclyn::Quat) -> Vec3 {
     up_in_room(rotation) * ROOM_PANEL_RADIUS
 }
 
-fn panel_offsets() -> (f32, f32) {
-    (
-        -ROOM_PANEL_WIDTH * 0.5 + ROOM_STATS_METERS.x * 0.5,
-        ROOM_PANEL_WIDTH * 0.5 - ROOM_INFO_METERS.x * 0.5,
-    )
-}
-
-fn paired_panel_pose(
-    base: Vec3,
-    up: Vec3,
-    eye: Vec3,
-) -> (Vec3, draclyn::Quat, Vec3, draclyn::Quat) {
-    let (stats_offset, info_offset) = panel_offsets();
+fn stacked_panel_pose(base: Vec3, up: Vec3, eye: Vec3) -> (Vec3, draclyn::Quat, Vec3) {
     let normal = (eye - base).normalize_or(Vec3::Z);
     let rotation = face_rotation(up, normal);
-    let stats_center =
-        base + rotation * (Vec3::X * stats_offset + Vec3::Y * (ROOM_STATS_METERS.y * 0.5));
-    let info_center =
-        base + rotation * (Vec3::X * info_offset + Vec3::Y * (ROOM_INFO_METERS.y * 0.5));
-    (stats_center, rotation, info_center, rotation)
+    let stats_center = base + rotation * Vec3::Y * (ROOM_STATS_METERS.y * 0.5);
+    let info_center = base
+        + rotation * Vec3::Y * (ROOM_STATS_METERS.y + ROOM_PANEL_GAP + ROOM_INFO_METERS.y * 0.5);
+    (stats_center, rotation, info_center)
 }
 
 fn up_in_room(rotation: draclyn::Quat) -> Vec3 {

@@ -306,22 +306,22 @@ the list of the runs it is measured by.
   gun, together with its catch feedback, showing the temporary `+1` before it
   joins the next round's magazine. The remaining side counts down one ball at a
   time as the stream leaves and back up as each ball is caught.
-- Two side-by-side panels above the cube room share one base and one camera-
-  facing plane. The first carries only score and smashed blocks. The second
-  carries the round, timer, room-fill progress and controls. The player's hands
-  carry no UI, so that interface stays with the object being played rather than
-  moving with either controller.
-- The first panel writes `SCORE N +M` and `SMASHED N +M` once the current round
-  has earned either value: `N` is the standing total and `M` is the current
-  round's displayed gain. When the round ends, the next aiming phase shows the
-  run's score and smashed-block totals until the next round first earns
-  something. Both panels keep the same bottom-anchor placement on the sphere
-  circumscribing the cube and turn square-on to the camera instead of inheriting
-  the room's rotation.
+- Two stacked panels above the cube room share one camera-facing plane. The
+  information panel is on top; the wide, compressed score strip is below it and
+  carries only score and smashed blocks. The player's hands carry no UI, so that
+  interface stays with the object being played rather than moving with either
+  controller.
+- The score strip writes `SCORE N +M` and `SMASHED N +M` side by side on one
+  line once the current round has earned either value: `N` is the standing total
+  and `M` is the current round's displayed gain. When the round ends, the next
+  aiming phase shows the run's score and smashed-block totals until the next
+  round first earns something. The stack starts on the sphere circumscribing the
+  cube and turns square-on to the camera instead of inheriting the room's
+  rotation.
 - The panels' slate is 92% opaque in both views, so passthrough cannot soften
   the contrast around the glyphs. They are deliberately thin: the two round
-  values on the first, and the run's round, timer, fill and controls on the
-  second.
+  values share one line on the score strip, while the run's round, timer, fill
+  and controls are on the information panel above.
 - Every hit point taken off a block by a ball or a laser starts a small cube in
   that block's colour on the visible side of the cell. It tumbles, first scales
   up, then scales down and fades while flying to the first panel. Its lit PBR
