@@ -85,6 +85,15 @@ fn the_operation_panel_carries_the_controls() {
         Key::Controls.tr(Language::En)
     );
     assert_eq!(
+        Key::Controls.tr(Language::Zh),
+        "扳机键开火\nA/B/X/Y切换透视 / 长按召回小球\n摇杆旋转容器 / 抓握移动容器"
+    );
+    assert_eq!(
+        shown(&world, panel.controls).lines().count(),
+        3,
+        "the operation panel keeps its instructions to three concise rows"
+    );
+    assert_eq!(
         world.get::<ChildOf>(panel.controls).map(|parent| parent.0),
         Some(panel.prompt_root)
     );

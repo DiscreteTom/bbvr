@@ -172,7 +172,7 @@ pub const ROOM_STAT_PULSE_MIN_GAP_SECS: f32 = 1.0 / 30.0;
 pub const ROOM_STAT_PULSE_PEAK: f32 = 1.45;
 /// How far the merged run panel expands on every side at the pulse peak, in
 /// logical canvas pixels.
-pub const ROOM_HUD_PULSE_MARGIN: f32 = 24.0;
+pub const ROOM_HUD_PULSE_MARGIN: f32 = 40.0;
 pub const ROOM_PANEL_BACKDROP: Color = Color::rgba(0.025, 0.04, 0.065, 0.92);
 pub const ROOM_PANEL_BORDER: Color = Color::rgba(0.42, 0.70, 0.95, 0.9);
 pub const ROOM_PANEL_TEXT_COLOR: Color = Color::rgb(0.94, 0.98, 1.0);

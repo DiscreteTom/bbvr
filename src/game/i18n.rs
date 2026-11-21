@@ -168,21 +168,19 @@ impl I18nKey<Language> for Key {
         match self {
             Key::Controls => match locale {
                 En => Cow::Borrowed(
-                    "TRIGGER FIRES / EMPTY HAND'S TRIGGER TAKES THE GUN\n\
-                     TAP A/B/X/Y FOR AR / VR\n\
-                     HOLD A/B/X/Y TO RECALL / HOLD SYSTEM TO RECENTER\n\
-                     STICK TURNS / SQUEEZE MOVES THE ROOM",
+                    "TRIGGER FIRES\n\
+                     A/B/X/Y TOGGLES PASSTHROUGH / HOLD TO RECALL\n\
+                     STICK TURNS THE CONTAINER / SQUEEZE MOVES IT",
                 ),
                 Zh => Cow::Borrowed(
-                    "扳机开火 / 空手扳机接管枪\n\
-                     面键短按切换 AR / VR\n\
-                     面键长按召回小球 / 长按系统键复位\n\
-                     摇杆旋转房间 / 抓握移动房间",
+                    "扳机键开火\n\
+                     A/B/X/Y切换透视 / 长按召回小球\n\
+                     摇杆旋转容器 / 抓握移动容器",
                 ),
             },
             Key::RoomFill => match locale {
-                En => Cow::Borrowed("ROOM FILLED"),
-                Zh => Cow::Borrowed("房间填充"),
+                En => Cow::Borrowed("CONTAINER FILLED"),
+                Zh => Cow::Borrowed("容器填充"),
             },
             Key::Readout { round, secs } => match locale {
                 En => Cow::Owned(format!("ROUND {round}    TIME {}", clock(secs))),
@@ -223,12 +221,12 @@ impl I18nKey<Language> for Key {
                 Zh => Cow::Borrowed("- 按下扳机键发射小球 -"),
             },
             Key::RefusedOutside => match locale {
-                En => Cow::Borrowed("SHOT REFUSED — AIM INTO THE ROOM"),
-                Zh => Cow::Borrowed("无法射击 — 请瞄准房间"),
+                En => Cow::Borrowed("SHOT REFUSED — AIM INTO THE CONTAINER"),
+                Zh => Cow::Borrowed("无法射击 — 请瞄准容器"),
             },
             Key::RefusedInside => match locale {
-                En => Cow::Borrowed("SHOT REFUSED — GUN IS INSIDE THE ROOM"),
-                Zh => Cow::Borrowed("无法射击 — 枪口在房间内"),
+                En => Cow::Borrowed("SHOT REFUSED — GUN IS INSIDE THE CONTAINER"),
+                Zh => Cow::Borrowed("无法射击 — 枪口在容器内"),
             },
 
             Key::StartGame => match locale {
@@ -527,8 +525,8 @@ impl I18nKey<Language> for Key {
                      A / B / X / Y (HOLD)  RECALL THE VOLLEY\n\
                      MENU (LEFT)           OPEN / CLOSE THE MENU\n\
                      SYSTEM BUTTON (HOLD)  RECENTER THE PLAY SPACE\n\
-                     SQUEEZE               MOVE THE ROOM\n\
-                     THUMBSTICK            TURN THE ROOM",
+                     SQUEEZE               MOVE THE CONTAINER\n\
+                     THUMBSTICK            TURN THE CONTAINER",
                 ),
                 Zh => Cow::Borrowed(
                     "头显\n\
@@ -537,9 +535,9 @@ impl I18nKey<Language> for Key {
                      A / B / X / Y 短按  所有界面切换 VR / AR\n\
                      A / B / X / Y 长按  召回小球\n\
                      菜单键（左手）     打开 / 关闭主菜单\n\
-                     长按系统键        复位房间\n\
-                     抓握              移动房间\n\
-                     摇杆              旋转房间",
+                     长按系统键        复位容器\n\
+                     抓握              移动容器\n\
+                     摇杆              旋转容器",
                 ),
             },
             Key::Credits => match locale {
@@ -768,6 +766,31 @@ mod tests {
                     "{key:?} says nothing in {language:?}"
                 );
             }
+        }
+    }
+
+    /// The play space is a container, not a room. This is user-facing language:
+    /// keeping it uniform avoids confusing the cube with the player's own room
+    /// in AR passthrough.
+    #[test]
+    fn chinese_copy_calls_the_play_space_a_container() {
+        for key in ALL {
+            let text = key.tr(Language::Zh);
+            assert!(
+                !text.contains("房间"),
+                "{key:?} still calls the play space a room: {text}"
+            );
+        }
+    }
+
+    #[test]
+    fn english_copy_calls_the_play_space_a_container() {
+        for key in ALL {
+            let text = key.tr(Language::En);
+            assert!(
+                !text.contains("ROOM") && !text.contains("room"),
+                "{key:?} still calls the play space a room: {text}"
+            );
         }
     }
 
