@@ -25,11 +25,10 @@ fn drawn_at(share: f32) -> Option<Modulate> {
     (share < 1.0).then(|| Modulate::alpha(share))
 }
 
-/// A pause is a panel arriving **over** a run that stays: the container the player
-/// stopped is still in front of them while the pause menu comes up, so the run
-/// is drawn at full the whole way through and only the panel moves.
+/// A pause replaces the run with the pause menu. The run first clears from the
+/// frame, then the menu fades in; the paused simulation stays exactly as it was.
 #[test]
-fn the_pause_menu_arrives_over_a_run_that_never_moves() {
+fn the_pause_menu_replaces_the_run() {
     let mut world = world_on(flow::Run::Playing);
     assert_eq!(
         (run_alpha(&world), panel_alpha(&world)),
@@ -43,23 +42,23 @@ fn the_pause_menu_arrives_over_a_run_that_never_moves() {
 
     let mut frames = 0;
     while panel_alpha(&world) < 1.0 {
-        assert_eq!(
-            run_alpha(&world),
-            1.0,
-            "the run is drawn, unmoved, the whole way through"
+        assert!(
+            run_alpha(&world) == 0.0 || panel_alpha(&world) == 0.0,
+            "the run clears before the pause menu arrives"
         );
         assert_eq!(
             worn(&world, pause),
             drawn_at(panel_alpha(&world)),
-            "and the pause menu comes up over it"
+            "the pause menu is drawn at its own share"
         );
         update(&mut world, FRAME);
         frames += 1;
         assert!(frames < 1000, "the pause menu arrives");
     }
+    assert_eq!(run_alpha(&world), 0.0, "the run has stepped aside");
     assert!(
-        (frames as f32 * FRAME - FADE_SECS).abs() <= FRAME,
-        "in the time the design gives it: {frames} frames"
+        (frames as f32 * FRAME - 2.0 * FADE_SECS).abs() <= 2.0 * FRAME,
+        "one fade clears the run and one brings the menu in: {frames} frames"
     );
 }
 
@@ -101,38 +100,28 @@ fn the_title_and_its_run_never_share_the_frame() {
     );
 }
 
-/// Leaving a run for the title is a fade of the run only: the menu takes the
-/// pause menu's place standing, and the container the pause menu has been standing
-/// over goes out from under it.
+/// A paused run is already out of the frame, so the title menu takes over
+/// without bringing the container back first.
 #[test]
-fn a_run_left_for_the_menu_fades_out_under_the_panel() {
+fn a_paused_run_stays_hidden_when_the_title_takes_over() {
     let mut world = world_on(flow::Run::Paused);
     assert_eq!(
         (run_alpha(&world), panel_alpha(&world)),
-        (1.0, 1.0),
-        "a paused run has the pause menu standing over it"
+        (0.0, 1.0),
+        "the pause menu has the frame to itself"
     );
 
     world.insert_resource(flow::Run::Title);
     let menu = world.spawn(PanelRoot).id();
     update(&mut world, 0.0);
 
-    let mut frames = 0;
-    while run_alpha(&world) > 0.0 {
-        assert_eq!(
-            panel_alpha(&world),
-            1.0,
-            "the menu is the whole interface while the run goes"
-        );
-        assert_eq!(worn(&world, menu), None);
-        update(&mut world, FRAME);
-        frames += 1;
-        assert!(frames < 1000, "the run goes");
-    }
-    assert!(
-        (frames as f32 * FRAME - FADE_SECS).abs() <= FRAME,
-        "in the time the design gives it: {frames} frames"
+    assert_eq!(run_alpha(&world), 0.0, "the run stays out of the frame");
+    assert_eq!(
+        panel_alpha(&world),
+        1.0,
+        "and the title menu is the interface"
     );
+    assert_eq!(worn(&world, menu), None, "drawn at its authored opacity");
 }
 
 /// A panel standing down into a run is kept until it has faded, then taken out
@@ -170,7 +159,15 @@ fn a_panel_standing_down_leaves_once_it_has_faded() {
         frames += 1;
         assert!(frames < 1000, "the fade carries it out");
     }
-    assert_eq!(run_alpha(&world), 1.0, "and the run is left standing");
+    assert_eq!(
+        run_alpha(&world),
+        0.0,
+        "at the seam the run is still hidden"
+    );
+    while run_alpha(&world) < 1.0 {
+        update(&mut world, FRAME);
+    }
+    assert_eq!(panel_alpha(&world), 0.0, "then the run returns alone");
 }
 
 /// A direct dismissal with no replacement still takes the panel down at once.
@@ -196,7 +193,7 @@ fn a_direct_dismissal_needs_no_fade_when_no_screen_replaces_it() {
 fn a_fade_turned_back_round_does_not_leave_two_panels_standing() {
     let mut world = world_on(flow::Run::Paused);
     let pause = world.spawn(PanelRoot).id();
-    // The player resumes, and the pause menu is on its way out over the run.
+    // The player resumes, and the pause menu is on its way out to reveal the run.
     world.insert_resource(flow::Run::Playing);
     dismiss(&mut world, pause);
     for _ in 0..5 {
@@ -220,7 +217,11 @@ fn a_fade_turned_back_round_does_not_leave_two_panels_standing() {
         world.get_entity(again).is_ok() && panel_alpha(&world) < 1.0,
         "and the one taking its place fades back up from where the fade had got to"
     );
-    assert_eq!(run_alpha(&world), 1.0, "over a run that never moved");
+    assert_eq!(
+        run_alpha(&world),
+        0.0,
+        "with the paused run still out of frame"
+    );
 }
 
 /// The fade is the game's own state: with none in the world, the two layers read
@@ -234,8 +235,8 @@ fn a_world_with_no_fade_cuts_instead() {
     world.insert_resource(flow::Run::Paused);
     assert_eq!(
         (run_alpha(&world), panel_alpha(&world)),
-        (1.0, 1.0),
-        "the pause menu takes its place over the run at once"
+        (0.0, 1.0),
+        "the pause menu takes the run's place at once"
     );
 
     world.insert_resource(flow::Run::Title);

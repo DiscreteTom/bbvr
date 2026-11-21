@@ -1,5 +1,5 @@
-//! The pause menu: that it is what stands over a stopped run rather than the
-//! main menu, what its two entries do, and where it stands.
+//! The pause menu: that it replaces a stopped run rather than opening the main
+//! menu, what its two entries do, and where it stands.
 
 use super::*;
 use crate::game::components::{Aim, CubePose};
@@ -99,8 +99,8 @@ fn standing_panel(world: &mut World) -> Entity {
         .expect("a panel stands in the world")
 }
 
-/// The run is stopped by the menu button, and what comes up over it is the pause
-/// menu — two words, and not the main menu's six entries.
+/// The run is stopped by the menu button, and what comes up in its place is the
+/// pause menu — two words, and not the main menu's six entries.
 #[test]
 fn the_menu_button_stops_the_run_under_a_pause_menu() {
     let mut app = pause_app();
@@ -110,7 +110,7 @@ fn the_menu_button_stops_the_run_under_a_pause_menu() {
     update(&mut app.world);
 
     assert_eq!(get(&app.world), Run::Paused, "the run is held");
-    assert!(is_open(&app.world), "and the pause menu is up over it");
+    assert!(is_open(&app.world), "and the pause menu is up");
     assert!(
         !menu::is_open(&app.world),
         "the main menu is not: a pause is not the title screen"
@@ -336,11 +336,10 @@ fn the_pause_menu_is_summoned_in_front_of_the_player() {
     );
 }
 
-/// The panel is small on purpose: it stands over the container the player stopped,
-/// and a panel of the game's full size would cover it. What it is drawn at is a
-/// little under half of the screens that are read *instead of* the game.
+/// The panel is small on purpose: it has only two choices. What it is drawn at
+/// is a little under half of the screens that carry the rest of the interface.
 #[test]
-fn the_panel_is_small_enough_to_stand_over_the_container() {
+fn the_panel_is_small_enough_for_its_two_choices() {
     let mut app = pause_app();
     flow::set(&mut app.world, Run::Playing);
     press_the_menu_button(&mut app.world);
@@ -353,12 +352,10 @@ fn the_panel_is_small_enough_to_stand_over_the_container() {
         UiTarget::panel(CANVAS, PAUSE_METERS),
         "the panel is presented at the pause menu's own size"
     );
-    // What it is drawn at is what decides whether the container is read around it: a
-    // little under half of the screens that are read *instead of* the game.
     let drawn_at = presenter.target.size_meters().expect("a world panel");
     assert!(
         drawn_at.x < METERS.x * 0.5 && drawn_at.y < METERS.y * 0.4,
-        "so the container is read around and below it: {drawn_at:?}"
+        "the pause menu takes only a small part of the view: {drawn_at:?}"
     );
 }
 

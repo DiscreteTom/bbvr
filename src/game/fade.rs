@@ -1,31 +1,28 @@
 //! The fade between a run and the panel standing in front of it.
 //!
 //! Every phase of the game is two layers: the **run** — the container, its field, its
-//! numbers, the gun and the balls — and the
-//! **panel** over it, which is the pause menu, the menu at the title or the
-//! summary. Which of the two is drawn is the phase's word (see [`super::flow`]),
+//! numbers, the gun and the balls — and the **panel** that takes its place,
+//! which is the pause menu, the menu at the title or the summary. Which of the
+//! two is drawn is the phase's word (see [`super::flow`]),
 //! and a change of phase is a fade rather than a cut (see [`FADE_SECS`]).
 //!
 //! | Phase | Run | Panel |
 //! | --- | --- | --- |
 //! | Playing | drawn | — |
-//! | Paused | drawn | the pause menu, **over** the run |
+//! | Paused | — | the pause menu, in the run's place |
 //! | Title, Over | — | the menu, or the summary, in its place |
 //!
-//! **The pause menu stands over the run, not in place of it.** A paused run is
-//! still there — the container held exactly where the pause caught it — and the
-//! player deciding whether to carry on is looking at it, so it stays drawn
-//! behind the panel. The title and the summary are the other case: nothing is
-//! being played there, so the run steps aside rather than sitting between the
-//! player and the text (see [`super::sync::step_aside`]).
+//! **The pause menu takes the run's place.** The run is held exactly where the
+//! pause caught it, but its container, field, balls, and the information and
+//! control panels above and below the container step aside. Only the pause menu
+//! remains as the interface; the gun stays in hand so its laser can operate the
+//! pause menu's cubes (see [`super::sync::step_aside`]).
 //!
 //! **One of the two moves at a time, and the one going out moves first.** A
 //! switch that moves both at once puts two half-drawn layers on screen in the
 //! same frame — a half-transparent menu over a half-transparent container — and the
 //! middle of it reads as one washed-together double instead of as one thing
-//! leaving and another arriving. Where a panel does stand over the run, the run
-//! holds at full and only the panel moves, which is what makes the pause menu
-//! arrive without the game appearing to restart.
+//! leaving and another arriving.
 //!
 //! **The fade is the two layers' own opacity, not a veil over them.** The
 //! obvious way to cross from one screen to the next — draw a black rectangle
@@ -117,9 +114,8 @@ pub(crate) fn switching(world: &World) -> bool {
         .is_some_and(|fade| fade.switching.is_switching())
 }
 
-/// How much of the run is drawn: the whole of it while the run is the thing the
-/// player is looking at — being played, or held under the pause menu — and
-/// nothing at all while a panel has taken its place.
+/// How much of the run is drawn: the whole of it while the run is being played,
+/// and nothing at all while a menu has taken its place.
 ///
 /// A world with no [`Fade`] — a test driving one screen by hand — reads as the
 /// cut this replaced: a handover that happens in one frame.
@@ -131,7 +127,7 @@ pub fn run_alpha(world: &World) -> f32 {
 }
 
 /// How much of the panel is drawn: nothing while the run is being played, and
-/// the whole of it while a panel is up — including over a paused run.
+/// the whole of it while any menu is up.
 pub fn panel_alpha(world: &World) -> f32 {
     match world.get_resource::<Fade>() {
         Some(fade) => fade.panel,
@@ -144,11 +140,9 @@ fn targets(phase: flow::Run) -> (f32, f32) {
     match phase {
         // The run, with nothing over it.
         flow::Run::Playing => (1.0, 0.0),
-        // The run held, with the pause menu standing in front of it rather than
-        // in its place: both are drawn.
-        flow::Run::Paused => (1.0, 1.0),
-        // A panel is the whole interface, and the run has stepped aside.
-        flow::Run::Title | flow::Run::Over => (0.0, 1.0),
+        // A menu is the whole interface, and the run has stepped aside. A paused
+        // run keeps its state, but not its drawing.
+        flow::Run::Paused | flow::Run::Title | flow::Run::Over => (0.0, 1.0),
     }
 }
 

@@ -116,7 +116,7 @@ pub enum Key {
     /// The way back to the main menu: out of the end-of-run summary, and out of
     /// the pause menu.
     BackToMenu,
-    /// The pause menu's own word, over the run it has stopped.
+    /// The pause menu's own word, in place of the run it has stopped.
     Paused,
 
     /// The leaderboard: the panel the main menu opens, and the list the

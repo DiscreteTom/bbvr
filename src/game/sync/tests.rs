@@ -381,6 +381,73 @@ fn a_flying_reward_steps_aside_with_the_container() {
     );
 }
 
+/// Pausing leaves the pause menu as the interface. The held run is not lost:
+/// its container, field, balls, and the information and control panels attached
+/// to the container step aside, and all return when the run resumes.
+#[test]
+fn pausing_hides_the_container_and_its_panels_until_the_run_resumes() {
+    let mut app = App::new_frame_loop();
+    crate::game::build_game(&mut app);
+    flow::set(&mut app.world, flow::Run::Playing);
+    app.world
+        .insert_resource(crate::game::fade::Fade::settled(&app.world));
+
+    flow::set(&mut app.world, flow::Run::Paused);
+    crate::game::pause::update(&mut app.world);
+    for _ in 0..4 {
+        crate::game::fade::update(&mut app.world, crate::game::tuning::FADE_SECS);
+    }
+    step_aside(&mut app.world);
+
+    let mut propagate = Schedule::default();
+    propagate.add_systems(propagate_visibility);
+    propagate.run(&mut app.world);
+
+    let refs = app.world.resource::<RigRefs>().clone();
+    let panels = *app
+        .world
+        .resource::<crate::game::container_score::ContainerScore>();
+    let pause_root = app
+        .world
+        .resource::<crate::game::pause::Pause>()
+        .root()
+        .expect("the pause menu is up");
+    assert!(
+        !drawn(&app.world, refs.cube.root),
+        "the container is hidden"
+    );
+    assert!(
+        !drawn(&app.world, panels.hud_root),
+        "the run panel above the container is hidden"
+    );
+    assert!(
+        !drawn(&app.world, panels.prompt_root),
+        "the operation panel below the container is hidden"
+    );
+    assert!(
+        drawn(&app.world, pause_root),
+        "the pause menu stays visible"
+    );
+
+    assert!(flow::resume(&mut app.world), "the held run can resume");
+    crate::game::pause::update(&mut app.world);
+    for _ in 0..4 {
+        crate::game::fade::update(&mut app.world, crate::game::tuning::FADE_SECS);
+    }
+    step_aside(&mut app.world);
+    propagate.run(&mut app.world);
+
+    assert!(drawn(&app.world, refs.cube.root), "the container returns");
+    assert!(
+        drawn(&app.world, panels.hud_root),
+        "the run panel returns above the container"
+    );
+    assert!(
+        drawn(&app.world, panels.prompt_root),
+        "the operation panel returns below the container"
+    );
+}
+
 /// A round ends with every ball back in the gun and the container's next batch just
 /// landed — the one moment in a run the container stands still — so that is where
 /// the run is written down, and a session that ends here still has a run to

@@ -149,7 +149,7 @@ Endless holds the batch at 32.
   and do not inherit the container's rotation during play. The interface place
   held by a pause is discarded with that reset, so the next title or summary is
   summoned against the player's reset frame. Pausing alone does not reset the
-  container because the pause is still standing over the live container.
+  container: the run keeps the same pose while the container is hidden.
 - **The game does it by itself when it opens.** The play space's base is fixed
   and the player is standing somewhere in it, so an app opened by a player off
   that base — or turned away from it — opens with the container behind them and

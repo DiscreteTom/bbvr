@@ -29,10 +29,9 @@ pub enum Run {
     Title,
     /// A run is in progress and the player is playing it.
     Playing,
-    /// A run is in progress and the pause menu is up over it (see
-    /// [`super::pause`]). The run, and its clock, wait — and the run itself goes
-    /// on being drawn, because the pause menu stands over it rather than in its
-    /// place.
+    /// A run is in progress and the pause menu is up in its place (see
+    /// [`super::pause`]). The run and its clock wait unchanged, while the
+    /// container, balls, and container panels step aside.
     Paused,
     /// The container is full and the run is done: the summary is up.
     Over,
@@ -45,7 +44,7 @@ impl Run {
     }
 
     /// Whether there is a run that can be resumed: the player is in the middle
-    /// of one, playing it or paused over it. This is the run the pause menu's
+    /// of one, playing it or paused. This is the run the pause menu's
     /// *continue* hands back, exactly where the pause caught it. The main menu's
     /// own *continue* is a different thing: at the title there is no run in
     /// memory to answer for, so it picks up the run as it was written down

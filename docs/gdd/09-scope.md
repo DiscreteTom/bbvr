@@ -47,9 +47,9 @@ In:
   the end-of-run summary and opened from the arcade mode screen.
 - A main menu the app opens on — mode selection plus gallery, help, settings,
   credits and quit, selected by shooting them with the game's gun — and the
-  small pause menu the menu button puts
-  over a run: continue, or main menu to leave it, with the container still drawn in
-  front of the player and the run held, clock and container both, while a panel is up.
+  small pause menu the menu button puts in a run's place: continue, or main menu
+  to leave it, with the container and its run panels hidden while the clock and
+  container stay held.
 - A curved gallery with three rows of three positions for unlockable ball
   models, descriptions, and equips. The title `BBVR` is a breakable block puzzle
   that unlocks the Draclyn ball and gun.

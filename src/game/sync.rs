@@ -110,18 +110,18 @@ pub fn drive_world(world: &mut World) {
     super::perf::end(world);
 }
 
-/// Take the container and the gun out of the way while a panel is the interface.
+/// Take the run out of the way while a panel is the interface.
 ///
 /// The menu, the settings and the summary are placed in front of the player,
 /// which is where the cube is held and where the gun is pointing. The panel is
-/// the interface while it is up — at the title, over a pause, or at the end of a
-/// run — so the container and the gun step aside rather than sitting between the
-/// player and the text.
+/// the interface while it is up — at the title, during a pause, or at the end of
+/// a run — so the container, its field, the balls, and the container's panels
+/// step aside. The gun remains when the menu uses its laser to operate cube
+/// controls.
 ///
-/// Stepping aside is a fade, not a cut: the run is drawn at the share of the
-/// frame a panel has left it with, and stands down only once that share is gone
-/// (see [`super::fade`]), so the panel arrives over the container instead of the container
-/// blinking away under it.
+/// Stepping aside is a fade, not a cut: the run clears before the panel arrives
+/// (see [`super::fade`]), so a menu never appears over the container and its
+/// information panels.
 ///
 /// What steps aside is the *drawing*: everything drawn in the container's own space
 /// hangs off the container's root and goes with it — the field's blocks are one mesh

@@ -30,9 +30,8 @@ space: the cube is held in front of the player, not walked to.
   hold that place, so looking around never carries them along, and they are
   placed level with the ground, so a look up or down or a cocked head never
   leaves one hanging crooked. Only a play-space recentre puts an open one back in
-  front. The pause menu is the small one: it stands over a container that is still
-  drawn and still where the player left it, so a pause never takes the game away
-  from them, and it is read on the panel rather than by a word on a wall.
+  front. The pause menu is the small one because it has only two choices. The
+  container and its run panels step aside while it is open.
 - Taking hold of the cube is a squeeze: the cube follows the hand's position
   with no spring, no drift and no rubber banding, while its rotation stays
   locked. Turning the wrist does not turn the container.
@@ -157,8 +156,8 @@ is the lowest demand a VR action game can have while still being about the body.
   it by how hard they make each shot.
 - There are no forced breaks, no timers and no interruptions between rounds.
 - The menu button pauses a run at any moment, mid-volley included, and puts the
-  pause menu up over it. The pause holds the run exactly where it was — the clock
-  and the container both stop — and the container stays in front of the player, so leaving
-  mid-run, or mid-bounce, costs nothing but the wait and the game is still where
-  they left it when they come back. See
+  pause menu in its place. The pause holds the run exactly where it was — the
+  clock and the container both stop — while the container and its run panels
+  step out of view. Leaving mid-run, or mid-bounce, costs nothing but the wait,
+  and the game returns where they left it when they come back. See
   [11-menu-and-flow.md](./11-menu-and-flow.md).

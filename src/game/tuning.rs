@@ -214,13 +214,11 @@ pub const TRUSTED_EYE_HEIGHT: f32 = 0.3;
 pub const FACE_BUTTON_HOLD_SECS: f32 = 0.60;
 
 /// How long one layer of the interface takes to fade out, or to fade in: the
-/// leg of a switch between the run and the panel standing over it.
+/// leg of a switch between the run and the panel taking its place.
 ///
-/// A switch is one leg or two (see [`crate::game::fade`]). The pause menu is one
-/// — the run goes on being drawn and only the panel moves — so a pause is this
-/// long. A panel taking the run's place, or giving it back, is two, the layer on
-/// its way out going first and the one coming in after it, so starting a run
-/// from the title is twice this end to end.
+/// A switch is two legs (see [`crate::game::fade`]), with the layer on its way
+/// out going first and the one coming in after it. A pause, a run starting, or
+/// a run returning to the title therefore takes twice this end to end.
 pub const FADE_SECS: f32 = 0.16;
 /// How fast a thumbstick turns the container, radians per second at a full push in
 /// one axis. Both sticks turn it, and doing the same on both is capped at a

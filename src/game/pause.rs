@@ -1,17 +1,15 @@
-//! The pause menu: a small panel standing over a run the player has stopped.
+//! The pause menu: a small panel shown in place of a run the player has stopped.
 //!
 //! The menu button stops the run where it is (see [`super::flow`]), and this is
-//! what stands over it while it is stopped. It is deliberately **not** the main
-//! menu: a paused run is still there — the container held exactly where the pause
-//! caught it, the balls in the air stopped mid-flight — and the player deciding
-//! whether to carry on is looking at it. So the run stays drawn and the pause
-//! menu is a layer over it, rather than the run stepping out of the way for a
-//! full screen of menu (see [`super::fade`]).
+//! what is shown while it is stopped. It is deliberately **not** the main menu:
+//! continue returns to the exact held state, including balls stopped in flight.
+//! The container, its field, the balls, and the information and control panels
+//! above and below it step aside, leaving the pause menu as the interface (see
+//! [`super::fade`]).
 //!
 //! That is also why the panel is a small one. The main menu, the settings, the
 //! credits, the leaderboard and the summary are read *instead of* the game and
-//! are sized to be read; this one has two words in it, and it stands over the
-//! container the player is looking at without covering it up.
+//! are sized to be read; this one has two words in it and only two cube buttons.
 //!
 //! Its two entries are the whole of the decision: *continue* puts the run back
 //! in the player's hands where it stopped, and *main menu* leaves it and goes
@@ -32,11 +30,10 @@ use crate::game::panel;
 
 /// The pause menu's own canvas and the size it is drawn at.
 ///
-/// A panel of the game's full size — 1600 × 900 over 1.6 × 0.9 m — would cover
-/// the container it is standing over. This one is a little under half of that in each
-/// direction, which leaves the container read around and below it, and it is still
-/// 0.9 mm of looking per canvas pixel: a 30 px word is 27 mm of panel, which is
-/// arm's-length reading rather than a label on a wall.
+/// A panel of the game's full size — 1600 × 900 over 1.6 × 0.9 m — is more than
+/// this two-choice menu needs. This one is a little under half of that in each
+/// direction and still gives 0.9 mm of panel per canvas pixel: a 30 px word is
+/// 27 mm of panel, which is arm's-length reading rather than a label on a wall.
 pub const CANVAS: Vec2 = Vec2::new(800.0, 340.0);
 pub const PAUSE_METERS: Vec2 = Vec2::new(0.72, 0.306);
 
@@ -54,6 +51,11 @@ impl Pause {
     pub fn is_open(&self) -> bool {
         self.root.is_some()
     }
+
+    #[cfg(test)]
+    pub(crate) fn root(&self) -> Option<Entity> {
+        self.root
+    }
 }
 
 /// Whether the pause menu is standing in front of the player.
@@ -64,7 +66,7 @@ pub fn is_open(world: &World) -> bool {
 /// Whether the pause menu belongs on screen this frame: the run is held.
 ///
 /// The phase is the whole of it. A run is paused exactly when the pause menu is
-/// what stands over it — the menu button is the only way in and the only way out
+/// what stands in its place — the menu button is the only way in and the only way out
 /// — so there is nothing else to ask, and nothing that can leave the panel
 /// hanging over a run that is being played.
 fn wanted(world: &World) -> bool {

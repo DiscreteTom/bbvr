@@ -42,7 +42,7 @@ pub fn update_fire(world: &mut World, took_gun: bool) {
         return;
     }
     // A run the player is not playing does not fire: in a menu the trigger is
-    // the click, and the title screen and the pause are both menus over it.
+    // the click, and the title screen and pause both replace it with a menu.
     if !super::flow::playing(world) {
         return;
     }
