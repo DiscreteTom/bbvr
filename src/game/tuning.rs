@@ -363,13 +363,13 @@ pub const SCRAMBLER_FILL: f32 = 0.26;
 
 /// The gun's ammunition text: remaining / total.
 ///
-/// The panel sits above the barrel, near the hand, tipped up toward the eye
+/// The panel sits above the barrel at the muzzle, tipped up toward the eye
 /// looking along the gun, so it is read while aiming rather than looked away
 /// from.
 pub const MAGAZINE_TEXT_CANVAS: Vec2 = Vec2::new(300.0, 96.0);
 pub const MAGAZINE_TEXT_METERS: Vec2 = Vec2::new(0.12, 0.0384);
 pub const MAGAZINE_TEXT_FONT: f32 = 52.0;
-pub const MAGAZINE_TEXT_OFFSET: Vec3 = Vec3::new(0.0, 0.055, 0.075);
+pub const MAGAZINE_TEXT_OFFSET: Vec3 = Vec3::new(0.0, 0.055, -0.005);
 pub const MAGAZINE_TEXT_TILT: f32 = -0.6;
 pub const MAGAZINE_TEXT_COLOR: Color = Color::rgb(0.85, 0.97, 1.0);
 /// The cube: the five closed faces are a dark cage, the window is bright.

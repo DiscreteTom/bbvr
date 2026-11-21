@@ -281,7 +281,7 @@ Every block is the same material: what a block is, is its hit points.
 | What it shows | `remaining/total`: balls still in the gun over the magazine for the current scene |
 | Live count | In a run, the left number falls by one per ball actually emitted and rises by one as each ball is caught; balls still queued in the magazine remain counted in the gun. The right number is the magazine plus each `+1` pickup only once its returning sphere reaches the gun, with the bonus separate from the permanent magazine until the round ends. Pickups still flying at round end remain withheld until they land |
 | Interface count | Every menu and helper screen keeps the same readout with a maximum of 1: `1/1` while ready, `0/1` while its one menu ball is out or returning, and `1/1` once it reaches the muzzle |
-| Where it is | Above the barrel, 5.5 cm off the gun's axis and 7.5 cm back toward the hand |
+| Where it is | Above the barrel, 5.5 cm off the gun's axis and centred 0.5 cm beyond the muzzle |
 | How it is turned | Tipped 0.6 rad up toward the eye looking along the gun |
 | Panel | 300 × 96 logical pixels over 0.12 × 0.0384 m, 52 px text in the ball's own pale blue |
 

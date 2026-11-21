@@ -195,6 +195,21 @@ mod tests {
     }
 
     #[test]
+    fn the_counter_sits_at_the_muzzle_rather_than_back_by_the_hand() {
+        let (mut world, _, _) = world_with_counter();
+        update(&mut world);
+        let magazine = world.resource::<Magazine>();
+        let placed = world
+            .get::<Transform>(magazine.root)
+            .expect("a placed panel");
+        assert!(
+            placed.translation.z.abs() < 0.01,
+            "the readout is centred on the muzzle, not the hand: {:?}",
+            placed.translation
+        );
+    }
+
+    #[test]
     fn the_counter_reads_remaining_over_total_and_follows_the_volley() {
         let (mut world, root, _) = world_with_counter();
         world.resource_mut::<Game>().0.magazine = 7;
