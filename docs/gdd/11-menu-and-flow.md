@@ -134,6 +134,10 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
   title cubes. Their three `1` readouts move to the faces currently facing the
   player, one per local axis, while the text label follows the bob but stays
   square-on and readable.
+- A control's word is a separate world UI canvas from the panel behind it. The
+  game declares named `Backdrop` and `Control` canvas bands with
+  `#[derive(RenderLayer)]`, so the word always composes on top; head movement
+  cannot make the translucent panel cover and darken it.
 - The gun keeps its straight menu laser over these screens. The trigger fires
   the same single menu ball, wearing the equipped ball's model, and the first
   cube it crosses activates that one control. A miss flies for 0.5 s and then

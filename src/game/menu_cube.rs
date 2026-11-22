@@ -2,8 +2,7 @@
 
 use draclyn::ecs::prelude::{ChildOf, Component, Entity, World};
 use draclyn::{
-    despawn_recursive, Color, LabelBuilder, Mesh3D, Quat, TextAlign, Transform, UiNode,
-    UiPresenter, Vec2, Vec3,
+    despawn_recursive, Color, LabelBuilder, Mesh3D, Quat, TextAlign, Transform, UiNode, Vec2, Vec3,
 };
 
 use crate::game::components::PanelRoot;
@@ -151,7 +150,7 @@ fn spawn_label(
 ) -> (Entity, Entity) {
     let presenter = world
         .spawn((
-            UiPresenter::panel(style.canvas, style.meters),
+            crate::game::panel::control(style.canvas, style.meters),
             PanelRoot,
             Transform {
                 translation: at - Vec3::Y * style.drop + Vec3::Z * style.depth,

@@ -8,7 +8,7 @@
 //! choices are saved with the profile.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{Color, I18n, I18nKey, PanelBuilder, Transform, UiNode, UiPresenter, UiText, Vec2};
+use draclyn::{Color, I18n, I18nKey, PanelBuilder, Transform, UiNode, UiText, Vec2};
 
 use crate::game::components::PanelRoot;
 use crate::game::i18n::{self, Key};
@@ -138,7 +138,7 @@ pub(crate) fn open(world: &mut World) {
     }
     let root = world
         .spawn((
-            UiPresenter::panel(CANVAS, METERS),
+            panel::backdrop(CANVAS, METERS),
             Transform::default(),
             PanelRoot,
         ))

@@ -21,7 +21,7 @@
 //! [`super::cube`], [`super::hold`], [`super::input`] and [`super::rules`]).
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{Color, PanelBuilder, Transform, UiNode, UiPresenter, Vec2};
+use draclyn::{Color, PanelBuilder, Transform, UiNode, Vec2};
 
 use crate::game::components::PanelRoot;
 use crate::game::flow::{self, Run};
@@ -143,7 +143,7 @@ pub(crate) fn replace_in_front(world: &mut World) {
 fn open(world: &mut World) {
     let root = world
         .spawn((
-            UiPresenter::panel(CANVAS, PAUSE_METERS),
+            panel::backdrop(CANVAS, PAUSE_METERS),
             Transform::default(),
             PanelRoot,
         ))

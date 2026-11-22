@@ -69,7 +69,7 @@ pub(crate) fn open(world: &mut World) {
     }
     let root = world
         .spawn((
-            UiPresenter::panel(CANVAS, METERS),
+            panel::backdrop(CANVAS, METERS),
             PanelRoot,
             Transform::default(),
         ))

@@ -6,7 +6,7 @@
 //! discoverable without leaving the game.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{Color, PanelBuilder, Transform, UiNode, UiPresenter, Vec2};
+use draclyn::{Color, PanelBuilder, Transform, UiNode, Vec2};
 
 use crate::game::components::PanelRoot;
 use crate::game::i18n::Key;
@@ -33,7 +33,7 @@ pub fn open(world: &mut World) {
     }
     let root = world
         .spawn((
-            UiPresenter::panel(CANVAS, METERS),
+            panel::backdrop(CANVAS, METERS),
             Transform::default(),
             PanelRoot,
         ))

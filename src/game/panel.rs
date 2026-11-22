@@ -6,8 +6,8 @@
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    place_panel_in_front, ButtonBuilder, Color, LabelBuilder, Quat, TextAlign, Transform,
-    Translated, UiNode, Vec2, Vec3,
+    place_panel_in_front, ButtonBuilder, Color, LabelBuilder, Quat, RenderLayer, TextAlign,
+    Transform, Translated, UiNode, UiPresenter, Vec2, Vec3,
 };
 
 use crate::game::i18n::{self, Key};
@@ -18,6 +18,28 @@ pub const METERS: Vec2 = Vec2::new(1.6, 0.9);
 /// Where a panel is summoned, in meters in front of the player.
 pub const DISTANCE: f32 = 1.10;
 pub const HEIGHT: f32 = -0.10;
+
+/// Named world-UI canvas bands, declared back-to-front.
+///
+/// A screen-shaped backdrop and the button words floating over it are separate
+/// world canvases. Their physical centre-depth order changes as the player's
+/// head moves, so they must declare their composition order as named bands
+/// rather than relying on depth or a numeric priority.
+#[derive(RenderLayer, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Layer {
+    Backdrop,
+    Control,
+}
+
+/// A world panel that carries an interface backdrop.
+pub fn backdrop(canvas: Vec2, meters: Vec2) -> UiPresenter {
+    UiPresenter::panel(canvas, meters).layer(Layer::Backdrop.into())
+}
+
+/// A world panel that carries controls or their words over a backdrop.
+pub fn control(canvas: Vec2, meters: Vec2) -> UiPresenter {
+    UiPresenter::panel(canvas, meters).layer(Layer::Control.into())
+}
 /// Where the interface stands, while it is up.
 ///
 /// The title, the pause and the end of a run are one interface the player talks

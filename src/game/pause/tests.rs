@@ -10,8 +10,9 @@ use crate::game::panel::{DISTANCE, HEIGHT, METERS};
 use crate::sim::options::Language;
 use draclyn::ecs::prelude::QueryState;
 use draclyn::{
-    App, Camera, I18nKey, I18nModule, InputModule, Quat, SceneModule, UiModule, UiTarget, Vec3,
-    XrControllerButton, XrControllerInput, XrFrame, XrHand, XrRuntime, XrSessionState, XrTracker,
+    App, Camera, I18nKey, I18nModule, InputModule, Quat, SceneModule, UiModule, UiPresenter,
+    UiTarget, Vec3, XrControllerButton, XrControllerInput, XrFrame, XrHand, XrRuntime,
+    XrSessionState, XrTracker,
 };
 
 /// A world with a camera and everything the pause menu reads, and nothing that

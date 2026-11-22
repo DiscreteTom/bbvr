@@ -7,8 +7,7 @@
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    Color, I18nKey, LabelBuilder, PanelBuilder, TextAlign, Transform, UiNode, UiPresenter, UiText,
-    Vec2,
+    Color, I18nKey, LabelBuilder, PanelBuilder, TextAlign, Transform, UiNode, UiText, Vec2,
 };
 
 use crate::game::components::{Game, PanelRoot};
@@ -86,7 +85,7 @@ pub fn on_run_lost(world: &mut World) {
 fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
     let root = world
         .spawn((
-            UiPresenter::panel(CANVAS, METERS),
+            panel::backdrop(CANVAS, METERS),
             Transform::default(),
             PanelRoot,
         ))
@@ -342,7 +341,7 @@ fn refresh_text(world: &mut World) {
 mod tests {
     use super::*;
     use draclyn::ecs::prelude::QueryState;
-    use draclyn::{Camera, Quat, Time, UiEvents, UiPointers, Vec3};
+    use draclyn::{Camera, Quat, Time, UiEvents, UiPointers, UiPresenter, Vec3};
 
     use crate::game::components::{Aim, CubePose, Game};
     use crate::sim::Sim;
@@ -475,5 +474,46 @@ mod tests {
             2,
             "play again and main menu are one-hit-point cubes"
         );
+    }
+
+    /// Button words are separate world panels from the summary backdrop. Their
+    /// depth order can flip as the player's eye moves, so they use a later named
+    /// canvas band and always compose after the dark panel.
+    #[test]
+    fn summary_button_words_compose_after_the_backdrop_at_any_head_pose() {
+        let mut world = World::default();
+        world.init_resource::<Time>();
+        world.spawn((Camera::default_3d(), Transform::default()));
+        world.insert_resource(Summary::default());
+        world.insert_resource(Meta::default());
+        world.insert_resource(UiEvents::default());
+        world.insert_resource(UiPointers::default());
+        world.insert_resource(crate::game::flow::Run::default());
+        world.insert_resource(Game(Sim::new(7)));
+
+        on_run_lost(&mut world);
+
+        let root = world.resource::<Summary>().root.expect("the summary root");
+        let backdrop = panel_layer(&world, root);
+        let mut buttons = QueryState::<&crate::game::block_ui::BlockButton>::new(&mut world);
+        let labels: Vec<Entity> = buttons.iter(&world).map(|button| button.0.label).collect();
+        assert_eq!(
+            labels.len(),
+            2,
+            "play again and main menu are both labelled"
+        );
+        for label in labels {
+            assert!(
+                panel_layer(&world, label) > backdrop,
+                "every action word uses a later named band than the summary backdrop"
+            );
+        }
+    }
+
+    fn panel_layer(world: &World, entity: Entity) -> draclyn::SortingLayer {
+        world
+            .get::<UiPresenter>(entity)
+            .expect("a world panel presenter")
+            .layer
     }
 }
