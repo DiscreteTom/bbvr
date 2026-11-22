@@ -536,6 +536,40 @@ fn only_mode_selection_shows_the_block_built_bbvr_title() {
 }
 
 #[test]
+fn mode_action_back_sits_on_its_own_row_below_the_other_cubes() {
+    for (mode, starting_item) in [
+        (GameMode::Arcade, Item::Arcade),
+        (GameMode::Endless, Item::Endless),
+    ] {
+        let mut app = menu_app();
+        update(&mut app.world);
+        select(&mut app.world, starting_item);
+
+        let back_y = app
+            .world
+            .get::<Transform>(cube(&app, Item::Back).visual.entity)
+            .expect("the back cube")
+            .translation
+            .y;
+        for item in standing(&app.world)
+            .into_iter()
+            .filter(|item| *item != Item::Back)
+        {
+            let y = app
+                .world
+                .get::<Transform>(cube(&app, item).visual.entity)
+                .expect("an action cube")
+                .translation
+                .y;
+            assert!(
+                back_y < y,
+                "{mode:?}'s back cube must be below {item:?}: {back_y} vs {y}"
+            );
+        }
+    }
+}
+
+#[test]
 fn switching_menu_levels_fades_out_then_builds_and_fades_in_the_next() {
     let mut app = menu_app();
     update(&mut app.world);

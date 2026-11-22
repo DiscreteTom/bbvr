@@ -90,7 +90,14 @@ pub(super) fn spawn(world: &mut World, labels: &[(Item, String)], show_title: bo
         .id();
     let number_tile = crate::game::digits::menu_tile();
     let columns = 3usize;
-    let rows = labels.len().div_ceil(columns).max(1);
+    // A mode's actions read as one group, with back as the way out below
+    // them. Reserving its own row also covers the shortest endless menu,
+    // where back would otherwise share the only row with start.
+    let back_on_its_own_row =
+        !show_title && labels.last().is_some_and(|(item, _)| *item == Item::Back);
+    let grid_labels = labels.len() - usize::from(back_on_its_own_row);
+    let grid_rows = grid_labels.div_ceil(columns).max(1);
+    let rows = grid_rows + usize::from(back_on_its_own_row);
     let top = (rows.saturating_sub(1)) as f32 * CUBE_GAP_Y * 0.5;
     // Without the title, lift the smaller action grid into the space the title
     // occupied on the mode-selection screen.
@@ -111,11 +118,18 @@ pub(super) fn spawn(world: &mut World, labels: &[(Item, String)], show_title: bo
 
     let mut items = Vec::with_capacity(labels.len());
     for (slot, (item, text)) in labels.iter().enumerate() {
-        let row = slot / columns;
-        let column = slot % columns;
+        let is_back_row = back_on_its_own_row && slot == labels.len() - 1;
+        let row = if is_back_row {
+            grid_rows
+        } else {
+            slot / columns
+        };
+        let column = if is_back_row { 0 } else { slot % columns };
         let in_last_row = rows - 1 - row;
-        let columns_here = if row + 1 == rows {
-            labels.len() - row * columns
+        let columns_here = if is_back_row {
+            1
+        } else if row + 1 == grid_rows {
+            grid_labels - row * columns
         } else {
             columns
         };

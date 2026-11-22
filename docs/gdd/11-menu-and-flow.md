@@ -84,6 +84,8 @@ The mode-selection screen offers:
 
 The arcade screen offers *continue*, *start new game*, *leaderboard* and
 *back*. The endless screen offers *continue*, *start new game* and *back*.
+On both screens the mode's actions stay together on the row above, and *back*
+stands centred on its own row below them.
 
 | Entry | What it does |
 | --- | --- |
