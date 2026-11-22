@@ -20,7 +20,8 @@ use crate::game::tuning::{
 pub(super) const LASER_REACH: f32 = 6.0;
 pub(super) const CUBE_SIDE: f32 = crate::sim::tuning::CELL * crate::game::tuning::BLOCK_FILL;
 const CUBE_GAP_X: f32 = 0.48;
-const CUBE_GAP_Y: f32 = 0.22;
+pub(super) const CUBE_GAP_Y: f32 = 0.22;
+pub(super) const ACTION_BACK_DROP: f32 = 0.12;
 const GRID_DEPTH: f32 = -0.45;
 const LABEL_LIFT: f32 = 0.006;
 const LABEL_PANEL_HEIGHT: f32 = 0.0805;
@@ -142,7 +143,8 @@ pub(super) fn spawn(world: &mut World, labels: &[(Item, String)], show_title: bo
             columns
         };
         let x = (column as f32 - (columns_here.saturating_sub(1)) as f32 * 0.5) * CUBE_GAP_X;
-        let y = in_last_row as f32 * CUBE_GAP_Y - top - 0.08 + action_lift;
+        let back_drop = if is_back_row { ACTION_BACK_DROP } else { 0.0 };
+        let y = in_last_row as f32 * CUBE_GAP_Y - top - 0.08 + action_lift - back_drop;
         let base = Vec3::new(x, y, GRID_DEPTH);
         let visual = menu_cube::spawn(
             world,

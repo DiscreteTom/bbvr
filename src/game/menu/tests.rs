@@ -595,6 +595,7 @@ fn mode_action_back_sits_on_its_own_row_below_the_other_cubes() {
             .expect("the back cube")
             .translation
             .y;
+        let mut highest_action_y = f32::MAX;
         for item in standing(&app.world)
             .into_iter()
             .filter(|item| *item != Item::Back)
@@ -605,11 +606,16 @@ fn mode_action_back_sits_on_its_own_row_below_the_other_cubes() {
                 .expect("an action cube")
                 .translation
                 .y;
+            highest_action_y = highest_action_y.min(y);
             assert!(
                 back_y < y,
                 "{mode:?}'s back cube must be below {item:?}: {back_y} vs {y}"
             );
         }
+        assert!(
+            highest_action_y - back_y >= scene::CUBE_GAP_Y + scene::ACTION_BACK_DROP - f32::EPSILON,
+            "{mode:?}'s back cube needs extra clearance below the action row"
+        );
     }
 }
 
