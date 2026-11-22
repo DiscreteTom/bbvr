@@ -552,6 +552,14 @@ fn the_version_tag_sits_at_the_bottom_right_of_the_bbvr_title() {
         label_text(&app.world, version.presenter),
         scene::version_tag(&app.world)
     );
+    assert_eq!(
+        app.world
+            .get::<UiText>(version.text)
+            .expect("the version text")
+            .font_size,
+        Some(56.0),
+        "the build tag uses the doubled title-screen font size"
+    );
     let at = app
         .world
         .get::<Transform>(version.presenter)

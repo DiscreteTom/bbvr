@@ -10,7 +10,7 @@ use crate::game::tuning::{MENU_TEXT_OUTLINE, TEXT_OUTLINE_COLOR};
 
 const VERSION_CANVAS: Vec2 = Vec2::new(360.0, 64.0);
 const VERSION_METERS: Vec2 = Vec2::new(0.18, 0.032);
-const VERSION_FONT: f32 = 28.0;
+const VERSION_FONT: f32 = 56.0;
 
 /// The build number at the lower-right corner of the block-built title.
 #[derive(Clone, Copy)]
