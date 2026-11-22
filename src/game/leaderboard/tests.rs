@@ -6,10 +6,10 @@ use crate::game::components::{Aim, CubePose};
 use crate::game::i18n::Key;
 use crate::sim::options::Language;
 use crate::sim::Profile;
-use draclyn::ecs::prelude::{QueryState, World};
+use draclyn::ecs::prelude::{Entity, QueryState, World};
 use draclyn::{
-    App, Camera, I18nKey, I18nModule, InputModule, SceneModule, Transform, UiModule, UiPointers,
-    Vec3,
+    App, Camera, I18nKey, I18nModule, InputModule, SceneModule, Transform, UiModule, UiNode,
+    UiPointers, Vec3,
 };
 
 fn leaderboard_app(leaderboard: Vec<u64>) -> App {
@@ -103,6 +103,39 @@ fn an_empty_board_says_there_is_nothing_yet() {
         worn.iter()
             .any(|text| text == &Key::LeaderboardEmpty.tr(Language::En)),
         "an empty board says so: {worn:?}"
+    );
+}
+
+#[test]
+fn scores_read_from_the_left_and_back_sits_in_the_bottom_right() {
+    let mut app = leaderboard_app(vec![4137]);
+    open(&mut app.world);
+    let first = Key::LeaderboardRow {
+        rank: 1,
+        score: 4137,
+    }
+    .tr(Language::En);
+    let mut texts = QueryState::<(Entity, &draclyn::UiText)>::new(&mut app.world);
+    let score = texts
+        .iter(&app.world)
+        .find(|(_, text)| text.content == first)
+        .map(|(entity, _)| entity)
+        .expect("the first score");
+    let score_layout = app.world.get::<UiNode>(score).expect("the score layout");
+    assert!(
+        score_layout.offset_max.x <= CANVAS.x * 0.5,
+        "the score column stays on the left half: {score_layout:?}"
+    );
+
+    let back = app.world.resource::<Leaderboard>().back.expect("a way out");
+    let back_at = app
+        .world
+        .get::<Transform>(back)
+        .expect("the back cube is placed")
+        .translation;
+    assert!(
+        back_at.x > 0.5 && back_at.y < -0.25,
+        "back sits in the bottom-right corner: {back_at:?}"
     );
 }
 

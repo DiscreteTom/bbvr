@@ -168,6 +168,30 @@ pub fn button(
     button_from(cube)
 }
 
+/// Spawn a translated one-hit-point cube with a label sized for a short word.
+///
+/// This is for controls near a panel edge, where the wide label used by a
+/// full action name would run beyond the backdrop.
+pub fn compact_button(
+    world: &mut World,
+    root: Entity,
+    at: Vec3,
+    tile: &SpriteTexture,
+    label: Key,
+) -> Button {
+    let text = label.tr(crate::game::i18n::language_of(world));
+    let cube = spawn_control(
+        world,
+        root,
+        at,
+        &text,
+        label_style(false, action_color(label)),
+        tile,
+    );
+    world.entity_mut(cube.label_text).insert(Translated(label));
+    button_from(cube)
+}
+
 /// Spawn a control whose text is written by its screen and refreshed in place.
 pub fn button_with_text(
     world: &mut World,

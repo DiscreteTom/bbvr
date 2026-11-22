@@ -487,7 +487,7 @@ an app restart. Both places that show it read the same list.
 | Entries kept | The best 10 finished-run scores, high to low. A run that does not reach the top 10 is not kept |
 | What a line is | One run's total score, out of the design's scoring (see [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)). It is not the round count or the single-round damage |
 | Held | In the profile, saved with the settings: the scores are the game's own record, not a leaderboard the player edits |
-| The panel | Opened from the arcade action screen's *leaderboard* cube, on the same 1600 × 900 canvas as the settings, holding the menu's place in the world. Rank 1 wears the readout's accent colour; the rest are plain |
+| The panel | Opened from the arcade action screen's *leaderboard* cube, on the same 1600 × 900 canvas as the settings, holding the menu's place in the world. The scores occupy a 680-pixel column at the left edge; rank 1 wears the readout's accent colour and the rest are plain. A compact *back* cube sits in the bottom-right corner |
 | The summary | The end-of-run panel's right column: the same list beside the run's numbers, banked before the panel is drawn so the run reads against the ones before it |
 | Empty | A board with no finished runs says so rather than showing a blank column |
 

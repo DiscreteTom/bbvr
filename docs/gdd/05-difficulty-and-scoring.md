@@ -194,6 +194,8 @@ survives a restart.
 - It is shown twice: on the end-of-run summary, beside the run that just
   finished, and from the arcade mode screen, where the player can read it
   between runs. It is not on the top-level mode-selection screen and endless
-  runs never join it.
+  runs never join it. The arcade-screen view puts the score column on the left
+  and its *back* cube in the bottom-right corner, leaving the rest of the panel
+  clear.
 - The two comparisons above are the records line; the board is the list of runs
   the records line was set from.

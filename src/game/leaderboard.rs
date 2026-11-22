@@ -15,6 +15,12 @@ use crate::game::i18n::Key;
 use crate::game::meta::Meta;
 use crate::game::panel::{self, CANVAS, METERS};
 
+const SCORE_X: f32 = 70.0;
+const SCORE_WIDTH: f32 = 680.0;
+const ROW_TOP: f32 = 250.0;
+const ROW_STEP: f32 = 50.0;
+const BACK_AT: Vec2 = Vec2::new(1460.0, 780.0);
+
 /// The leaderboard panel and its way out.
 #[derive(Resource, Default)]
 pub struct Leaderboard {
@@ -71,7 +77,7 @@ pub(crate) fn open(world: &mut World) {
             world,
             root,
             Key::LeaderboardEmpty,
-            UiNode::bar(Vec2::new(760.0, 40.0), 250.0),
+            UiNode::at(Vec2::new(SCORE_X, ROW_TOP), Vec2::new(SCORE_WIDTH, 40.0)),
             30.0,
             Color::rgb(0.72, 0.78, 0.90),
         );
@@ -89,7 +95,10 @@ pub(crate) fn open(world: &mut World) {
                     rank: slot as u32 + 1,
                     score,
                 },
-                UiNode::bar(Vec2::new(760.0, 40.0), 250.0 + slot as f32 * 50.0),
+                UiNode::at(
+                    Vec2::new(SCORE_X, ROW_TOP + slot as f32 * ROW_STEP),
+                    Vec2::new(SCORE_WIDTH, 40.0),
+                ),
                 30.0,
                 color,
             );
@@ -97,10 +106,10 @@ pub(crate) fn open(world: &mut World) {
     }
 
     let tile = super::block_ui::number_tile();
-    let back = super::block_ui::button(
+    let back = super::block_ui::compact_button(
         world,
         root,
-        super::block_ui::local(CANVAS, METERS, Vec2::new(800.0, 710.0), 0.08),
+        super::block_ui::local(CANVAS, METERS, BACK_AT, 0.08),
         &tile,
         Key::Back,
     )
