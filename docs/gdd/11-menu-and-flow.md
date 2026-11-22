@@ -440,6 +440,7 @@ stand is the phase's own word:
 - The save goes with it: the run ended when the container became full, so there
   is nothing for *continue* to pick up, and the menu behind the summary offers
   none.
-- It offers **play again** and **main menu**: the first starts the next run on
-  the spot, including the arcade objective when the finished run was arcade; the
-  second goes back to the title for a player who is done.
+- It offers **play again** and **main menu** side by side in one horizontal row:
+  the first starts the next run on the spot, including the arcade objective when
+  the finished run was arcade; the second goes back to the title for a player
+  who is done.

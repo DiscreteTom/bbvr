@@ -180,7 +180,7 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
     let play = super::block_ui::button(
         world,
         root,
-        super::block_ui::local(CANVAS, METERS, Vec2::new(410.0, 570.0), 0.08),
+        super::block_ui::local(CANVAS, METERS, Vec2::new(400.0, 680.0), 0.08),
         &tile,
         Key::PlayAgain,
     )
@@ -188,7 +188,7 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
     let menu = super::block_ui::button(
         world,
         root,
-        super::block_ui::local(CANVAS, METERS, Vec2::new(410.0, 720.0), 0.08),
+        super::block_ui::local(CANVAS, METERS, Vec2::new(1200.0, 680.0), 0.08),
         &tile,
         Key::BackToMenu,
     )
@@ -473,6 +473,22 @@ mod tests {
             buttons.iter(&world).count(),
             2,
             "play again and main menu are one-hit-point cubes"
+        );
+        let play = world
+            .get::<Transform>(world.resource::<Summary>().play.expect("play again"))
+            .expect("the play-again cube is placed")
+            .translation;
+        let menu = world
+            .get::<Transform>(world.resource::<Summary>().menu.expect("main menu"))
+            .expect("the main-menu cube is placed")
+            .translation;
+        assert!(
+            (play.y - menu.y).abs() < 1e-6,
+            "the summary actions share a horizontal row: {play:?} vs {menu:?}"
+        );
+        assert!(
+            play.x < menu.x,
+            "play again is the left action and main menu the right: {play:?} vs {menu:?}"
         );
     }
 
