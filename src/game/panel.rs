@@ -47,6 +47,8 @@ pub fn control(canvas: Vec2, meters: Vec2) -> UiPresenter {
 /// made of. It is summoned in front of the player once, and a screen that
 /// replaces another stands where the one it replaced stood: opening the credits
 /// and coming back leaves the panel exactly where the player was reading it.
+/// The settings are the exception: they stand farther back so every option fits
+/// comfortably, without moving the interface place they return to.
 ///
 /// The place is let go when the interface is — a run being played has no panel
 /// over it (see [`forget`]) — so the next summon is in front of the player
@@ -59,10 +61,11 @@ pub struct Interface {
 
 /// Stand `root` where the interface already stands.
 ///
-/// Every screen of the interface opens through this, so moving from the menu to
-/// the credits — or from the credits back to the menu — never moves the panel
-/// the player is reading. With no interface up to stand where, the screen is
-/// summoned in front of the player.
+/// Screens of the interface open through this, so moving from the menu to the
+/// credits — or from the credits back to the menu — never moves the panel the
+/// player is reading. With no interface up to stand where, the screen is
+/// summoned in front of the player. Settings use [`in_front_at`] with their own
+/// distance instead.
 pub fn stand(world: &mut World, root: Entity) {
     let Some(pose) = place(world) else {
         in_front(world, root);
@@ -80,13 +83,24 @@ pub fn stand(world: &mut World, root: Entity) {
 /// play space. Whatever puts the interface somewhere, its own screens stand
 /// there from then on.
 pub fn in_front(world: &mut World, root: Entity) {
-    if !place_panel_in_front(world, root, DISTANCE, HEIGHT) {
-        return;
+    if in_front_at(world, root, DISTANCE) {
+        if let Some(at) = world.get::<Transform>(root).copied() {
+            world.insert_resource(Interface { at: Some(at) });
+        }
     }
-    level(world, root);
-    if let Some(at) = world.get::<Transform>(root).copied() {
-        world.insert_resource(Interface { at: Some(at) });
+}
+
+/// Put `root` in front of the player at a screen's own distance without moving
+/// the interface's remembered place.
+///
+/// A screen that deliberately sits farther away can use this and return the
+/// other screens to the place they already had.
+pub fn in_front_at(world: &mut World, root: Entity, distance: f32) -> bool {
+    if !place_panel_in_front(world, root, distance, HEIGHT) {
+        return false;
     }
+    level(world, root, distance);
+    true
 }
 
 /// Stand `root` up level with the ground.
@@ -98,7 +112,7 @@ pub fn in_front(world: &mut World, root: Entity) {
 /// keeps the eye's place and the eye's share of the turn about the vertical, and
 /// loses the rest. The container's own turn stays in, because it is the ground the
 /// player is standing on rather than a tilt of their head.
-fn level(world: &mut World, root: Entity) {
+fn level(world: &mut World, root: Entity, distance: f32) {
     let Some(head) = super::cube::head_pose(world) else {
         return;
     };
@@ -107,7 +121,7 @@ fn level(world: &mut World, root: Entity) {
     };
     // Where the panel was put: the eye, out along the camera's own frame. The
     // eye itself does not move when the turn is levelled.
-    let offset = Vec3::new(0.0, HEIGHT, -DISTANCE);
+    let offset = Vec3::new(0.0, HEIGHT, -distance);
     let eye = transform.translation - transform.rotation * offset;
     // The turn the panel wears is the ground's own turn times the head's, so
     // taking the head's pitch and roll out of it is one correction in the head's

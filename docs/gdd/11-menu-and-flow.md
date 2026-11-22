@@ -155,10 +155,10 @@ stands centred on its own row below them.
   under it stops the beam at the cube's surface; with no cube under it, the beam
   continues along the aim direction for the same six-metre reach instead of
   disappearing.
-- The settings levels use a minus cube and a plus cube per row instead of UI
-  sliders. Every hit moves the level by 5%; the percentage is still shown as
-  text beside the pair. Language choices are translated text under their own
-  cubes.
+- The settings levels use one unlabelled cube on the left and one on the right
+  of their percentage readout instead of UI sliders. Every hit moves the level
+  by 5%; the cube that cannot move farther is hidden at 0% or 100%. Language
+  choices are translated text under their own cubes.
 - Pause and the end-of-run summary use the same shared ball and cube controls,
   so there is no screen left that needs a UI pointer to activate a button.
 
@@ -322,9 +322,11 @@ stands centred on its own row below them.
   the turn about the vertical, and the container's own turn, which is the ground they
   are standing on rather than a tilt of their head.
 - The cube grid and the screens opened from it are **one interface standing in one
-  place**. The leaderboard, the settings and the credits are put up where
-  the menu is standing rather than in front of the player, so switching from one
-  screen to another — and back again — never moves the place being read. A run
+  place**. The leaderboard and the credits are put up where the menu is standing
+  rather than in front of the player, so switching from one screen to another —
+  and back again — never moves the place being read. The settings are the
+  deliberate exception: they stand farther back for their wider rows, and
+  closing them returns the menu to its original place. A run
   being played has no panel over it, so its place is let go. Leaving a run lets
   the gameplay panel's place go too: the first pause of a run, the title after
   leaving one, and the summary at the end are each summoned against the current

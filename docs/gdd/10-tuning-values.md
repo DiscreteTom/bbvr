@@ -384,8 +384,9 @@ same three player-facing `1` hit-point numbers as a block. It bobs and turns
 with a small random angular velocity; the three numbers switch faces with that
 rotation. Its entry text is an engine-rendered world readout below the cube and
 always faces the player. The cube itself is the hit target. The gallery, the
-leaderboard, the settings and the credits still open where the grid stands;
-closing one returns to the same grid position. A localized trigger instruction
+leaderboard and the credits still open where the grid stands; the settings sit
+farther back for their wider layout, and closing them returns to the same grid
+position. A localized trigger instruction
 stands between the white `BBVR` title and the mode-selection grid; action
 screens keep the instruction above their compact grid without the title.
 
@@ -495,6 +496,14 @@ an app restart. Both places that show it read the same list.
 
 Set from the settings panel, which is opened from the main menu's *settings*
 entry, and saved with the profile. None of them changes a rule.
+
+| Layout | Value |
+| --- | --- |
+| Panel distance | 1.45 m in front of the player, compared with the shared interface's 1.10 m. Closing the settings does not move the menu's remembered place |
+| Rows | Five rows start at 110 canvas pixels and step by 138 pixels, giving the labels and block controls more room than the shared menu grid |
+| Choices | Language and render-scale cubes are distributed across the control region from 520 to 1540 canvas pixels, with a 52-pixel gap between their slots |
+| Level controls | Minus is the left cube at 560 pixels, plus is the right cube at 1460 pixels, and the percentage readout is centred between them at 850 pixels. The cubes carry no `-` or `+` text |
+| Limits | At 0% the minus cube is hidden; at 100% the plus cube is hidden. A hidden control is also removed from aiming and shot queries |
 
 | Option | Values |
 | --- | --- |

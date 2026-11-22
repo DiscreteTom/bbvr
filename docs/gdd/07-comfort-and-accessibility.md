@@ -30,8 +30,9 @@ space: the cube is held in front of the player, not walked to.
   hold that place, so looking around never carries them along, and they are
   placed level with the ground, so a look up or down or a cocked head never
   leaves one hanging crooked. Only a play-space recentre puts an open one back in
-  front. The pause menu is the small one because it has only two choices. The
-  container and its run panels step aside while it is open.
+  front. The settings stand farther back so their wider layout stays comfortable
+  to scan. The pause menu is the small one because it has only two choices. The
+  container and its run panels step aside while one is open.
 - Taking hold of the cube is a squeeze: the cube follows the hand's position
   with no spring, no drift and no rubber banding, while its rotation stays
   locked. Turning the wrist does not turn the container.

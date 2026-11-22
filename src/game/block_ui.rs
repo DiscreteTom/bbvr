@@ -5,30 +5,22 @@
 //! returns after a miss. Screens keep their own text layout and turn the
 //! resulting entity into their existing action.
 
+mod buttons;
+
 use draclyn::ecs::prelude::{ChildOf, Component, Entity, QueryState, Resource, World};
-use draclyn::{
-    despawn_recursive, Color, I18nKey, Quat, SpriteTexture, Transform, Translated, Vec2, Vec3,
-};
+use draclyn::{despawn_recursive, Quat, SpriteTexture, Transform, Vec2, Vec3};
 
 use crate::game::components::CubePose;
-use crate::game::i18n::Key;
-use crate::game::menu_cube::{self, CubeVisual, LabelStyle};
-use crate::game::tuning::{
-    block_size, MENU_MISS_SECS, MENU_RETURN_SECS, MENU_SHOT_SPEED, UI_ARCADE_COLOR,
-    UI_CONFIGURE_COLOR, UI_CREDITS_COLOR, UI_DESTRUCTIVE_COLOR, UI_ENDLESS_COLOR, UI_FEATURE_COLOR,
-    UI_INFO_COLOR, UI_LANGUAGE_EN_COLOR, UI_LANGUAGE_ZH_COLOR, UI_NAVIGATION_COLOR,
-    UI_POSITIVE_COLOR, UI_PRIMARY_COLOR, UI_REWARD_COLOR,
-};
+use crate::game::menu_cube::{self, CubeVisual};
+use crate::game::tuning::{MENU_MISS_SECS, MENU_RETURN_SECS, MENU_SHOT_SPEED};
 use crate::sim::BallType;
 
-const LABEL_CANVAS: Vec2 = Vec2::new(640.0, 112.0);
-const LABEL_METERS: Vec2 = Vec2::new(0.42, 0.0735);
-const LABEL_FONT: f32 = 46.0;
-const SMALL_LABEL_CANVAS: Vec2 = Vec2::new(192.0, 112.0);
-const SMALL_LABEL_METERS: Vec2 = Vec2::new(0.126, 0.0735);
-const LABEL_DROP: f32 = 0.075;
-const BUTTON_DEPTH: f32 = 0.07;
 const BUTTON_REACH: f32 = 6.0;
+
+pub use buttons::{
+    action_color, button, button_with_text, compact_button, remove_button, set_button_visible,
+    Button,
+};
 
 /// Marks one cube that acts as an interface control.
 #[derive(Component, Clone, Copy, Debug)]
@@ -58,17 +50,6 @@ pub struct BlockUi {
     root: Option<Entity>,
     pressed: Option<Entity>,
     shot: Option<Shot>,
-}
-
-/// The parts of a spawned control a screen may need to keep.
-#[derive(Clone, Copy, Debug)]
-pub struct Button {
-    pub cube: Entity,
-    /// The engine text entity.
-    pub label: Entity,
-    /// The world presenter that carries the text.
-    pub presenter: Entity,
-    pub hp: [Entity; 3],
 }
 
 /// Register `root` as the interface currently driven by the shared ball.
@@ -151,137 +132,6 @@ pub fn local(canvas: Vec2, meters: Vec2, pixel: Vec2, depth: f32) -> Vec3 {
         (0.5 - pixel.y / canvas.y) * meters.y,
         depth,
     )
-}
-
-/// Spawn a one-hit-point cube and a translated text label.
-pub fn button(
-    world: &mut World,
-    root: Entity,
-    at: Vec3,
-    tile: &SpriteTexture,
-    label: Key,
-) -> Button {
-    let text = label.tr(crate::game::i18n::language_of(world));
-    let color = action_color(label);
-    let cube = spawn_control(world, root, at, &text, label_style(true, color), tile);
-    world.entity_mut(cube.label_text).insert(Translated(label));
-    button_from(cube)
-}
-
-/// Spawn a translated one-hit-point cube with a label sized for a short word.
-///
-/// This is for controls near a panel edge, where the wide label used by a
-/// full action name would run beyond the backdrop.
-pub fn compact_button(
-    world: &mut World,
-    root: Entity,
-    at: Vec3,
-    tile: &SpriteTexture,
-    label: Key,
-) -> Button {
-    let text = label.tr(crate::game::i18n::language_of(world));
-    let cube = spawn_control(
-        world,
-        root,
-        at,
-        &text,
-        label_style(false, action_color(label)),
-        tile,
-    );
-    world.entity_mut(cube.label_text).insert(Translated(label));
-    button_from(cube)
-}
-
-/// Spawn a control whose text is written by its screen and refreshed in place.
-pub fn button_with_text(
-    world: &mut World,
-    root: Entity,
-    at: Vec3,
-    tile: &SpriteTexture,
-    text: &str,
-    color: Color,
-) -> Button {
-    button_from(spawn_control(
-        world,
-        root,
-        at,
-        text,
-        label_style(false, color),
-        tile,
-    ))
-}
-
-/// The colour a command wears on every shootable screen.
-///
-/// This is semantic rather than decorative: green continues, blue starts,
-/// gold rewards, slate navigates and red leaves or destroys.
-pub fn action_color(key: Key) -> Color {
-    match key {
-        Key::Tutorial => UI_POSITIVE_COLOR,
-        Key::ArcadeMode => UI_ARCADE_COLOR,
-        Key::EndlessMode => UI_ENDLESS_COLOR,
-        Key::Gallery => UI_FEATURE_COLOR,
-        Key::Continue | Key::PlayAgain => UI_POSITIVE_COLOR,
-        Key::StartGame => UI_PRIMARY_COLOR,
-        Key::Help => UI_INFO_COLOR,
-        Key::Leaderboard => UI_REWARD_COLOR,
-        Key::Settings => UI_CONFIGURE_COLOR,
-        Key::Credits => UI_CREDITS_COLOR,
-        Key::Back | Key::BackToMenu => UI_NAVIGATION_COLOR,
-        Key::Quit => UI_DESTRUCTIVE_COLOR,
-        Key::Language(crate::sim::options::Language::En) => UI_LANGUAGE_EN_COLOR,
-        Key::Language(crate::sim::options::Language::Zh) => UI_LANGUAGE_ZH_COLOR,
-        _ => UI_INFO_COLOR,
-    }
-}
-
-/// Take a menu control, its word, and its three hit-point readouts away.
-pub fn remove_button(world: &mut World, button: Button) {
-    menu_cube::remove(world, button.cube, button.presenter, button.hp);
-}
-
-fn spawn_control(
-    world: &mut World,
-    root: Entity,
-    at: Vec3,
-    text: &str,
-    style: LabelStyle,
-    tile: &SpriteTexture,
-) -> CubeVisual {
-    let visual = menu_cube::spawn(world, root, at, text, block_size(), style, tile.clone());
-    world.entity_mut(visual.entity).insert(BlockButton(visual));
-    visual
-}
-
-fn label_style(wide: bool, color: Color) -> LabelStyle {
-    if wide {
-        LabelStyle {
-            color,
-            canvas: LABEL_CANVAS,
-            meters: LABEL_METERS,
-            font_size: LABEL_FONT,
-            drop: LABEL_DROP,
-            depth: BUTTON_DEPTH,
-        }
-    } else {
-        LabelStyle {
-            color,
-            canvas: SMALL_LABEL_CANVAS,
-            meters: SMALL_LABEL_METERS,
-            font_size: LABEL_FONT,
-            drop: LABEL_DROP,
-            depth: BUTTON_DEPTH,
-        }
-    }
-}
-
-fn button_from(cube: CubeVisual) -> Button {
-    Button {
-        cube: cube.entity,
-        label: cube.label_text,
-        presenter: cube.label,
-        hp: cube.hp,
-    }
 }
 
 /// One shared number tile for a screen's controls.

@@ -22,17 +22,30 @@ use crate::sim::Options;
 #[derive(Resource, Clone, Copy, Default)]
 pub struct Settings(pub Options);
 
-/// Where the rows start, how far apart they are, and the column the controls sit
-/// in. There are only four rows now, so they stand well apart.
-const ROW_TOP: f32 = 130.0;
-const ROW_STEP: f32 = 105.0;
-const CONTROL_X: f32 = 560.0;
-const CONTROL_WIDTH: f32 = 760.0;
-/// The readout beside a level's two block controls.
-const LEVEL_READOUT: Vec2 = Vec2::new(180.0, 40.0);
+/// The settings stand farther back than the other interface screens, leaving
+/// the full set of choices in one comfortable view.
+const SETTINGS_DISTANCE: f32 = 1.45;
+/// Rows and controls use the whole panel: more vertical room between settings,
+/// and evenly spread choices rather than a tight column on the left.
+const ROW_TOP: f32 = 110.0;
+const ROW_STEP: f32 = 138.0;
+const CONTROL_LEFT: f32 = 520.0;
+const CONTROL_RIGHT: f32 = 1540.0;
+const CHOICE_GAP: f32 = 52.0;
+/// The level readout between the two block controls on a level row.
+const LEVEL_READOUT: Vec2 = Vec2::new(300.0, 40.0);
+const LEVEL_READOUT_X: f32 = 850.0;
+const LEVEL_MINUS_X: f32 = 560.0;
+const LEVEL_PLUS_X: f32 = 1460.0;
 /// How far one hit of a level's minus or plus cube moves it: a twentieth of the
 /// whole range.
 const LEVEL_STEP: f32 = 0.05;
+
+fn choice_center_x(slot: usize, count: usize) -> f32 {
+    let count = count.max(1) as f32;
+    let width = (CONTROL_RIGHT - CONTROL_LEFT - CHOICE_GAP * (count - 1.0)) / count;
+    CONTROL_LEFT + width * 0.5 + slot as f32 * (width + CHOICE_GAP)
+}
 
 /// One of the panel's levels, and the option it sets.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -114,8 +127,8 @@ pub struct SettingsPanel {
 
 #[derive(Clone, Copy)]
 struct LevelControl {
-    minus: Entity,
-    plus: Entity,
+    minus: super::block_ui::Button,
+    plus: super::block_ui::Button,
     level: Level,
     readout: Entity,
 }
@@ -123,6 +136,10 @@ struct LevelControl {
 impl SettingsPanel {
     pub fn is_open(&self) -> bool {
         self.root.is_some()
+    }
+
+    pub(crate) fn root(&self) -> Option<Entity> {
+        self.root
     }
 }
 
@@ -187,19 +204,14 @@ pub(crate) fn open(world: &mut World) {
         );
         match row {
             Row::Choices(_, choices) => {
-                let span = choices.len() as f32;
                 for (slot, language) in choices.iter().enumerate() {
-                    let width = CONTROL_WIDTH / span;
                     let button = super::block_ui::button(
                         world,
                         root,
                         super::block_ui::local(
                             CANVAS,
                             METERS,
-                            Vec2::new(
-                                CONTROL_X + slot as f32 * (width + 10.0) + width * 0.5,
-                                y + 24.0,
-                            ),
+                            Vec2::new(choice_center_x(slot, choices.len()), y + 24.0),
                             0.08,
                         ),
                         &tile,
@@ -212,19 +224,14 @@ pub(crate) fn open(world: &mut World) {
                 }
             }
             Row::RenderScale(_) => {
-                let span = RenderScale::ALL.len() as f32;
                 for (slot, scale) in RenderScale::ALL.iter().enumerate() {
-                    let width = CONTROL_WIDTH / span;
                     let button = super::block_ui::button_with_text(
                         world,
                         root,
                         super::block_ui::local(
                             CANVAS,
                             METERS,
-                            Vec2::new(
-                                CONTROL_X + slot as f32 * (width + 10.0) + width * 0.5,
-                                y + 24.0,
-                            ),
+                            Vec2::new(choice_center_x(slot, RenderScale::ALL.len()), y + 24.0),
                             0.08,
                         ),
                         &tile,
@@ -242,33 +249,26 @@ pub(crate) fn open(world: &mut World) {
                     super::block_ui::local(
                         CANVAS,
                         METERS,
-                        Vec2::new(CONTROL_X + 50.0, y + 24.0),
+                        Vec2::new(LEVEL_MINUS_X, y + 24.0),
                         0.08,
                     ),
                     &tile,
-                    "-",
+                    "",
                     UI_NEGATIVE_COLOR,
-                )
-                .cube;
+                );
                 let plus = super::block_ui::button_with_text(
                     world,
                     root,
-                    super::block_ui::local(
-                        CANVAS,
-                        METERS,
-                        Vec2::new(CONTROL_X + 250.0, y + 24.0),
-                        0.08,
-                    ),
+                    super::block_ui::local(CANVAS, METERS, Vec2::new(LEVEL_PLUS_X, y + 24.0), 0.08),
                     &tile,
-                    "+",
+                    "",
                     UI_POSITIVE_COLOR,
-                )
-                .cube;
+                );
                 let readout = panel::label(
                     world,
                     root,
                     &percent(value),
-                    UiNode::at(Vec2::new(CONTROL_X + 430.0, y + 2.0), LEVEL_READOUT),
+                    UiNode::at(Vec2::new(LEVEL_READOUT_X, y + 2.0), LEVEL_READOUT),
                     24.0,
                     Color::rgb(0.86, 0.90, 0.98),
                 );
@@ -284,15 +284,15 @@ pub(crate) fn open(world: &mut World) {
     let close_button = super::block_ui::button(
         world,
         root,
-        super::block_ui::local(CANVAS, METERS, Vec2::new(800.0, 710.0), 0.08),
+        super::block_ui::local(CANVAS, METERS, Vec2::new(800.0, 790.0), 0.08),
         &tile,
         Key::Back,
     )
     .cube;
 
-    // The panel the menu is standing in for: one interface, one place, so
-    // opening the settings does not move what the player is reading.
-    panel::stand(world, root);
+    // Settings sit farther back than the menu that opened them. The interface's
+    // remembered place stays where it was, so closing returns the menu there.
+    panel::in_front_at(world, root, SETTINGS_DISTANCE);
     super::block_ui::open(world, root);
     // The panel is written in its own scope, so the resource is let go before
     // the labels are filled in.
@@ -365,9 +365,13 @@ pub fn update(world: &mut World) {
             }
         } else if let Some(control) = levels
             .iter()
-            .find(|control| control.minus == pressed || control.plus == pressed)
+            .find(|control| control.minus.cube == pressed || control.plus.cube == pressed)
         {
-            let direction = if control.minus == pressed { -1.0 } else { 1.0 };
+            let direction = if control.minus.cube == pressed {
+                -1.0
+            } else {
+                1.0
+            };
             let value = (control.level.of(&world.resource::<Settings>().0)
                 + direction * LEVEL_STEP)
                 .clamp(0.0, 1.0);
@@ -392,16 +396,14 @@ pub fn update(world: &mut World) {
 
 /// Put the open panel back in front of the player.
 ///
-/// Like the menu it is drawn from, the panel is a thing standing in the world
-/// and holds the place the interface was summoned to — and it stands there from
-/// then on, so the screen that replaces the settings stands there too. Only a
-/// play-space recentre moves it back (see [`super::recenter`]).
+/// The settings keep their own farther distance. A recentre puts them back in
+/// front of the player without pulling them in to the rest of the interface.
 pub(crate) fn replace_in_front(world: &mut World) {
     let root = world
         .get_resource::<SettingsPanel>()
         .and_then(|panel| panel.root);
     if let Some(root) = root {
-        panel::in_front(world, root);
+        panel::in_front_at(world, root, SETTINGS_DISTANCE);
     }
 }
 
@@ -445,7 +447,7 @@ fn percent(level: f32) -> String {
 /// level back.
 fn refresh(world: &mut World, options: &Options) {
     let speaking = i18n::language_of(world);
-    let writes: Vec<(Entity, String)> = {
+    let (writes, levels): (Vec<(Entity, String)>, Vec<LevelControl>) = {
         let panel = world.resource::<SettingsPanel>();
         let mut writes: Vec<(Entity, String)> = panel
             .buttons
@@ -477,8 +479,13 @@ fn refresh(world: &mut World, options: &Options) {
             };
             (*label, text)
         }));
-        writes
+        (writes, panel.levels.clone())
     };
+    for control in levels {
+        let value = control.level.of(options);
+        super::block_ui::set_button_visible(world, control.minus, value > 0.0);
+        super::block_ui::set_button_visible(world, control.plus, value < 1.0);
+    }
     for (entity, content) in writes {
         if let Some(mut text) = world.get_mut::<UiText>(entity) {
             if text.content != content {

@@ -104,7 +104,14 @@ fn scale_button(app: &App, wanted: RenderScale) -> (Entity, Entity) {
 }
 
 /// The minus, plus and readout of one level row.
-fn level_controls(app: &App, wanted: Level) -> (Entity, Entity, Entity) {
+fn level_controls(
+    app: &App,
+    wanted: Level,
+) -> (
+    crate::game::block_ui::Button,
+    crate::game::block_ui::Button,
+    Entity,
+) {
     app.world
         .resource::<SettingsPanel>()
         .levels
@@ -121,6 +128,21 @@ fn label_of(world: &World, entity: Entity) -> String {
         .expect("the control has a label")
         .content
         .clone()
+}
+
+fn is_visible(world: &World, button: crate::game::block_ui::Button) -> bool {
+    world
+        .get::<crate::game::block_ui::BlockButton>(button.cube)
+        .is_some()
+}
+
+fn pixel_x(world: &World, entity: Entity) -> f32 {
+    let at = world
+        .get::<Transform>(entity)
+        .expect("the block is placed")
+        .translation
+        .x;
+    (at / METERS.x + 0.5) * CANVAS.x
 }
 
 #[test]
@@ -151,19 +173,84 @@ fn the_panel_offers_every_setting_the_design_lists() {
             .is_some()
     }));
     assert!(panel.levels.iter().all(|control| {
-        app.world
-            .get::<crate::game::block_ui::BlockButton>(control.minus)
-            .is_some()
-            && app
-                .world
-                .get::<crate::game::block_ui::BlockButton>(control.plus)
-                .is_some()
+        is_visible(&app.world, control.minus) && !is_visible(&app.world, control.plus)
     }));
     assert!(
         app.world
             .get::<crate::game::block_ui::BlockButton>(panel.close.expect("a way out"),)
             .is_some(),
         "back is a one-hit-point cube too"
+    );
+}
+
+#[test]
+fn the_settings_stand_farther_back_with_wider_spacing() {
+    let mut app = settings_app();
+    open(&mut app.world);
+    let root = app.world.resource::<SettingsPanel>().root.expect("a panel");
+    let at = app
+        .world
+        .get::<Transform>(root)
+        .expect("the settings are placed")
+        .translation;
+    assert!(
+        at.z < -panel::DISTANCE - 0.2,
+        "settings sit farther back than the shared interface distance: {at:?}"
+    );
+
+    let (_, _, first_readout) = level_controls(&app, Level::Haptics);
+    let (_, _, second_readout) = level_controls(&app, Level::Music);
+    let first = app
+        .world
+        .get::<UiNode>(first_readout)
+        .expect("the first level row");
+    let second = app
+        .world
+        .get::<UiNode>(second_readout)
+        .expect("the second level row");
+    assert!(
+        second.offset_min.y - first.offset_min.y >= 130.0,
+        "rows have a wider gap: {}",
+        second.offset_min.y - first.offset_min.y
+    );
+
+    let (minus, plus, readout) = level_controls(&app, Level::Music);
+    let readout = app.world.get::<UiNode>(readout).expect("the level readout");
+    let readout_x = (readout.offset_min.x + readout.offset_max.x) * 0.5;
+    let minus_x = pixel_x(&app.world, minus.cube);
+    let plus_x = pixel_x(&app.world, plus.cube);
+    assert!(
+        minus_x < readout_x && plus_x > readout_x,
+        "minus and plus bracket the readout: {minus_x}, {readout_x}, {plus_x}"
+    );
+    assert!(
+        plus_x - minus_x > CANVAS.x * 0.5,
+        "the level controls sit on opposite sides of the row: {minus_x} vs {plus_x}"
+    );
+    assert_eq!(label_of(&app.world, minus.label), "");
+    assert_eq!(label_of(&app.world, plus.label), "");
+}
+
+#[test]
+fn level_controls_disappear_at_their_limit() {
+    let mut app = settings_app();
+    open(&mut app.world);
+    let (minus, plus, _) = level_controls(&app, Level::Music);
+    assert!(is_visible(&app.world, minus));
+    assert!(!is_visible(&app.world, plus), "100% has no way up");
+
+    for _ in 0..20 {
+        click(&mut app.world, minus.cube);
+    }
+
+    assert_eq!(app.world.resource::<Settings>().0.music, 0.0);
+    assert!(!is_visible(&app.world, minus), "0% has no way down");
+    assert!(is_visible(&app.world, plus));
+
+    click(&mut app.world, plus.cube);
+    assert!(
+        is_visible(&app.world, minus),
+        "leaving 0% brings minus back"
     );
 }
 
@@ -212,7 +299,7 @@ fn level_blocks_set_the_option_and_read_it_back() {
     assert_eq!(label_of(&app.world, readout), "100%");
 
     for _ in 0..12 {
-        click(&mut app.world, minus);
+        click(&mut app.world, minus.cube);
     }
 
     assert!(app.world.resource::<Settings>().0.music < 0.41);
@@ -241,7 +328,7 @@ fn a_level_set_by_blocks_is_saved_with_the_profile() {
     let (vibration, _, _) = level_controls(&app, Level::Haptics);
 
     for _ in 0..15 {
-        click(&mut app.world, vibration);
+        click(&mut app.world, vibration.cube);
     }
 
     assert_eq!(app.world.resource::<Meta>().profile.options.haptics, 0.25);

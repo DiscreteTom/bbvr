@@ -702,6 +702,46 @@ fn returning_from_a_helper_screen_fades_the_menu_back_in() {
 }
 
 #[test]
+fn settings_stand_farther_without_moving_the_menu_they_return_to() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    let menu_root = app.world.resource::<MainMenu>().root.expect("the menu");
+    let menu_at = *app
+        .world
+        .get::<Transform>(menu_root)
+        .expect("the menu is placed");
+    app.world.insert_resource(Fade::settled(&app.world));
+
+    select(&mut app.world, Item::Settings);
+    finish_screen_switch(&mut app);
+    let settings_root = app
+        .world
+        .resource::<crate::game::settings::SettingsPanel>()
+        .root()
+        .expect("the settings");
+    let settings_at = app
+        .world
+        .get::<Transform>(settings_root)
+        .expect("the settings are placed")
+        .translation;
+    assert!(
+        settings_at.z < menu_at.translation.z - 0.2,
+        "settings sit farther back than the menu: {settings_at:?} vs {menu_at:?}"
+    );
+
+    fade::return_to_menu(&mut app.world);
+    finish_screen_switch(&mut app);
+    let returned_root = app.world.resource::<MainMenu>().root.expect("the menu");
+    assert_eq!(
+        *app.world
+            .get::<Transform>(returned_root)
+            .expect("the returned menu is placed"),
+        menu_at,
+        "closing settings returns the menu to its original place"
+    );
+}
+
+#[test]
 fn the_bbvr_title_is_made_of_one_hit_point_blocks_and_unlocks_draclyn() {
     let mut app = menu_app();
     update(&mut app.world);
