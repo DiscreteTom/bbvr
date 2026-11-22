@@ -244,7 +244,6 @@ pub(crate) fn open(world: &mut World) {
                 let progress = ProgressBarBuilder::new(value, 1.0)
                     .show_percentage()
                     .background(Color::rgba(0.10, 0.14, 0.20, 0.96))
-                    .fill(UI_CONFIGURE_COLOR)
                     .corner_radius(10.0)
                     .spawn(
                         world,

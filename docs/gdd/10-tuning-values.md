@@ -503,7 +503,7 @@ entry, and saved with the profile. None of them changes a rule.
 | Rows | Five rows start at 110 canvas pixels and step by 138 pixels, giving the labels and block controls more room than the shared menu grid |
 | Choices | Language and render-scale cubes are distributed across the control region from 520 to 1540 canvas pixels, with a 52-pixel gap between their slots |
 | Level controls | One row reads left cube, `-`, progress bar, `+`, right cube, all centred at the same height. The cubes are at 560 and 1440 canvas pixels; the signs are at 680 and 1320; the progress bar spans 760–1240 pixels at 28 pixels high. The cubes carry no text below them |
-| Level progress | The bar runs from 0% to 100% in ten-percent steps, uses the configure amber for its fill, and draws its exact percentage inside the bar |
+| Level progress | The bar runs from 0% to 100% in ten-percent steps, uses the engine theme's default blue `(0.35, 0.55, 0.85, 0.90)` without a game override, and draws its exact percentage inside the bar |
 | Limits | At 0% the left cube and `-` label are hidden; at 100% the right cube and `+` label are hidden. A hidden cube is also removed from aiming and shot queries |
 
 | Option | Values |

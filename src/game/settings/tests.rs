@@ -186,7 +186,9 @@ fn the_panel_offers_every_setting_the_design_lists() {
         is_visible(&app.world, control.minus) && !is_visible(&app.world, control.plus)
     }));
     assert!(panel.levels.iter().all(|control| {
-        app.world.get::<ProgressBar>(control.progress).is_some()
+        app.world
+            .get::<ProgressBar>(control.progress)
+            .is_some_and(|progress| progress.value_fill.is_none())
             && label_of(&app.world, control.minus_label) == "-"
             && label_of(&app.world, control.plus_label) == "+"
     }));
