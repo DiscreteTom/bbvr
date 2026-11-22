@@ -37,9 +37,9 @@ const LEVEL_READOUT: Vec2 = Vec2::new(300.0, 40.0);
 const LEVEL_READOUT_X: f32 = 850.0;
 const LEVEL_MINUS_X: f32 = 560.0;
 const LEVEL_PLUS_X: f32 = 1460.0;
-/// How far one hit of a level's minus or plus cube moves it: a twentieth of the
+/// How far one hit of a level's minus or plus cube moves it: a tenth of the
 /// whole range.
-const LEVEL_STEP: f32 = 0.05;
+const LEVEL_STEP: f32 = 0.10;
 
 fn choice_center_x(slot: usize, count: usize) -> f32 {
     let count = count.max(1) as f32;
@@ -67,9 +67,9 @@ impl Level {
 
     /// Set the level. Returns whether it changed anything.
     fn set(self, options: &mut Options, value: f32) -> bool {
-        // The controls step in twentieths, so keep the stored value on that
+        // The controls step in tenths, so keep the stored value on that
         // grid; repeated floating-point additions must not drift the save.
-        let value = ((value.clamp(0.0, 1.0) * 20.0).round() / 20.0).clamp(0.0, 1.0);
+        let value = ((value.clamp(0.0, 1.0) * 10.0).round() / 10.0).clamp(0.0, 1.0);
         let slot = match self {
             Level::Haptics => &mut options.haptics,
             Level::Music => &mut options.music,

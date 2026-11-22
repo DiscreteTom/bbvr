@@ -158,7 +158,7 @@ and the way out.
   disappearing.
 - The settings levels use one unlabelled cube on the left and one on the right
   of their percentage readout instead of UI sliders. Every hit moves the level
-  by 5%; the cube that cannot move farther is hidden at 0% or 100%. Language
+  by 10%; the cube that cannot move farther is hidden at 0% or 100%. Language
   choices are translated text under their own cubes.
 - Pause and the end-of-run summary use the same shared ball and cube controls,
   so there is no screen left that needs a UI pointer to activate a button.

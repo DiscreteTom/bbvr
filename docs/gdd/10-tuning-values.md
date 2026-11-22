@@ -507,10 +507,10 @@ entry, and saved with the profile. None of them changes a rule.
 
 | Option | Values |
 | --- | --- |
-| Vibration | Minus and plus cubes step from silent to full in 5% increments, scaling every haptic pulse |
+| Vibration | Minus and plus cubes step from silent to full in 10% increments, scaling every haptic pulse |
 | Render scale | Six cubes choose 100%, 110%, 120%, 130%, 140% or 150% of the runtime-recommended eye buffer. The change is saved and applied live by rebuilding the XR swapchain; the default is 120% |
-| Music | Minus and plus cubes step from silent to the music's own −10 dB in 5% increments |
-| Effects | Minus and plus cubes step from silent to the level the effects were mixed at in 5% increments |
+| Music | Minus and plus cubes step from silent to the music's own −10 dB in 10% increments |
+| Effects | Minus and plus cubes step from silent to the level the effects were mixed at in 10% increments |
 | Language | English or Chinese (中文), each in its own name; saved as `en` / `zh`. The default is the system's own: a first launch with no profile opens in the system's language — Chinese on a system set to Chinese, English on any other |
 
 Each level is a square on the amplitude, so half way up its range is half as

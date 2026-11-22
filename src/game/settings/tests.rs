@@ -239,7 +239,7 @@ fn level_controls_disappear_at_their_limit() {
     assert!(is_visible(&app.world, minus));
     assert!(!is_visible(&app.world, plus), "100% has no way up");
 
-    for _ in 0..20 {
+    for _ in 0..10 {
         click(&mut app.world, minus.cube);
     }
 
@@ -298,11 +298,11 @@ fn level_blocks_set_the_option_and_read_it_back() {
     let (minus, _, readout) = level_controls(&app, Level::Music);
     assert_eq!(label_of(&app.world, readout), "100%");
 
-    for _ in 0..12 {
+    for _ in 0..6 {
         click(&mut app.world, minus.cube);
     }
 
-    assert!(app.world.resource::<Settings>().0.music < 0.41);
+    assert_eq!(app.world.resource::<Settings>().0.music, 0.4);
     assert_eq!(
         label_of(&app.world, readout),
         "40%",
@@ -327,18 +327,18 @@ fn a_level_set_by_blocks_is_saved_with_the_profile() {
     open(&mut app.world);
     let (vibration, _, _) = level_controls(&app, Level::Haptics);
 
-    for _ in 0..15 {
+    for _ in 0..5 {
         click(&mut app.world, vibration.cube);
     }
 
-    assert_eq!(app.world.resource::<Meta>().profile.options.haptics, 0.25);
+    assert_eq!(app.world.resource::<Meta>().profile.options.haptics, 0.5);
     assert!(!app.world.resource::<Meta>().dirty, "and flushed to disk");
     let saved = app
         .world
         .resource::<Fs>()
         .read_user(crate::sim::profile::PROFILE_KEY)
         .expect("the profile was written");
-    assert!(saved.contains("haptics=0.25"), "{saved}");
+    assert!(saved.contains("haptics=0.5"), "{saved}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
