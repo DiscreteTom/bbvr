@@ -5,7 +5,7 @@
 //! (see [`super::menu`]).
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{Color, GameConfig, PanelBuilder, Transform, UiNode, Vec2};
+use draclyn::{Color, PanelBuilder, Transform, UiNode, Vec2};
 
 use crate::game::components::PanelRoot;
 use crate::game::i18n::Key;
@@ -72,19 +72,6 @@ pub fn open(world: &mut World) {
     )
     .cube;
 
-    // The version tag rides at the foot of the panel. It is a number rather than
-    // a word, so it reads the same in every language, and it is taken from the
-    // app's own config so the panel names the build that is really running.
-    let version = version_tag(world);
-    panel::label(
-        world,
-        root,
-        &version,
-        UiNode::bar(Vec2::new(CANVAS.x, 26.0), 842.0),
-        22.0,
-        Color::rgb(0.45, 0.50, 0.62),
-    );
-
     // The panel the menu is standing in for: one interface, one place, so
     // opening the credits does not move what the player is reading.
     panel::stand(world, root);
@@ -93,20 +80,6 @@ pub fn open(world: &mut World) {
     credits.root = Some(root);
     credits.back = Some(back);
     log::debug!("credits opened");
-}
-
-/// The version tag the panel wears: `v` and the version of the running build.
-///
-/// It prefers the app's own [`GameConfig`] — the version a build is stamped with
-/// — and falls back to the crate's own version, so the panel is right even in a
-/// world that never set one (a test, or a bare app).
-fn version_tag(world: &World) -> String {
-    let configured = world
-        .get_resource::<GameConfig>()
-        .map(|config| config.version.trim().to_string())
-        .filter(|version| !version.is_empty());
-    let version = configured.unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string());
-    format!("v{version}")
 }
 
 /// Close the credits.

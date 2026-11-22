@@ -42,6 +42,7 @@ pub struct MainMenu {
     title_blocks: Vec<scene::TitleBlock>,
     items: Vec<MenuCube>,
     hint: Option<scene::Hint>,
+    version: Option<scene::Version>,
     screen: Screen,
     language: Option<Language>,
     laser_end: Option<Vec3>,
@@ -410,6 +411,7 @@ pub(super) fn open(world: &mut World) {
         title_blocks: built.title_blocks,
         items: built.items,
         hint: Some(built.hint),
+        version: built.version,
         screen: navigation::screen(world),
         language: Some(language),
         laser_end: None,
@@ -450,6 +452,7 @@ pub(super) fn close(world: &mut World) {
     let mut menu = world.resource_mut::<MainMenu>();
     menu.items.clear();
     menu.hint = None;
+    menu.version = None;
     menu.language = None;
     menu.laser_end = None;
     log::debug!(

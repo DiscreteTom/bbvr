@@ -46,7 +46,7 @@ In:
 - A leaderboard of the machine's own best runs, kept with the profile: shown on
   the end-of-run summary and opened from the arcade mode screen.
 - A main menu the app opens on — a first-entry tutorial, mode selection plus
-  gallery, help, settings, credits and quit, selected by shooting them with the
+  gallery, settings, credits and quit, selected by shooting them with the
   game's gun — and the
   small pause menu the menu button puts in a run's place: continue, or main menu
   to leave it, with the container and its run panels hidden while the clock and

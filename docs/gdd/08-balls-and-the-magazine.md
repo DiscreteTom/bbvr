@@ -15,7 +15,7 @@
   updates one ball at a time as the stream leaves and as the balls return. The
   total temporarily includes the `+1` from a pickup when that pickup reaches
   the gun, then keeps it permanently when the round ends.
-- The count never leaves the gun. On the title, pause, summary, help, settings,
+- The count never leaves the gun. On the title, pause, summary, settings,
   gallery, leaderboard and credits screens the menu ball and its return are the
   magazine, whose maximum is one: `1/1` while ready, `0/1` while the ball is out,
   and `1/1` when it is caught.

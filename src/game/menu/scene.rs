@@ -1,5 +1,7 @@
 //! The cubes, their labels, and the geometry used to shoot them.
 
+mod version;
+
 use draclyn::ecs::prelude::{ChildOf, Entity, World};
 use draclyn::{
     Color, ComputedRect, LabelBuilder, Mesh3D, Modulate, TextAlign, Transform, Translated, UiNode,
@@ -26,12 +28,14 @@ const LABEL_PANEL_HEIGHT: f32 = 0.0805;
 pub(super) const CUBE_RADIUS: f32 = CUBE_SIDE * 0.866_025_4;
 pub(super) const LABEL_DROP: f32 = CUBE_RADIUS + LABEL_LIFT + LABEL_PANEL_HEIGHT * 0.5;
 pub(super) const TITLE_BLOCK: f32 = crate::sim::tuning::CELL * crate::game::tuning::BLOCK_FILL;
-const TITLE_GAP: f32 = 0.006;
+pub(super) const TITLE_GAP: f32 = 0.006;
+const TITLE_LETTERS: usize = 4;
 const LABEL_CANVAS: Vec2 = Vec2::new(640.0, 112.0);
 const LABEL_METERS: Vec2 = Vec2::new(0.46, LABEL_PANEL_HEIGHT);
 const HINT_CANVAS: Vec2 = Vec2::new(900.0, 100.0);
 const HINT_METERS: Vec2 = Vec2::new(0.64, 0.071);
 const HINT_FONT: f32 = 44.0;
+pub(super) use version::{version_tag, Version};
 
 /// One selectable cube.
 #[derive(Clone)]
@@ -57,6 +61,7 @@ pub(super) struct Built {
     pub title_blocks: Vec<TitleBlock>,
     pub items: Vec<MenuCube>,
     pub hint: Hint,
+    pub version: Option<Version>,
 }
 
 /// The one instruction under the title blocks, held in the menu's own frame so
@@ -109,6 +114,7 @@ pub(super) fn spawn(world: &mut World, labels: &[(Item, String)], show_title: bo
     } else {
         Vec::new()
     };
+    let version = show_title.then(|| version::spawn(world, root, title_at));
     let hint_y = if show_title {
         title_at.y - 3.5 * (TITLE_BLOCK + TITLE_GAP) - 0.064
     } else {
@@ -163,6 +169,7 @@ pub(super) fn spawn(world: &mut World, labels: &[(Item, String)], show_title: bo
         title_blocks,
         items,
         hint,
+        version,
     }
 }
 
@@ -195,7 +202,7 @@ fn spawn_hint(world: &mut World, root: Entity, at: Vec3) -> Hint {
 }
 
 fn spawn_title(world: &mut World, root: Entity, center: Vec3) -> Vec<TitleBlock> {
-    const LETTERS: [[&str; 7]; 4] = [
+    const LETTERS: [[&str; 7]; TITLE_LETTERS] = [
         [
             "11110", "10001", "10001", "11110", "10001", "10001", "11110",
         ],
@@ -212,7 +219,7 @@ fn spawn_title(world: &mut World, root: Entity, center: Vec3) -> Vec<TitleBlock>
     let step = TITLE_BLOCK + TITLE_GAP;
     let letter_width = 5.0 * step;
     let gap = step * 0.75;
-    let total_width = letter_width * LETTERS.len() as f32 + gap * (LETTERS.len() - 1) as f32;
+    let total_width = title_width();
     let mut blocks = Vec::new();
     for (letter_index, letter) in LETTERS.iter().enumerate() {
         let left = -total_width * 0.5 + letter_index as f32 * (letter_width + gap);
@@ -242,6 +249,13 @@ fn spawn_title(world: &mut World, root: Entity, center: Vec3) -> Vec<TitleBlock>
         }
     }
     blocks
+}
+
+pub(super) fn title_width() -> f32 {
+    let step = TITLE_BLOCK + TITLE_GAP;
+    let letter_width = 5.0 * step;
+    let gap = step * 0.75;
+    letter_width * TITLE_LETTERS as f32 + gap * (TITLE_LETTERS - 1) as f32
 }
 
 /// Float and gently turn every cube, keep three `1`s on the sides visible to the

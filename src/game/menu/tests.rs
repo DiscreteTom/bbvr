@@ -511,11 +511,19 @@ fn only_mode_selection_shows_the_block_built_bbvr_title() {
         !app.world.resource::<MainMenu>().title_blocks.is_empty(),
         "the top-level menu carries the BBVR title"
     );
+    assert!(
+        app.world.resource::<MainMenu>().version.is_some(),
+        "the build number belongs to the title screen"
+    );
 
     enter_mode(&mut app, GameMode::Arcade);
     assert!(
         app.world.resource::<MainMenu>().title_blocks.is_empty(),
         "the arcade actions do not repeat the title"
+    );
+    assert!(
+        app.world.resource::<MainMenu>().version.is_none(),
+        "the arcade actions do not repeat the build number"
     );
     assert!(
         app.world.resource::<MainMenu>().hint.is_some(),
@@ -531,6 +539,43 @@ fn only_mode_selection_shows_the_block_built_bbvr_title() {
     assert!(
         app.world.resource::<MainMenu>().title_blocks.is_empty(),
         "the endless actions do not repeat the title"
+    );
+}
+
+#[test]
+fn the_version_tag_sits_at_the_bottom_right_of_the_bbvr_title() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    let menu = app.world.resource::<MainMenu>();
+    let version = menu.version.expect("the title carries a version");
+    assert_eq!(
+        label_text(&app.world, version.presenter),
+        scene::version_tag(&app.world)
+    );
+    let at = app
+        .world
+        .get::<Transform>(version.presenter)
+        .expect("the version is placed")
+        .translation;
+    let right = menu
+        .title_blocks
+        .iter()
+        .map(|block| block.base.x)
+        .fold(f32::MIN, f32::max)
+        + scene::TITLE_BLOCK * 0.5;
+    let bottom = menu
+        .title_blocks
+        .iter()
+        .map(|block| block.base.y)
+        .fold(f32::MAX, f32::min)
+        - scene::TITLE_BLOCK * 0.5;
+    assert!(
+        at.x <= right && at.x > right - 0.2,
+        "the version is under the right side of BBVR: {at:?}, right edge {right}"
+    );
+    assert!(
+        at.y < bottom,
+        "the version is at the bottom of BBVR: {at:?}, bottom edge {bottom}"
     );
 }
 
@@ -1703,10 +1748,11 @@ fn the_menu_has_no_ui_presenter_at_its_root() {
         "the menu itself is cubes and world geometry"
     );
     let mut panels = QueryState::<&UiPresenter>::new(&mut app.world);
+    let menu = app.world.resource::<MainMenu>();
     assert_eq!(
         panels.iter(&app.world).count(),
-        app.world.resource::<MainMenu>().items.len() + 1,
-        "each cube label and the title instruction use the engine's text presentation"
+        menu.items.len() + 1 + usize::from(menu.version.is_some()),
+        "each cube label, the title instruction and the version use the engine's text presentation"
     );
 }
 
@@ -1727,6 +1773,13 @@ fn every_menu_label_is_reachable_from_the_layout_root() {
             .chain({
                 let hint = menu.hint.expect("the title instruction");
                 [("hint presenter", hint.presenter), ("hint text", hint.text)]
+            })
+            .chain({
+                let version = menu.version.expect("the title version");
+                [
+                    ("version presenter", version.presenter),
+                    ("version text", version.text),
+                ]
             })
             .collect::<Vec<_>>()
     };
@@ -1764,7 +1817,8 @@ fn every_floating_word_has_an_outline_but_no_panel() {
         .map(|cube| cube.visual.label)
         .chain(std::iter::once(
             menu.hint.expect("the title instruction").presenter,
-        ));
+        ))
+        .chain(menu.version.map(|version| version.presenter));
 
     for presenter in presenters {
         let text = label_style(&app.world, presenter);

@@ -24,7 +24,7 @@ space: the cube is held in front of the player, not walked to.
   panel below it, so the interface stays with the object being played and
   neither controller carries text. The panels turn toward the player instead of
   moving with either hand.
-- The menus — the title, help, the pause, the leaderboard, the settings, the
+- The menus — the title, the pause, the leaderboard, the settings, the
   credits and the end-of-run summary — are panels standing in the world rather
   than labels on the player's face: they are summoned in front of the player and
   hold that place, so looking around never carries them along, and they are
