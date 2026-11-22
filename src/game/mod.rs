@@ -61,6 +61,7 @@ pub mod sync;
 pub mod touches;
 pub mod trails;
 pub mod tuning;
+pub mod tutorial;
 
 #[cfg(test)]
 mod tests;
@@ -171,6 +172,7 @@ pub fn build_game(app: &mut App) {
     app.world.insert_resource(menu::MenuShot::default());
     app.world
         .insert_resource(arcade_intro::ArcadeIntro::default());
+    app.world.insert_resource(tutorial::Tutorial::default());
     app.world.insert_resource(pause::Pause::default());
     app.world.insert_resource(help::Help::default());
     app.world.insert_resource(gallery::Gallery::default());

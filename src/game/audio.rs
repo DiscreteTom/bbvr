@@ -305,6 +305,29 @@ pub(crate) fn play_loss(world: &mut World) {
     ));
 }
 
+/// Confirm a tutorial step only after its pass condition has been met.
+pub(crate) fn play_tutorial_success(world: &mut World) {
+    let Some(clip) = world.get_resource::<Sfx>().map(|sfx| sfx.pickup.clone()) else {
+        return;
+    };
+    world.spawn((
+        AudioStreamPlayer::new(clip),
+        settings(Volume::Decibels(-2.0), 1.18),
+    ));
+}
+
+/// Play the same short rejection knock as a refused trigger when a tutorial
+/// field resets.
+pub(crate) fn play_tutorial_failure(world: &mut World) {
+    let Some(clip) = world.get_resource::<Sfx>().map(|sfx| sfx.advance.clone()) else {
+        return;
+    };
+    world.spawn((
+        AudioStreamPlayer::new(clip),
+        settings(Volume::Decibels(-5.0), 1.0),
+    ));
+}
+
 /// Start a new frame's shared impact-voice budget.
 pub(crate) fn begin_frame(world: &mut World) {
     if let Some(mut sfx) = world.get_resource_mut::<Sfx>() {
@@ -560,6 +583,21 @@ mod tests {
             players.iter(&world).count(),
             1,
             "the failure sequence starts one flat loss voice"
+        );
+    }
+
+    #[test]
+    fn tutorial_steps_have_their_own_success_and_reset_voices() {
+        let mut world = audio_world();
+
+        play_tutorial_success(&mut world);
+        play_tutorial_failure(&mut world);
+
+        let mut players = QueryState::<&AudioStreamPlayer>::new(&mut world);
+        assert_eq!(
+            players.iter(&world).count(),
+            2,
+            "a passed step is confirmed and a failed step is rejected"
         );
     }
 

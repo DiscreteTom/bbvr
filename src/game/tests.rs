@@ -24,6 +24,8 @@ use super::components::{ContainerMotion, CubePose, Game, Views};
 use super::physics::{self, ContainerCage};
 use super::{field, flow, hp_text, magazine, pickup_text, rules};
 
+mod tutorial;
+
 /// The whole game, built the way the shipped app builds it.
 ///
 /// Every other test here assembles its own world, so this is the one that would

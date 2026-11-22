@@ -84,6 +84,7 @@ pub fn drive_world(world: &mut World) {
     super::credits::update(world);
     super::summary::update(world);
     super::arcade_intro::update(world, dt);
+    super::tutorial::update(world, dt);
     super::loss::update(world, dt);
     // Where the interface has got to: the run and the panel standing over it
     // trade the frame over a fade, and both of them are about to be drawn.
@@ -274,6 +275,7 @@ fn handle_events(world: &mut World, walls: &[super::touches::WallHit]) {
             _ => {}
         }
     }
+    super::tutorial::on_events(world, &events);
 }
 
 /// See a round out: say what it was worth, write the run down, or — for the one
@@ -285,7 +287,7 @@ fn handle_events(world: &mut World, walls: &[super::touches::WallHit]) {
 /// battery — still has a run to pick back up, as the end of its last round left
 /// it. The round whose scatter filled the container is not the end of a round but the
 /// end of the run, and the summary takes it from there.
-fn round_ended(world: &mut World, round: u32) {
+pub(super) fn round_ended(world: &mut World, round: u32) {
     let (over, secs, score, magazine) = {
         let game = world.resource::<Game>();
         (
@@ -306,6 +308,8 @@ fn round_ended(world: &mut World, round: u32) {
     if over {
         super::loss::begin(world);
         dim_the_container(world);
+    } else if super::tutorial::is_active(world) {
+        log::debug!("tutorial round {round} done; its lesson owns the next field");
     } else {
         super::flow::save_the_run(world);
     }

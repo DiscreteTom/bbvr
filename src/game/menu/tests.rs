@@ -421,6 +421,7 @@ fn the_title_opens_a_menu_of_floating_cubes_with_engine_labels() {
     assert_eq!(
         standing(&app.world),
         vec![
+            Item::Tutorial,
             Item::Arcade,
             Item::Endless,
             Item::Gallery,
@@ -482,6 +483,25 @@ fn the_title_opens_a_menu_of_floating_cubes_with_engine_labels() {
             "different actions remain distinguishable: {colour:?}"
         );
     }
+}
+
+#[test]
+fn tutorial_is_the_first_mode_selection_entry_and_starts_without_a_save() {
+    let mut app = menu_app();
+    update(&mut app.world);
+
+    assert_eq!(standing(&app.world).first(), Some(&Item::Tutorial));
+    select(&mut app.world, Item::Tutorial);
+
+    assert!(crate::game::tutorial::is_active(&app.world));
+    assert_eq!(get(&app.world), Run::Briefing);
+    assert_eq!(app.world.resource::<Game>().0.magazine, 10);
+    assert!(
+        !app.world.resource::<Meta>().has_run(GameMode::Arcade)
+            && !app.world.resource::<Meta>().has_run(GameMode::Endless),
+        "starting a tutorial does not overwrite either mode's saved run"
+    );
+    assert!(!is_open(&app.world), "the cube menu makes way for the HUD");
 }
 
 #[test]
@@ -838,6 +858,7 @@ fn each_mode_has_its_own_actions_and_only_arcade_offers_the_leaderboard() {
     assert_eq!(
         standing(&app.world),
         vec![
+            Item::Tutorial,
             Item::Arcade,
             Item::Endless,
             Item::Gallery,

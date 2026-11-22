@@ -193,6 +193,7 @@ pub fn button_with_text(
 /// gold rewards, slate navigates and red leaves or destroys.
 pub fn action_color(key: Key) -> Color {
     match key {
+        Key::Tutorial => UI_POSITIVE_COLOR,
         Key::ArcadeMode => UI_ARCADE_COLOR,
         Key::EndlessMode => UI_ENDLESS_COLOR,
         Key::Gallery => UI_FEATURE_COLOR,

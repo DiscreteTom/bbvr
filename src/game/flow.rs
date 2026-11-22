@@ -17,7 +17,7 @@
 use draclyn::ecs::prelude::{Resource, World};
 use draclyn::{despawn_recursive, PhysicsWorld3D};
 
-use crate::sim::{GameMode, Sim};
+use crate::sim::{GameMode, Sim, TutorialStage};
 
 use super::components::{Game, Views};
 
@@ -130,6 +130,7 @@ pub(crate) fn finish_handover(world: &mut World) {
             // and colour before the play-space reset rebuilds the title against
             // the player.
             super::sync::restore_the_container(world);
+            super::tutorial::stop(world);
             reset_for_interface(world);
             set(world, Run::Title);
         }
@@ -158,6 +159,7 @@ pub fn start_run_in(world: &mut World, mode: GameMode) {
         let profile = &world.resource::<super::meta::Meta>().profile;
         (profile.selected_ball, profile.enabled_devices())
     };
+    super::tutorial::stop(world);
     forget_views(world);
     super::growth::clear(world);
     super::magazine::reset_round_bonus(world);
@@ -184,6 +186,32 @@ pub fn start_run_in(world: &mut World, mode: GameMode) {
     // included — and every round it plays writes it again (see [`save_the_run`]).
     save_the_run(world);
     log::info!("a new {} run starts", mode.name());
+}
+
+/// Start the fixed first-run tutorial.
+///
+/// A tutorial is not one of the saved game modes: it owns a sequence of fixed
+/// fields, never writes an arcade or endless slot, and ends by returning to the
+/// title. The menu fades its instruction panel in through the same interface
+/// seam as the arcade objective.
+pub fn start_tutorial(world: &mut World) {
+    let ball = world
+        .get_resource::<Game>()
+        .map(|game| game.0.ball_type)
+        .unwrap_or(crate::sim::BallType::Standard);
+    super::tutorial::stop(world);
+    forget_views(world);
+    super::growth::clear(world);
+    super::magazine::reset_round_bonus(world);
+    super::sync::restore_the_container(world);
+    world.resource_mut::<Game>().0 =
+        Sim::tutorial_stage(super::input::fresh_seed(), ball, TutorialStage::BreakBlock);
+    super::score_popup::clear(world);
+    super::container_score::reset_pending(world);
+    super::cube::reset_container(world);
+    super::tutorial::begin(world, TutorialStage::BreakBlock);
+    set(world, Run::Briefing);
+    log::info!("the tutorial starts");
 }
 
 /// Continue: pick a run back up. This is both *continue* buttons — the pause
@@ -233,6 +261,7 @@ pub fn resume_in(world: &mut World, mode: GameMode) -> bool {
         super::meta::discard_run(world, mode);
         return false;
     }
+    super::tutorial::stop(world);
     forget_views(world);
     super::growth::clear(world);
     super::magazine::reset_round_bonus(world);

@@ -8,7 +8,7 @@
 
 use draclyn::ecs::prelude::World;
 
-use crate::game::{credits, gallery, help, leaderboard, menu, settings};
+use crate::game::{credits, gallery, help, leaderboard, menu, settings, tutorial};
 
 /// A screen of the title interface that can replace the one currently standing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -17,6 +17,8 @@ pub(crate) enum Panel {
     Menu(Option<menu::Screen>),
     /// The objective shown before a new arcade run.
     ArcadeBriefing,
+    /// One of the tutorial's one-line lessons.
+    TutorialBriefing,
     Gallery,
     Help,
     Leaderboard,
@@ -90,6 +92,7 @@ pub(super) fn apply(world: &mut World, panel: Panel) {
             menu::open(world);
         }
         Panel::ArcadeBriefing => crate::game::arcade_intro::open(world),
+        Panel::TutorialBriefing => tutorial::open_instruction(world),
         Panel::Gallery => gallery::open(world),
         Panel::Help => help::open(world),
         Panel::Leaderboard => leaderboard::open(world),
@@ -126,5 +129,8 @@ fn close_current(world: &mut World) {
         .is_some_and(crate::game::summary::Summary::is_open)
     {
         crate::game::summary::close(world);
+    }
+    if tutorial::is_open(world) {
+        tutorial::close(world);
     }
 }

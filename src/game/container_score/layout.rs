@@ -252,7 +252,11 @@ pub(super) fn place(
     if let Some(mut transform) = world.get_mut::<Transform>(panel.prompt_root) {
         transform.translation = prompt_at;
         transform.rotation = prompt_rotation;
-        transform.scale = Vec3::ONE;
+        transform.scale = if panel.prompt_visible {
+            Vec3::ONE
+        } else {
+            Vec3::ZERO
+        };
     }
 }
 

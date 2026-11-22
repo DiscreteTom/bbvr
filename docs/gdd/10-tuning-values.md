@@ -391,9 +391,9 @@ screens keep the instruction above their compact grid without the title.
 
 | Constant | Value |
 | --- | --- |
-| Mode screen | Arcade, endless, gallery, help, settings, credits, quit |
+| Mode screen | Tutorial, arcade, endless, gallery, help, settings, credits, quit. Tutorial is first |
 | Mode actions | Arcade: continue when available, start new game, leaderboard, back. Endless: continue when available, start new game, back |
-| Cubes | 6.72 cm solid cubes, the run's block size, 48 cm apart horizontally and 22 cm vertically, floating with a 1.8 cm bob. Colours are semantic: arcade orange, endless cyan, gallery violet, start blue, continue/play green, help blue, settings amber, credits teal, leaderboard gold, navigation slate, quit red. Each wears three player-facing `1` numbers, one on the visible side of each local axis, and gets its own random angular velocity between 0.03 and 0.22 rad/s for that menu |
+| Cubes | 6.72 cm solid cubes, the run's block size, 48 cm apart horizontally and 22 cm vertically, floating with a 1.8 cm bob. Colours are semantic: tutorial green, arcade orange, endless cyan, gallery violet, start blue, continue/play green, help blue, settings amber, credits teal, leaderboard gold, navigation slate, quit red. Each wears three player-facing `1` numbers, one on the visible side of each local axis, and gets its own random angular velocity between 0.03 and 0.22 rad/s for that menu |
 | Title | The top-level mode-selection screen has white `BBVR` block lettering with the localized instruction “- PRESS THE TRIGGER TO FIRE -” / “- 按下扳机键开火 -” directly underneath. Arcade and endless action screens keep the instruction but omit the block lettering |
 | Labels | Engine text below each cube; 4.5 cm tall, 46 cm wide, with its centre 10.4 cm below the cube centre and always turned square-on to the player. A 2 px dark glyph outline keeps the white word clear of an arbitrary camera feed in AR passthrough without a rectangular plate. The top-level menu's `BBVR` is built from breakable blocks; mode action screens use a compact grid without it |
 | Continue | The first cube on either mode screen, and only present when that mode has a saved run. Arcade and endless save slots are independent |
@@ -424,6 +424,26 @@ container.
 | Input | None: the built run is held in `Briefing`, with its clock, physics and trigger inactive |
 | Gun | The equipped gun model remains visible in every phase, including the objective panel |
 | Other starts | Continuing a run skips the objective. Endless new games also skip it because they have no loss condition |
+
+## The tutorial
+
+The tutorial is the first mode-selection entry and is not a saved mode. Every
+instruction uses the arcade objective's 1200 × 180 HUD panel, 1.2 m in front of
+the eye with no smoothing, and holds fully visible for 3 s before the container
+returns. Tutorial rounds do not scatter or save, and the anti-loop scrambler is
+off so only the lesson's own device introduces a scrambler.
+
+| Constant | Value |
+| --- | --- |
+| First lesson | 10 balls; one 10-HP block; top run panel only |
+| Pickup lesson | 1 ball and one `+1`; top run panel only. After the shot ball and the `+1` reward are both home, replace the pickup with one 2-HP block and 2 balls |
+| Bounce lesson | 10 balls; two 10-HP blocks on a diagonal in one depth plane, about two cells apart; both run panels. A steep side-face shot must rebound through both in one volley or the field and 10-ball magazine reset |
+| Laser lesson | 10 balls; one three-axis laser with four 10-HP blocks on its X/Y lines; both run panels. All four must break in one volley or the field and magazine reset |
+| Scrambler lesson | 10 balls and one scrambler; both run panels. Reaching the scrambler and getting every ball home ends the tutorial |
+| Success feedback | Every passed lesson plays one positive chime after its pass condition is fully met |
+| Failure feedback | A failed lesson plays the short refusal knock first, then shows `本步骤需一次射击清空所有目标` / `CLEAR ALL TARGETS IN ONE SHOT TO CONTINUE` on the shared HUD for 3 s, then restores the authored field and magazine |
+| Completion | `已完成所有教程` / `TUTORIAL COMPLETE` on the shared HUD for 3 s, then the title returns |
+| Persistence | Tutorial progress is not written to either run save. Leaving through pause to the title abandons it |
 
 ## The pause menu
 

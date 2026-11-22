@@ -291,6 +291,10 @@ impl Sim {
         commands: &mut Vec<BallCommand>,
         events: &mut Vec<Event>,
     ) {
+        if self.tutorial {
+            self.since_impact = 0.0;
+            return;
+        }
         let Some(stalled) = self.balls.iter().position(Ball::inside) else {
             self.since_impact = 0.0;
             return;
@@ -338,7 +342,7 @@ impl Sim {
         events.push(Event::Scrambled { pos, spawned_at });
     }
 
-    fn end_round(&mut self, events: &mut Vec<Event>) {
+    pub(super) fn end_round(&mut self, events: &mut Vec<Event>) {
         // The round that just finished. It is what the round-ended event and
         // the summary both name, so a run that ends here reports the round the
         // player actually played rather than the one they never got to.
@@ -364,6 +368,18 @@ impl Sim {
         // What the round won is live from the next one, within the run's cap.
         self.magazine = self.magazine.saturating_add(self.bonus).min(MAGAZINE_MAX);
         self.bonus = 0;
+
+        // A tutorial lesson is one fixed field. Its round still ends here — the
+        // last ball is home and every device used is cleared — but the next
+        // layout belongs to the tutorial state machine, not to a scatter.
+        if self.tutorial {
+            self.state = State::Ready;
+            events.push(Event::RoundEnded {
+                round: played,
+                dealt_damage,
+            });
+            return;
+        }
 
         // The field grows: this round's blocks land at random positions in the
         // container, one hit point tougher than the round before, along with a ball

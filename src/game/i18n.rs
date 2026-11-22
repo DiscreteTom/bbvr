@@ -76,6 +76,15 @@ pub enum Key {
     MenuHint,
     /// The loss condition shown before a new arcade run.
     ArcadeObjective,
+    /// The first entry on the title screen and its staged instructions.
+    Tutorial,
+    TutorialFire,
+    TutorialPickup,
+    TutorialBounce,
+    TutorialLaser,
+    TutorialScrambler,
+    TutorialRetry,
+    TutorialComplete,
     /// The warning a refused trigger wears on the gun's readout — why the shot
     /// did not happen — one key per way the container refuses a shot.
     RefusedOutside,
@@ -225,6 +234,38 @@ impl I18nKey<Language> for Key {
             Key::ArcadeObjective => match locale {
                 En => Cow::Borrowed("DON'T LET THE BLOCKS FILL THE CONTAINER!"),
                 Zh => Cow::Borrowed("不要让方块填满容器！"),
+            },
+            Key::Tutorial => match locale {
+                En => Cow::Borrowed("TUTORIAL"),
+                Zh => Cow::Borrowed("新手教程"),
+            },
+            Key::TutorialFire => match locale {
+                En => Cow::Borrowed("PULL THE TRIGGER TO SHATTER THE BLOCK"),
+                Zh => Cow::Borrowed("使用扳机键开火击碎方块"),
+            },
+            Key::TutorialPickup => match locale {
+                En => Cow::Borrowed("SHOOT THE +1 TO EARN AN EXTRA BALL"),
+                Zh => Cow::Borrowed("射击+1以获得额外小球"),
+            },
+            Key::TutorialBounce => match locale {
+                En => Cow::Borrowed("TURN THE CONTAINER WITH THE STICK"),
+                Zh => Cow::Borrowed("使用摇杆旋转容器"),
+            },
+            Key::TutorialLaser => match locale {
+                En => Cow::Borrowed("HIT THE LASER TO STRIKE EVERY BLOCK IN ITS PATH"),
+                Zh => Cow::Borrowed("击中激光，同时攻击光路上的所有方块"),
+            },
+            Key::TutorialScrambler => match locale {
+                En => Cow::Borrowed("THE SCRAMBLER SCATTERS THE BALLS"),
+                Zh => Cow::Borrowed("散射器会使小球分散"),
+            },
+            Key::TutorialRetry => match locale {
+                En => Cow::Borrowed("CLEAR ALL TARGETS IN ONE SHOT TO CONTINUE"),
+                Zh => Cow::Borrowed("本步骤需一次射击清空所有目标"),
+            },
+            Key::TutorialComplete => match locale {
+                En => Cow::Borrowed("TUTORIAL COMPLETE"),
+                Zh => Cow::Borrowed("已完成所有教程"),
             },
             Key::RefusedOutside => match locale {
                 En => Cow::Borrowed("SHOT REFUSED — AIM INTO THE CONTAINER"),
@@ -653,7 +694,7 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 87] = [
+    const ALL: [Key; 95] = [
         Key::Controls,
         Key::ContainerFill,
         Key::Readout { round: 3, secs: 83 },
@@ -669,6 +710,14 @@ mod tests {
         },
         Key::MenuHint,
         Key::ArcadeObjective,
+        Key::Tutorial,
+        Key::TutorialFire,
+        Key::TutorialPickup,
+        Key::TutorialBounce,
+        Key::TutorialLaser,
+        Key::TutorialScrambler,
+        Key::TutorialRetry,
+        Key::TutorialComplete,
         Key::RefusedOutside,
         Key::RefusedInside,
         Key::ArcadeMode,
@@ -808,6 +857,27 @@ mod tests {
             "- PRESS THE TRIGGER TO FIRE -"
         );
         assert_eq!(Key::MenuHint.tr(Language::Zh), "- 按下扳机键开火 -");
+    }
+
+    #[test]
+    fn the_bounce_lesson_names_only_the_rotation_control() {
+        assert_eq!(Key::TutorialBounce.tr(Language::Zh), "使用摇杆旋转容器");
+        assert_eq!(
+            Key::TutorialBounce.tr(Language::En),
+            "TURN THE CONTAINER WITH THE STICK"
+        );
+    }
+
+    #[test]
+    fn the_failure_hud_states_the_step_requirement() {
+        assert_eq!(
+            Key::TutorialRetry.tr(Language::Zh),
+            "本步骤需一次射击清空所有目标"
+        );
+        assert_eq!(
+            Key::TutorialRetry.tr(Language::En),
+            "CLEAR ALL TARGETS IN ONE SHOT TO CONTINUE"
+        );
     }
 
     /// The two tables are different where they should be: a key that reads the

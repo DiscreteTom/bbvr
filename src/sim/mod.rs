@@ -35,6 +35,7 @@ pub mod rng;
 pub mod save;
 pub mod trace;
 pub mod tuning;
+pub mod tutorial;
 
 pub use ball_types::BallType;
 pub use balls::{Ball, BallReport, Phase, ScatterLock};
@@ -49,6 +50,7 @@ pub use profile::Profile;
 pub use rng::Rng;
 pub use save::RunSave;
 pub use trace::Trace;
+pub use tutorial::TutorialStage;
 
 use glam::Vec3;
 use tuning::*;
@@ -126,6 +128,10 @@ pub enum BallCommand {
 pub struct Sim {
     /// How this run is paced and whether a full container ends it.
     pub mode: GameMode,
+    /// Whether this is a fixed tutorial round rather than a scored run. A
+    /// tutorial ends a round but never scatters the next field or writes a run
+    /// save; its lesson owns the next layout instead.
+    tutorial: bool,
     /// Which optional devices this run is allowed to scatter.
     pub devices: EnabledDevices,
     pub field: Field,
@@ -217,6 +223,7 @@ impl Sim {
     pub fn with_mode(seed: u64, ball: BallType, mode: GameMode) -> Self {
         let mut sim = Self {
             mode,
+            tutorial: false,
             devices: EnabledDevices::ALL,
             field: Field::new(),
             balls: Vec::new(),

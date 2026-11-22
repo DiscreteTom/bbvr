@@ -25,7 +25,8 @@ player wants before it offers that mode's saved run.
   happen to be standing: the game makes the recentre the player would otherwise
   have to ask for, once the session can see them (see
   [What the menu does with the container](#what-the-menu-does-with-the-container)).
-- The title first shows **Arcade** and **Endless**. Choosing either opens that
+- The title first shows **Tutorial**, **Arcade** and **Endless**. Tutorial starts
+  its fixed lesson sequence directly; choosing either scored mode opens that
   mode's own *continue*, *new game* and *back* actions. The mode's saved run is
   the one *continue* offers (see
   [The run is written down every round](#the-run-is-written-down-every-round)).
@@ -43,6 +44,10 @@ player wants before it offers that mode's saved run.
   in the run advances while the panel is up.
 - A new **endless** game has no loss objective, so it fades directly into its
   run.
+- A **tutorial** opens each lesson on the same centred HUD as the arcade
+  objective. The container and run panels are hidden while the line is read,
+  then fade in with only the panels the lesson is teaching (see
+  [14-tutorial.md](./14-tutorial.md)).
 - When a round finishes, its new blocks scale into place before play resumes.
   The round is already scattered and saved, but the player cannot fire or read
   the aim line until the growth animation has completed.
@@ -60,13 +65,15 @@ player wants before it offers that mode's saved run.
 
 ## The entries
 
-The title uses two levels of floating cubes. The first chooses a mode and opens
-the common tools; the second belongs to the chosen mode.
+The title uses two levels of floating cubes. The first starts the tutorial,
+chooses a mode and opens the common tools; the second belongs to the chosen
+scored mode.
 
 The mode-selection screen offers:
 
 | Entry | What it does |
 | --- | --- |
+| Tutorial | Starts the fixed beginner sequence from its first HUD instruction |
 | Arcade | Opens the arcade run actions and leaderboard |
 | Endless | Opens the endless run actions |
 | Gallery | Opens the arcade-wall collection and loadout screen |
@@ -161,7 +168,7 @@ The arcade screen offers *continue*, *start new game*, *leaderboard* and
 ## The floating cubes
 
 - Every entry is a solid cube the same size as a run block: 96% of a cell, or
-  6.72 cm. Its colour names its function: orange arcade, cyan endless, violet
+  6.72 cm. Its colour names its function: green tutorial, orange arcade, cyan endless, violet
   gallery, blue help/start, amber settings, teal credits, gold leaderboard,
   slate navigation and red quit. It wears the same `1` hit-point readout on all
   three faces visible to the player, one per world axis. Each cube bobs and gets

@@ -46,6 +46,9 @@ pub fn update_fire(world: &mut World, took_gun: bool) {
     if !super::flow::playing(world) {
         return;
     }
+    if super::tutorial::blocks_fire(world) {
+        return;
+    }
     {
         let game = world.resource::<Game>();
         if game.0.state != State::Ready {

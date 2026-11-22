@@ -18,6 +18,7 @@ pub(crate) enum Screen {
 /// One action the menu can take.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub(crate) enum Item {
+    Tutorial,
     Arcade,
     Endless,
     Gallery,
@@ -41,6 +42,7 @@ pub(super) fn screen(world: &World) -> Screen {
 pub(super) fn offered(world: &World) -> Vec<Item> {
     match screen(world) {
         Screen::Modes => vec![
+            Item::Tutorial,
             Item::Arcade,
             Item::Endless,
             Item::Gallery,
@@ -66,6 +68,7 @@ pub(super) fn offered(world: &World) -> Vec<Item> {
 
 pub(super) fn entry_key(item: Item) -> Key {
     match item {
+        Item::Tutorial => Key::Tutorial,
         Item::Arcade => Key::ArcadeMode,
         Item::Endless => Key::EndlessMode,
         Item::Gallery => Key::Gallery,
@@ -90,6 +93,11 @@ fn continuable(world: &World, mode: GameMode) -> bool {
 pub(crate) fn select(world: &mut World, item: Item) {
     log::debug!("menu selection: {item:?}");
     match item {
+        Item::Tutorial => {
+            flow::start_tutorial(world);
+            reset_to_modes(world);
+            super::super::fade::replace(world, super::super::fade::Panel::TutorialBriefing);
+        }
         Item::Arcade => set_screen(world, Screen::Mode(GameMode::Arcade)),
         Item::Endless => set_screen(world, Screen::Mode(GameMode::Endless)),
         Item::Gallery => {

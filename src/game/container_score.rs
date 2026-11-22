@@ -42,6 +42,7 @@ pub struct ContainerScore {
     pub controls: Entity,
     pub progress: Entity,
     pub progress_text: Entity,
+    pub prompt_visible: bool,
     pending_score: u64,
     pending_smashed: u64,
     score_pulse: Option<f32>,
@@ -130,10 +131,19 @@ pub fn spawn(world: &mut World, container: Entity) -> ContainerScore {
         controls: panels.controls,
         progress: panels.progress,
         progress_text: panels.progress_text,
+        prompt_visible: true,
         pending_score: 0,
         pending_smashed: 0,
         score_pulse: None,
         smashed_pulse: None,
+    }
+}
+
+/// Show or hide the operation panel below the container without disturbing the
+/// top run panel. Tutorial lessons before the turning stage use only the top.
+pub fn set_controls_visible(world: &mut World, visible: bool) {
+    if let Some(mut panel) = world.get_resource_mut::<ContainerScore>() {
+        panel.prompt_visible = visible;
     }
 }
 

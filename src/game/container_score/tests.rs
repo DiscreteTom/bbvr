@@ -104,6 +104,47 @@ fn the_operation_panel_carries_the_controls() {
 }
 
 #[test]
+fn the_operation_panel_can_step_aside_while_the_top_panel_stays_up() {
+    let (mut world, _, panel) = world_with_score();
+    update(&mut world, 0.0);
+    assert_eq!(
+        world
+            .get::<Transform>(panel.prompt_root)
+            .expect("the operation panel")
+            .scale,
+        Vec3::ONE
+    );
+
+    set_controls_visible(&mut world, false);
+    update(&mut world, 0.0);
+    assert_eq!(
+        world
+            .get::<Transform>(panel.prompt_root)
+            .expect("the hidden operation panel")
+            .scale,
+        Vec3::ZERO,
+        "the tutorial hides only the controls below the container"
+    );
+    assert_eq!(
+        world
+            .get::<Transform>(panel.hud_root)
+            .expect("the run panel")
+            .scale,
+        Vec3::ONE
+    );
+
+    set_controls_visible(&mut world, true);
+    update(&mut world, 0.0);
+    assert_eq!(
+        world
+            .get::<Transform>(panel.prompt_root)
+            .expect("the restored operation panel")
+            .scale,
+        Vec3::ONE
+    );
+}
+
+#[test]
 fn between_rounds_the_first_panel_returns_to_run_totals() {
     let sim = Sim::restore(
         &RunSave {

@@ -38,6 +38,20 @@ pub(crate) fn open(world: &mut World) {
     if world.get_resource::<ArcadeIntro>().is_none() {
         world.insert_resource(ArcadeIntro::default());
     }
+    let root = message_panel(world, Key::ArcadeObjective);
+    *world.resource_mut::<ArcadeIntro>() = ArcadeIntro {
+        root: Some(root),
+        shown_for: 0.0,
+    };
+    log::debug!("arcade objective panel up");
+}
+
+/// Spawn the shared, head-following HUD panel used by one-line instructions.
+///
+/// The arcade objective and every tutorial instruction wear the same panel, so
+/// the two kinds of briefing cannot drift into different sizes or focus
+/// distances.
+pub(crate) fn message_panel(world: &mut World, key: Key) -> Entity {
     let root = world
         .spawn((
             UiPresenter::panel(CANVAS, PANEL_METERS),
@@ -59,16 +73,12 @@ pub(crate) fn open(world: &mut World) {
     panel::translated_label(
         world,
         root,
-        Key::ArcadeObjective,
+        key,
         UiNode::centered(HUD_TEXT),
         TEXT_FONT,
         Color::rgb(0.92, 0.97, 1.0),
     );
-    *world.resource_mut::<ArcadeIntro>() = ArcadeIntro {
-        root: Some(root),
-        shown_for: 0.0,
-    };
-    log::debug!("arcade objective panel up");
+    root
 }
 
 /// Hold the panel after it is fully visible, then hand the frame to the run.
