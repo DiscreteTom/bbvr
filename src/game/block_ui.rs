@@ -18,8 +18,8 @@ use crate::sim::BallType;
 const BUTTON_REACH: f32 = 6.0;
 
 pub use buttons::{
-    action_color, button, button_with_text, compact_button, remove_button, set_button_visible,
-    Button,
+    action_color, button, button_with_text, compact_button, paired_button, remove_button,
+    set_button_visible, Button,
 };
 
 /// Marks one cube that acts as an interface control.

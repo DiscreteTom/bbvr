@@ -17,6 +17,8 @@ const LABEL_METERS: Vec2 = Vec2::new(0.42, 0.0735);
 const LABEL_FONT: f32 = 46.0;
 const SMALL_LABEL_CANVAS: Vec2 = Vec2::new(192.0, 112.0);
 const SMALL_LABEL_METERS: Vec2 = Vec2::new(0.126, 0.0735);
+const PAIRED_LABEL_CANVAS: Vec2 = Vec2::new(320.0, 112.0);
+const PAIRED_LABEL_METERS: Vec2 = Vec2::new(0.21, 0.0735);
 const LABEL_DROP: f32 = 0.075;
 const BUTTON_DEPTH: f32 = 0.07;
 
@@ -64,6 +66,34 @@ pub fn compact_button(
         at,
         &text,
         label_style(false, action_color(label)),
+        tile,
+    );
+    world.entity_mut(cube.label_text).insert(Translated(label));
+    button_from(cube)
+}
+
+/// Spawn a translated action cube with a medium label for a side-by-side pair.
+pub fn paired_button(
+    world: &mut World,
+    root: Entity,
+    at: Vec3,
+    tile: &SpriteTexture,
+    label: Key,
+) -> Button {
+    let text = label.tr(crate::game::i18n::language_of(world));
+    let cube = spawn_control(
+        world,
+        root,
+        at,
+        &text,
+        LabelStyle {
+            color: action_color(label),
+            canvas: PAIRED_LABEL_CANVAS,
+            meters: PAIRED_LABEL_METERS,
+            font_size: 40.0,
+            drop: LABEL_DROP,
+            depth: BUTTON_DEPTH,
+        },
         tile,
     );
     world.entity_mut(cube.label_text).insert(Translated(label));
