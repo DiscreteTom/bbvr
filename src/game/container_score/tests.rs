@@ -53,7 +53,10 @@ fn the_merged_panel_has_round_time_fill_score_and_smashed_blocks() {
     let (mut world, _, panel) = world_with_sim(sim);
     update(&mut world, 0.0);
 
-    assert_eq!(shown(&world, panel.readout), "ROUND 4    TIME 12:34");
+    assert_eq!(
+        shown(&world, panel.readout),
+        "ARCADE MODE    ROUND 4    TIME 12:34"
+    );
     assert_eq!(shown(&world, panel.score_text), "SCORE 100");
     assert_eq!(shown(&world, panel.score_gain_text), "+123");
     assert_eq!(shown(&world, panel.smashed_text), "SMASHED 20");
@@ -177,8 +180,14 @@ fn the_run_line_and_stats_use_the_requested_format_in_every_language() {
     sim.run_secs = 754.0;
     sim.state = State::Resolving;
 
-    assert_eq!(readout(&sim, Language::En), "ROUND 1    TIME 12:34");
-    assert_eq!(readout(&sim, Language::Zh), "回合 1    时间 12:34");
+    assert_eq!(
+        readout(&sim, false, Language::En),
+        "ARCADE MODE    ROUND 1    TIME 12:34"
+    );
+    assert_eq!(
+        readout(&sim, false, Language::Zh),
+        "街机模式    回合 1    时间 12:34"
+    );
     assert_eq!(
         stats(&sim, sim.score, sim.blocks_smashed, Language::En),
         Stats {
@@ -196,6 +205,27 @@ fn the_run_line_and_stats_use_the_requested_format_in_every_language() {
             smashed: "击碎 0".into(),
             smashed_gain: "+13".into(),
         }
+    );
+}
+
+#[test]
+fn the_run_line_names_the_active_mode_before_the_round() {
+    let mut sim = Sim::new(1);
+    sim.round = 4;
+
+    assert_eq!(
+        readout(&sim, true, Language::Zh),
+        "新手教程    回合 4    时间 0:00"
+    );
+    assert_eq!(
+        readout(&sim, false, Language::Zh),
+        "街机模式    回合 4    时间 0:00"
+    );
+
+    sim.mode = GameMode::Endless;
+    assert_eq!(
+        readout(&sim, false, Language::En),
+        "ENDLESS MODE    ROUND 4    TIME 0:00"
     );
 }
 

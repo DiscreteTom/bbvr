@@ -51,14 +51,24 @@ pub struct ContainerScore {
     smashed_pulse: Option<f32>,
 }
 
-/// The merged panel's round line.
-pub fn readout(sim: &Sim, language: Language) -> String {
-    Key::Readout {
-        round: sim.round,
-        secs: sim.run_secs.max(0.0) as u32,
-    }
-    .tr(language)
-    .into_owned()
+/// The merged panel's run line: the active mode, round and run timer.
+pub fn readout(sim: &Sim, tutorial: bool, language: Language) -> String {
+    let mode = if tutorial {
+        Key::Tutorial
+    } else if sim.mode == crate::sim::GameMode::Endless {
+        Key::EndlessMode
+    } else {
+        Key::ArcadeMode
+    };
+    format!(
+        "{}    {}",
+        mode.tr(language),
+        Key::Readout {
+            round: sim.round,
+            secs: sim.run_secs.max(0.0) as u32,
+        }
+        .tr(language)
+    )
 }
 
 /// One frame of the score strip's four labels.
@@ -182,7 +192,11 @@ pub fn update(world: &mut World, dt: f32) {
             progress_text.content = progress_content;
         }
     }
-    let readout_content = readout(&world.resource::<Game>().0, language);
+    let readout_content = readout(
+        &world.resource::<Game>().0,
+        super::tutorial::is_active(world),
+        language,
+    );
     if let Some(mut text) = world.get_mut::<UiText>(panel.readout) {
         if text.content != readout_content {
             text.content = readout_content;
