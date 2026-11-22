@@ -321,6 +321,9 @@ the list of the runs it is measured by.
   the top of the sphere circumscribing the cube, the operation panel touches its
   bottom, and each turns square-on to the camera instead of inheriting the
   container's rotation.
+- The container-fill bar keeps its familiar cyan below 60%. From 60–79% it
+  becomes a muted amber warning, and from 80% it becomes a soft red danger
+  colour. The percentage text stays the exact read; the colour is the glance.
 - The panels' slate is 92% opaque in both views, so passthrough cannot soften
   the contrast around the glyphs. The run panel is compact enough to keep the
   five run values together; the controls get their own panel below the container.

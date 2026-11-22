@@ -13,8 +13,10 @@ use draclyn::{I18nKey, ProgressBar, UiText, Vec3};
 use crate::game::components::Game;
 use crate::game::i18n::{self, Key};
 use crate::game::tuning::{
-    CONTAINER_PANEL_TEXT_COLOR, CONTAINER_PROMPT_COLOR, CONTAINER_STAT_PULSE_MIN_GAP_SECS,
-    CONTAINER_STAT_PULSE_PEAK, CONTAINER_STAT_PULSE_SECS,
+    CONTAINER_HUD_PROGRESS_DANGER, CONTAINER_HUD_PROGRESS_DANGER_PERCENT,
+    CONTAINER_HUD_PROGRESS_FILL, CONTAINER_HUD_PROGRESS_WARNING,
+    CONTAINER_HUD_PROGRESS_WARNING_PERCENT, CONTAINER_PANEL_TEXT_COLOR, CONTAINER_PROMPT_COLOR,
+    CONTAINER_STAT_PULSE_MIN_GAP_SECS, CONTAINER_STAT_PULSE_PEAK, CONTAINER_STAT_PULSE_SECS,
 };
 use crate::sim::options::Language;
 use crate::sim::tuning::CONTAINER_CAPACITY;
@@ -163,13 +165,17 @@ pub fn update(world: &mut World, dt: f32) {
     }) else {
         return;
     };
+    let percent = (filled.saturating_mul(100) / CONTAINER_CAPACITY).min(100);
     if let Some(mut progress) = world.get_mut::<ProgressBar>(panel.progress) {
         let value = filled as f32;
         if progress.value != value {
             progress.value = value;
         }
+        let fill = progress_fill_color(percent);
+        if progress.value_fill != Some(fill) {
+            progress.value_fill = Some(fill);
+        }
     }
-    let percent = (filled.saturating_mul(100) / CONTAINER_CAPACITY).min(100);
     let progress_content = format!("{percent}%");
     if let Some(mut progress_text) = world.get_mut::<UiText>(panel.progress_text) {
         if progress_text.content != progress_content {
@@ -208,6 +214,19 @@ pub fn update(world: &mut World, dt: f32) {
     }
     let (score_pulse, smashed_pulse) = advance_pulses(world, dt);
     layout::place(world, panel, score_pulse, smashed_pulse);
+}
+
+/// The fill colour at a whole percentage: the familiar cyan while the
+/// container has room, a muted amber warning from 60%, and a soft red danger
+/// colour from 80%.
+pub fn progress_fill_color(percent: usize) -> draclyn::Color {
+    if percent >= CONTAINER_HUD_PROGRESS_DANGER_PERCENT {
+        CONTAINER_HUD_PROGRESS_DANGER
+    } else if percent >= CONTAINER_HUD_PROGRESS_WARNING_PERCENT {
+        CONTAINER_HUD_PROGRESS_WARNING
+    } else {
+        CONTAINER_HUD_PROGRESS_FILL
+    }
 }
 
 /// Where a flying block lands: the bottom-centre of the merged run panel.

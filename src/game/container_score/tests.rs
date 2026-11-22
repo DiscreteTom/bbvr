@@ -310,6 +310,59 @@ fn the_container_fill_bar_is_on_the_merged_panel_and_follows_the_inner_container
 }
 
 #[test]
+fn the_fill_bar_colour_turns_amber_at_sixty_and_red_at_eighty() {
+    assert_eq!(progress_fill_color(0), CONTAINER_HUD_PROGRESS_FILL);
+    assert_eq!(progress_fill_color(59), CONTAINER_HUD_PROGRESS_FILL);
+    assert_eq!(progress_fill_color(60), CONTAINER_HUD_PROGRESS_WARNING);
+    assert_eq!(progress_fill_color(79), CONTAINER_HUD_PROGRESS_WARNING);
+    assert_eq!(progress_fill_color(80), CONTAINER_HUD_PROGRESS_DANGER);
+    assert_eq!(progress_fill_color(100), CONTAINER_HUD_PROGRESS_DANGER);
+    assert_ne!(
+        CONTAINER_HUD_PROGRESS_WARNING,
+        CONTAINER_HUD_PROGRESS_DANGER
+    );
+}
+
+#[test]
+fn the_progress_bar_applies_the_warning_colours_at_its_boundaries() {
+    let (mut world, _, panel) = world_with_score();
+    for (filled, expected) in [
+        (599, CONTAINER_HUD_PROGRESS_FILL),
+        (600, CONTAINER_HUD_PROGRESS_WARNING),
+        (799, CONTAINER_HUD_PROGRESS_WARNING),
+        (800, CONTAINER_HUD_PROGRESS_DANGER),
+        (1000, CONTAINER_HUD_PROGRESS_DANGER),
+    ] {
+        {
+            let field = &mut world.resource_mut::<Game>().0.field;
+            field.clear();
+            let mut left = filled;
+            for k in INNER_MIN..=INNER_MAX {
+                for j in INNER_MIN..=INNER_MAX {
+                    for i in INNER_MIN..=INNER_MAX {
+                        if left == 0 {
+                            break;
+                        }
+                        field.set(i, j, k, Entry::Block(Block { hp: 1 }));
+                        left -= 1;
+                    }
+                }
+            }
+            assert_eq!(left, 0, "the test filled every requested cell");
+        }
+        update(&mut world, 0.0);
+        assert_eq!(
+            world
+                .get::<ProgressBar>(panel.progress)
+                .expect("fill bar")
+                .value_fill,
+            Some(expected),
+            "{filled} filled cells use the expected colour"
+        );
+    }
+}
+
+#[test]
 fn the_run_and_operation_panels_sit_opposite_each_other_on_the_container_sphere() {
     let (mut world, container, panel) = world_with_score();
     assert!(
