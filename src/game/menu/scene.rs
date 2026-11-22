@@ -35,7 +35,9 @@ const LABEL_METERS: Vec2 = Vec2::new(0.46, LABEL_PANEL_HEIGHT);
 const HINT_CANVAS: Vec2 = Vec2::new(900.0, 100.0);
 const HINT_METERS: Vec2 = Vec2::new(0.64, 0.071);
 const HINT_FONT: f32 = 44.0;
-pub(super) use version::{version_tag, Version};
+#[cfg(test)]
+pub(super) use version::version_tag;
+pub(super) use version::Version;
 
 /// One selectable cube.
 #[derive(Clone)]

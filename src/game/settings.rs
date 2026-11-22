@@ -138,6 +138,7 @@ impl SettingsPanel {
         self.root.is_some()
     }
 
+    #[cfg(test)]
     pub(crate) fn root(&self) -> Option<Entity> {
         self.root
     }

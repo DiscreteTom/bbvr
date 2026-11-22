@@ -15,6 +15,7 @@ const VERSION_FONT: f32 = 28.0;
 /// The build number at the lower-right corner of the block-built title.
 #[derive(Clone, Copy)]
 pub(in crate::game::menu) struct Version {
+    #[cfg(test)]
     pub presenter: Entity,
     #[cfg(test)]
     pub text: Entity,
@@ -36,7 +37,7 @@ pub(super) fn spawn(world: &mut World, root: Entity, title_center: Vec3) -> Vers
             ChildOf(root),
         ))
         .id();
-    let text = LabelBuilder::new(version_tag(world))
+    let _text = LabelBuilder::new(version_tag(world))
         .font_size(VERSION_FONT)
         .colored(Color::rgb(0.45, 0.50, 0.62))
         .outlined(MENU_TEXT_OUTLINE)
@@ -44,9 +45,10 @@ pub(super) fn spawn(world: &mut World, root: Entity, title_center: Vec3) -> Vers
         .aligned(TextAlign::Center)
         .spawn(world, UiNode::full_rect(), Some(presenter));
     Version {
+        #[cfg(test)]
         presenter,
         #[cfg(test)]
-        text,
+        text: _text,
     }
 }
 
