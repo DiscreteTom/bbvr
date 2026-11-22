@@ -330,7 +330,7 @@ Every block is the same material: what a block is, is its hit points.
 | Round boundary | The completed round's gain and smashed blocks are banked into the run totals; the next aiming phase shows those totals until the next round first earns something |
 | Not on it | No countdown to the end of the run (the timer counts up; it is not a budget), no window and no magazine: a run has no round limit, and what is left in the cube and the gun is read off the cube and the volley |
 | Look | A dark slate with a steel border and light text, so it reads whatever the container's light is doing. The slate is 92% opaque so passthrough cannot wash out the glyph edges |
-| While a panel is up | Not drawn: the title, gallery, help, leaderboard, settings, credits, pause menu and end-of-run summary are the whole interface while they are up. The run and operation panels are part of the run, so they fade out with the container and back in when it returns |
+| While a panel is up | Not drawn: the title, gallery, leaderboard, settings, credits, pause menu and end-of-run summary are the whole interface while they are up. The run and operation panels are part of the run, so they fade out with the container and back in when it returns |
 | Hit popup | One 3.2 cm block-coloured cube per hit point taken off a block by either a ball or a laser. It starts 1.2 cm off the visible face of the struck block, tumbles in flight, begins at 100% scale, reaches 155% at 24% of its flight, then shrinks to 72% and fades over the final 18%. A destroying hit uses the same one popup and has no extra break popup |
 | Hit score flight | 0.55 s to the run panel, eased from the struck cell with a 1.2 cm-container-local arc. The panel holds each hit point back until its popup arrives, then advances by exactly 1; a destroying hit's same popup also advances smashed blocks by 1 |
 | Score arrival pulse | Each arriving point can restart a 0.22 s grow-then-settle pulse, peaking at 30% of the duration, but restarts are limited to 30 per second (`1/30 s` apart). The score `+M` grows from 50 to 72.5 canvas-pixel text on every hit; the smashed-block `+M` does so only when that hit destroys a block and otherwise stays at 50. The run panel's background expands by a fixed 40 canvas pixels on every side whenever either gain pulses. The total labels and the operation panel keep a fixed size and place so frequent arrivals remain readable |
@@ -340,7 +340,7 @@ Every block is the same material: what a block is, is its hit points.
 | Constant | Value |
 | --- | --- |
 | Fire | The gun hand's trigger, and nothing else: the face buttons are the game's other verbs |
-| A helper screen's control | Every button on the gallery, help, the leaderboard, the settings, the credits, the pause menu and the summary is a 1-HP cube. The gun fires the same single equipped-ball model as the title; the first cube it crosses activates that control |
+| A helper screen's control | Every button on the gallery, the leaderboard, the settings, the credits, the pause menu and the summary is a 1-HP cube. The gun fires the same single equipped-ball model as the title; the first cube it crosses activates that control |
 | The gun's hand | The right hand at the start of a run |
 | Take the gun | The empty hand's trigger. The pull that takes it does not fire; the next pull from the new holding hand does. There is no dedicated swap button |
 | Swap the view | Tapping `A`, `B`, `X` or `Y` on a controller. It works in every phase: a run, the title and its screens, the pause menu and the end-of-run summary. Face buttons only switch the view; the trigger alone confirms a panel control. VR is the app's own view, and AR passthrough shows the physical environment through it; a device that cannot composite the two refuses the swap and keeps the view it had |
@@ -383,17 +383,17 @@ Each option is the run's 6.72 cm block, wearing a semantic action colour and the
 same three player-facing `1` hit-point numbers as a block. It bobs and turns
 with a small random angular velocity; the three numbers switch faces with that
 rotation. Its entry text is an engine-rendered world readout below the cube and
-always faces the player. The cube itself is the hit target. The gallery, help,
-the leaderboard, the settings and the credits still open where the grid stands;
+always faces the player. The cube itself is the hit target. The gallery, the
+leaderboard, the settings and the credits still open where the grid stands;
 closing one returns to the same grid position. A localized trigger instruction
 stands between the white `BBVR` title and the mode-selection grid; action
 screens keep the instruction above their compact grid without the title.
 
 | Constant | Value |
 | --- | --- |
-| Mode screen | Tutorial, arcade, endless, gallery, help, settings, credits, quit. Tutorial is first |
+| Mode screen | Tutorial, arcade, endless, gallery, settings, credits, quit. Tutorial is first |
 | Mode actions | Arcade: continue when available, start new game, leaderboard, back. Endless: continue when available, start new game, back |
-| Cubes | 6.72 cm solid cubes, the run's block size, 48 cm apart horizontally and 22 cm vertically, floating with a 1.8 cm bob. Colours are semantic: tutorial green, arcade orange, endless cyan, gallery violet, start blue, continue/play green, help blue, settings amber, credits teal, leaderboard gold, navigation slate, quit red. Each wears three player-facing `1` numbers, one on the visible side of each local axis, and gets its own random angular velocity between 0.03 and 0.22 rad/s for that menu |
+| Cubes | 6.72 cm solid cubes, the run's block size, 48 cm apart horizontally and 22 cm vertically, floating with a 1.8 cm bob. Colours are semantic: tutorial green, arcade orange, endless cyan, gallery violet, start blue, continue/play green, settings amber, credits teal, leaderboard gold, navigation slate, quit red. Each wears three player-facing `1` numbers, one on the visible side of each local axis, and gets its own random angular velocity between 0.03 and 0.22 rad/s for that menu |
 | Title | The top-level mode-selection screen has white `BBVR` block lettering with the localized instruction “- PRESS THE TRIGGER TO FIRE -” / “- 按下扳机键开火 -” directly underneath. Arcade and endless action screens keep the instruction but omit the block lettering |
 | Labels | Engine text below each cube; 4.5 cm tall, 46 cm wide, with its centre 10.4 cm below the cube centre and always turned square-on to the player. A 2 px dark glyph outline keeps the white word clear of an arbitrary camera feed in AR passthrough without a rectangular plate. The top-level menu's `BBVR` is built from breakable blocks; mode action screens use a compact grid without it |
 | Continue | The first cube on either mode screen, and only present when that mode has a saved run. Arcade and endless save slots are independent |
@@ -401,7 +401,7 @@ screens keep the instruction above their compact grid without the title.
 | Selection | The gun hand's trigger always fires one ball of the equipped model at 5 m/s when none is already out. Hitting a cube selects it; the laser does not select. The hit ball does not disappear: it dims to the recalled colour and bends back from the impact point, and a missed ball turns home after the miss delay. The laser is hidden until it is caught |
 | Effects | The same feedback as a run: the shot sound and controller tick when the menu ball leaves, the home sound and controller tick when it returns, the block-impact sound on a cube hit, yellow firing burst at the muzzle, blue home burst on the catch, and the block-break burst on a cube hit |
 | Miss | The ball keeps flying for 0.5 s, then takes a smooth Hermite bend to the current muzzle over 0.35 s. The curve starts with the outgoing velocity and ends with zero velocity, so there is no speed or direction jump. No second ball can be fired until it has landed |
-| Screens | Gallery, help, settings and credits replace the mode-selection cubes. Leaderboard replaces the arcade action cubes. Their buttons, including back, are one-hit-point cubes hit by the same menu ball and coloured by action: positive green, negative orange, primary blue, reward gold, navigation slate and destructive red; text remains engine-rendered text |
+| Screens | Gallery, settings and credits replace the mode-selection cubes. Leaderboard replaces the arcade action cubes. Their buttons, including back, are one-hit-point cubes hit by the same menu ball and coloured by action: positive green, negative orange, primary blue, reward gold, navigation slate and destructive red; text remains engine-rendered text |
 | Helper cube motion | Every helper-screen button bobs by 1.8 cm at 1.25 rad/s and turns at its own 0.03–0.22 rad/s on each axis. Its three `1` numbers choose the positive or negative face on each axis that faces the player; its word follows the bob and remains square-on |
 | Helper-screen laser | Always visible while the trigger is ready. It stops at the surface of the first button under it, or runs the straight aim ray out to 6 m when it misses every button |
 | Shared menu digits | Every opening control reuses one process-wide prebuilt `1` page and a constant tile aspect; opening a helper screen or returning from the gallery never repaints the digit atlas |

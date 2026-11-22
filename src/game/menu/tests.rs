@@ -425,7 +425,6 @@ fn the_title_opens_a_menu_of_floating_cubes_with_engine_labels() {
             Item::Arcade,
             Item::Endless,
             Item::Gallery,
-            Item::Help,
             Item::Settings,
             Item::Credits,
             Item::Quit,
@@ -651,7 +650,6 @@ fn helper_menu_pages_are_reached_through_the_same_fade() {
     type IsOpen = fn(&World) -> bool;
     for (item, is_open_fn) in [
         (Item::Gallery, crate::game::gallery::is_open as IsOpen),
-        (Item::Help, crate::game::help::is_open as IsOpen),
         (Item::Settings, crate::game::settings::is_open as IsOpen),
         (Item::Credits, crate::game::credits::is_open as IsOpen),
     ] {
@@ -896,7 +894,6 @@ fn each_mode_has_its_own_actions_and_only_arcade_offers_the_leaderboard() {
             Item::Arcade,
             Item::Endless,
             Item::Gallery,
-            Item::Help,
             Item::Settings,
             Item::Credits,
             Item::Quit,
@@ -949,17 +946,17 @@ fn starting_from_a_mode_starts_that_mode_and_writes_its_save_slot() {
 fn the_cubes_float_and_rock_while_their_labels_keep_facing_the_player() {
     let mut app = menu_app();
     tick(&mut app, 0.02);
-    let help = cube(&app, Item::Help);
+    let gallery = cube(&app, Item::Gallery);
     let first = *app
         .world
-        .get::<Transform>(help.visual.entity)
+        .get::<Transform>(gallery.visual.entity)
         .expect("a cube");
 
     app.world.resource_mut::<Time>().elapsed_secs = 2.7;
     tick(&mut app, 0.02);
     let second = *app
         .world
-        .get::<Transform>(help.visual.entity)
+        .get::<Transform>(gallery.visual.entity)
         .expect("a cube");
     assert!(
         (first.translation.y - second.translation.y).abs() > 0.001,
@@ -971,10 +968,14 @@ fn the_cubes_float_and_rock_while_their_labels_keep_facing_the_player() {
     );
     let other = cube(&app, Item::Settings);
     assert_ne!(
-        help.visual.spin, other.visual.spin,
+        gallery.visual.spin, other.visual.spin,
         "each cube gets its own spin speed"
     );
-    for speed in [help.visual.spin.x, help.visual.spin.y, help.visual.spin.z] {
+    for speed in [
+        gallery.visual.spin.x,
+        gallery.visual.spin.y,
+        gallery.visual.spin.z,
+    ] {
         assert!(
             (0.03..=0.22).contains(&speed.abs()),
             "the spin stays slight: {speed}"
@@ -988,12 +989,12 @@ fn the_cubes_float_and_rock_while_their_labels_keep_facing_the_player() {
         .expect("root");
     let label = *app
         .world
-        .get::<Transform>(help.visual.label)
+        .get::<Transform>(gallery.visual.label)
         .expect("a label");
     let label_at = root.translation + root.rotation * label.translation;
     let face = root.rotation * label.rotation * Vec3::Z;
     let eye = app.world.resource::<Aim>().head;
-    let center = scene::cube_center(&app.world, menu.root.expect("root"), &help).expect("cube");
+    let center = scene::cube_center(&app.world, menu.root.expect("root"), &gallery).expect("cube");
     assert!(
         face.dot((eye - label_at).normalize()) > 0.999,
         "the label turns to meet the player"
@@ -1004,7 +1005,7 @@ fn the_cubes_float_and_rock_while_their_labels_keep_facing_the_player() {
         "the label hangs below the cube, clear of every corner"
     );
     let to_eye = (eye - center).normalize();
-    for (slot, number) in help.visual.hp.into_iter().enumerate() {
+    for (slot, number) in gallery.visual.hp.into_iter().enumerate() {
         let transform = *app.world.get::<Transform>(number).expect("a number");
         let at = root.translation + root.rotation * transform.translation;
         let normal = root.rotation * transform.rotation * Vec3::Z;
@@ -1443,27 +1444,6 @@ fn continue_picks_up_the_saved_run() {
     assert_eq!(get(&app.world), Run::Playing);
     assert_eq!(app.world.resource::<Game>().0.round, 4);
     assert!(!is_open(&app.world));
-}
-
-#[test]
-fn help_opens_in_place_of_the_cubes_and_comes_back() {
-    let mut app = menu_app();
-    update(&mut app.world);
-    let root = app.world.resource::<MainMenu>().root.expect("a root");
-    let at = *app.world.get::<Transform>(root).expect("a placement");
-
-    select(&mut app.world, Item::Help);
-    assert!(crate::game::help::is_open(&app.world));
-    assert!(!is_open(&app.world));
-
-    crate::game::help::close(&mut app.world);
-    update(&mut app.world);
-    let root = app.world.resource::<MainMenu>().root.expect("a root");
-    assert_eq!(
-        *app.world.get::<Transform>(root).expect("a placement"),
-        at,
-        "the cubes return where the player left them"
-    );
 }
 
 #[test]

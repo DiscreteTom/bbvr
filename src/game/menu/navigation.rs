@@ -24,7 +24,6 @@ pub(crate) enum Item {
     Gallery,
     Start,
     Continue,
-    Help,
     Leaderboard,
     Settings,
     Credits,
@@ -46,7 +45,6 @@ pub(super) fn offered(world: &World) -> Vec<Item> {
             Item::Arcade,
             Item::Endless,
             Item::Gallery,
-            Item::Help,
             Item::Settings,
             Item::Credits,
             Item::Quit,
@@ -74,7 +72,6 @@ pub(super) fn entry_key(item: Item) -> Key {
         Item::Gallery => Key::Gallery,
         Item::Continue => Key::Continue,
         Item::Start => Key::StartGame,
-        Item::Help => Key::Help,
         Item::Leaderboard => Key::Leaderboard,
         Item::Settings => Key::Settings,
         Item::Credits => Key::Credits,
@@ -121,9 +118,6 @@ pub(crate) fn select(world: &mut World, item: Item) {
                 reset_to_modes(world);
                 super::close(world);
             }
-        }
-        Item::Help => {
-            super::super::fade::replace(world, super::super::fade::Panel::Help);
         }
         Item::Leaderboard => {
             super::super::fade::replace(world, super::super::fade::Panel::Leaderboard);

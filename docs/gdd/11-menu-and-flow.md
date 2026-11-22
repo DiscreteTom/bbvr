@@ -77,7 +77,6 @@ The mode-selection screen offers:
 | Arcade | Opens the arcade run actions and leaderboard |
 | Endless | Opens the endless run actions |
 | Gallery | Opens the arcade-wall collection and loadout screen |
-| Help | Opens the headset controls reference |
 | Settings | Opens the adjustments and language panel |
 | Credits | Opens who made the game |
 | Quit | Stops the app |
@@ -108,15 +107,11 @@ stands centred on its own row below them.
   restart. Only arcade runs finish and join it. It is opened from the arcade
   screen, never the top-level mode screen (see
   [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)).
-- The **help** panel lists every operation in one place: both trigger meanings,
-  the face buttons, the menu and system buttons, squeeze, thumbsticks, and the
-  way they work together. It is the controls reference the player can return to
-  without leaving the game.
 - The **credits** are the game's record of itself: who made it, the background
   music and the AI model that generated it (see
   [12-music.md](./12-music.md)), the engine it is built on, and the version of
   the running build along the foot of the panel.
-- Gallery, help, settings and credits are drawn **instead of** the
+- Gallery, settings and credits are drawn **instead of** the
   mode-selection cubes. The leaderboard is drawn instead of the arcade screen.
   The screen that opened the panel comes back when it closes.
 - The **gallery** is a curved exhibition wall with three rows of three ball
@@ -171,7 +166,7 @@ stands centred on its own row below them.
 
 - Every entry is a solid cube the same size as a run block: 96% of a cell, or
   6.72 cm. Its colour names its function: green tutorial, orange arcade, cyan endless, violet
-  gallery, blue help/start, amber settings, teal credits, gold leaderboard,
+  gallery, blue start, amber settings, teal credits, gold leaderboard,
   slate navigation and red quit. It wears the same `1` hit-point readout on all
   three faces visible to the player, one per world axis. Each cube bobs and gets
   its own random, constant low angular velocity, so the group drifts without
@@ -229,7 +224,7 @@ stands centred on its own row below them.
   all, because a pause is a pause — and **main menu** leaves it and goes back to
   the title. The two cubes sit side by side rather than in a vertical stack.
 - The same button resumes: a pause is closed the way it was opened.
-- The pause panel is small on purpose. Help, the settings, the credits, the
+- The pause panel is small on purpose. The settings, the credits, the
   leaderboard and the summary are read *instead of* the game and are sized to be
   read; the pause menu has two words and only needs room for its two choices.
 - Nothing about the run is worked while it is paused: the container holds still,
@@ -298,7 +293,7 @@ stands centred on its own row below them.
 
 ## What the menu does with the container
 
-- While a panel is the interface — the gallery, help, the leaderboard, the
+- While a panel is the interface — the gallery, the leaderboard, the
   settings, the credits or the summary — the container and the gun step aside rather than sitting
   between the player and the text. Stepping aside is a fade on the run's side,
   not a cut (see
@@ -327,7 +322,7 @@ stands centred on its own row below them.
   the turn about the vertical, and the container's own turn, which is the ground they
   are standing on rather than a tilt of their head.
 - The cube grid and the screens opened from it are **one interface standing in one
-  place**. Help, the leaderboard, the settings and the credits are put up where
+  place**. The leaderboard, the settings and the credits are put up where
   the menu is standing rather than in front of the player, so switching from one
   screen to another — and back again — never moves the place being read. A run
   being played has no panel over it, so its place is let go. Leaving a run lets
@@ -396,7 +391,7 @@ stand is the phase's own word:
   ball is ready, `0/1` from the trigger pull until that ball reaches the muzzle,
   and `1/1` again when it is caught.
 - **The interface's own screens fade through a transparent seam.** Opening the
-  arcade or endless actions, gallery, help, leaderboard, settings or credits
+  arcade or endless actions, gallery, leaderboard, settings or credits
   first fades the current screen out over 0.16 s. The new screen is built at
   zero opacity where the old one stood, then fades in over the same 0.16 s.
   Closing a helper screen fades it out before the menu level that opened it

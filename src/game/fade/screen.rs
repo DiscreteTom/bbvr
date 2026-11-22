@@ -20,7 +20,6 @@ pub(crate) enum Panel {
     /// One of the tutorial's one-line lessons.
     TutorialBriefing,
     Gallery,
-    Help,
     Leaderboard,
     Settings,
     Credits,
@@ -94,7 +93,6 @@ pub(super) fn apply(world: &mut World, panel: Panel) {
         Panel::ArcadeBriefing => crate::game::arcade_intro::open(world),
         Panel::TutorialBriefing => tutorial::open_instruction(world),
         Panel::Gallery => gallery::open(world),
-        Panel::Help => help::open(world),
         Panel::Leaderboard => leaderboard::open(world),
         Panel::Settings => settings::open(world),
         Panel::Credits => credits::open(world),
