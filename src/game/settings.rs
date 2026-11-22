@@ -8,7 +8,10 @@
 //! choices are saved with the profile.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{Color, I18n, I18nKey, PanelBuilder, Transform, UiNode, UiText, Vec2};
+use draclyn::{
+    Color, I18n, I18nKey, PanelBuilder, ProgressBar, ProgressBarBuilder, Transform, UiNode, UiText,
+    Vec2, Visibility,
+};
 
 use crate::game::components::PanelRoot;
 use crate::game::i18n::{self, Key};
@@ -17,6 +20,10 @@ use crate::game::panel::{self, CANVAS, METERS};
 use crate::game::tuning::{UI_CONFIGURE_COLOR, UI_NEGATIVE_COLOR, UI_POSITIVE_COLOR};
 use crate::sim::options::{Language, RenderScale};
 use crate::sim::Options;
+
+mod level;
+
+use level::{percent, Level, LEVEL_STEP};
 
 /// The current settings, as the view reads them.
 #[derive(Resource, Clone, Copy, Default)]
@@ -32,62 +39,19 @@ const ROW_STEP: f32 = 138.0;
 const CONTROL_LEFT: f32 = 520.0;
 const CONTROL_RIGHT: f32 = 1540.0;
 const CHOICE_GAP: f32 = 52.0;
-/// The level readout between the two block controls on a level row.
-const LEVEL_READOUT: Vec2 = Vec2::new(300.0, 40.0);
-const LEVEL_READOUT_X: f32 = 850.0;
+/// A level row: block, sign, progress bar, sign, block.
 const LEVEL_MINUS_X: f32 = 560.0;
-const LEVEL_PLUS_X: f32 = 1460.0;
-/// How far one hit of a level's minus or plus cube moves it: a tenth of the
-/// whole range.
-const LEVEL_STEP: f32 = 0.10;
-
+const LEVEL_MINUS_LABEL_X: f32 = 680.0;
+const LEVEL_PROGRESS_X: f32 = 760.0;
+const LEVEL_PROGRESS_WIDTH: f32 = 480.0;
+const LEVEL_PROGRESS_HEIGHT: f32 = 28.0;
+const LEVEL_PLUS_LABEL_X: f32 = 1320.0;
+const LEVEL_PLUS_X: f32 = 1440.0;
+const LEVEL_SIGN_SIZE: Vec2 = Vec2::new(40.0, 40.0);
 fn choice_center_x(slot: usize, count: usize) -> f32 {
     let count = count.max(1) as f32;
     let width = (CONTROL_RIGHT - CONTROL_LEFT - CHOICE_GAP * (count - 1.0)) / count;
     CONTROL_LEFT + width * 0.5 + slot as f32 * (width + CHOICE_GAP)
-}
-
-/// One of the panel's levels, and the option it sets.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-enum Level {
-    Haptics,
-    Music,
-    Effects,
-}
-
-impl Level {
-    /// What the options are holding for this level.
-    fn of(self, options: &Options) -> f32 {
-        match self {
-            Level::Haptics => options.haptics,
-            Level::Music => options.music,
-            Level::Effects => options.effects,
-        }
-    }
-
-    /// Set the level. Returns whether it changed anything.
-    fn set(self, options: &mut Options, value: f32) -> bool {
-        // The controls step in tenths, so keep the stored value on that
-        // grid; repeated floating-point additions must not drift the save.
-        let value = ((value.clamp(0.0, 1.0) * 10.0).round() / 10.0).clamp(0.0, 1.0);
-        let slot = match self {
-            Level::Haptics => &mut options.haptics,
-            Level::Music => &mut options.music,
-            Level::Effects => &mut options.effects,
-        };
-        let changed = *slot != value;
-        *slot = value;
-        changed
-    }
-
-    /// The level's name in the log.
-    fn name(self) -> &'static str {
-        match self {
-            Level::Haptics => "vibration",
-            Level::Music => "music",
-            Level::Effects => "effects",
-        }
-    }
 }
 
 /// One row of the panel: what it sets, and how it is set.
@@ -119,8 +83,7 @@ pub struct SettingsPanel {
     buttons: Vec<(Entity, Entity, Language)>,
     /// Every render-scale cube, its label, and the scale hitting it picks.
     scales: Vec<(Entity, Entity, RenderScale)>,
-    /// Every level's minus and plus cubes, the level they change, and the
-    /// label that reads it back.
+    /// Every level's controls and the progress bar they change.
     levels: Vec<LevelControl>,
     close: Option<Entity>,
 }
@@ -129,8 +92,10 @@ pub struct SettingsPanel {
 struct LevelControl {
     minus: super::block_ui::Button,
     plus: super::block_ui::Button,
+    minus_label: Entity,
+    plus_label: Entity,
     level: Level,
-    readout: Entity,
+    progress: Entity,
 }
 
 impl SettingsPanel {
@@ -265,19 +230,48 @@ pub(crate) fn open(world: &mut World) {
                     "",
                     UI_POSITIVE_COLOR,
                 );
-                let readout = panel::label(
+                let minus_label = panel::label(
                     world,
                     root,
-                    &percent(value),
-                    UiNode::at(Vec2::new(LEVEL_READOUT_X, y + 2.0), LEVEL_READOUT),
-                    24.0,
-                    Color::rgb(0.86, 0.90, 0.98),
+                    "-",
+                    UiNode::at(
+                        Vec2::new(LEVEL_MINUS_LABEL_X - LEVEL_SIGN_SIZE.x * 0.5, y + 4.0),
+                        LEVEL_SIGN_SIZE,
+                    ),
+                    36.0,
+                    UI_NEGATIVE_COLOR,
+                );
+                let progress = ProgressBarBuilder::new(value, 1.0)
+                    .show_percentage()
+                    .background(Color::rgba(0.10, 0.14, 0.20, 0.96))
+                    .fill(UI_CONFIGURE_COLOR)
+                    .corner_radius(10.0)
+                    .spawn(
+                        world,
+                        UiNode::at(
+                            Vec2::new(LEVEL_PROGRESS_X, y + 10.0),
+                            Vec2::new(LEVEL_PROGRESS_WIDTH, LEVEL_PROGRESS_HEIGHT),
+                        ),
+                        Some(root),
+                    );
+                let plus_label = panel::label(
+                    world,
+                    root,
+                    "+",
+                    UiNode::at(
+                        Vec2::new(LEVEL_PLUS_LABEL_X - LEVEL_SIGN_SIZE.x * 0.5, y + 4.0),
+                        LEVEL_SIGN_SIZE,
+                    ),
+                    36.0,
+                    UI_POSITIVE_COLOR,
                 );
                 levels.push(LevelControl {
                     minus,
                     plus,
+                    minus_label,
+                    plus_label,
                     level: *level,
-                    readout,
+                    progress,
                 });
             }
         }
@@ -439,11 +433,6 @@ fn apply_live_scale(world: &mut World, scale: RenderScale) {
     }
 }
 
-/// A level as the panel reads it back: a percentage.
-fn percent(level: f32) -> String {
-    format!("{}%", (level.clamp(0.0, 1.0) * 100.0).round() as i32)
-}
-
 /// Label every control, marking the language that is in force and reading every
 /// level back.
 fn refresh(world: &mut World, options: &Options) {
@@ -465,12 +454,6 @@ fn refresh(world: &mut World, options: &Options) {
                 (*label, text)
             })
             .collect();
-        writes.extend(
-            panel
-                .levels
-                .iter()
-                .map(|control| (control.readout, percent(control.level.of(options)))),
-        );
         writes.extend(panel.scales.iter().map(|(_, label, scale)| {
             let value = format!("{}%", scale.percent());
             let text = if options.render_scale == *scale {
@@ -484,8 +467,13 @@ fn refresh(world: &mut World, options: &Options) {
     };
     for control in levels {
         let value = control.level.of(options);
+        if let Some(mut progress) = world.get_mut::<ProgressBar>(control.progress) {
+            progress.value = value;
+        }
         super::block_ui::set_button_visible(world, control.minus, value > 0.0);
         super::block_ui::set_button_visible(world, control.plus, value < 1.0);
+        set_label_visible(world, control.minus_label, value > 0.0);
+        set_label_visible(world, control.plus_label, value < 1.0);
     }
     for (entity, content) in writes {
         if let Some(mut text) = world.get_mut::<UiText>(entity) {
@@ -493,6 +481,15 @@ fn refresh(world: &mut World, options: &Options) {
                 text.content = content;
             }
         }
+    }
+}
+
+fn set_label_visible(world: &mut World, entity: Entity, visible: bool) {
+    let mut entity = world.entity_mut(entity);
+    if visible {
+        entity.remove::<Visibility>();
+    } else {
+        entity.insert(Visibility::Hidden);
     }
 }
 

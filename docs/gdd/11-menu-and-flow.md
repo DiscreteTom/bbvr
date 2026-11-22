@@ -157,9 +157,11 @@ and the way out.
   continues along the aim direction for the same six-metre reach instead of
   disappearing.
 - The settings levels use one unlabelled cube on the left and one on the right
-  of their percentage readout instead of UI sliders. Every hit moves the level
-  by 10%; the cube that cannot move farther is hidden at 0% or 100%. Language
-  choices are translated text under their own cubes.
+  of a horizontal progress bar instead of UI sliders. A `-` label sits between
+  the left cube and the bar, and a `+` label sits between the bar and the right
+  cube; all five share one height. Every hit moves the level by 10%; the label
+  and cube that cannot move farther are hidden at 0% or 100%. Language choices
+  are translated text under their own cubes.
 - Pause and the end-of-run summary use the same shared ball and cube controls,
   so there is no screen left that needs a UI pointer to activate a button.
 
