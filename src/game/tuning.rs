@@ -29,7 +29,7 @@ pub const FACE_BAR: f32 = 0.012;
 /// How many ribs subdivide a closed face, in each direction.
 pub const FACE_RIBS: i32 = 2;
 /// Alpha of a closed face's glass, and of the window's own.
-pub const CAGE_GLASS_ALPHA: f32 = 0.30;
+pub const CAGE_GLASS_ALPHA: f32 = 0.24;
 pub const WINDOW_GLASS_ALPHA: f32 = 0.08;
 
 /// Where the container sits when it is put back in front of the player, relative to
@@ -340,6 +340,35 @@ pub const KEY_LIGHT_COLOR: Color = Color::rgb(1.0, 0.97, 0.92);
 pub const LOSS_LIGHT_ENERGY: f32 = 0.25;
 pub const LOSS_LIGHT_COLOR: Color = Color::rgb(0.35, 0.45, 0.65);
 
+/// The VR room behind and around the game.
+///
+/// It belongs to the player's play space, not the container: the floor and
+/// floating motes and star sky are children of the XR origin, persist through
+/// every menu and fade, and are hidden together in passthrough AR.
+pub const VR_SKY_TOP: Color = Color::BLACK;
+pub const VR_SKY_HORIZON: Color = Color::BLACK;
+pub const VR_SKY_BOTTOM: Color = Color::BLACK;
+pub const VR_AMBIENT_ENERGY: f32 = 0.85;
+pub const CIRCUIT_FLOOR_SIZE: f32 = 50.0;
+pub const CIRCUIT_FLOOR_Y: f32 = -0.012;
+pub const CIRCUIT_FLOOR_TEXTURE_PX: u32 = 1024;
+pub const FLOATING_MOTE_COUNT: usize = 220;
+pub const FLOATING_MOTE_LIFETIME: f32 = 8.0;
+pub const FLOATING_MOTE_SIZE: f32 = 0.018;
+pub const FLOATING_MOTE_AREA: Vec3 = Vec3::new(5.0, 1.8, 5.0);
+pub const FLOATING_MOTE_CENTER_Y: f32 = 1.8;
+pub const FLOATING_MOTE_VELOCITY_MIN: f32 = 0.025;
+pub const FLOATING_MOTE_VELOCITY_MAX: f32 = 0.09;
+pub const FLOATING_MOTE_COLOR: Color = Color::rgba(0.52, 0.84, 1.0, 0.82);
+pub const FLOATING_MOTE_END_COLOR: Color = Color::rgba(0.26, 0.50, 1.0, 0.0);
+pub const STAR_SKY_RADIUS: f32 = 80.0;
+pub const STAR_SKY_SHELL_RADIUS: f32 = 90.0;
+pub const STAR_SKY_CENTER_Y: f32 = 1.6;
+pub const STAR_COUNT: usize = 480;
+pub const STAR_SIZE_MIN: f32 = 0.045;
+pub const STAR_SIZE_MAX: f32 = 0.25;
+pub const STAR_DIM: f32 = 0.55;
+
 /// The hit-point number a block wears on each of its faces: how tall the quad
 /// is drawn, how far off the block's own surface it floats, and the colour its
 /// ink is tinted with.
@@ -389,12 +418,13 @@ pub const MAGAZINE_TEXT_FONT: f32 = 52.0;
 pub const MAGAZINE_TEXT_OFFSET: Vec3 = Vec3::new(0.0, 0.055, -0.005);
 pub const MAGAZINE_TEXT_TILT: f32 = -0.6;
 pub const MAGAZINE_TEXT_COLOR: Color = Color::rgb(0.85, 0.97, 1.0);
-/// The cube: the five closed faces are a dark cage, the window is bright.
-pub const CUBE_FRAME_COLOR: Color = Color::rgb(0.42, 0.48, 0.60);
-pub const CUBE_RIB_COLOR: Color = Color::rgb(0.30, 0.35, 0.45);
-pub const CAGE_GLASS_COLOR: Color = Color::rgba(0.16, 0.20, 0.28, CAGE_GLASS_ALPHA);
-pub const WINDOW_FRAME_COLOR: Color = Color::rgb(0.35, 0.95, 1.0);
-pub const WINDOW_GLASS_COLOR: Color = Color::rgba(0.45, 0.95, 1.0, WINDOW_GLASS_ALPHA);
+/// The cube: the five closed faces are a blue-glass cage, the window is neon
+/// cyan.
+pub const CUBE_FRAME_COLOR: Color = Color::rgb(0.31, 0.67, 0.88);
+pub const CUBE_RIB_COLOR: Color = Color::rgb(0.18, 0.39, 0.58);
+pub const CAGE_GLASS_COLOR: Color = Color::rgba(0.06, 0.17, 0.29, CAGE_GLASS_ALPHA);
+pub const WINDOW_FRAME_COLOR: Color = Color::rgb(0.38, 0.96, 1.0);
+pub const WINDOW_GLASS_COLOR: Color = Color::rgba(0.46, 0.94, 1.0, WINDOW_GLASS_ALPHA);
 
 pub const BALL_COLOR: Color = Color::rgb(0.85, 0.97, 1.0);
 /// How far a ball's normal colour is dimmed while it is being recalled.

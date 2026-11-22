@@ -34,6 +34,10 @@ pub fn drive_world(world: &mut World) {
     // a tap means the view toggle on every face button.
     let face_actions = super::face_buttons::sample(world, dt);
     super::ar::update_mode(world, face_actions.toggle_view);
+    // The circuit room belongs to the player, not the run: it follows the XR
+    // origin through every menu and cube handover, and only disappears when the
+    // compositor switches the session to passthrough AR.
+    super::ambience::update(world);
     super::aim::update_aim(world);
     super::input::update_fire(world, took_gun);
     // And the button that calls the volley home, before the rules are stepped:

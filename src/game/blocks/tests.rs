@@ -85,6 +85,23 @@ fn the_whole_field_is_one_mesh() {
     );
 }
 
+#[test]
+fn the_field_keeps_the_engine_s_default_material() {
+    let mut world = world();
+    let entity = mesh(&mut world).expect("the field has a mesh");
+    let field = world.get::<Mesh3D>(entity).expect("a mesh");
+    let default = Mesh3D::new(Vec::new(), Vec::new(), Color::WHITE);
+
+    assert!(
+        field.metallic == default.metallic
+            && field.roughness == default.roughness
+            && field.specular == default.specular
+            && field.clearcoat == default.clearcoat
+            && field.clearcoat_roughness == default.clearcoat_roughness,
+        "the block palette changes colour only, not the original material"
+    );
+}
+
 /// A block whose six neighbours are blocks is walled in by them: not one of its
 /// faces is ever in view, so it is not written into the mesh at all.
 #[test]

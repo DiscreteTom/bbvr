@@ -285,6 +285,22 @@ the list of the runs it is measured by.
   title restores the key light's authored energy and colour at the interface
   seam, so the menu is lit exactly like it was when the app opened.
 
+## The player-relative room
+
+- VR has a room around the game rather than an empty void: a geometric black
+  sky shell, small white stars of varied size and brightness on the inside of
+  that shell, a large dark-blue circuit floor under the player, and sparse cyan
+  light motes floating through the play space. They are atmosphere, not
+  gameplay objects, and nothing in the field or rules depends on them.
+- The room belongs to the player's play-space origin, not to the container. It
+  therefore keeps the same place under the player when the container is turned,
+  carried or recentred, and through the game's own change from a menu to a run.
+- It is outside the run/panel fade. The menu, briefing, pause, failure and
+  summary never fade, remove or rebuild the sky shell, stars, floor and motes.
+- AR passthrough hides the whole room in one step. The real room supplies the
+  floor and depth, while the physical environment remains unobstructed by
+  fictional surfaces or decorative particles.
+
 ## What the player reads
 
 - The cube is the interface: the window, the field, the ball and the gun are all

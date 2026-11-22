@@ -2,6 +2,7 @@
 //! player can hold.
 
 pub mod aim;
+pub mod ambience;
 pub mod ar;
 pub mod arcade_intro;
 pub mod audio;
@@ -104,6 +105,7 @@ pub fn build_game(app: &mut App) {
         }
     }
     let (origin, camera) = spawn::spawn_xr_rig(app);
+    let ambience = ambience::spawn(app, origin);
     let light = spawn::spawn_lighting(app, origin);
     let pose = CubePose::default();
     let sim = Sim::with_ball(input::fresh_seed(), profile.selected_ball);
@@ -138,6 +140,7 @@ pub fn build_game(app: &mut App) {
         active: crate::sim::GunType::Standard,
     });
     app.world.insert_resource(pose);
+    app.world.insert_resource(ambience);
     app.world.insert_resource(ContainerMotion::default());
     // Each mode's run is loaded independently, so continuing one never
     // overwrites the other.

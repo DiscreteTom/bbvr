@@ -274,6 +274,20 @@ Every block is the same material: what a block is, is its hit points.
 | Key light | 1.25 energy, warm white, from the XR origin along the player's level view direction, so the face on screen is lit head-on |
 | End of a run | Drops to 0.25 energy, cold blue |
 
+## The player-relative room
+
+| Constant | Value |
+| --- | --- |
+| VR environment | Pure black sky at the top, horizon and bottom, with ambient energy 0.85 |
+| Black sky shell | One unlit, black, front-culled 90 m sphere centred 1.6 m above the origin, visible from inside and enclosing the complete 50 m floor and 80 m star sphere |
+| Stars | 480 deterministic white quads in one unlit, two-sided mesh on an 80 m sphere centred 1.6 m above the origin; sizes vary from 45 to 250 mm, brightness from 55% to 100% |
+| Floor | One 50 × 50 m opaque, unlit plane 12 mm below the play-space floor, with a generated 1024 × 1024 circuit texture |
+| Floor pattern | Deep blue processor field, fine 24-way grid, brighter eight-way major stripes, orthogonal traces, chip outlines and concentric scan rings, with no small circular trace pads |
+| Floating motes | 220 additive cyan billboards, 18 mm nominal size, emitted continuously through an 10 × 3.6 × 10 m box centred 1.8 m above the origin, with an 8 s life |
+| Mote motion | 25–90 mm/s initial speed in all directions, 6–22 mm/s² along velocity, 0.015–0.04/s damping, shrinking to 30% and fading to transparent |
+| Ownership | The shell, stars, floor and motes are all children of the XR origin; the motes use local-coordinate simulation, so play-space transforms keep the room fixed relative to the player |
+| Lifecycle | Persistent across title, briefing, play, pause, failure and summary, and outside every fade. The whole subtree is hidden in AR passthrough |
+
 ## The ammunition text on the gun
 
 | Constant | Value |

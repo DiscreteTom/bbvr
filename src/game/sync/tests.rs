@@ -383,6 +383,36 @@ fn a_flying_reward_steps_aside_with_the_container() {
     );
 }
 
+/// The circuit room is the player's, not the run's. It stays drawn while the
+/// container, balls and run panels step aside for a menu, and it never wears
+/// the interface fade.
+#[test]
+fn the_player_relative_room_never_steps_aside_with_the_run() {
+    let mut app = App::new_frame_loop();
+    crate::game::build_game(&mut app);
+    let room = app.world.resource::<crate::game::ambience::Ambience>().root;
+    let origin = app.world.resource::<RigRefs>().origin;
+    assert_eq!(
+        app.world.get::<draclyn::ChildOf>(room).expect("a parent").0,
+        origin,
+        "the room rides the play-space origin"
+    );
+
+    for phase in [
+        crate::game::flow::Run::Title,
+        crate::game::flow::Run::Paused,
+        crate::game::flow::Run::Over,
+    ] {
+        *app.world.resource_mut::<crate::game::flow::Run>() = phase;
+        step_aside(&mut app.world);
+        assert!(shown(&app.world, room), "{phase:?}: the room stays visible");
+        assert!(
+            app.world.get::<draclyn::Modulate>(room).is_none(),
+            "{phase:?}: the room stays outside the interface fade"
+        );
+    }
+}
+
 /// Pausing leaves the pause menu as the interface. The held run is not lost:
 /// its container, field, balls, and the information and control panels attached
 /// to the container step aside, and all return when the run resumes.
