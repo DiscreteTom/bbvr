@@ -230,7 +230,7 @@ and the way out.
   the smaller grid. The menu laser and ball can strike each title block.
   Breaking the final block unlocks the BB ball and the Draclyn gun for the
   profile. The black Draclyn ball belongs to the credits' three-strike secret
-  instead. A small muted build tag sits at the lower-right corner of `BBVR`, and
+  instead. A small white build tag sits at the lower-right corner of `BBVR`, and
   leaves with the title on the mode action screens.
 
 ## The pause menu

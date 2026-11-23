@@ -139,7 +139,7 @@ The first launch has only the guaranteed `+1` pickup.
   omit it.
 - The larger title sits above a more compact, lower mode-selection grid so the
   two do not overlap. Action screens use their space for a compact grid.
-- The running build's version is a small muted tag at the title's lower-right
+- The running build's version is a small white tag at the title's lower-right
   corner. It is not shown on the action screens or the credits panel.
 - The menu ball can strike and remove each block. The title blocks are also
   valid targets for the menu laser and aim highlight.

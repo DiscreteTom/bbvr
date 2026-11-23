@@ -39,7 +39,7 @@ pub(super) fn spawn(world: &mut World, root: Entity, title_center: Vec3) -> Vers
         .id();
     let _text = LabelBuilder::new(version_tag(world))
         .font_size(VERSION_FONT)
-        .colored(Color::rgb(0.45, 0.50, 0.62))
+        .colored(Color::WHITE)
         .outlined(MENU_TEXT_OUTLINE)
         .outline_color(TEXT_OUTLINE_COLOR)
         .aligned(TextAlign::Center)

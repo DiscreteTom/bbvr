@@ -560,6 +560,14 @@ fn the_version_tag_sits_at_the_bottom_right_of_the_bbvr_title() {
         Some(56.0),
         "the build tag uses the doubled title-screen font size"
     );
+    assert_eq!(
+        app.world
+            .get::<UiText>(version.text)
+            .expect("the version text")
+            .color,
+        Some(Color::WHITE),
+        "the build tag is white"
+    );
     let at = app
         .world
         .get::<Transform>(version.presenter)
