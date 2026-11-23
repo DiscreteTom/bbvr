@@ -201,9 +201,16 @@ impl ContainerMotion {
     }
 }
 
-/// The camera the engine drives when a headset is present.
+/// The tracked head pose the XR renderer and game systems read.
+///
+/// The host preview has its own [`PreviewCamera`](PreviewCamera) so it can
+/// follow one eye without moving the head pose XR composes its eye views from.
 #[derive(Component)]
 pub struct HeadCamera;
+
+/// The host renderer's camera for the desktop preview window.
+#[derive(Component)]
+pub struct PreviewCamera;
 
 /// Root of the cube container: everything the simulation owns is parented to it.
 #[derive(Component)]
@@ -237,6 +244,8 @@ pub struct Recoil(pub f32);
 #[derive(Resource, Clone)]
 pub struct RigRefs {
     pub origin: Entity,
+    /// The tracked head anchor. Game systems read this as the player's eye
+    /// centre; the desktop window has a separate [`PreviewCamera`] entity.
     pub camera: Entity,
     pub gun: Entity,
     /// The aim line's drawn segments, in order from the muzzle out.

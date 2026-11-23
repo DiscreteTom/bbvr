@@ -9,8 +9,8 @@ fn main() -> draclyn::AppExit {
     let _ = env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"))
         .try_init();
 
-    // PC XR presents through OpenXR. The desktop window mirrors the rendered
-    // view; the OpenXR runtime still supplies the head and hands.
+    // PC XR presents through OpenXR. The desktop window mirrors the left XR
+    // eye; the OpenXR runtime still supplies the head and hands.
     let mut app = draclyn::AppBuilder::new()
         .game_config(bbvr::game_config())
         .build_xr_with(|app| {

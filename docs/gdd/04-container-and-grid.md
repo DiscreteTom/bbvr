@@ -203,3 +203,10 @@ line follows into it.
 
 There is no camera control. The container is seen from wherever the player's
 head is, and that is the only view of it in the game.
+
+The headset renders through OpenXR's per-eye FOV. On PC VR, the desktop preview
+window uses a separate camera at the runtime's left-eye pose: the same head
+position and orientation plus the eye offset OpenXR submits to the headset. It
+uses a fixed 60° vertical FOV for the flat monitor, avoiding both the old 45°
+desktop camera's tight framing and the headset lens's excessively wide edges.
+The window is wider than one eye and therefore reveals extra scene to the sides.

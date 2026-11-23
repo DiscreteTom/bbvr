@@ -10,7 +10,7 @@ use crate::sim::face::Face;
 use crate::sim::tuning::CUBE_SIDE;
 use crate::sim::GunType;
 
-use super::components::{CubeRoot, GunBarrel, GunRoot, HeadCamera, RigRefs};
+use super::components::{CubeRoot, GunBarrel, GunRoot, HeadCamera, PreviewCamera, RigRefs};
 use super::tuning::*;
 
 /// The meshes of one face of the cube: its glass, its edge bars, and the ribs
@@ -31,23 +31,23 @@ pub struct CubeParts {
     pub faces: [FaceParts; 6],
 }
 
-/// Spawn the tracked origin and the headset camera under it.
+/// Spawn the tracked origin, head anchor and preview camera under it.
 ///
 /// Everything the game places lives in the play space: the origin is where the
-/// player is standing, and the camera is its child, so the head's own transform
-/// is the pose the game reads the player by. The container is not a child of it —
+/// player is standing. The head anchor is its child, so its transform is the
+/// pose the game reads the player by. A separate host camera follows the XR
+/// left eye for the desktop preview. The container is not a child of either —
 /// the world *is* the cube's own space, and the rig wears the inverse of the
-/// cube's pose instead (see [`super::cube::update`]), so turning the container turns
-/// the player around it.
+/// cube's pose instead (see [`super::cube::update`]), so turning the container
+/// turns the player around it.
 pub fn spawn_xr_rig(app: &mut App) -> (Entity, Entity) {
     let origin = app
         .world
         .spawn((XrOrigin::default(), Transform::default()))
         .id();
-    let camera = app
+    let head = app
         .world
         .spawn((
-            Camera::default_3d(),
             XrCamera3D,
             HeadCamera,
             // Spatial audio is panned between these ears, which is how the
@@ -61,7 +61,20 @@ pub fn spawn_xr_rig(app: &mut App) -> (Entity, Entity) {
             ChildOf(origin),
         ))
         .id();
-    (origin, camera)
+    // The host renderer draws through a separate camera. XR composes each eye
+    // from the head anchor above plus the runtime's eye offset, while this one
+    // previews the left eye directly in the desktop window.
+    app.world.spawn((
+        Camera::perspective(PC_PREVIEW_FOV_Y),
+        PreviewCamera,
+        Transform {
+            translation: Vec3::new(0.0, EYE_HEIGHT, 0.0),
+            rotation: Quat::from_rotation_x(-0.22),
+            ..Default::default()
+        },
+        ChildOf(origin),
+    ));
+    (origin, head)
 }
 
 /// Lighting. The XR renderers shade from the lights in the scene plus a small

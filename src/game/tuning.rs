@@ -201,6 +201,13 @@ pub const AIM_LINE_RADIUS: f32 = 0.007;
 pub const AIM_LINE_START: f32 = 0.08;
 /// Default standing eye height, in meters.
 pub const EYE_HEIGHT: f32 = 1.60;
+/// Vertical field of view of the PC preview window.
+///
+/// The headset's per-eye FOV is roughly 90°, but copying that directly to a
+/// flat desktop window makes its edges feel excessively wide. 60° keeps the
+/// mirrored 6DoF view legible while still showing substantially more than the
+/// old 45° desktop-camera default.
+pub const PC_PREVIEW_FOV_Y: f32 = std::f32::consts::PI / 3.0;
 /// The least height a tracked head has to report before the game places
 /// anything against it, in meters.
 ///

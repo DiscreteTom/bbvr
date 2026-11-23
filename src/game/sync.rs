@@ -18,6 +18,9 @@ pub fn drive_world(world: &mut World) {
         .map(|time| time.delta_secs)
         .unwrap_or(0.0);
 
+    // The window is a monoscopic mirror of the headset's left eye. Keep its
+    // preview FOV fixed while following that eye's tracked 6DoF pose.
+    super::preview::sync(world);
     // The cube first: where it is decides which face the shot will enter by.
     super::cube::update(world);
     // A recentred headset moved the play space under the container, so anything

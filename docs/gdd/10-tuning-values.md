@@ -317,6 +317,7 @@ Every block is the same material: what a block is, is its hit points.
 | Constant | Value |
 | --- | --- |
 | Where it sits | 1.35 m in front of the player's eye and 23 cm below it, in the head's own frame: 1.37 m above the floor for a player standing at the play space's origin |
+| PC preview camera | A separate host camera follows the runtime's left-eye pose: the tracked head plus that eye's OpenXR offset. Its vertical FOV stays at 60° on the flat monitor, between the old 45° desktop framing and the headset's roughly 90° lens. The wider host window reveals extra scene to the sides |
 | How it is held | Squeeze a hand; the cube keeps the position offset the hand took it with and follows only that hand's translation. The hand's rotation is ignored, so turning the wrist neither moves nor turns the container |
 | Reach to take hold | Anywhere: the grab is remote, so a squeeze takes the cube wherever the hand is and the player never has to touch a surface they cannot feel |
 | Either stick | The only way to turn the container. It turns about its own middle, its near face going the way the stick is pushed: right swings it right, up tips it up. The push is read in the player's own frame, so the container tips the way they see it however they are turned and a push up is never a roll. 2.5 rad/s at a full push. Both sticks do the same, and working them together is capped at a full push |

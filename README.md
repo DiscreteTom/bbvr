@@ -72,10 +72,12 @@ cargo run
 
 PC builds are headset-only. Run an OpenXR runtime or simulator first; BBVR
 opens a desktop preview window that mirrors the rendered view and has no
-mouse-and-keyboard stand-in. The first frames are spent starting OpenXR, so
-presentation may wait a few seconds before anything appears. When the runtime
-ends the OpenXR instance, the app shuts down cleanly rather than remaining alive
-without an output.
+mouse-and-keyboard stand-in. The preview uses a fixed 60° vertical field of view
+and follows the runtime's left-eye position and orientation, giving the desktop
+window the same 6DoF viewpoint without the headset lens's very wide edges. The
+first frames are spent starting OpenXR, so presentation may wait a few seconds
+before anything appears. When the runtime ends the OpenXR instance, the app
+shuts down cleanly rather than remaining alive without an output.
 
 For the Steam PC VR build, enable `steam-pcvr`:
 
