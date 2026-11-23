@@ -11,7 +11,7 @@
 use draclyn::ecs::prelude::World;
 use draclyn::{Quat, Transform, Vec3, XrHand, XrRuntime, XrTracker};
 
-use crate::game::components::{Aim, CubePose, Game, PreferredHand, RigRefs};
+use crate::game::components::{Aim, CubePose, Game, OffHandMarker, PreferredHand, RigRefs};
 use crate::game::tuning::*;
 use crate::sim::tuning::AIM_LINE_REFLECTIONS;
 use crate::sim::{trace, Face, Sim};
@@ -108,6 +108,7 @@ pub(crate) fn hand_trigger_just_pressed(world: &World, hand: XrHand) -> bool {
 /// Recompute [`Aim`], place the gun, and tell the simulation where the muzzle
 /// is and which face it is in front of.
 pub fn update_aim(world: &mut World) {
+    update_off_hand(world);
     let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
         return;
     };
@@ -153,6 +154,29 @@ pub fn update_aim(world: &mut World) {
     }
     place_gun_art(world);
     set_gun_visible(world, true);
+}
+
+/// Put the empty hand's marker on its controller's grip pose. It changes hands
+/// with the gun and disappears while that controller has no tracked pose.
+pub fn update_off_hand(world: &mut World) {
+    let Some(OffHandMarker(marker)) = world.get_resource::<OffHandMarker>().copied() else {
+        return;
+    };
+    let free = other_hand(preferred_hand(world));
+    let pose = world
+        .get_resource::<XrRuntime>()
+        .and_then(|runtime| runtime.frame())
+        .and_then(|frame| frame.controller_poses.get(&XrTracker::Hand(free)).copied());
+    let Some(mut transform) = world.get_mut::<Transform>(marker) else {
+        return;
+    };
+    if let Some(pose) = pose {
+        transform.translation = pose.translation;
+        transform.rotation = pose.rotation;
+        transform.scale = Vec3::ONE;
+    } else {
+        transform.scale = Vec3::ZERO;
+    }
 }
 
 /// Where a shot comes from, once the aiming hand has been read.
@@ -231,9 +255,9 @@ pub fn aimed_face(local_muzzle: Vec3, local_dir: Vec3) -> Option<Face> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::game::components::Grab;
+    use crate::game::components::{Grab, OffHandMarker};
     use crate::game::flow::Run;
-    use draclyn::{XrControllerInput, XrFrame, XrSessionState};
+    use draclyn::{XrControllerInput, XrFrame, XrPose, XrSessionState};
 
     /// A frame in which `hand` pulled its trigger.
     fn triggering(hand: XrHand) -> XrRuntime {
@@ -372,6 +396,65 @@ mod tests {
         assert!(
             up < 0.99,
             "the gun carries the hand's roll, not only its direction: up dot {up}"
+        );
+    }
+
+    #[test]
+    fn the_off_hand_marker_tracks_the_hand_without_the_gun() {
+        let mut world = World::new();
+        let marker = world
+            .spawn(Transform {
+                scale: Vec3::ZERO,
+                ..Default::default()
+            })
+            .id();
+        world.insert_resource(OffHandMarker(marker));
+        world.insert_resource(PreferredHand(XrHand::Right));
+
+        let right = XrPose {
+            translation: Vec3::new(0.4, 1.1, -0.2),
+            rotation: Quat::from_rotation_y(0.3),
+        };
+        let left = XrPose {
+            translation: Vec3::new(-0.4, 1.2, -0.3),
+            rotation: Quat::from_rotation_y(-0.6),
+        };
+        let mut frame = XrFrame::default();
+        frame
+            .controller_poses
+            .insert(XrTracker::Hand(XrHand::Right), right);
+        frame
+            .controller_poses
+            .insert(XrTracker::Hand(XrHand::Left), left);
+        let mut runtime = XrRuntime::default();
+        runtime.state = XrSessionState::Focused;
+        runtime.frame = Some(frame);
+        world.insert_resource(runtime);
+
+        update_off_hand(&mut world);
+        let placed = *world.get::<Transform>(marker).expect("the marker");
+        assert_eq!(placed.translation, left.translation);
+        assert_eq!(placed.rotation, left.rotation);
+        assert_eq!(placed.scale, Vec3::ONE);
+
+        world.resource_mut::<PreferredHand>().0 = XrHand::Left;
+        update_off_hand(&mut world);
+        let placed = *world.get::<Transform>(marker).expect("the marker");
+        assert_eq!(placed.translation, right.translation);
+        assert_eq!(
+            placed.rotation, right.rotation,
+            "the marker moves with the gun to the other hand"
+        );
+
+        world
+            .get_resource_mut::<XrRuntime>()
+            .expect("the runtime")
+            .frame = Some(XrFrame::default());
+        update_off_hand(&mut world);
+        assert_eq!(
+            world.get::<Transform>(marker).expect("the marker").scale,
+            Vec3::ZERO,
+            "an untracked hand hides its position cue"
         );
     }
 }

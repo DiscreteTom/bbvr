@@ -91,6 +91,13 @@ impl Default for PreferredHand {
     }
 }
 
+/// The small cube that marks where the hand not holding the gun is.
+///
+/// It is drawn from the controller's grip pose and carries no collider: it is a
+/// position cue, not something a ball, laser or menu ray can strike.
+#[derive(Resource, Clone, Copy)]
+pub struct OffHandMarker(pub Entity);
+
 /// Where the cube container is, and whether a hand is holding it.
 #[derive(Resource, Clone, Copy)]
 pub struct CubePose {

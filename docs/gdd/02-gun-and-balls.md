@@ -18,6 +18,9 @@
 - The other hand's trigger takes the gun. That pull is spent on the handover and
   does not fire; the next pull from the hand now holding the gun does. There is
   no separate hand-swap button.
+- The hand not holding the gun carries one small pale cube at its controller's
+  grip pose, so its position stays legible beside the gun. The cube is a visual
+  marker with no collider and cannot be hit by a ball, laser or menu ray.
 - The gun can be pointed anywhere the arm can point, but it only fires into the
   container from outside it: a trigger pull whose line would leave the cube, or one
   made with the muzzle already inside the cube, is refused, and nothing is spent

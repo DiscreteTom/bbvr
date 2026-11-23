@@ -77,6 +77,23 @@ pub fn spawn_xr_rig(app: &mut App) -> (Entity, Entity) {
     (origin, head)
 }
 
+/// Spawn the small cube that marks the hand not holding the gun.
+///
+/// The marker has a mesh and a transform but deliberately no collider: it is
+/// only a position cue, and nothing in the game can attack it.
+pub fn spawn_off_hand(app: &mut App, origin: Entity) -> Entity {
+    app.world
+        .spawn((
+            Mesh3D::cuboid(Vec3::splat(OFF_HAND_MARKER_SIZE), OFF_HAND_MARKER_COLOR).single_sided(),
+            Transform {
+                scale: Vec3::ZERO,
+                ..Default::default()
+            },
+            ChildOf(origin),
+        ))
+        .id()
+}
+
 /// Lighting. The XR renderers shade from the lights in the scene plus a small
 /// ambient term, so a scene with no light renders almost black.
 ///
@@ -694,6 +711,37 @@ mod tests {
             MUZZLE_OFFSET - breech < 0.10,
             "the hand holds the breech, not a gun floating in mid air: {} m of gap",
             MUZZLE_OFFSET - breech
+        );
+    }
+
+    #[test]
+    fn the_empty_hand_marker_is_a_collisionless_cube() {
+        let mut app = App::new_frame_loop();
+        let origin = app.world.spawn(()).id();
+        let marker = spawn_off_hand(&mut app, origin);
+
+        assert_eq!(
+            app.world
+                .get::<ChildOf>(marker)
+                .expect("the marker follows the player")
+                .0,
+            origin
+        );
+        assert!(
+            app.world.get::<Mesh3D>(marker).is_some(),
+            "the marker has a cube model"
+        );
+        assert!(
+            app.world.get::<draclyn::Collider3D>(marker).is_none(),
+            "the position cue cannot be struck"
+        );
+        assert_eq!(
+            app.world
+                .get::<Transform>(marker)
+                .expect("the marker is placed")
+                .scale,
+            Vec3::ZERO,
+            "there is no hand pose until the runtime supplies one"
         );
     }
 

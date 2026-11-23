@@ -449,6 +449,9 @@ pub const GUN_COLOR: Color = Color::rgb(0.09, 0.09, 0.12);
 /// The grip's own shade, a little lighter than the barrel so the two read as
 /// two pieces of one tool.
 pub const GUN_GRIP_COLOR: Color = Color::rgb(0.15, 0.15, 0.19);
+/// The small cube marking the hand not holding the gun. It has no collider.
+pub const OFF_HAND_MARKER_SIZE: f32 = 0.045;
+pub const OFF_HAND_MARKER_COLOR: Color = Color::rgb(0.72, 0.88, 1.0);
 /// The copy of the gun a shot leaves at the spot it was fired from: the same
 /// body in the same colour, only paler, so it reads as a marker rather than as
 /// a second gun in the player's hands.

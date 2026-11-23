@@ -75,7 +75,9 @@ use draclyn::{App, AudioBusLayout, I18n, I18nModule, PhysicsSet3D, UiTheme};
 use crate::sim::options::Language;
 use crate::sim::Sim;
 use audio::Sfx;
-use components::{Aim, ContainerMotion, CubePose, Game, PreferredHand, Recoil, RigRefs, Views};
+use components::{
+    Aim, ContainerMotion, CubePose, Game, OffHandMarker, PreferredHand, Recoil, RigRefs, Views,
+};
 use effects::Effects;
 use meta::Meta;
 
@@ -107,6 +109,7 @@ pub fn build_game(app: &mut App) {
         }
     }
     let (origin, camera) = spawn::spawn_xr_rig(app);
+    let off_hand = spawn::spawn_off_hand(app, origin);
     let ambience = ambience::spawn(app, origin);
     let light = spawn::spawn_lighting(app, origin);
     let pose = CubePose::default();
@@ -212,6 +215,7 @@ pub fn build_game(app: &mut App) {
         .insert_resource(scrambler_text::ScramblerIcon::new());
     app.world.insert_resource(Aim::default());
     app.world.insert_resource(PreferredHand::default());
+    app.world.insert_resource(OffHandMarker(off_hand));
     app.world
         .insert_resource(face_buttons::FaceButtons::default());
     // The trigger is the interface's only extra click on engine panels. Face
