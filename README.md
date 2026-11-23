@@ -82,13 +82,34 @@ shuts down cleanly rather than remaining alive without an output.
 For the Steam PC VR build, enable `steam-pcvr`:
 
 ```sh
-cargo build --release --bin bbvr --features steam-pcvr
+cargo build --release --bin bbvr-desktop --features steam-pcvr
 draclyn steam-sdk --release
 ```
 
-This builds `target/release/bbvr.exe` with Steamworks lifecycle management and
-pins App ID `4280590` in `STEAM_APP_ID`. `draclyn steam-sdk` puts the required
-`steam_api64.dll` next to the executable.
+This builds `target/release/bbvr-desktop.exe` with Steamworks lifecycle
+management and pins App ID `4280590` in `STEAM_APP_ID`. `draclyn steam-sdk` puts
+the required `steam_api64.dll` next to the executable.
+
+### Steam PC VR package
+
+Build the Windows depot artifact with:
+
+```powershell
+pwsh -File scripts/package-steam.ps1
+```
+
+The script regenerates the baked assets, builds the `bbvr-desktop` executable
+with the `steam-pcvr` feature, renames it to `bbvr.exe`, stages the Steamworks
+and Visual C++ runtime DLLs, and writes
+`target/dist/bbvr-steam-pcvr-<version>.zip`. The ZIP root contains exactly:
+
+- `bbvr.exe`
+- `steam_api64.dll`
+- `VCRUNTIME140.dll`
+
+Keep those files at the depot root rather than inside a top-level folder, and
+replace the versioned ZIP whenever the build changes. The script prints the ZIP
+path, size and SHA-256 after validating its entries.
 
 The game opens on the main menu with the left controller's menu button. It is
 where a run is started or continued, and where the help panel

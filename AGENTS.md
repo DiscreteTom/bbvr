@@ -34,3 +34,7 @@ adb install -r target/xr-apk/com.discretetom.bbvr.apk
 ```
 
 The APK only needs repackaging when the build could have changed; a change to the docs alone needs no rebuild. Report the APK path and whether it was installed.
+
+## 7. Package Steam PC VR releases with the script
+
+When asked for a Steam upload artifact, run `pwsh -File scripts/package-steam.ps1`. It regenerates assets, builds the release executable with `steam-pcvr`, stages the required runtime DLLs, validates the ZIP entries and writes `target/dist/bbvr-steam-pcvr-<version>.zip`. Report the ZIP path and SHA-256.
