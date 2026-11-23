@@ -1,3 +1,5 @@
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 //! Desktop entry point.
 
 /// The desktop build runs the engine's loop and hands its exit status back to
