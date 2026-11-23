@@ -275,7 +275,7 @@ impl I18nKey<Language> for Key {
             },
             Key::TutorialRetry => match locale {
                 En => Cow::Borrowed("CLEAR ALL TARGETS IN ONE SHOT TO CONTINUE"),
-                Zh => Cow::Borrowed("本步骤需一次射击清空所有目标"),
+                Zh => Cow::Borrowed("本步骤需要一次射击打碎所有方块"),
             },
             Key::TutorialComplete => match locale {
                 En => Cow::Borrowed("TUTORIAL COMPLETE\nNEW BALL UNLOCKED: PEBBLE"),
@@ -951,7 +951,7 @@ mod tests {
     fn the_failure_hud_states_the_step_requirement() {
         assert_eq!(
             Key::TutorialRetry.tr(Language::Zh),
-            "本步骤需一次射击清空所有目标"
+            "本步骤需要一次射击打碎所有方块"
         );
         assert_eq!(
             Key::TutorialRetry.tr(Language::En),

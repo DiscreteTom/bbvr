@@ -40,7 +40,7 @@ Pebble stays unlocked after a restart.
 
 Every passed lesson plays one positive chime once its full condition is met. A
 failed fixed-field condition plays the short refusal knock first, then hides the
-container behind `本步骤需一次射击清空所有目标` / `CLEAR ALL TARGETS IN ONE SHOT
+container behind `本步骤需要一次射击打碎所有方块` / `CLEAR ALL TARGETS IN ONE SHOT
 TO CONTINUE` for 3 s, and only then restores the same field and magazine. The
 player can try another line. Pausing still holds the live tutorial; leaving
 through the pause menu returns to the title and abandons the tutorial.
