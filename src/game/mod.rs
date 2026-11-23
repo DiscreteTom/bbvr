@@ -178,7 +178,8 @@ pub fn build_game(app: &mut App) {
     app.world
         .insert_resource(arcade_intro::ArcadeIntro::default());
     app.world.insert_resource(tutorial::Tutorial::default());
-    app.world.insert_resource(notice::NoticeHud::default());
+    app.world
+        .insert_resource(notice::NoticeHud::with_profile(&profile));
     app.world.insert_resource(pause::Pause::default());
     app.world.insert_resource(help::Help::default());
     app.world.insert_resource(gallery::Gallery::default());

@@ -116,6 +116,9 @@ pub fn clear_progress(world: &mut World) {
     meta.profile = profile;
     meta.runs = [None, None];
     meta.dirty = false;
+    let profile = meta.profile.clone();
+    drop(meta);
+    super::notice::reset_unlock_history(world, &profile);
     log::info!("save progress cleared; settings kept");
 }
 

@@ -6,7 +6,7 @@
 //! wears the tutorial's own instruction panel, so it reads the same wherever
 //! the player found it.
 
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{despawn_recursive, RenderGroup, UiPresenter};
@@ -15,7 +15,7 @@ use crate::game::components::PanelRoot;
 use crate::game::flow::{self, Run};
 use crate::game::i18n::Key;
 use crate::game::tuning::ARCADE_INTRO_HOLD_SECS;
-use crate::sim::{BallType, GalleryItem};
+use crate::sim::{BallType, GalleryItem, Profile};
 
 /// One notice waiting to be read, or the one currently on screen.
 #[derive(Resource, Default)]
@@ -23,6 +23,9 @@ pub struct NoticeHud {
     queued: VecDeque<Notice>,
     root: Option<Entity>,
     shown_for: f32,
+    /// Balls whose unlock has already happened in this profile or been shown in
+    /// this session. A repeated milestone report must not replay the HUD.
+    announced_balls: HashSet<BallType>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -43,6 +46,18 @@ impl Notice {
 }
 
 impl NoticeHud {
+    /// Start from the unlocks already in the loaded profile, so opening a saved
+    /// game does not announce old progress.
+    pub(crate) fn with_profile(profile: &Profile) -> Self {
+        Self {
+            announced_balls: BallType::ALL
+                .into_iter()
+                .filter(|ball| profile.ball_unlocked(*ball))
+                .collect(),
+            ..Self::default()
+        }
+    }
+
     #[cfg(test)]
     fn is_open(&self) -> bool {
         self.root.is_some()
@@ -56,8 +71,28 @@ impl NoticeHud {
 
 /// Queue every ball unlocked by the milestone that just completed.
 pub fn announce_unlocks(world: &mut World, balls: &[BallType]) {
+    if world.get_resource::<NoticeHud>().is_none() {
+        world.insert_resource(NoticeHud::default());
+    }
+    let mut hud = world.resource_mut::<NoticeHud>();
     for &ball in balls {
-        push(world, Notice::BallUnlocked(ball));
+        if hud.announced_balls.insert(ball) {
+            let notice = Notice::BallUnlocked(ball);
+            if !hud.queued.contains(&notice) {
+                hud.queued.push_back(notice);
+            }
+        }
+    }
+}
+
+/// Forget which balls have been announced after the save is cleared. Existing
+/// unlocks on the reset profile stay known; newly earned balls can be announced.
+pub(crate) fn reset_unlock_history(world: &mut World, profile: &Profile) {
+    if let Some(mut hud) = world.get_resource_mut::<NoticeHud>() {
+        hud.announced_balls = BallType::ALL
+            .into_iter()
+            .filter(|ball| profile.ball_unlocked(*ball))
+            .collect();
     }
 }
 
@@ -176,6 +211,39 @@ mod tests {
         update(&mut app.world, ARCADE_INTRO_HOLD_SECS);
         assert!(!app.world.resource::<NoticeHud>().is_open());
         assert_eq!(app.world.resource::<NoticeHud>().queued(), 0);
+    }
+
+    #[test]
+    fn an_unlock_already_in_the_profile_is_not_announced() {
+        let profile = Profile {
+            tutorial_completed: true,
+            ..Profile::default()
+        };
+        let mut world = draclyn::ecs::prelude::World::new();
+        world.insert_resource(Run::Title);
+        world.insert_resource(NoticeHud::with_profile(&profile));
+
+        announce_unlocks(&mut world, &[BallType::Pebble]);
+        update(&mut world, 0.0);
+
+        let hud = world.resource::<NoticeHud>();
+        assert!(!hud.is_open(), "old progress is not announced again");
+        assert_eq!(hud.queued(), 0);
+    }
+
+    #[test]
+    fn the_same_unlock_is_not_announced_twice() {
+        let mut app = app();
+
+        announce_unlocks(&mut app.world, &[BallType::Bb]);
+        update(&mut app.world, 0.0);
+        update(&mut app.world, ARCADE_INTRO_HOLD_SECS);
+        announce_unlocks(&mut app.world, &[BallType::Bb]);
+        update(&mut app.world, 0.0);
+
+        let hud = app.world.resource::<NoticeHud>();
+        assert!(!hud.is_open(), "the same unlocked ball is not shown again");
+        assert_eq!(hud.queued(), 0);
     }
 
     #[test]

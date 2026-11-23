@@ -91,7 +91,9 @@ Every unlock is announced after its milestone with the same centred,
 head-following HUD panel used by tutorial instructions. The panel holds for
 three seconds and says `BALL UNLOCKED` above the ball's name, followed by
 `SWITCH BALLS IN THE GALLERY` / `可在展馆中切换小球`. Several unlocks
-that complete together are queued and read one after another.
+that complete together are queued and read one after another. A ball that is
+already unlocked, or whose unlock HUD has already been shown, is not announced
+again.
 
 ## Guns
 
