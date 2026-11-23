@@ -285,9 +285,9 @@ pub fn resume_in(world: &mut World, mode: GameMode) -> bool {
 /// Write the run in progress down: its numbers and every block and device
 /// standing in its container, so a session that ends here has one to continue.
 ///
-/// This is called the moment a round ends — every ball is back in the gun and
-/// the next batch has just landed in the container — which is the one moment in
-/// a run when the container stands still.
+/// This is called the moment a round ends — every ball is back in the gun, every
+/// block-hit score has landed, and the next batch has just arrived in the
+/// container — which is the one moment in a run when the container stands still.
 pub(crate) fn save_the_run(world: &mut World) {
     let save = world.resource::<Game>().0.save();
     super::meta::store_run(world, save);

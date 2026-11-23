@@ -509,10 +509,10 @@ fn the_gun_stays_drawn_in_every_phase() {
     }
 }
 
-/// A round ends with every ball back in the gun and the container's next batch just
-/// landed — the one moment in a run the container stands still — so that is where
-/// the run is written down, and a session that ends here still has a run to
-/// continue.
+/// A round ends with every ball back in the gun, every block-hit score cube on the
+/// run panel, and the container's next batch just landed — the one moment in a run
+/// the container stands still — so that is where the run is written down, and a
+/// session that ends here still has a run to continue.
 #[test]
 fn a_round_that_ends_writes_the_run_down() {
     let mut world = World::new();

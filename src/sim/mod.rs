@@ -386,6 +386,26 @@ impl Sim {
         self.events.push(Event::Recalled);
         true
     }
+
+    /// End a round whose volley is home and whose field was touched.
+    ///
+    /// The last ball reaching the muzzle completes the volley but not the
+    /// round: each block-hit point is still flying to the run panel. The game
+    /// calls this once those score flights have all arrived, so the round's
+    /// growth and save begin only after its score has finished landing.
+    pub(crate) fn finish_completed_round(&mut self) -> bool {
+        if self.state != State::Resolving
+            || self.pending != 0
+            || !self.balls.is_empty()
+            || !self.round_contact
+        {
+            return false;
+        }
+        let mut events = std::mem::take(&mut self.events);
+        self.end_round(&mut events);
+        self.events = events;
+        true
+    }
 }
 
 /// Which face of the cube a shot from `muzzle` along `dir` would go in through.

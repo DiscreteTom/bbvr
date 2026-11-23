@@ -35,6 +35,13 @@ pub struct Lasers {
     next_beam: usize,
 }
 
+impl Lasers {
+    /// Whether a laser is still sweeping and may yet start score flights.
+    pub(crate) fn has_pending(&self) -> bool {
+        !self.sweeps.is_empty()
+    }
+}
+
 /// Start the playback for one firing.
 pub fn start(world: &mut World, at: (i32, i32, i32), shot: &LaserShot) {
     let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
@@ -266,6 +273,10 @@ mod tests {
         let arrival = arrival_progress(cell_center(at.0, at.1, at.2), cell_center(4, 4, 4), AXIS_X);
         crate::game::effects::update(&mut world, LASER_SWEEP_SECS * arrival);
 
+        assert!(
+            world.resource::<Lasers>().has_pending(),
+            "the laser is still sweeping across the remaining cells"
+        );
         let marker_transform = *world.get::<Transform>(marker).expect("the pulse marker");
         assert_eq!(
             marker_transform.translation,
@@ -310,6 +321,12 @@ mod tests {
             sounds.iter(&world).count(),
             1,
             "the laser hit plays the shared block-impact sound"
+        );
+
+        crate::game::effects::update(&mut world, LASER_SWEEP_SECS + LASER_FADE_SECS);
+        assert!(
+            !world.resource::<Lasers>().has_pending(),
+            "the playback is settled once every cell has been reached and the beam has faded"
         );
     }
 

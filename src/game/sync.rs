@@ -286,12 +286,13 @@ fn handle_events(world: &mut World, walls: &[super::touches::WallHit]) {
 /// See a round out: say what it was worth, write the run down, or — for the one
 /// round that fills the container — end the run here.
 ///
-/// A round ends with every ball back in the gun and the container's next batch just
-/// landed, which is the one moment in a run the container stands still: that is when
-/// the run is written down, so a session that ends here — a quit, a flat
-/// battery — still has a run to pick back up, as the end of its last round left
-/// it. The round whose scatter filled the container is not the end of a round but the
-/// end of the run, and the summary takes it from there.
+/// A round ends with every ball back in the gun, every block-hit score cube on the
+/// run panel, and the container's next batch just landed. That is the one moment in
+/// a run the container stands still: it is when the run is written down, so a session
+/// that ends here — a quit, a flat battery — still has a run to pick back up, as
+/// the end of its last round left it. The round whose scatter filled the container
+/// is not the end of a round but the end of the run, and the summary takes it from
+/// there.
 pub(super) fn round_ended(world: &mut World, round: u32) {
     let (over, secs, score, magazine) = {
         let game = world.resource::<Game>();

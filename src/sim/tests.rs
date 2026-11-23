@@ -88,8 +88,8 @@ struct Flight {
 }
 
 impl Flight {
-    /// One frame: report where the balls are, act on what comes back, fly them.
-    fn step(&mut self, sim: &mut Sim, dt: f32) {
+    /// One frame of flight without settling a completed round.
+    fn advance(&mut self, sim: &mut Sim, dt: f32) {
         let hits = std::mem::take(&mut self.hits);
         let reports: Vec<BallReport> = self
             .balls
@@ -149,6 +149,16 @@ impl Flight {
         for ball in &mut self.balls {
             ball.pos += ball.dir * ball.speed * dt;
         }
+    }
+
+    /// One frame: report where the balls are, act on what comes back, fly them,
+    /// then let the rules finish a volley that is home.
+    ///
+    /// These tests have no run panel, so there is no score flight to wait for.
+    /// The game-level test in `crate::game::rules` covers that boundary.
+    fn step(&mut self, sim: &mut Sim, dt: f32) {
+        self.advance(sim, dt);
+        sim.finish_completed_round();
     }
 
     /// Fly the round out, or fail.

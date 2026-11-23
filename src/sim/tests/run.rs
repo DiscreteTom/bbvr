@@ -59,6 +59,38 @@ fn a_round_is_one_ball_which_comes_home() {
 }
 
 #[test]
+fn a_completed_volley_waits_for_the_game_to_settle_its_score() {
+    let mut sim = at_rest_sim();
+    let (muzzle, dir) = shot_at(Face::NegZ);
+    sim.track(muzzle, dir);
+    assert!(sim.fire(muzzle, dir));
+    sim.round_contact = true;
+
+    let mut flight = Flight::default();
+    for _ in 0..40_000 {
+        flight.advance(&mut sim, STEP);
+        if sim.pending == 0 && sim.balls.is_empty() {
+            break;
+        }
+    }
+
+    assert!(sim.balls.is_empty(), "the volley is home");
+    assert_eq!(
+        sim.state,
+        State::Resolving,
+        "the round waits while its block-hit points are still reaching the panel"
+    );
+    assert_eq!(sim.round, 1, "the next round has not started");
+
+    assert!(
+        sim.finish_completed_round(),
+        "the game can settle the completed volley once its score has landed"
+    );
+    assert_eq!(sim.state, State::Ready);
+    assert_eq!(sim.round, 2);
+}
+
+#[test]
 fn a_volley_that_only_hits_walls_does_not_advance_the_round() {
     let mut sim = at_rest_sim();
     let score = sim.score;

@@ -221,9 +221,9 @@ the outside.
 - The bend is read in the play space like the rest of the leg, so it is the same
   arc however the container is being worked.
 - The player never has to pick anything up and never has to catch.
-- The round ends when the last ball is in the gun again.
-- A round only ends after the volley has touched a block or reached a device.
-  Wall bounces alone are not a completed round.
+- The round ends when the last ball is in the gun again, the volley has touched
+  a block or reached a device, and every block-hit score cube has reached the
+  run panel. Wall bounces alone are not a completed round.
 
 ### No clock, and one way out
 
@@ -259,8 +259,9 @@ round is the player's to end, so it does not have to be waited on.
   the way it was, is bent onto the run at the gun, and is caught by the player's
   own hand however the container is being worked. It is as if the ball had found its
   way out of the container on the far side of the field.
-- The round ends when the last called ball is caught, exactly as a round that
-  was fired and flown ends.
+- The round ends when the last called ball is caught and every block-hit score
+  cube has reached the run panel, exactly as a round that was fired and flown
+  ends.
 - It costs the round: the field grows at the end of a called round like any
   other round's, so the button is the way out of a round that has stopped
   paying rather than a free one.

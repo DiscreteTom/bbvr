@@ -450,6 +450,10 @@ fn a_round_can_grow_a_block_into_the_cell_a_laser_fired_from() {
         sim.state = State::Resolving;
         sim.round_contact = true;
         sim.update(STEP, &[]);
+        assert!(
+            sim.finish_completed_round(),
+            "the test has no score panel to wait for"
+        );
         sim
     };
 
@@ -580,6 +584,10 @@ fn the_anti_loop_scrambler_leaves_with_its_round() {
     sim.balls.clear();
     sim.update(STEP, &[]);
 
+    assert!(
+        sim.finish_completed_round(),
+        "the test has no score panel to wait for"
+    );
     assert_eq!(sim.round, 2, "the round ended");
     assert!(
         !matches!(

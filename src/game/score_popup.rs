@@ -33,6 +33,11 @@ impl ScorePopups {
         Self { active: Vec::new() }
     }
 
+    /// Whether a block-hit point is still flying to the run panel.
+    pub(crate) fn has_pending(&self) -> bool {
+        !self.active.is_empty()
+    }
+
     #[cfg(test)]
     pub(crate) fn active_len(&self) -> usize {
         self.active.len()

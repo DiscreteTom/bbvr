@@ -17,12 +17,26 @@ use crate::sim::{BallCommand, BallReport, Phase};
 
 use super::balls::{self, Balls, ComingHome, SpeedCheck};
 use super::components::{ContainerMotion, CubePose, Game};
+use super::laser_fx::Lasers;
+use super::score_popup::ScorePopups;
 use super::touches::Touches;
 use super::tuning::*;
 
 /// Hand the rules what the physics world did this frame, and carry out what
 /// they ask for.
 pub fn advance(world: &mut World, dt: f32) {
+    // A volley can be home while its score is still visibly arriving. Keep the
+    // round in flight until the last block-hit point has reached the run panel,
+    // so the growth and save never cut ahead of a score burst.
+    let score_settled = world
+        .get_resource::<ScorePopups>()
+        .is_none_or(|popups| !popups.has_pending())
+        && world
+            .get_resource::<Lasers>()
+            .is_none_or(|lasers| !lasers.has_pending());
+    if score_settled {
+        world.resource_mut::<Game>().0.finish_completed_round();
+    }
     let dt = dt.clamp(0.0, 0.25);
     let reports = report(world);
     let commands = world.resource_mut::<Game>().0.update(dt, &reports);
@@ -244,3 +258,6 @@ fn apply(world: &mut World, command: BallCommand) {
         BallCommand::Despawn { id } => balls::despawn(world, id),
     }
 }
+
+#[cfg(test)]
+mod tests;

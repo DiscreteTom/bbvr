@@ -173,13 +173,15 @@ releases its point into the displayed score only when it arrives. The one cube
 for a destroying hit also releases the smashed-block count, so the panel never
 counts a break before its visible shard has landed. Hits that arrive together
 therefore count one point at a time rather than making the panel jump ahead of
-the feedback. Each arrival gives the score gain and the run panel's background
-a short grow-then-settle pulse. A destroying hit also pulses the smashed-block
-gain; a hit that only scores leaves it still. The total labels and the operation
-panel stay still. The run panel's background expands by an equal margin on every
-side rather than by a percentage. A new pulse can restart at most 30 times per
-second, so a fast stream of points updates the numbers without resetting the
-scale more often than the display can show.
+the feedback. The round boundary waits for every one of those cubes to arrive,
+so the field cannot grow and a save cannot be written while the panel is still
+receiving the finished round's score. Each arrival gives the score gain and the
+run panel's background a short grow-then-settle pulse. A destroying hit also
+pulses the smashed-block gain; a hit that only scores leaves it still. The total
+labels and the operation panel stay still. The run panel's background expands by
+an equal margin on every side rather than by a percentage. A new pulse can
+restart at most 30 times per second, so a fast stream of points updates the
+numbers without resetting the scale more often than the display can show.
 
 ## The arcade leaderboard
 

@@ -174,10 +174,11 @@ fn load_key(world: &World, mode: GameMode, key: &str) -> Option<RunSave> {
 
 /// Take the run in progress down: remember it as the save, and write it out.
 ///
-/// A run is written at the end of every round, which is the one moment in it
-/// the container stands still, so the file on disk is always a run about to be
-/// played. A save error is logged and otherwise ignored: losing a run is bad,
-/// but a disk must never stop the player playing one.
+/// A run is written at the end of every round, after its score has landed and
+/// the next batch has arrived. That is the one moment in a run the container
+/// stands still, so the file on disk is always a run about to be played. A save
+/// error is logged and otherwise ignored: losing a run is bad, but a disk must
+/// never stop the player playing one.
 pub fn store_run(world: &mut World, save: RunSave) {
     log::info!(
         "the run is saved: round {}, score {}, {} balls in the gun, {} cells standing",

@@ -234,13 +234,17 @@ the next one.
 
 ## The end of a round
 
-A round ends when the ball is back in the gun after touching a block or reaching
-a device. That moment needs to be clearly marked so the player knows the round
-is over rather than paused.
+A round ends when the last ball is back in the gun after touching a block or
+reaching a device, **and** every block-hit score cube has reached the run panel
+and released its point. That moment needs to be clearly marked so the player
+knows the round is over rather than paused.
 
 - The catch is audible.
-- The growth follows immediately, with the round's blocks arriving in whichever
-  cells the container had empty.
+- The score panel finishes counting before the growth starts. The last ball can
+  be home while its score cubes are still travelling, and the round stays open
+  until the final one lands.
+- The growth follows immediately after that last score arrival, with the
+  round's blocks arriving in whichever cells the container had empty.
 - Each arriving block grows from a small seed to its full cell size in 0.28 s,
   with most of the size arriving early. The gun is held: no trigger shot, aim
   line or target highlight appears until the last block finishes growing.

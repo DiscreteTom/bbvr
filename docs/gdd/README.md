@@ -26,13 +26,13 @@ the equipped ball flies home while the magazine grows by one, live from the
 next round. That is the whole power curve: a run starts with one ball and ends
 with a stream.
 
-When the last ball is home the round is over, and the field grows: a batch of
-new blocks lands at random positions in the container, one hit point tougher
-than the round before, along with the round's pickup and up to three random
-devices. The batch starts at eight blocks and doubles every ten rounds, up to
-128, so blocks accumulate faster the longer a run lasts. A scatter lands
-wherever there is an empty cell, so clearing cells buys them back only until
-the next scatter wants them again.
+When the last ball is home and every block-hit score cube has reached the run
+panel, the round is over and the field grows: a batch of new blocks lands at
+random positions in the container, one hit point tougher than the round before,
+along with the round's pickup and up to three random devices. The batch starts
+at eight blocks and doubles every ten rounds, up to 128, so blocks accumulate
+faster the longer a run lasts. A scatter lands wherever there is an empty cell,
+so clearing cells buys them back only until the next scatter wants them again.
 
 The field can only grow while its container has free cells. In arcade, when
 every one of the inner container's 1,000 cells holds a block or a device, there

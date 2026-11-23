@@ -57,17 +57,17 @@ impl Sim {
         // Then the rules that watch the clock, and the muzzle.
         self.watch_for_stall(dt, &mut commands, &mut events);
         self.emit(dt, &mut commands, &mut events);
-        if self.pending == 0 && self.balls.is_empty() {
-            if self.round_contact {
-                self.end_round(&mut events);
-            } else {
-                // A volley that only bounced off the container's own walls changed
-                // nothing. Let the player aim again in the same round instead
-                // of charging the field a round for a shot that never reached
-                // it.
-                self.state = State::Ready;
-                self.since_impact = 0.0;
-            }
+        // The last ball home completes the volley. A volley that reached the
+        // field leaves the round resolving until the game confirms that every
+        // block-hit point has finished flying to the score panel; the round is
+        // not over while the player can still watch its score arrive.
+        if self.pending == 0 && self.balls.is_empty() && !self.round_contact {
+            // A volley that only bounced off the container's own walls changed
+            // nothing. Let the player aim again in the same round instead
+            // of charging the field a round for a shot that never reached
+            // it.
+            self.state = State::Ready;
+            self.since_impact = 0.0;
         }
 
         self.events = events;

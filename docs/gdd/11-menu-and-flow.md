@@ -281,7 +281,8 @@ and the way out.
 ## The run is written down every round
 
 - A run is saved at the end of every round: the moment the last ball is back in
-  the gun and the next batch of blocks has landed in the container.
+  the gun, every block-hit score cube has reached the run panel, and the next
+  batch of blocks has landed in the container.
 - What the save holds is the container and the gun. Every cell that has something
   standing in it — each block with the hit points it has left, and each device —
   along with the balls in the magazine, the round, the score, the smashed-block

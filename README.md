@@ -17,10 +17,11 @@ The container has two layers: an inner container that the blocks fill, and a
 one-cell layer around it that never fills. The field's outer boundary is not a
 surface, so a ball crosses it freely and always has that layer in which to fly.
 
-Every round ends with the field growing: a batch of new blocks lands in random
-empty cells of the container, along with the round's pickup and up to three
-random devices, each block one hit point tougher than the round before. The
-batch starts at eight blocks and doubles every ten rounds, up to 128, so blocks
+Every round ends with the field growing once the last ball is home and every
+block-hit score cube has reached the run panel: a batch of new blocks lands in
+random empty cells of the container, along with the round's pickup and up to
+three random devices, each block one hit point tougher than the round before.
+The batch starts at eight blocks and doubles every ten rounds, up to 128, so blocks
 accumulate faster the longer a run lasts. The inner container holds 1,000 cells.
 Clearing cells buys space back only until a later scatter claims those cells
 again. When every cell holds a block or a device, the container is full: the run
@@ -114,12 +115,13 @@ the system button's long press would make, performed once by the game.
 
 So is the run in progress. *Continue* is the menu's first entry, and it is only
 there when there is a run to pick up: the one held under a pause, or the one the
-last round ended with. A run is written down at the end of every round — the
-whole field cell by cell, every block with the hit points it has left, and the
-balls in the gun — so closing the app mid-run costs the round the player was in,
-which is played again from the trigger, and nothing else. A run that is over
-leaves no save behind. Every finished run goes onto the leaderboard, which the
-end-of-run summary shows beside the run's numbers.
+last round ended with. A run is written down at the end of every round, after
+every block-hit score has landed — the whole field cell by cell, every block
+with the hit points it has left, and the balls in the gun — so closing the app
+mid-run costs the round the player was in, which is played again from the
+trigger, and nothing else. A run that is over leaves no save behind. Every
+finished run goes onto the leaderboard, which the end-of-run summary shows
+beside the run's numbers.
 
 The controllers buzz with the game at two moments: the trigger taking and the
 ball landing back in the gun, both felt in the hand holding the gun. It can be

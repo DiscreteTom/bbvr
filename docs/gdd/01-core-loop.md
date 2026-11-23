@@ -11,9 +11,10 @@
 3. **Flight** — the balls enter, bounce off the five closed faces, the blocks
    and the devices, and take a hit point off each block they meet.
 4. **Home** — each ball finds the window again, leaves the cube, and flies back
-   to the gun. A round is complete when the last one is in the gun **and the
-   volley touched a block or reached a device**. A volley that only bounced off
-   the container's walls leaves the round open, so the player can aim again.
+   to the gun. A round is complete when the last one is in the gun, **the
+   volley touched a block or reached a device**, and **every block-hit score
+   cube has reached the run panel**. A volley that only bounced off the
+   container's walls leaves the round open, so the player can aim again.
 5. **Scatter** — a completed round grows the field: a batch of new blocks lands
    in random empty cells of the container, one hit point tougher than the round
    before, with the round's ball pickup and up to three random devices. In
@@ -26,10 +27,12 @@ Steps 1–2 take as long as the player wants: there is no clock. Steps 3–4 tak
 second to about a dozen seconds, depending on the line and the size of the
 magazine. Step 5 takes about two.
 
-Step 5 is also where the run is written down. The last ball is back in the gun,
-so the container is still and the round that is about to be played is exactly what
-the field says it is: that is the moment a run is saved, and *continue* picks it
-up from there (see [11-menu-and-flow.md](./11-menu-and-flow.md)).
+Step 5 is also where the run is written down. The last ball is back in the gun
+and the last score cube has released its point, so the container is still, the
+panel has shown the finished round, and the round that is about to be played is
+exactly what the field says it is: that is the moment a run is saved, and
+*continue* picks it up from there (see
+[11-menu-and-flow.md](./11-menu-and-flow.md)).
 
 ## One volley per round
 
