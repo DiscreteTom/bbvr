@@ -8,11 +8,11 @@ use hover::update as hover;
 
 use draclyn::ecs::prelude::{ChildOf, Entity, Resource, World};
 use draclyn::{
-    Color, LabelBuilder, PanelBuilder, RenderGroup, TextAlign, TextWrap, Transform, UiNode,
-    UiPresenter, Vec2, Vec3,
+    Color, GlobalTransform, LabelBuilder, PanelBack, PanelBuilder, RenderGroup, TextAlign,
+    TextWrap, Transform, UiNode, UiPresenter, Vec2, Vec3,
 };
 
-use crate::game::components::PanelRoot;
+use crate::game::components::{PanelRoot, RigRefs};
 use crate::game::i18n::{self, Key};
 use crate::game::meta::Meta;
 use crate::game::panel::{self, CANVAS, METERS};
@@ -54,6 +54,8 @@ pub struct Gallery {
     displays: Vec<Display>,
     slots: Vec<Entity>,
     hovered: Option<GalleryItem>,
+    /// The XR origin in the gallery root's own space.
+    face_origin: Vec3,
 }
 
 /// Whether the gallery is standing in front of the player.
@@ -126,7 +128,9 @@ pub(crate) fn open(world: &mut World) {
     );
     let info_panel = world
         .spawn((
-            UiPresenter::panel(INFO_CANVAS, INFO_METERS).render_group(RenderGroup::overlay(50)),
+            UiPresenter::panel(INFO_CANVAS, INFO_METERS)
+                .back(PanelBack::Both)
+                .render_group(RenderGroup::overlay(50)),
             Transform::default(),
             ChildOf(root),
             draclyn::Visibility::Hidden,
@@ -161,6 +165,7 @@ pub(crate) fn open(world: &mut World) {
     .cube;
 
     panel::stand(world, root);
+    let face_origin = initial_face_origin(world, root);
     super::block_ui::open(world, root);
     *world.resource_mut::<Gallery>() = Gallery {
         root: Some(root),
@@ -170,6 +175,7 @@ pub(crate) fn open(world: &mut World) {
         displays,
         slots,
         hovered: None,
+        face_origin,
     };
     log::debug!("gallery opened");
 }
@@ -349,9 +355,9 @@ fn animate(world: &mut World) {
 
 fn refresh(world: &mut World) {
     let hovered = world.resource::<Gallery>().hovered;
-    let (entity, info_panel, info_at) = {
+    let (entity, info_panel, info_pose) = {
         let gallery = world.resource::<Gallery>();
-        let info_at = gallery
+        let info_pose = gallery
             .hovered
             .and_then(|hovered| {
                 gallery
@@ -359,14 +365,17 @@ fn refresh(world: &mut World) {
                     .iter()
                     .find(|display| display.item == hovered)
             })
-            .map(info_position);
-        (gallery.info, gallery.info_panel, info_at)
+            .map(|display| {
+                let at = info_position(display);
+                (at, facing_rotation(at, gallery.face_origin))
+            });
+        (gallery.info, gallery.info_panel, info_pose)
     };
     if let Some(panel) = info_panel {
-        if let Some(at) = info_at {
+        if let Some((at, rotation)) = info_pose {
             if let Some(mut transform) = world.get_mut::<Transform>(panel) {
                 transform.translation = at;
-                transform.rotation = draclyn::Quat::IDENTITY;
+                transform.rotation = rotation;
             }
             world.entity_mut(panel).remove::<draclyn::Visibility>();
         } else {
@@ -386,6 +395,22 @@ fn refresh(world: &mut World) {
             label.content = text;
         }
     }
+}
+
+fn initial_face_origin(world: &World, root: Entity) -> Vec3 {
+    let root_pose = world.get::<Transform>(root).copied().unwrap_or_default();
+    let origin = world
+        .get_resource::<RigRefs>()
+        .and_then(|refs| world.get::<GlobalTransform>(refs.origin))
+        .map(|origin| origin.matrix().to_scale_rotation_translation().2)
+        .unwrap_or(Vec3::ZERO);
+    root_pose.rotation.inverse() * (origin - root_pose.translation)
+}
+
+/// Yaw a panel at `at` so its front (+Z) faces the frozen XR origin.
+fn facing_rotation(at: Vec3, face_origin: Vec3) -> draclyn::Quat {
+    let toward = face_origin - at;
+    draclyn::Quat::from_rotation_y(toward.x.atan2(toward.z))
 }
 
 fn info_position(display: &Display) -> Vec3 {

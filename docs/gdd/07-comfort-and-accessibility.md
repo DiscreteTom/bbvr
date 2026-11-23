@@ -30,8 +30,9 @@ space: the cube is held in front of the player, not walked to.
   hold that place, so looking around never carries them along, and they are
   placed level with the ground, so a look up or down or a cocked head never
   leaves one hanging crooked. Only a play-space recentre puts an open one back in
-  front. The settings stand farther back so their wider layout stays comfortable
-  to scan. The pause menu is the small one because it has only two choices. The
+  front. The settings use a taller 1.6 × 1.4 m panel so their rows can be 10 cm
+  farther apart while every control still has a clear place. The pause menu is
+  the small one because it has only two choices. The
   container and its run panels step aside while one is open.
 - Taking hold of the cube is a squeeze: the cube follows the hand's position
   with no spring, no drift and no rubber banding, while its rotation stays
@@ -108,7 +109,7 @@ is the lowest demand a VR action game can have while still being about the body.
 | One-handed | One hand can move the cube with its squeeze and turn it with its stick in turn, while the other fires the gun, with no loss |
 | Seated | Fully supported: the cube is held, not reached for on a floor |
 | Vibration | A level from silent to full, picked in the settings panel and saved with the profile. A level of zero drops every pulse before it reaches a controller |
-| Render scale | 100%, 110%, 120%, 130%, 140% or 150% eye-buffer scale, picked in the settings panel and saved with the profile. Higher values sharpen the image at a higher GPU cost; the default is 120%, and the change applies live |
+| Render scale | 100%, 110%, 120%, 130%, 140% or 150% eye-buffer scale, picked in the settings panel and saved with the profile. The current choice's cube is green so it is readable at a glance. Higher values sharpen the image at a higher GPU cost; the default is 120%, and the change applies live |
 | Language | English or Chinese, picked in the settings panel and saved with the profile. A launch with no profile to read opens in the language the system itself is set to |
 | Clear save | A confirmed destructive action that resets progress and run saves while keeping the presentation options; a centred HUD says the save was cleared |
 | Reset settings | A confirmed action that restores the presentation defaults while keeping the chosen language and progress; a centred HUD says the settings were reset |

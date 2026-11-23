@@ -518,19 +518,19 @@ entry, and saved with the profile. None of them changes a rule.
 
 | Layout | Value |
 | --- | --- |
-| Panel distance | 1.45 m in front of the player, compared with the shared interface's 1.10 m. Closing the settings does not move the menu's remembered place |
-| Rows | Five rows start at 110 canvas pixels and step by 138 pixels, giving the labels and block controls more room than the shared menu grid |
+| Panel distance and size | 1.45 m in front of the player, compared with the shared interface's 1.10 m. The settings canvas is 1600 × 1400 pixels over 1.6 × 1.4 m, so all six rows fit after the spacing increase. Closing the settings does not move the menu's remembered place |
+| Rows | The `SETTINGS` title occupies 60 pixels starting at y = 40. Five option rows start at y = 160, leaving a 60-pixel gap under the title, and step by 238 pixels: exactly 10 cm more than the previous 138-pixel spacing |
 | Choices | Language and render-scale cubes are distributed across the control region from 520 to 1540 canvas pixels, with a 52-pixel gap between their slots |
 | Level controls | One row reads left cube, `-`, progress bar, `+`, right cube, all centred at the same height. The cubes are at 560 and 1440 canvas pixels; the signs are at 680 and 1320; the progress bar spans 760–1240 pixels at 28 pixels high. The cubes carry no text below them |
 | Level progress | The bar runs from 0% to 100% in ten-percent steps, uses the engine theme's default blue `(0.35, 0.55, 0.85, 0.90)` without a game override, and draws its exact percentage inside the bar |
 | Limits | At 0% the left cube and `-` label are hidden; at 100% the right cube and `+` label are hidden. A hidden cube is also removed from aiming and shot queries |
-| Bottom actions | Clear save, reset settings and back form one row at y = 760, at x = 430, 800 and 1170. They use the medium paired label canvas, 320 × 112 pixels over 0.21 × 0.0735 m |
+| Bottom actions | Clear save, reset settings and back form one row at y = 1250, at x = 430, 800 and 1170. They use the medium paired label canvas, 320 × 112 pixels over 0.21 × 0.0735 m |
 | Confirmation | The first strike on clear save or reset settings changes its label to `CONFIRM CLEAR` / `确认清空` or `CONFIRM RESET` / `确认重置`. Only a second strike on the same cube acts. Any other control cancels the pending action |
 
 | Option | Values |
 | --- | --- |
 | Vibration | Minus and plus cubes step from silent to full in 10% increments, scaling every haptic pulse |
-| Render scale | Six cubes choose 100%, 110%, 120%, 130%, 140% or 150% of the runtime-recommended eye buffer. The change is saved and applied live by rebuilding the XR swapchain; the default is 120% |
+| Render scale | Six cubes choose 100%, 110%, 120%, 130%, 140% or 150% of the runtime-recommended eye buffer. The active scale's cube is green; the other five are amber. The change is saved and applied live by rebuilding the XR swapchain; the default is 120% |
 | Music | Minus and plus cubes step from silent to the music's own −10 dB in 10% increments |
 | Effects | Minus and plus cubes step from silent to the level the effects were mixed at in 10% increments |
 | Language | English or Chinese (中文), each in its own name; saved as `en` / `zh`. The default is the system's own: a first launch with no profile opens in the system's language — Chinese on a system set to Chinese, English on any other |

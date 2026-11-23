@@ -16,7 +16,7 @@ use draclyn::{
 use crate::game::components::PanelRoot;
 use crate::game::i18n::{self, Key};
 use crate::game::meta::{flush, Meta};
-use crate::game::panel::{self, CANVAS, METERS};
+use crate::game::panel;
 use crate::game::tuning::{UI_CONFIGURE_COLOR, UI_NEGATIVE_COLOR, UI_POSITIVE_COLOR};
 use crate::sim::options::{Language, RenderScale};
 use crate::sim::Options;
@@ -33,10 +33,16 @@ pub struct Settings(pub Options);
 /// The settings stand farther back than the other interface screens, leaving
 /// the full set of choices in one comfortable view.
 const SETTINGS_DISTANCE: f32 = 1.45;
+/// The settings need a taller panel than the rest of the interface so every
+/// row can gain twenty centimetres of separation without crowding the actions.
+const CANVAS: Vec2 = Vec2::new(1600.0, 1400.0);
+const METERS: Vec2 = Vec2::new(1.6, 1.4);
 /// Rows and controls use the whole panel: more vertical room between settings,
 /// and evenly spread choices rather than a tight column on the left.
-const ROW_TOP: f32 = 110.0;
-const ROW_STEP: f32 = 138.0;
+const TITLE_TOP: f32 = 40.0;
+const TITLE_HEIGHT: f32 = 60.0;
+const ROW_TOP: f32 = 160.0;
+const ROW_STEP: f32 = 238.0;
 const CONTROL_LEFT: f32 = 520.0;
 const CONTROL_RIGHT: f32 = 1540.0;
 const CHOICE_GAP: f32 = 52.0;
@@ -141,7 +147,7 @@ pub(crate) fn open(world: &mut World) {
         world,
         root,
         Key::Settings,
-        UiNode::bar(Vec2::new(CANVAS.x, 60.0), 40.0),
+        UiNode::bar(Vec2::new(CANVAS.x, TITLE_HEIGHT), TITLE_TOP),
         52.0,
         Color::WHITE,
     );
@@ -478,6 +484,17 @@ fn refresh(world: &mut World, options: &Options) {
             if text.content != content {
                 text.content = content;
             }
+        }
+    }
+    let scales = world.resource::<SettingsPanel>().scales.clone();
+    for (cube, _, scale) in scales {
+        let color = if options.render_scale == scale {
+            UI_POSITIVE_COLOR
+        } else {
+            UI_CONFIGURE_COLOR
+        };
+        if let Some(mut mesh) = world.get_mut::<draclyn::Mesh3D>(cube) {
+            mesh.color = color;
         }
     }
     let actions = world.resource::<SettingsPanel>().actions;

@@ -105,6 +105,14 @@ fn scale_button(app: &App, wanted: RenderScale) -> (Entity, Entity) {
         .expect("the panel offers this render scale")
 }
 
+fn scale_color(app: &App, wanted: RenderScale) -> Color {
+    let (cube, _) = scale_button(app, wanted);
+    app.world
+        .get::<draclyn::Mesh3D>(cube)
+        .expect("the render-scale cube")
+        .color
+}
+
 /// The controls of one level row.
 fn level_controls(app: &App, wanted: Level) -> LevelControl {
     app.world
@@ -239,6 +247,11 @@ fn the_panel_offers_every_setting_the_design_lists() {
 #[test]
 fn the_settings_stand_farther_back_with_wider_spacing() {
     let mut app = settings_app();
+    assert_eq!(
+        ROW_TOP - (TITLE_TOP + TITLE_HEIGHT),
+        60.0,
+        "the title keeps a 6 cm gap above the first row"
+    );
     open(&mut app.world);
     let root = app.world.resource::<SettingsPanel>().root.expect("a panel");
     let at = app
@@ -261,10 +274,10 @@ fn the_settings_stand_farther_back_with_wider_spacing() {
         .world
         .get::<UiNode>(second.progress)
         .expect("the second level row");
+    let row_gap = second.offset_min.y - first.offset_min.y;
     assert!(
-        second.offset_min.y - first.offset_min.y >= 130.0,
-        "rows have a wider gap: {}",
-        second.offset_min.y - first.offset_min.y
+        (row_gap - 238.0).abs() < 1e-5,
+        "each row gained 10 cm: {row_gap}"
     );
 
     let control = level_controls(&app, Level::Music);
@@ -341,6 +354,16 @@ fn level_controls_disappear_at_their_limit() {
 fn choosing_a_render_scale_saves_and_marks_it() {
     let mut app = settings_app();
     open(&mut app.world);
+    assert_eq!(
+        scale_color(&app, RenderScale::Pct120),
+        UI_POSITIVE_COLOR,
+        "the current render scale wears the active green"
+    );
+    assert_eq!(
+        scale_color(&app, RenderScale::Pct140),
+        UI_CONFIGURE_COLOR,
+        "other render scales keep the normal amber"
+    );
     let (button, label) = scale_button(&app, RenderScale::Pct140);
 
     click(&mut app.world, button);
@@ -354,6 +377,8 @@ fn choosing_a_render_scale_saves_and_marks_it() {
         RenderScale::Pct140
     );
     assert_eq!(label_of(&app.world, label), "- 140% -");
+    assert_eq!(scale_color(&app, RenderScale::Pct140), UI_POSITIVE_COLOR);
+    assert_eq!(scale_color(&app, RenderScale::Pct120), UI_CONFIGURE_COLOR);
 }
 
 #[test]

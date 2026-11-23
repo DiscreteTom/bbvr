@@ -163,6 +163,10 @@ and the way out.
   cube; all five share one height. Every hit moves the level by 10%; the label
   and cube that cannot move farther are hidden at 0% or 100%. Language choices
   are translated text under their own cubes.
+- The settings use a taller 1600 × 1400 layout over 1.6 × 1.4 m. Option rows
+  step by 238 canvas pixels, 10 cm more than before; the action row follows at
+  y = 1250. The panel title leaves a 6 cm gap above the first row. The current
+  render scale is marked both with dashes and a green cube.
 - The bottom row holds clear save, reset settings and back. Clear save and reset
   settings require a second strike on the changed `CONFIRM` label; any other
   control cancels the pending action. Clear save removes progress and run saves

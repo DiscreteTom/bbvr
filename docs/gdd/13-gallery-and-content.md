@@ -24,9 +24,12 @@ devices are no longer displayed here; future gallery content is balls only.
   exhibit and brings up its separate information panel. The panel is centered
   directly above the exhibit and in front of the gallery plane, and draws after
   the world with a cleared depth range so exhibits cannot cover it. Its
-  orientation is frozen when the gallery opens toward the player's initial head
-  position, assumed to be 1.6 m high, rather than following later head or container
-  movement.
+  left-right yaw is calculated separately for each exhibit from that exhibit's
+  horizontal position toward the XR origin, transformed into the gallery's own
+  space. The panels therefore fan inward rather than remaining parallel. Their
+  orientation is frozen rather than following later head, recentre or container
+  movement. The canvas is double-sided so a hover card at the edge of the arc
+  cannot disappear when its plane turns away from one eye by a few degrees.
 - The panel shows the ball's name, description, current state, and how to unlock
   it.
 - Ball entries also show their exact diameter, speed and weight. Weight is the

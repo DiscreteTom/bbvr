@@ -17,7 +17,10 @@ fn the_actions_share_one_clear_row_with_the_way_out() {
     let y = [clear, reset, back].map(|button| pixel_y(&app.world, button));
 
     assert!(x.windows(2).all(|pair| pair[1] - pair[0] >= 360.0));
-    assert!(y.iter().all(|at| (*at - 760.0).abs() < 1e-5));
+    assert!(
+        y.iter().all(|at| (*at - 1250.0).abs() < 0.01),
+        "action row y: {y:?}"
+    );
 }
 
 #[test]

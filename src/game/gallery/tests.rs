@@ -370,9 +370,19 @@ fn the_info_panel_follows_the_hovered_exhibit() {
         "the hover card composes after the world with a cleared depth range"
     );
     assert_eq!(
-        ball_panel.rotation,
-        draclyn::Quat::IDENTITY,
-        "the panel uses the gallery interface's own initial orientation"
+        app.world
+            .get::<draclyn::UiPresenter>(app.world.resource::<Gallery>().info_panel.unwrap())
+            .expect("the info presenter")
+            .back,
+        draclyn::PanelBack::Both,
+        "the hover card remains legible even at the edge of its facing arc"
+    );
+    let face_origin = app.world.resource::<Gallery>().face_origin;
+    let toward = face_origin - ball_expected;
+    let facing = Vec3::new(toward.x, 0.0, toward.z).normalize();
+    assert!(
+        (ball_panel.rotation * Vec3::Z).dot(facing) > 0.999,
+        "the panel's left-right yaw faces the player's initial position"
     );
 
     app.world.resource_mut::<Aim>().head = Vec3::new(0.8, 1.35, 0.2);
@@ -410,6 +420,44 @@ fn the_info_panel_follows_the_hovered_exhibit() {
     assert_ne!(
         ball_panel.translation, device_panel.translation,
         "the panel is attached to the hovered exhibit rather than a fixed screen position"
+    );
+    assert_ne!(
+        ball_panel.rotation, device_panel.rotation,
+        "exhibits on opposite sides turn toward the player in opposite directions"
+    );
+}
+
+#[test]
+fn hover_panels_face_the_xr_origin_not_the_players_opening_head() {
+    let mut app = gallery_app();
+    app.world.resource_mut::<Aim>().head = Vec3::new(0.8, 1.35, 0.2);
+    open(&mut app.world);
+    world_hover(&mut app, GalleryItem::Ball(BallType::Standard));
+
+    let gallery = app.world.resource::<Gallery>();
+    let root = gallery.root.expect("the gallery root");
+    let root_pose = *app.world.get::<Transform>(root).expect("the gallery pose");
+    let origin = root_pose.translation + root_pose.rotation * gallery.face_origin;
+    assert!(
+        origin.length() < 1e-5,
+        "the facing target is the XR origin, not the offset opening head: {origin:?}"
+    );
+
+    let display = gallery
+        .displays
+        .iter()
+        .find(|display| display.item == GalleryItem::Ball(BallType::Standard))
+        .expect("the standard ball");
+    let at = info_position(display);
+    let toward = gallery.face_origin - at;
+    let facing = Vec3::new(toward.x, 0.0, toward.z).normalize();
+    let panel = *app
+        .world
+        .get::<Transform>(gallery.info_panel.expect("the info panel"))
+        .expect("the info panel pose");
+    assert!(
+        (panel.rotation * Vec3::Z).dot(facing) > 0.999,
+        "the panel's yaw is aligned with the XR origin"
     );
 }
 

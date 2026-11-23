@@ -28,7 +28,7 @@ pub(super) fn spawn(world: &mut World, root: Entity, tile: &SpriteTexture) -> (A
         super::super::block_ui::local(
             super::CANVAS,
             super::METERS,
-            draclyn::Vec2::new(x, 760.0),
+            draclyn::Vec2::new(x, 1250.0),
             0.08,
         )
     };
