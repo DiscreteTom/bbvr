@@ -89,7 +89,8 @@ axis rails. Its unlocked description is exactly
 
 Every unlock is announced after its milestone with the same centred,
 head-following HUD panel used by tutorial instructions. The panel holds for
-three seconds and says `BALL UNLOCKED` above the ball's name. Several unlocks
+three seconds and says `BALL UNLOCKED` above the ball's name, followed by
+`SWITCH BALLS IN THE GALLERY` / `可在展馆中切换小球`. Several unlocks
 that complete together are queued and read one after another.
 
 ## Guns

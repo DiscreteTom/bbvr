@@ -33,8 +33,9 @@ before it is used.
 ## Ending
 
 After the scrambler's volley returns, the container and both panels step aside
-and the completion HUD says `已完成所有教程 / 解锁新球：细石球` /
-`TUTORIAL COMPLETE / NEW BALL UNLOCKED: PEBBLE`. It holds for 3 s, then fades
+and the completion HUD says `已完成所有教程 / 解锁新球：细石球 / 可在展馆中切换小球` /
+`TUTORIAL COMPLETE / NEW BALL UNLOCKED: PEBBLE / SWITCH BALLS IN THE GALLERY`.
+It holds for 3 s, then fades
 out and the main menu returns. The completion is saved with the profile, so the
 Pebble stays unlocked after a restart.
 

@@ -15,7 +15,7 @@ use crate::game::{panel, tuning};
 const CANVAS: Vec2 = Vec2::new(1200.0, 180.0);
 const PANEL_METERS: Vec2 = Vec2::new(0.84, 0.126);
 const HUD_PANEL: Vec2 = Vec2::new(1200.0, 180.0);
-const HUD_TEXT: Vec2 = Vec2::new(1120.0, 106.0);
+const HUD_TEXT: Vec2 = Vec2::new(1120.0, 160.0);
 const FOLLOW_DISTANCE: f32 = 1.2;
 const TEXT_FONT: f32 = 44.0;
 

@@ -278,14 +278,19 @@ impl I18nKey<Language> for Key {
                 Zh => Cow::Borrowed("本步骤需要一次射击打碎所有方块"),
             },
             Key::TutorialComplete => match locale {
-                En => Cow::Borrowed("TUTORIAL COMPLETE\nNEW BALL UNLOCKED: PEBBLE"),
-                Zh => Cow::Borrowed("已完成所有教程\n解锁新球：细石球"),
+                En => Cow::Borrowed(
+                    "TUTORIAL COMPLETE\nNEW BALL UNLOCKED: PEBBLE\n\
+                     SWITCH BALLS IN THE GALLERY",
+                ),
+                Zh => Cow::Borrowed("已完成所有教程\n解锁新球：细石球\n可在展馆中切换小球"),
             },
             Key::BallUnlocked(item) => {
                 let name = Key::GalleryName(item).tr(locale);
                 match locale {
-                    En => Cow::Owned(format!("BALL UNLOCKED\n{name}")),
-                    Zh => Cow::Owned(format!("新球已解锁\n{name}")),
+                    En => Cow::Owned(format!(
+                        "BALL UNLOCKED\n{name}\nSWITCH BALLS IN THE GALLERY"
+                    )),
+                    Zh => Cow::Owned(format!("新球已解锁\n{name}\n可在展馆中切换小球")),
                 }
             }
             Key::RefusedOutside => match locale {
@@ -957,6 +962,21 @@ mod tests {
             Key::TutorialLaser.tr(Language::En),
             "THE LASER STRIKES EVERY BLOCK IN ITS PATH"
         );
+    }
+
+    #[test]
+    fn every_ball_unlock_hud_points_to_the_gallery() {
+        for locale in Language::ALL {
+            let tutorial = Key::TutorialComplete.tr(locale);
+            let unlocked =
+                Key::BallUnlocked(GalleryItem::Ball(crate::sim::BallType::Pebble)).tr(locale);
+            let gallery = match locale {
+                Language::En => "SWITCH BALLS IN THE GALLERY",
+                Language::Zh => "可在展馆中切换小球",
+            };
+            assert!(tutorial.contains(gallery), "{locale:?}: {tutorial}");
+            assert!(unlocked.contains(gallery), "{locale:?}: {unlocked}");
+        }
     }
 
     #[test]
