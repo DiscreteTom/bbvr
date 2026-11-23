@@ -336,6 +336,7 @@ Every block is the same material: what a block is, is its hit points.
 | Constant | Value |
 | --- | --- |
 | Where they stand | One run panel above the container and one operation panel below it. The run panel's bottom edge touches the top of the sphere circumscribing the cube; the operation panel's top edge touches the sphere's bottom. The sphere radius is 72.75 cm (`sqrt(3) × 42 cm` half-edge). They move and fade with the container, but their offset does not inherit the container's rotation |
+| Render group | Both panels use overlay order 50 with cleared depth: above world geometry such as the room floor and cube, below screen UI, menus and notices |
 | Rotation | Each panel's plane is rebuilt every frame from the camera position in the container's local space, with up kept on the world-space vertical, so rotating the container never carries the panels to the side or rolls the text |
 | Run panel canvas and size | 1960 × 320 logical pixels over 140 × 22.86 cm |
 | Operation panel canvas and size | 1260 × 240 logical pixels over 90 × 17.14 cm |

@@ -5,7 +5,9 @@ use crate::sim::save::RunSave;
 use crate::sim::tuning::{CONTAINER_CAPACITY, CUBE_HALF, INNER_MAX, INNER_MIN};
 use crate::sim::{BallType, Block, Entry, GameMode, Sim, State};
 use draclyn::ecs::prelude::ChildOf;
-use draclyn::{I18nKey, Quat, Transform, Translated, UiText};
+use draclyn::{
+    I18nKey, Quat, RenderGroup, RenderGroupDepth, Transform, Translated, UiPresenter, UiText,
+};
 
 fn world_with_sim(sim: Sim) -> (World, Entity, ContainerScore) {
     let mut world = World::new();
@@ -462,6 +464,30 @@ fn the_run_and_operation_panels_sit_opposite_each_other_on_the_container_sphere(
                 .dot(prompt_from_container.normalize())
                 < -0.999,
             "the operation prompt is below the container, opposite the run panel"
+        );
+    }
+}
+
+#[test]
+fn both_container_panels_draw_above_world_depth() {
+    let (world, _, panel) = world_with_score();
+
+    for root in [panel.hud_root, panel.prompt_root] {
+        let presenter = world
+            .get::<UiPresenter>(root)
+            .expect("a container panel presenter");
+        assert_eq!(
+            presenter.group,
+            RenderGroup::overlay(CONTAINER_PANEL_RENDER_ORDER)
+        );
+        assert_eq!(presenter.group.depth, RenderGroupDepth::Clear);
+        assert!(
+            presenter.group.order > RenderGroup::WORLD.order,
+            "the container interface draws above room geometry"
+        );
+        assert!(
+            presenter.group.order < RenderGroup::SCREEN_UI.order,
+            "screen UI and menus still draw over the container interface"
         );
     }
 }

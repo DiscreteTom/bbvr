@@ -6,8 +6,8 @@
 
 use draclyn::ecs::prelude::{ChildOf, Entity, World};
 use draclyn::{
-    LabelBuilder, PanelBuilder, ProgressBarBuilder, TextAlign, Transform, Translated, UiNode,
-    UiPresenter, UiText, Vec2, Vec3,
+    LabelBuilder, PanelBuilder, ProgressBarBuilder, RenderGroup, TextAlign, Transform, Translated,
+    UiNode, UiPresenter, UiText, Vec2, Vec3,
 };
 
 use crate::game::components::{Aim, CubePose, RigRefs};
@@ -196,7 +196,8 @@ fn spawn_panel(
 ) -> (Entity, Entity) {
     let root = world
         .spawn((
-            UiPresenter::panel(canvas, meters),
+            UiPresenter::panel(canvas, meters)
+                .render_group(RenderGroup::overlay(CONTAINER_PANEL_RENDER_ORDER)),
             Transform {
                 translation: at,
                 ..Default::default()

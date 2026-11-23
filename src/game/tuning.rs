@@ -137,6 +137,12 @@ pub const CONTAINER_HUD_METERS: Vec2 = Vec2::new(1.40, 0.228_571_43);
 pub const CONTAINER_PROMPT_CANVAS: Vec2 = Vec2::new(1260.0, 240.0);
 pub const CONTAINER_PROMPT_METERS: Vec2 = Vec2::new(0.90, 0.171_428_57);
 pub const CONTAINER_PANEL_RADIUS: f32 = crate::sim::tuning::CUBE_HALF * 1.732_050_8;
+/// Composition order for the run and operation panels.
+///
+/// Both panels clear world depth, so the room floor or the cube can never crop
+/// their lower edge. The order is above the world but below screen UI, leaving
+/// menus, notices and other interface overlays in front.
+pub const CONTAINER_PANEL_RENDER_ORDER: i32 = 50;
 pub const CONTAINER_HUD_READOUT_FONT: f32 = 60.0;
 pub const CONTAINER_HUD_READOUT_Y: f32 = 16.0;
 pub const CONTAINER_HUD_READOUT_HEIGHT: f32 = 94.0;

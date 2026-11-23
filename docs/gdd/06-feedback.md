@@ -349,6 +349,9 @@ the list of the runs it is measured by.
 - The panels' slate is 92% opaque in both views, so passthrough cannot soften
   the contrast around the glyphs. The run panel is compact enough to keep the
   five run values together; the controls get their own panel below the container.
+- Both panels draw in a cleared-depth overlay group above room and container
+  geometry. The floor can therefore never crop the operation panel's lower edge,
+  while screen-space menus and notices remain in front of both.
 - Every hit point taken off a block by a ball or a laser starts a small cube in
   that block's colour on the visible side of the cell. It tumbles, first scales
   up, then scales down and fades while flying to the run panel. Its lit PBR
