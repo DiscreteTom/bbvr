@@ -297,8 +297,8 @@ mod tests {
         );
         let mut children = QueryState::<&draclyn::ChildOf>::new(&mut world);
         assert!(
-            children.iter(&world).any(|child| child.0 == entity),
-            "the selected ball's model details come home with it"
+            !children.iter(&world).any(|child| child.0 == entity),
+            "the selected ball's pickup return is only its sphere"
         );
     }
 

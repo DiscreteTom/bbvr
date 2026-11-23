@@ -14,7 +14,7 @@ pub enum BallType {
     Standard,
     /// Tiny, so it threads gaps nothing else can.
     Pebble,
-    /// A wide, heavy ball marked like one of the title's BBVR blocks.
+    /// A wide, heavy ball.
     Bb,
     /// Fast, so rounds pass quickly and the flight is hard to follow.
     Dart,

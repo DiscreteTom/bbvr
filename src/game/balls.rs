@@ -29,7 +29,7 @@ use super::tuning::*;
 
 pub use model::spawn_recalled;
 pub use model::BallVisual;
-use model::{ball_mesh, dress_ball_model, scaled};
+use model::{ball_mesh, scaled};
 pub(crate) use model::{
     current_type, dim_interface_ball, equip_live, spawn_display, spawn_interface_ball,
 };
@@ -115,7 +115,6 @@ pub fn spawn(world: &mut World, id: u32, muzzle: Vec3, aim: Vec3, ball: BallType
             },
         ))
         .id();
-    dress_ball_model(world, entity, ball, false);
     world.resource_mut::<Balls>().live.push((id, entity));
     super::trails::attach(world, entity, super::tuning::ball_trail_color(ball));
     entity

@@ -62,7 +62,7 @@ weight and the description shown in the gallery.
 | Drift | Yellow | 50 mm | 1.2 m/s | 1.25 | Large, slow and easy to follow | Finish 1 arcade run |
 | Dart | Violet | 34 mm | 3.0 m/s | 0.70 | Small and fast; rounds resolve quickly | Reach round 30 in arcade mode |
 | BB | Brick blue | 98 mm | 1.6 m/s | 1.90 | Wide and very heavy; needs two-cell openings | Hidden: break every title block |
-| Draclyn | Black | 46 mm | 2.3 m/s | 0.90 | Black engine ball with cyan axis rails | Hidden: break the 3-HP engine block in the credits |
+| Draclyn | Black | 46 mm | 2.3 m/s | 0.90 | Black engine ball | Hidden: break the 3-HP engine block in the credits |
 
 The Pebble, Drift and Dart reveal their conditions in the gallery. The BB and
 Draclyn cases say that the condition is unknown; their clues are atmospheric
@@ -78,14 +78,10 @@ speed and trail are used by the menu and helper-screen balls, by future shots,
 by a ball already in flight when the selection changes, and by the recalled
 pickup's return flight.
 
-The Drift ball is a plain yellow sphere. It deliberately has no dark stripes:
-the yellow body is the whole model, including in the gallery, menu, recalled
-and pickup-return views.
-
-The BB ball is the title's brick blue rolled into a ball: two broad raised
-bands and four pale corner studs. The Draclyn ball is black with three cyan
-axis rails. Its unlocked description is exactly
-`【据说里面封印了一只狸猫】`.
+Every ball is one plain sphere in its catalogue colour. There are no stripes,
+bands, studs, rails or other extra blocks around any ball model, including in
+the gallery, menu, recalled and pickup-return views. The Draclyn ball's
+unlocked description is exactly `【据说里面封印了一只狸猫】`.
 
 Every unlock is announced after its milestone with the same centred,
 head-following HUD panel used by tutorial instructions. The panel holds for

@@ -99,10 +99,11 @@ run from `.55` for the Pebble to `1.90` for the BB ball.
 
 ### Appearance
 
-Purely cosmetic: the world model, material, colour, and the sound family of the
-impacts. A selected ball keeps that model in play, on the title and
-helper-screen menu ball, in the recalled return, and on a collected `+1`
-pickup's flight home.
+Purely cosmetic: the sphere's colour and size, the material, and the sound
+family of the impacts. Every catalogue ball is one unadorned sphere with no
+extra blocks, bands, rails or other decoration. A selected ball keeps that
+sphere in play, on the title and helper-screen menu ball, in the recalled
+return, and on a collected `+1` pickup's flight home.
 
 ## Design rules for the catalogue
 

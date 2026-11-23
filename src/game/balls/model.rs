@@ -1,10 +1,7 @@
 //! Ball models and the runtime switch between catalogue entries.
 
 use draclyn::ecs::prelude::{Component, Entity, World};
-use draclyn::{
-    despawn_recursive, Children, Collider3D, ColliderShape3D, Color, Mesh3D, PhysicsWorld3D,
-    Transform, Vec3,
-};
+use draclyn::{Collider3D, ColliderShape3D, Color, Mesh3D, PhysicsWorld3D, Transform, Vec3};
 
 use crate::sim::BallType;
 
@@ -15,10 +12,6 @@ use super::Balls;
 /// Which catalogue entry a ball's world model is showing.
 #[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BallVisual(pub BallType);
-
-/// The extra meshes that make one ball type's model distinct from the sphere.
-#[derive(Component, Clone, Copy, Debug)]
-struct BallDetail;
 
 /// The mesh a ball is drawn with: a sphere of the ball's own radius, so what
 /// the player sees is the body the physics world flies.
@@ -33,79 +26,6 @@ pub(super) fn ball_mesh(ball: BallType, radius: f32) -> Mesh3D {
     Mesh3D::sphere(radius, ball_color(ball))
         .single_sided()
         .emissive_color(ball_glow_color(ball))
-}
-
-/// Add the ball's own model details around its collision sphere.
-pub(super) fn dress_ball_model(world: &mut World, entity: Entity, ball: BallType, dimmed: bool) {
-    let radius = ball.diameter() * 0.5;
-    let accent = if dimmed {
-        recalled_ball_color(ball)
-    } else {
-        ball_glow_color(ball)
-    };
-    let mut part = |size: Vec3, translation: Vec3, color: Color| {
-        world
-            .spawn((
-                BallDetail,
-                Mesh3D::cuboid(size, color).single_sided(),
-                Transform {
-                    translation,
-                    ..Default::default()
-                },
-                draclyn::ChildOf(entity),
-            ))
-            .id()
-    };
-    match ball {
-        BallType::Standard | BallType::Pebble | BallType::Drift => {}
-        BallType::Dart => {
-            for side in [-1.0, 1.0] {
-                part(
-                    Vec3::new(radius * 0.18, radius * 0.7, radius * 1.8),
-                    Vec3::new(side * radius * 0.48, 0.0, radius * 0.55),
-                    accent,
-                );
-            }
-        }
-        BallType::Bb => {
-            // A brick-coloured ball wearing two broad raised bands and four
-            // corner studs: visibly the title's BBVR blocks rolled into a ball.
-            for z in [-0.34, 0.34] {
-                part(
-                    Vec3::new(radius * 2.12, radius * 0.12, radius * 0.30),
-                    Vec3::new(0.0, 0.0, radius * z),
-                    accent,
-                );
-            }
-            for x in [-0.43, 0.43] {
-                for y in [-0.43, 0.43] {
-                    part(
-                        Vec3::new(radius * 0.34, radius * 0.34, radius * 0.18),
-                        Vec3::new(radius * x, radius * y, 0.0),
-                        Color::rgb(0.92, 0.97, 1.0),
-                    );
-                }
-            }
-        }
-        BallType::Draclyn => {
-            for (size, at) in [
-                (
-                    Vec3::new(radius * 2.18, radius * 0.10, radius * 0.10),
-                    Vec3::ZERO,
-                ),
-                (
-                    Vec3::new(radius * 0.10, radius * 2.18, radius * 0.10),
-                    Vec3::ZERO,
-                ),
-                (
-                    Vec3::new(radius * 0.10, radius * 0.10, radius * 2.18),
-                    Vec3::ZERO,
-                ),
-            ] {
-                part(size, at, Color::rgb(0.18, 0.82, 1.0));
-            }
-        }
-    }
 }
 
 /// A recalled ball for the pickup's flight home: the current ball's full model,
@@ -133,7 +53,7 @@ fn spawn_model(world: &mut World, ball: BallType, at: Vec3, dimmed: bool) -> Ent
 /// Put one ball type's world model on `entity`, replacing the previous one.
 ///
 /// The ball body remains the same entity, so its pose, physics handle and trail
-/// survive a gallery selection. Only the sphere and the model details change.
+/// survive a gallery selection. Only the sphere's size and material change.
 fn set_model(world: &mut World, entity: Entity, ball: BallType, dimmed: bool) {
     let radius = ball.diameter() * 0.5;
     let mut mesh = ball_mesh(ball, radius);
@@ -142,27 +62,12 @@ fn set_model(world: &mut World, entity: Entity, ball: BallType, dimmed: bool) {
         mesh.emissive = scaled(ball_glow_color(ball), BALL_RECALL_DIM);
     }
 
-    let old_details = world
-        .get::<Children>(entity)
-        .map(|children| {
-            children
-                .iter()
-                .copied()
-                .filter(|child| world.get::<BallDetail>(*child).is_some())
-                .collect::<Vec<_>>()
-        })
-        .unwrap_or_default();
-    for detail in old_details {
-        despawn_recursive(world, detail);
-    }
-
     if let Some(mut current) = world.get_mut::<Mesh3D>(entity) {
         *current = mesh;
     } else {
         world.entity_mut(entity).insert(mesh);
     }
     world.entity_mut(entity).insert(BallVisual(ball));
-    dress_ball_model(world, entity, ball, dimmed);
 }
 
 /// The ball the game is currently using.

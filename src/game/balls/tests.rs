@@ -58,19 +58,38 @@ fn a_ball_that_comes_home_leaves_nothing_behind() {
 }
 
 #[test]
-fn the_yellow_drift_ball_is_only_its_coloured_sphere() {
+fn every_ball_model_is_only_its_coloured_sphere() {
     let mut world = World::new();
-    let radius = BallType::Drift.diameter() * 0.5;
-    let mesh = ball_mesh(BallType::Drift, radius);
-    assert_eq!(mesh.color, ball_color(BallType::Drift));
+    for ball in BallType::ALL {
+        let entity = spawn_display(&mut world, ball, Vec3::ZERO);
+        assert_eq!(
+            world.get::<Mesh3D>(entity).expect("the ball sphere").color,
+            ball_color(ball)
+        );
+        assert!(
+            world.get::<draclyn::Children>(entity).is_none(),
+            "{ball:?} has no decoration around its sphere"
+        );
 
-    let entity = world.spawn(mesh).id();
-    dress_ball_model(&mut world, entity, BallType::Drift, false);
+        dim_interface_ball(&mut world, entity, ball);
+        assert!(
+            world.get::<draclyn::Children>(entity).is_none(),
+            "{ball:?} does not grow decoration while recalled"
+        );
 
-    assert!(
-        world.get::<draclyn::Children>(entity).is_none(),
-        "the yellow ball has no dark stripes or other model details"
-    );
+        let recalled = spawn_recalled(&mut world, ball, Vec3::ZERO);
+        assert_eq!(
+            world
+                .get::<Mesh3D>(recalled)
+                .expect("the recalled sphere")
+                .color,
+            recalled_ball_color(ball)
+        );
+        assert!(
+            world.get::<draclyn::Children>(recalled).is_none(),
+            "{ball:?}'s pickup return is only its sphere"
+        );
+    }
 }
 
 #[test]
