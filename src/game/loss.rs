@@ -17,6 +17,11 @@ pub struct Loss {
 
 /// Begin the arcade failure sequence.
 pub(crate) fn begin(world: &mut World) {
+    // The lost round's scatter can emit a growth event just before its
+    // RoundEnded event, but there is no next field to grow into. Leaving that
+    // animation active freezes it with the failing run and blocks the summary's
+    // unlock HUD until another round starts.
+    super::growth::clear(world);
     flow::set(world, Run::Failing);
     world.insert_resource(Loss::default());
     super::audio::play_loss(world);
@@ -50,11 +55,13 @@ pub fn update(world: &mut World, dt: f32) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use draclyn::{Camera, Time, Transform, UiEvents, UiPointers, Vec3};
+    use draclyn::ecs::prelude::QueryState;
+    use draclyn::{Camera, I18nKey, Time, Transform, UiEvents, UiPointers, UiText, Vec3};
 
     use crate::game::components::{CubePose, Game};
+    use crate::game::i18n::{self, Key};
     use crate::game::meta::Meta;
-    use crate::sim::{Sim, State};
+    use crate::sim::{BallType, GalleryItem, Sim, State};
 
     fn failed_world() -> World {
         let mut world = World::new();
@@ -141,6 +148,43 @@ mod tests {
             crate::game::fade::panel_alpha(&world),
             0.0,
             "and the new summary starts its own fade-in from nothing"
+        );
+    }
+
+    #[test]
+    fn losing_the_run_cancels_the_final_scatters_growth() {
+        let mut world = failed_world();
+        crate::game::growth::begin(&mut world, vec![(4, 4, 4)]);
+        assert!(crate::game::growth::animating(&world));
+
+        begin(&mut world);
+
+        assert!(
+            !crate::game::growth::animating(&world),
+            "the summary must not inherit a frozen growth animation"
+        );
+    }
+
+    #[test]
+    fn the_first_arcade_summary_presents_the_drift_unlock() {
+        let mut world = failed_world();
+        crate::game::growth::begin(&mut world, vec![(4, 4, 4)]);
+        begin(&mut world);
+        flow::set(&mut world, Run::Over);
+        world.insert_resource(crate::game::notice::NoticeHud::default());
+
+        let newly = world.resource_mut::<Meta>().profile.enter_arcade_summary();
+        crate::game::notice::announce_unlocks(&mut world, &newly);
+        crate::game::notice::update(&mut world, 0.0);
+
+        let expected =
+            Key::BallUnlocked(GalleryItem::Ball(BallType::Drift)).tr(i18n::language_of(&world));
+        let mut texts = QueryState::<&UiText>::new(&mut world);
+        assert!(
+            texts
+                .iter(&world)
+                .any(|text| text.content == expected.as_ref()),
+            "the Drift HUD is on screen at the first arcade summary"
         );
     }
 }

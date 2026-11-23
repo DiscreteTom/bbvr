@@ -128,7 +128,8 @@ as long as their volley keeps clearing what the rounds scatter.
   container that filled cannot be picked back up.
 - The loss is shown as the cube stopping, not as a punishment. Shooting stops,
   the light drops, one failure sound plays while the final board holds, and the
-  container then fades out before the summary fades in.
+  container then fades out before the summary fades in. The final scatter does
+  not leave a growth animation running: no next field will follow it.
 - The summary leads with the score, then the rounds played and the biggest
   single-round damage, and sets the run against the machine's leaderboard. The
   player should leave with a measurement, not a verdict. The first arcade
