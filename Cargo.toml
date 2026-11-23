@@ -11,6 +11,9 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 default = []
+# Steam PC VR release build: keep the OpenXR desktop path and add the
+# Steamworks lifecycle (init, callback pump and shutdown).
+steam-pcvr = ["draclyn/steam"]
 
 [dependencies]
 # The engine is referenced by local path. Its default features stay on; the
@@ -37,9 +40,7 @@ log = "0.4"
 env_logger = "0.11"
 
 [[bin]]
-# Named apart from the library so the two targets do not fight over an output
-# file name (cargo warns today and may refuse later).
-name = "bbvr-desktop"
+name = "bbvr"
 path = "src/main.rs"
 
 [profile.release]

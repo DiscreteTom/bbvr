@@ -18,6 +18,21 @@ pub mod sim;
 pub use game::build_game;
 pub use sim::Sim;
 
+/// The App ID the `steam-pcvr` build passes to Steamworks.
+#[cfg(feature = "steam-pcvr")]
+pub const STEAM_APP_ID: u32 = 4_280_590;
+
+/// Install the Steamworks lifecycle into a `steam-pcvr` app.
+///
+/// The module initializes Steam before the game builds, pumps callbacks once
+/// per frame and shuts Steam down with the app. A run without Steam remains
+/// playable and publishes `SteamState::Unavailable`.
+#[cfg(feature = "steam-pcvr")]
+pub fn install_steam(app: &mut draclyn::App) {
+    app.insert_resource(draclyn::SteamConfig::new(STEAM_APP_ID));
+    app.add_module(draclyn::SteamModule);
+}
+
 /// The game's engine configuration, shared by the PC and device entries so
 /// presentation settings cannot drift between them.
 pub fn game_config() -> draclyn::GameConfig {
@@ -47,6 +62,23 @@ draclyn::xr_android_main!(
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "steam-pcvr")]
+    #[test]
+    fn steam_pcvr_installs_the_steamworks_lifecycle() {
+        let mut app = draclyn::App::new_frame_loop();
+        super::install_steam(&mut app);
+
+        let config = app
+            .world
+            .get_resource::<draclyn::SteamConfig>()
+            .expect("the Steam build inserts its App ID config");
+        assert_eq!(config.app_id, Some(super::STEAM_APP_ID));
+        assert!(
+            app.world.get_resource::<draclyn::SteamState>().is_some(),
+            "SteamModule publishes whether Steam initialized"
+        );
+    }
+
     #[test]
     fn every_platform_is_headset_only() {
         let config = super::game_config();
