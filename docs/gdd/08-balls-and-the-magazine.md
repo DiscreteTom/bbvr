@@ -35,7 +35,7 @@ much damage it does, and nothing changes the magazine.
 
 There is no shop and no currency: the player earns catalogued balls by finishing
 the tutorial, finishing an arcade run, reaching round 30, breaking the title or
-striking the engine name in the credits. The gallery holds the full catalogue
+breaking the 3-HP engine block in the credits. The gallery holds the full catalogue
 and the equip choice; there is still only one ball equipped for a run.
 
 The starting white ball is 42 mm at 1.8 m/s. The catalogue adds a 26 mm Pebble,

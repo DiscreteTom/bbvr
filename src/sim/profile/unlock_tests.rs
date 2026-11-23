@@ -70,21 +70,19 @@ fn the_title_unlocks_the_bb_ball_and_draclyn_gun() {
 }
 
 #[test]
-fn three_strikes_on_the_engine_name_unlock_the_draclyn_ball() {
+fn breaking_the_credits_engine_block_unlocks_the_draclyn_ball() {
     let mut profile = Profile::new();
 
-    assert!(profile.click_credits_engine().is_empty());
-    assert!(profile.click_credits_engine().is_empty());
     assert!(!profile.ball_unlocked(BallType::Draclyn));
 
     assert_eq!(
-        profile.click_credits_engine(),
+        profile.unlock_draclyn_credits(),
         vec![BallType::Draclyn],
-        "the third strike opens the hidden engine ball"
+        "the shattered engine block opens the hidden ball"
     );
     assert!(profile.ball_unlocked(BallType::Draclyn));
     assert!(
-        profile.click_credits_engine().is_empty(),
+        profile.unlock_draclyn_credits().is_empty(),
         "the hidden condition is permanent"
     );
 }

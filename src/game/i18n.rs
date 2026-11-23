@@ -128,7 +128,7 @@ pub enum Key {
     HelpBody,
     Credits,
     CreditsBody,
-    CreditsEngine,
+    CreditsEngineLine,
     Quit,
     /// The way out of the settings, the help and the credits.
     Back,
@@ -636,18 +636,16 @@ impl I18nKey<Language> for Key {
             Key::CreditsBody => match locale {
                 En => Cow::Borrowed(
                     "DESIGN, CODE AND SOUND\nDISCRETETOM\n\n\
-                     BGM SHANGHAI NIGHTS\nGENERATED WITH MINIMAX MUSIC-3.0 (AI)\n\n\
-                     BUILT ON THE",
+                     BGM SHANGHAI NIGHTS\nGENERATED WITH MINIMAX MUSIC-3.0 (AI)",
                 ),
                 Zh => Cow::Borrowed(
                     "设计、程序与音效\nDISCRETETOM\n\n\
-                     背景音乐 SHANGHAI NIGHTS\n由 MINIMAX MUSIC-3.0 生成（AI）\n\n\
-                     基于",
+                     背景音乐 SHANGHAI NIGHTS\n由 MINIMAX MUSIC-3.0 生成（AI）",
                 ),
             },
-            Key::CreditsEngine => match locale {
-                En => Cow::Borrowed("DRACLYN ENGINE"),
-                Zh => Cow::Borrowed("DRACLYN 引擎"),
+            Key::CreditsEngineLine => match locale {
+                En => Cow::Borrowed("BUILT ON THE DRACLYN ENGINE"),
+                Zh => Cow::Borrowed("基于 DRACLYN 引擎构建"),
             },
             Key::Quit => match locale {
                 En => Cow::Borrowed("QUIT"),
@@ -855,7 +853,7 @@ mod tests {
         Key::HelpBody,
         Key::Credits,
         Key::CreditsBody,
-        Key::CreditsEngine,
+        Key::CreditsEngineLine,
         Key::Quit,
         Key::Back,
         Key::BackToMenu,

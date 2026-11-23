@@ -1,7 +1,7 @@
 //! The short head-following HUD for ball unlocks and save actions.
 //!
 //! Milestones can complete at very different moments: the end of a run, round
-//! thirty, the title's last block, or the third strike on the engine name in the
+//! thirty, the title's last block, or the third hit on the engine block in the
 //! credits. Clear save and reset settings join the same queue. Every notice
 //! wears the tutorial's own instruction panel, so it reads the same wherever
 //! the player found it.

@@ -62,7 +62,7 @@ weight and the description shown in the gallery.
 | Drift | Yellow | 50 mm | 1.2 m/s | 1.25 | Large, slow and easy to follow | Finish 1 arcade run |
 | Dart | Violet | 34 mm | 3.0 m/s | 0.70 | Small and fast; rounds resolve quickly | Reach round 30 in arcade mode |
 | BB | Brick blue | 98 mm | 1.6 m/s | 1.90 | Wide and very heavy; needs two-cell openings | Hidden: break every title block |
-| Draclyn | Black | 46 mm | 2.3 m/s | 0.90 | Black engine ball with cyan axis rails | Hidden: strike the engine name three times |
+| Draclyn | Black | 46 mm | 2.3 m/s | 0.90 | Black engine ball with cyan axis rails | Hidden: break the 3-HP engine block in the credits |
 
 The Pebble, Drift and Dart reveal their conditions in the gallery. The BB and
 Draclyn cases say that the condition is unknown; their clues are atmospheric
@@ -148,12 +148,18 @@ The first launch has only the guaranteed `+1` pickup.
 
 ## The engine signature
 
-- The credits carry a clickable `DRACLYN ENGINE` cube under the credit lines,
-  using the same one-hit-point menu control as every other screen.
-- The menu ball must strike it three times. The count is saved after every
-  strike, so it survives closing the credits or restarting the app.
-- The third strike permanently unlocks the black Draclyn ball and raises the
-  standard unlock HUD.
+- The credits are split left and right. The left paragraph carries the author
+  and music credits; the right paragraph is the separate engine credit
+  `BUILT ON THE DRACLYN ENGINE` / `基于 DRACLYN 引擎构建`.
+- While the Draclyn ball is locked, a teal 3-HP cube sits beside the right-hand
+  engine paragraph. Its
+  three player-facing numbers start at `3`, then read `2` and `1` after the
+  first two menu-ball hits. Those hits do not shatter it.
+- The third hit plays the normal break effect, removes the cube and permanently
+  unlocks the black Draclyn ball with the standard unlock HUD.
+- Once unlocked, the block does not return when the credits are reopened; the
+  engine attribution text remains.
+- The return cube is centered on the bottom edge below both columns.
 
 ## The golden mystery ball
 

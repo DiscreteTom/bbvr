@@ -26,6 +26,14 @@ pub use buttons::{
 #[derive(Component, Clone, Copy, Debug)]
 pub struct BlockButton(pub CubeVisual);
 
+/// Hit points on a control that takes more than one strike.
+///
+/// Ordinary menu controls omit this component and are destroyed by their first
+/// hit. A multi-hit control owns its count and updates it when its screen
+/// consumes the press.
+#[derive(Component, Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ControlHits(pub u8);
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Phase {
     Flying,
@@ -139,6 +147,17 @@ pub fn number_tile() -> SpriteTexture {
     crate::game::digits::menu_tile()
 }
 
+/// Set a control's remaining hit points and write the same number on its three
+/// visible faces.
+pub fn set_control_hits(world: &mut World, button: Button, hits: u8, tile: &SpriteTexture) {
+    world.entity_mut(button.cube).insert(ControlHits(hits));
+    for number in button.hp {
+        if let Some(mut mesh) = world.get_mut::<draclyn::Mesh3D>(number) {
+            mesh.texture = Some(tile.clone());
+        }
+    }
+}
+
 /// Move the interface ball, select a cube, and fire when the trigger goes down.
 pub fn update(world: &mut World, dt: f32) {
     if world.get_resource::<BlockUi>().is_none() {
@@ -164,8 +183,14 @@ pub fn update(world: &mut World, dt: f32) {
                         ^ shot.position.x.to_bits().rotate_left(7)
                         ^ shot.position.y.to_bits().rotate_left(13)
                         ^ shot.position.z.to_bits().rotate_left(19);
-                    super::feedback::impact(world, at, true);
-                    super::break_fx::start_at(world, None, at, seed);
+                    let destroyed = world
+                        .get::<ControlHits>(cube)
+                        .map(|hits| hits.0 <= 1)
+                        .unwrap_or(true);
+                    super::feedback::impact(world, at, destroyed);
+                    if destroyed {
+                        super::break_fx::start_at(world, None, at, seed);
+                    }
                     begin_return(&mut shot, at);
                     super::balls::dim_interface_ball(world, shot.entity, shot.ball);
                     world.resource_mut::<BlockUi>().pressed = Some(cube);

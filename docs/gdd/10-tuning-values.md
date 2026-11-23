@@ -383,7 +383,9 @@ Every block is the same material: what a block is, is its hit points.
 | Gallery back | The back cube is centered below the three-row grid |
 | Notice HUD | Uses the tutorial/arcade briefing panel: 1200 × 180 canvas over 0.84 × 0.126 m, followed at 1.2 m, 44 px centred text, held 3 s. It draws in overlay group 60 and does not replace or fade the screen underneath. Ball unlocks, `SAVE CLEARED` / `存档已清空` and `SETTINGS RESET` / `设置已重置` share one queue |
 | Title letters | The mode-selection screen's `BBVR` is built from white cubes at the normal 6.72 cm run-block size, with 6 mm gaps; each block can be struck by the menu ball. Arcade and endless action screens have no title blocks |
-| Credits engine | A `DRACLYN ENGINE` one-hit-point cube at canvas `(800, 590)` on the 1600 × 900 credits panel. Three menu-ball strikes save and unlock the Draclyn ball |
+| Credits columns | On the 1600 × 900 panel, author/music copy occupies `(80, 180)`–`(760, 580)`. A 2 px divider runs at x = 805 from y = 170 to 610. The separate engine line occupies `(850, 280)`–`(1350, 400)` |
+| Credits engine block | While Draclyn is locked, a teal 3-HP cube at canvas `(1460, 340)` reads `3`, `2`, `1` across three hits. The third hit breaks and removes it and unlocks the Draclyn ball; it never appears again once unlocked. The engine line remains in both cases |
+| Credits back | A centered one-hit-point return cube at canvas `(800, 790)` |
 | Title instruction | Localized `- trigger hint -`, on a 900 × 100 canvas over 64 × 7.1 cm at 44 px. On mode selection its centre is 6.4 cm below the title's bottom edge; on action screens it is 11 cm above the compact grid. One 1.8 s pulse starts fully transparent for 0.3 s, eases up for 0.35 s, holds at 100% for 0.8 s, then eases down for 0.35 s |
 | Main-menu spacing | Menu cubes use 48 cm horizontal and 22 cm vertical spacing, shifted 8 cm down beneath the enlarged title on mode selection. Mode action screens use the same spacing without the title gap and sit 10 cm higher in the space it leaves; their *back* cube drops another 12 cm below the action row |
 

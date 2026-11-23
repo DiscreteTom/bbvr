@@ -46,7 +46,7 @@ pub struct Profile {
     pub tutorial_completed: bool,
     /// Whether the player has broken every block in the title's `BBVR`.
     pub title_cleared: bool,
-    /// Strikes landed on the engine name in the credits.
+    /// Whether the credits' three-hit engine block has been broken.
     pub draclyn_clicks: u8,
     pub selected_ball: BallType,
     pub selected_gun: GunType,
@@ -168,13 +168,10 @@ impl Profile {
         self.newly_unlocked(before)
     }
 
-    /// Strike the engine's name in the credits once.
-    pub fn click_credits_engine(&mut self) -> Vec<BallType> {
+    /// The credits' three-hit engine block fell.
+    pub fn unlock_draclyn_credits(&mut self) -> Vec<BallType> {
         let before = self.unlock_state();
-        self.draclyn_clicks = self
-            .draclyn_clicks
-            .saturating_add(1)
-            .min(DRACLYN_CREDITS_CLICKS);
+        self.draclyn_clicks = DRACLYN_CREDITS_CLICKS;
         self.newly_unlocked(before)
     }
 
@@ -398,9 +395,7 @@ mod tests {
         profile.complete_tutorial();
         profile.reach_arcade_round(DART_ROUNDS);
         profile.unlock_title_content();
-        profile.click_credits_engine();
-        profile.click_credits_engine();
-        profile.click_credits_engine();
+        profile.unlock_draclyn_credits();
         profile.selected_ball = BallType::Draclyn;
         profile.selected_gun = GunType::Draclyn;
         profile.laser_enabled = false;
