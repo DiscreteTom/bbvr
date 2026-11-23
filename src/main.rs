@@ -9,11 +9,10 @@ fn main() -> draclyn::AppExit {
     let _ = env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"))
         .try_init();
 
-    // PC XR presents through OpenXR. The game has no desktop preview or
-    // keyboard/mouse stand-in; a PC OpenXR runtime supplies the head and hands.
+    // PC XR presents through OpenXR. The desktop window mirrors the rendered
+    // view; the OpenXR runtime still supplies the head and hands.
     let mut app = draclyn::AppBuilder::new()
         .game_config(bbvr::game_config())
-        .without_window()
         .build_xr_with(|app| {
             #[cfg(feature = "steam-pcvr")]
             bbvr::install_steam(app);
