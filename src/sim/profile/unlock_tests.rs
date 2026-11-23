@@ -23,9 +23,23 @@ fn each_known_ball_waits_for_its_own_milestone() {
         "the same milestone does not unlock it twice"
     );
 
-    profile.bank(100, 1);
+    assert_eq!(
+        profile.bank(100, 1),
+        Vec::<BallType>::new(),
+        "a finished arcade run does not unlock the Drift until its results screen opens"
+    );
     assert_eq!(profile.arcade_finishes, 1);
+    assert!(!profile.ball_unlocked(BallType::Drift));
+    assert_eq!(
+        profile.enter_arcade_summary(),
+        vec![BallType::Drift],
+        "entering the first arcade results screen unlocks the Drift"
+    );
     assert!(profile.ball_unlocked(BallType::Drift));
+    assert!(
+        profile.enter_arcade_summary().is_empty(),
+        "later results screens do not announce the Drift again"
+    );
     assert!(profile.laser_unlocked());
     assert!(profile.laser_enabled);
     assert!(!profile.scrambler_unlocked());

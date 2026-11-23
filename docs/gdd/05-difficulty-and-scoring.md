@@ -130,7 +130,8 @@ as long as their volley keeps clearing what the rounds scatter.
   container then fades out before the summary fades in.
 - The summary leads with the score, then the rounds played and the biggest
   single-round damage, and sets the run against the machine's leaderboard. The
-  player should leave with a measurement, not a verdict.
+  player should leave with a measurement, not a verdict. The first arcade
+  results screen unlocks the Drift ball.
 - Time from loss to the start of a new run: under six seconds, including the
   three-second arcade objective.
 

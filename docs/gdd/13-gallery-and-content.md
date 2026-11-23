@@ -59,7 +59,7 @@ weight and the description shown in the gallery.
 | --- | --- | --- | --- | --- | --- | --- |
 | White | White | 42 mm | 1.8 m/s | 1.00 | The balanced default ball | Available from the first launch |
 | Pebble | Green | 26 mm | 2.0 m/s | 0.55 | Small enough to thread one-cell gaps | Complete the tutorial |
-| Drift | Yellow | 50 mm | 1.2 m/s | 1.25 | Large, slow and easy to follow | Finish 1 arcade run |
+| Drift | Yellow | 50 mm | 1.2 m/s | 1.25 | Large, slow and easy to follow | Enter an arcade results screen for the first time |
 | Dart | Violet | 34 mm | 3.0 m/s | 0.70 | Small and fast; rounds resolve quickly | Reach round 30 in arcade mode |
 | BB | Brick blue | 98 mm | 1.6 m/s | 1.90 | Wide and very heavy; needs two-cell openings | Hidden: break every title block |
 | Draclyn | Black | 46 mm | 2.3 m/s | 0.90 | Black engine ball | Hidden: break the 3-HP engine block in the credits |

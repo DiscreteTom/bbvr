@@ -474,7 +474,7 @@ fn locked_items_show_a_lock_and_their_own_secret_description() {
 
     world_hover(&mut app, GalleryItem::Ball(BallType::Drift));
     let text = &app.world.get::<draclyn::UiText>(info).unwrap().content;
-    assert!(text.contains("COMPLETE 1 ARCADE RUN"), "{text}");
+    assert!(text.contains("REACH AN ARCADE RESULTS SCREEN"), "{text}");
 
     world_hover(&mut app, GalleryItem::Ball(BallType::Dart));
     let text = &app.world.get::<draclyn::UiText>(info).unwrap().content;

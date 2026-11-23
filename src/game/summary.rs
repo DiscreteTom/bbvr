@@ -65,7 +65,8 @@ pub fn on_run_lost(world: &mut World) {
     };
     let newly = {
         let mut meta = world.resource_mut::<Meta>();
-        let newly = meta.profile.bank(score, best_round);
+        let mut newly = meta.profile.bank(score, best_round);
+        newly.extend(meta.profile.enter_arcade_summary());
         meta.dirty = true;
         newly
     };

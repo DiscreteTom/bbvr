@@ -118,6 +118,18 @@ fn a_finished_run_is_banked_and_shown_on_the_leaderboard() {
         vec![4137],
         "the run went on the board"
     );
+    assert!(
+        world
+            .resource::<Meta>()
+            .profile
+            .ball_unlocked(crate::sim::BallType::Drift),
+        "the first arcade results screen unlocks the Drift ball"
+    );
+    assert_eq!(
+        world.resource::<crate::game::notice::NoticeHud>().queued(),
+        1,
+        "the Drift unlock is queued for the results screen"
+    );
     let mut query = QueryState::<&draclyn::UiText>::new(&mut world);
     let shown: Vec<String> = query
         .iter(&world)

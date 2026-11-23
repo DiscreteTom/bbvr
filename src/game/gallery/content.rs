@@ -97,7 +97,7 @@ fn status(profile: &Profile, item: GalleryItem) -> Key {
     if !unlocked(profile, item) {
         return match item {
             GalleryItem::Ball(BallType::Pebble) => Key::GalleryUnlockTutorial,
-            GalleryItem::Ball(BallType::Drift) => Key::GalleryUnlockAfterFinishes { finishes: 1 },
+            GalleryItem::Ball(BallType::Drift) => Key::GalleryUnlockArcadeSummary,
             GalleryItem::Ball(BallType::Dart) => Key::GalleryUnlockAfterRounds { rounds: 30 },
             GalleryItem::Ball(BallType::Bb | BallType::Draclyn) => Key::GalleryUnknown,
             GalleryItem::Gun(GunType::Draclyn) => Key::GalleryUnlockTitle,

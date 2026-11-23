@@ -116,6 +116,7 @@ pub enum Key {
         finishes: u32,
     },
     GalleryUnlockTutorial,
+    GalleryUnlockArcadeSummary,
     GalleryUnlockAfterRounds {
         rounds: u32,
     },
@@ -586,6 +587,10 @@ impl I18nKey<Language> for Key {
                 En => Cow::Borrowed("COMPLETE THE TUTORIAL TO UNLOCK"),
                 Zh => Cow::Borrowed("完成教程后解锁"),
             },
+            Key::GalleryUnlockArcadeSummary => match locale {
+                En => Cow::Borrowed("REACH AN ARCADE RESULTS SCREEN TO UNLOCK"),
+                Zh => Cow::Borrowed("首次进入街机模式结算页面时解锁"),
+            },
             Key::GalleryUnlockAfterRounds { rounds } => match locale {
                 En => Cow::Owned(format!("REACH ROUND {rounds} IN ARCADE MODE")),
                 Zh => Cow::Owned(format!("街机模式达到第 {rounds} 回合后解锁")),
@@ -767,7 +772,7 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 105] = [
+    const ALL: [Key; 106] = [
         Key::Controls,
         Key::ContainerFill,
         Key::Readout { round: 3, secs: 83 },
@@ -848,6 +853,7 @@ mod tests {
         Key::GalleryLockedDescription(GalleryItem::Device(crate::sim::DeviceKind::Golden)),
         Key::GalleryUnlockAfterFinishes { finishes: 2 },
         Key::GalleryUnlockTutorial,
+        Key::GalleryUnlockArcadeSummary,
         Key::GalleryUnlockAfterRounds { rounds: 30 },
         Key::GalleryUnlockTitle,
         Key::GalleryFuture,

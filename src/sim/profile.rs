@@ -17,8 +17,7 @@ pub const PROFILE_KEY: &str = "profile.txt";
 /// high to low, at most this many of them: one board, kept on the machine.
 pub const LEADERBOARD_ENTRIES: usize = 10;
 
-/// The arcade finish and round milestones the visible ball conditions use.
-pub const DRIFT_FINISHES: u32 = 1;
+/// The round milestone the visible ball conditions use.
 pub const DART_ROUNDS: u32 = 30;
 /// Arcade finishes required to unlock the laser and scrambler.
 pub const LASER_FINISHES: u32 = 1;
@@ -40,6 +39,9 @@ pub struct Profile {
     pub leaderboard: Vec<u64>,
     /// Finished arcade runs. It drives content unlocks.
     pub arcade_finishes: u32,
+    /// Whether the player has entered an arcade results screen. This is the
+    /// Drift ball's unlock moment.
+    pub arcade_summary_seen: bool,
     /// The highest round number an arcade run has reached.
     pub best_arcade_round: u32,
     /// Whether the staged tutorial has been completed.
@@ -65,6 +67,7 @@ impl Default for Profile {
             best_round_damage: 0,
             leaderboard: Vec::new(),
             arcade_finishes: 0,
+            arcade_summary_seen: false,
             best_arcade_round: 0,
             tutorial_completed: false,
             title_cleared: false,
@@ -107,7 +110,7 @@ impl Profile {
         match ball {
             BallType::Standard => true,
             BallType::Pebble => self.tutorial_completed,
-            BallType::Drift => self.arcade_finishes >= DRIFT_FINISHES,
+            BallType::Drift => self.arcade_summary_seen,
             BallType::Dart => self.best_arcade_round >= DART_ROUNDS,
             BallType::Bb => self.title_cleared,
             BallType::Draclyn => self.draclyn_clicks >= DRACLYN_CREDITS_CLICKS,
@@ -168,6 +171,14 @@ impl Profile {
         self.newly_unlocked(before)
     }
 
+    /// The player has entered an arcade run's results screen. Returns the ball
+    /// unlocked by the first visit.
+    pub fn enter_arcade_summary(&mut self) -> Vec<BallType> {
+        let before = self.unlock_state();
+        self.arcade_summary_seen = true;
+        self.newly_unlocked(before)
+    }
+
     /// The credits' three-hit engine block fell.
     pub fn unlock_draclyn_credits(&mut self) -> Vec<BallType> {
         let before = self.unlock_state();
@@ -220,10 +231,11 @@ impl Profile {
 
     pub fn to_text(&self) -> String {
         let mut text = format!(
-            "best_score={}\nbest_round_damage={}\narcade_finishes={}\nbest_arcade_round={}\ntutorial_completed={}\ntitle_cleared={}\ndraclyn_clicks={}\nselected_ball={}\nselected_gun={}\nlaser_enabled={}\nscrambler_enabled={}\n",
+            "best_score={}\nbest_round_damage={}\narcade_finishes={}\narcade_summary_seen={}\nbest_arcade_round={}\ntutorial_completed={}\ntitle_cleared={}\ndraclyn_clicks={}\nselected_ball={}\nselected_gun={}\nlaser_enabled={}\nscrambler_enabled={}\n",
             self.best_score,
             self.best_round_damage,
             self.arcade_finishes,
+            self.arcade_summary_seen as u8,
             self.best_arcade_round,
             self.tutorial_completed as u8,
             self.title_cleared as u8,
@@ -245,6 +257,7 @@ impl Profile {
     pub fn from_text(text: &str) -> Self {
         let mut profile = Profile::new();
         let mut finishes_seen = false;
+        let mut arcade_summary_seen = false;
         let mut laser_switch_seen = false;
         let mut scrambler_switch_seen = false;
         for line in text.lines() {
@@ -258,6 +271,10 @@ impl Profile {
                 "arcade_finishes" => {
                     finishes_seen = true;
                     profile.arcade_finishes = value.parse().unwrap_or(0);
+                }
+                "arcade_summary_seen" => {
+                    arcade_summary_seen = true;
+                    profile.arcade_summary_seen = value != "0";
                 }
                 "best_arcade_round" => {
                     profile.best_arcade_round = value.parse().unwrap_or(0);
@@ -300,6 +317,10 @@ impl Profile {
             // A profile from before unlock tracking has one recorded finish per
             // board entry.
             profile.arcade_finishes = profile.leaderboard.len() as u32;
+        }
+        if !arcade_summary_seen && profile.arcade_finishes > 0 {
+            // Every arcade finish in older saves reached the results screen.
+            profile.arcade_summary_seen = true;
         }
         if !laser_switch_seen && profile.laser_unlocked() {
             profile.laser_enabled = true;
@@ -443,6 +464,10 @@ mod tests {
         let profile = Profile::from_text("leaderboard=2400\nleaderboard=1800\nlaser_enabled=0\n");
 
         assert_eq!(profile.arcade_finishes, 2);
+        assert!(
+            profile.arcade_summary_seen,
+            "an older finished arcade run reached a results screen"
+        );
         assert!(profile.ball_unlocked(BallType::Drift));
         assert!(
             !profile.ball_unlocked(BallType::Pebble),
