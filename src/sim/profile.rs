@@ -17,8 +17,11 @@ pub const PROFILE_KEY: &str = "profile.txt";
 /// high to low, at most this many of them: one board, kept on the machine.
 pub const LEADERBOARD_ENTRIES: usize = 10;
 
-/// The round milestone the visible ball conditions use.
-pub const DART_ROUNDS: u32 = 30;
+/// The endless-mode round that unlocks the Dart ball.
+pub const DART_ENDLESS_ROUNDS: u32 = 50;
+/// Before this change Dart unlocked at arcade round 30. Old saves at or past
+/// that round keep the ball they already earned.
+const LEGACY_DART_ARCADE_ROUNDS: u32 = 30;
 /// Arcade finishes required to unlock the laser and scrambler.
 pub const LASER_FINISHES: u32 = 1;
 pub const SCRAMBLER_FINISHES: u32 = 2;
@@ -44,6 +47,8 @@ pub struct Profile {
     pub arcade_summary_seen: bool,
     /// The highest round number an arcade run has reached.
     pub best_arcade_round: u32,
+    /// The highest round number an endless run has reached.
+    pub best_endless_round: u32,
     /// Whether the staged tutorial has been completed.
     pub tutorial_completed: bool,
     /// Whether the player has broken every block in the title's `BBVR`.
@@ -69,6 +74,7 @@ impl Default for Profile {
             arcade_finishes: 0,
             arcade_summary_seen: false,
             best_arcade_round: 0,
+            best_endless_round: 0,
             tutorial_completed: false,
             title_cleared: false,
             draclyn_clicks: 0,
@@ -111,7 +117,7 @@ impl Profile {
             BallType::Standard => true,
             BallType::Pebble => self.tutorial_completed,
             BallType::Drift => self.arcade_summary_seen,
-            BallType::Dart => self.best_arcade_round >= DART_ROUNDS,
+            BallType::Dart => self.best_endless_round >= DART_ENDLESS_ROUNDS,
             BallType::Bb => self.title_cleared,
             BallType::Draclyn => self.draclyn_clicks >= DRACLYN_CREDITS_CLICKS,
         }
@@ -168,6 +174,13 @@ impl Profile {
     pub fn reach_arcade_round(&mut self, round: u32) -> Vec<BallType> {
         let before = self.unlock_state();
         self.best_arcade_round = self.best_arcade_round.max(round);
+        self.newly_unlocked(before)
+    }
+
+    /// Record that an endless run has reached `round`, counting from 1.
+    pub fn reach_endless_round(&mut self, round: u32) -> Vec<BallType> {
+        let before = self.unlock_state();
+        self.best_endless_round = self.best_endless_round.max(round);
         self.newly_unlocked(before)
     }
 
@@ -231,12 +244,13 @@ impl Profile {
 
     pub fn to_text(&self) -> String {
         let mut text = format!(
-            "best_score={}\nbest_round_damage={}\narcade_finishes={}\narcade_summary_seen={}\nbest_arcade_round={}\ntutorial_completed={}\ntitle_cleared={}\ndraclyn_clicks={}\nselected_ball={}\nselected_gun={}\nlaser_enabled={}\nscrambler_enabled={}\n",
+            "best_score={}\nbest_round_damage={}\narcade_finishes={}\narcade_summary_seen={}\nbest_arcade_round={}\nbest_endless_round={}\ntutorial_completed={}\ntitle_cleared={}\ndraclyn_clicks={}\nselected_ball={}\nselected_gun={}\nlaser_enabled={}\nscrambler_enabled={}\n",
             self.best_score,
             self.best_round_damage,
             self.arcade_finishes,
             self.arcade_summary_seen as u8,
             self.best_arcade_round,
+            self.best_endless_round,
             self.tutorial_completed as u8,
             self.title_cleared as u8,
             self.draclyn_clicks,
@@ -258,6 +272,7 @@ impl Profile {
         let mut profile = Profile::new();
         let mut finishes_seen = false;
         let mut arcade_summary_seen = false;
+        let mut endless_round_seen = false;
         let mut laser_switch_seen = false;
         let mut scrambler_switch_seen = false;
         for line in text.lines() {
@@ -278,6 +293,10 @@ impl Profile {
                 }
                 "best_arcade_round" => {
                     profile.best_arcade_round = value.parse().unwrap_or(0);
+                }
+                "best_endless_round" => {
+                    endless_round_seen = true;
+                    profile.best_endless_round = value.parse().unwrap_or(0);
                 }
                 "tutorial_completed" => profile.tutorial_completed = value != "0",
                 "title_cleared" => profile.title_cleared = value != "0",
@@ -321,6 +340,11 @@ impl Profile {
         if !arcade_summary_seen && profile.arcade_finishes > 0 {
             // Every arcade finish in older saves reached the results screen.
             profile.arcade_summary_seen = true;
+        }
+        if !endless_round_seen && profile.best_arcade_round >= LEGACY_DART_ARCADE_ROUNDS {
+            // Dart was previously earned at arcade round 30. Keep the unlock for
+            // profiles written before endless-round tracking existed.
+            profile.best_endless_round = DART_ENDLESS_ROUNDS;
         }
         if !laser_switch_seen && profile.laser_unlocked() {
             profile.laser_enabled = true;
@@ -414,7 +438,7 @@ mod tests {
         profile.bank(40_000, 31);
         profile.bank(12_000, 4);
         profile.complete_tutorial();
-        profile.reach_arcade_round(DART_ROUNDS);
+        profile.reach_endless_round(DART_ENDLESS_ROUNDS);
         profile.unlock_title_content();
         profile.unlock_draclyn_credits();
         profile.selected_ball = BallType::Draclyn;
@@ -480,6 +504,26 @@ mod tests {
             "an explicit switch the player left off remains off"
         );
         assert!(profile.scrambler_enabled);
+    }
+
+    #[test]
+    fn a_legacy_arcade_dart_unlock_survives_but_new_arcade_progress_does_not() {
+        let legacy =
+            Profile::from_text("best_arcade_round=30\nselected_ball=DART\nlaser_enabled=0\n");
+        assert_eq!(legacy.best_endless_round, DART_ENDLESS_ROUNDS);
+        assert!(
+            legacy.ball_unlocked(BallType::Dart),
+            "a Dart earned at the old arcade milestone stays earned"
+        );
+        assert_eq!(legacy.selected_ball, BallType::Dart);
+
+        let current =
+            Profile::from_text("best_arcade_round=50\nbest_endless_round=0\nselected_ball=DART\n");
+        assert!(
+            !current.ball_unlocked(BallType::Dart),
+            "an explicit endless record means arcade rounds no longer count"
+        );
+        assert_eq!(current.selected_ball, BallType::Standard);
     }
 
     /// A hand-edited board can arrive out of order or longer than the game

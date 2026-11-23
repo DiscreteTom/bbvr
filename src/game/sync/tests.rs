@@ -544,20 +544,46 @@ fn a_round_that_ends_writes_the_run_down() {
 }
 
 #[test]
-fn entering_round_thirty_unlocks_the_dart_during_the_run() {
+fn reaching_endless_round_fifty_unlocks_the_dart_during_the_run() {
     let mut world = World::new();
     let mut sim = Sim::new(4);
-    sim.round = crate::sim::profile::DART_ROUNDS;
+    sim.mode = crate::sim::GameMode::Endless;
+    sim.round = crate::sim::profile::DART_ENDLESS_ROUNDS;
     world.insert_resource(Game(sim));
     world.insert_resource(Meta::default());
 
-    round_ended(&mut world, crate::sim::profile::DART_ROUNDS - 1);
+    round_ended(&mut world, crate::sim::profile::DART_ENDLESS_ROUNDS - 1);
 
     let profile = &world.resource::<Meta>().profile;
-    assert_eq!(profile.best_arcade_round, crate::sim::profile::DART_ROUNDS);
+    assert_eq!(
+        profile.best_endless_round,
+        crate::sim::profile::DART_ENDLESS_ROUNDS
+    );
     assert!(
         profile.ball_unlocked(crate::sim::BallType::Dart),
         "the milestone is banked before the run finishes"
+    );
+}
+
+#[test]
+fn arcade_round_fifty_does_not_unlock_the_dart() {
+    let mut world = World::new();
+    let mut sim = Sim::new(4);
+    sim.mode = crate::sim::GameMode::Arcade;
+    sim.round = crate::sim::profile::DART_ENDLESS_ROUNDS;
+    world.insert_resource(Game(sim));
+    world.insert_resource(Meta::default());
+
+    round_ended(&mut world, crate::sim::profile::DART_ENDLESS_ROUNDS - 1);
+
+    let profile = &world.resource::<Meta>().profile;
+    assert_eq!(
+        profile.best_arcade_round,
+        crate::sim::profile::DART_ENDLESS_ROUNDS
+    );
+    assert!(
+        !profile.ball_unlocked(crate::sim::BallType::Dart),
+        "only endless progress counts toward the dart"
     );
 }
 

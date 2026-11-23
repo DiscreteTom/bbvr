@@ -98,7 +98,9 @@ fn status(profile: &Profile, item: GalleryItem) -> Key {
         return match item {
             GalleryItem::Ball(BallType::Pebble) => Key::GalleryUnlockTutorial,
             GalleryItem::Ball(BallType::Drift) => Key::GalleryUnlockArcadeSummary,
-            GalleryItem::Ball(BallType::Dart) => Key::GalleryUnlockAfterRounds { rounds: 30 },
+            GalleryItem::Ball(BallType::Dart) => {
+                Key::GalleryUnlockAfterEndlessRounds { rounds: 50 }
+            }
             GalleryItem::Ball(BallType::Bb | BallType::Draclyn) => Key::GalleryUnknown,
             GalleryItem::Gun(GunType::Draclyn) => Key::GalleryUnlockTitle,
             GalleryItem::Device(DeviceKind::Laser) => {

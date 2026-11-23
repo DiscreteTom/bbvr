@@ -61,7 +61,8 @@ caring.
 **Endless holds the scatter.** Endless does not use the doubling curve. Its
 batch is 32 blocks every round, with the same hit-point curve and device rules
 as arcade. The field therefore reaches its 900-cell soft ceiling at a steadier
-pace, and then stops receiving new blocks or devices.
+pace, and then stops receiving new blocks or devices. Reaching round 50 in
+endless mode unlocks the Dart ball.
 
 Put together: the player's damage per round climbs through the run because the
 magazine climbs, while every round adds a batch of blocks — twice the size every

@@ -117,7 +117,7 @@ pub enum Key {
     },
     GalleryUnlockTutorial,
     GalleryUnlockArcadeSummary,
-    GalleryUnlockAfterRounds {
+    GalleryUnlockAfterEndlessRounds {
         rounds: u32,
     },
     GalleryUnlockTitle,
@@ -591,9 +591,9 @@ impl I18nKey<Language> for Key {
                 En => Cow::Borrowed("REACH AN ARCADE RESULTS SCREEN TO UNLOCK"),
                 Zh => Cow::Borrowed("首次进入街机模式结算页面时解锁"),
             },
-            Key::GalleryUnlockAfterRounds { rounds } => match locale {
-                En => Cow::Owned(format!("REACH ROUND {rounds} IN ARCADE MODE")),
-                Zh => Cow::Owned(format!("街机模式达到第 {rounds} 回合后解锁")),
+            Key::GalleryUnlockAfterEndlessRounds { rounds } => match locale {
+                En => Cow::Owned(format!("REACH ROUND {rounds} IN ENDLESS MODE")),
+                Zh => Cow::Owned(format!("无尽模式达到第 {rounds} 回合后解锁")),
             },
             Key::GalleryUnlockTitle => match locale {
                 En => Cow::Borrowed("BREAK EVERY BLOCK IN THE BBVR TITLE"),
@@ -854,7 +854,7 @@ mod tests {
         Key::GalleryUnlockAfterFinishes { finishes: 2 },
         Key::GalleryUnlockTutorial,
         Key::GalleryUnlockArcadeSummary,
-        Key::GalleryUnlockAfterRounds { rounds: 30 },
+        Key::GalleryUnlockAfterEndlessRounds { rounds: 50 },
         Key::GalleryUnlockTitle,
         Key::GalleryFuture,
         Key::GalleryUnknown,

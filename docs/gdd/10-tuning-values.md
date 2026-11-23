@@ -374,7 +374,7 @@ Every block is the same material: what a block is, is its hit points.
 | Constant | Value |
 | --- | --- |
 | Balls | Standard, Pebble, Drift, Dart, BB, Draclyn. Every impact deals 1 hit point |
-| Ball unlocks | Pebble after the tutorial; Drift after 1 arcade finish; Dart on reaching round 30; BB after all title blocks break; Draclyn after three credits strikes |
+| Ball unlocks | Pebble after the tutorial; Drift on first entering an arcade results screen; Dart on reaching round 50 in endless mode; BB after all title blocks break; Draclyn after three credits strikes |
 | Guns | Standard and Draclyn; gun choice changes the model, not the muzzle or shot. Guns are not shown in the gallery |
 | Gun unlocks | Standard at launch; Draclyn after all title blocks break |
 | Device unlocks | `+1` at launch, laser after 1 arcade finish, scrambler after 2. A newly earned device starts enabled |

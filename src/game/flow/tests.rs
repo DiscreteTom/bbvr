@@ -209,6 +209,7 @@ fn a_new_run_uses_the_gallery_ball_and_enabled_devices() {
     {
         let mut meta = world.resource_mut::<Meta>();
         meta.profile.arcade_finishes = 2;
+        meta.profile.arcade_summary_seen = true;
         meta.profile.selected_ball = BallType::Drift;
         meta.profile.laser_enabled = false;
         meta.profile.scrambler_enabled = true;

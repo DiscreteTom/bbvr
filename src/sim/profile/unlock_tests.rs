@@ -49,12 +49,19 @@ fn each_known_ball_waits_for_its_own_milestone() {
     assert!(profile.scrambler_unlocked());
     assert!(profile.scrambler_enabled);
 
-    assert!(profile.reach_arcade_round(DART_ROUNDS - 1).is_empty());
+    assert!(profile.reach_arcade_round(DART_ENDLESS_ROUNDS).is_empty());
+    assert!(
+        !profile.ball_unlocked(BallType::Dart),
+        "arcade rounds no longer unlock the dart"
+    );
+    assert!(profile
+        .reach_endless_round(DART_ENDLESS_ROUNDS - 1)
+        .is_empty());
     assert!(!profile.ball_unlocked(BallType::Dart));
     assert_eq!(
-        profile.reach_arcade_round(DART_ROUNDS),
+        profile.reach_endless_round(DART_ENDLESS_ROUNDS),
         vec![BallType::Dart],
-        "reaching round thirty unlocks the dart"
+        "reaching endless round fifty unlocks the dart"
     );
     assert!(profile.ball_unlocked(BallType::Dart));
     assert!(!profile.ball_unlocked(BallType::Bb));

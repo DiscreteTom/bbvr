@@ -199,7 +199,7 @@ fn active_items_have_no_select_button() {
 #[test]
 fn ball_selection_controls_have_no_name_label() {
     let mut app = gallery_app();
-    app.world.resource_mut::<Meta>().profile.arcade_finishes = 5;
+    app.world.resource_mut::<Meta>().profile.arcade_summary_seen = true;
     open(&mut app.world);
 
     let buttons = app
@@ -305,7 +305,7 @@ fn the_laser_hover_shows_a_balls_size_speed_and_description() {
 #[test]
 fn an_unlocked_ball_description_does_not_say_it_is_enabled() {
     let mut app = gallery_app();
-    app.world.resource_mut::<Meta>().profile.arcade_finishes = 2;
+    app.world.resource_mut::<Meta>().profile.arcade_summary_seen = true;
     open(&mut app.world);
     world_hover(&mut app, GalleryItem::Ball(BallType::Drift));
 
@@ -478,7 +478,7 @@ fn locked_items_show_a_lock_and_their_own_secret_description() {
 
     world_hover(&mut app, GalleryItem::Ball(BallType::Dart));
     let text = &app.world.get::<draclyn::UiText>(info).unwrap().content;
-    assert!(text.contains("REACH ROUND 30"), "{text}");
+    assert!(text.contains("REACH ROUND 50 IN ENDLESS MODE"), "{text}");
 
     world_hover(&mut app, GalleryItem::Ball(BallType::Bb));
     let text = &app.world.get::<draclyn::UiText>(info).unwrap().content;
