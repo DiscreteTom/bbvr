@@ -266,8 +266,8 @@ impl I18nKey<Language> for Key {
                 Zh => Cow::Borrowed("使用摇杆旋转容器"),
             },
             Key::TutorialLaser => match locale {
-                En => Cow::Borrowed("HIT THE LASER TO STRIKE EVERY BLOCK IN ITS PATH"),
-                Zh => Cow::Borrowed("击中激光，同时攻击光路上的所有方块"),
+                En => Cow::Borrowed("THE LASER STRIKES EVERY BLOCK IN ITS PATH"),
+                Zh => Cow::Borrowed("激光装置会攻击光路上的所有方块"),
             },
             Key::TutorialScrambler => match locale {
                 En => Cow::Borrowed("THE SCRAMBLER SCATTERS THE BALLS"),
@@ -944,6 +944,18 @@ mod tests {
         assert_eq!(
             Key::TutorialBounce.tr(Language::En),
             "TURN THE CONTAINER WITH THE STICK"
+        );
+    }
+
+    #[test]
+    fn the_laser_lesson_describes_the_device_rather_than_the_target() {
+        assert_eq!(
+            Key::TutorialLaser.tr(Language::Zh),
+            "激光装置会攻击光路上的所有方块"
+        );
+        assert_eq!(
+            Key::TutorialLaser.tr(Language::En),
+            "THE LASER STRIKES EVERY BLOCK IN ITS PATH"
         );
     }
 
