@@ -53,7 +53,10 @@ In:
   container stay held.
 - A curved gallery with three rows of three positions for unlockable ball
   models, descriptions, and equips. The title `BBVR` is a breakable block puzzle
-  that unlocks the Draclyn ball and gun.
+  that unlocks the BB ball and Draclyn gun. The Draclyn ball is a separate
+  hidden credits secret.
+- Six ball styles with distinct colours, sizes, speeds and vibration weights.
+  Every new ball unlock is announced by the tutorial-style HUD.
 - A rare golden mystery device reserved for future random unlocks.
 - A run written down at the end of every round — the field cell by cell, the
   magazine and the numbers — so *continue* picks it back up from the title

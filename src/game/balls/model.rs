@@ -67,13 +67,24 @@ pub(super) fn dress_ball_model(world: &mut World, entity: Entity, ball: BallType
                 );
             }
         }
-        BallType::Cannon => {
-            for z in [-0.38, 0.38] {
+        BallType::Bb => {
+            // A brick-coloured ball wearing two broad raised bands and four
+            // corner studs: visibly the title's BBVR blocks rolled into a ball.
+            for z in [-0.34, 0.34] {
                 part(
-                    Vec3::new(radius * 2.12, radius * 0.10, radius * 0.28),
+                    Vec3::new(radius * 2.12, radius * 0.12, radius * 0.30),
                     Vec3::new(0.0, 0.0, radius * z),
                     accent,
                 );
+            }
+            for x in [-0.43, 0.43] {
+                for y in [-0.43, 0.43] {
+                    part(
+                        Vec3::new(radius * 0.34, radius * 0.34, radius * 0.18),
+                        Vec3::new(radius * x, radius * y, 0.0),
+                        Color::rgb(0.92, 0.97, 1.0),
+                    );
+                }
             }
         }
         BallType::Draclyn => {

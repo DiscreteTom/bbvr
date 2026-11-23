@@ -44,6 +44,7 @@ pub mod menu_cube;
 pub mod meta;
 pub mod music;
 pub mod muzzle_fx;
+pub mod notice;
 pub mod panel;
 pub mod pause;
 pub mod perf;
@@ -176,6 +177,7 @@ pub fn build_game(app: &mut App) {
     app.world
         .insert_resource(arcade_intro::ArcadeIntro::default());
     app.world.insert_resource(tutorial::Tutorial::default());
+    app.world.insert_resource(notice::NoticeHud::default());
     app.world.insert_resource(pause::Pause::default());
     app.world.insert_resource(help::Help::default());
     app.world.insert_resource(gallery::Gallery::default());

@@ -117,3 +117,17 @@ fn panel_backed_passthrough_text_stays_opaque() {
         );
     }
 }
+
+#[test]
+fn every_catalogue_ball_has_its_own_colour() {
+    let balls = crate::sim::BallType::ALL;
+    for (index, ball) in balls.into_iter().enumerate() {
+        for other in balls.into_iter().skip(index + 1) {
+            assert_ne!(
+                ball_color(ball),
+                ball_color(other),
+                "{ball:?} and {other:?} wear the same colour"
+            );
+        }
+    }
+}

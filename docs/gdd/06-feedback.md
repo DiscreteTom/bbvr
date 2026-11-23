@@ -210,7 +210,9 @@ kick, since the gun's own movement is part of how it looks.
 
 Firing and a ball coming home use the same brief pulse. A volley therefore
 ticks once for each ball, and the menu's one ball uses both the same firing
-feedback and the same catch feedback as a run's ball.
+feedback and the same catch feedback as a run's ball. The equipped ball's
+weight scales the pulse: the Pebble and Dart feel lighter, while the Drift and
+especially the BB ball hit the hand harder. The barrel kick stays the same.
 
 The other hand does not buzz, and no other moment does either. A volley that
 lands a dozen impacts is heard, not felt: the hands stay quiet so the buzz keeps

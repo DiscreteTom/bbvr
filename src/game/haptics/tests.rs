@@ -146,6 +146,29 @@ fn the_ball_coming_home_buzzes_the_gun_hand() {
 }
 
 #[test]
+fn a_heavier_ball_buzzes_harder_and_a_lighter_ball_softer() {
+    let pulse_for = |ball| {
+        let (mut world, probe) = world_with_hands(1.0);
+        world.resource_mut::<Game>().0.ball_type = ball;
+        on_events(
+            &mut world,
+            &[Event::BallFired {
+                at: Vec3::ZERO,
+                dir: Vec3::Z,
+            }],
+        );
+        probe.pulses()[0].1.amplitude
+    };
+
+    let dart = pulse_for(crate::sim::BallType::Dart);
+    let standard = pulse_for(crate::sim::BallType::Standard);
+    let bb = pulse_for(crate::sim::BallType::Bb);
+
+    assert!(dart < standard, "the light dart is felt least");
+    assert!(bb > standard, "the heavy BB ball is felt most");
+}
+
+#[test]
 fn the_ball_coming_home_follows_the_gun_to_the_other_hand() {
     let (mut world, probe) = world_with_hands(1.0);
     world.resource_mut::<PreferredHand>().0 = XrHand::Left;

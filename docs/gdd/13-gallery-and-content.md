@@ -29,9 +29,9 @@ devices are no longer displayed here; future gallery content is balls only.
   movement.
 - The panel shows the ball's name, description, current state, and how to unlock
   it.
-- Ball entries also show their exact diameter and speed. Locked items remain
-  visible but are replaced by a gold padlock, with no item model and no select
-  cube.
+- Ball entries also show their exact diameter, speed and weight. Weight is the
+  multiplier on the shot and home vibration pulses. Locked items remain visible
+  but are replaced by a gold padlock, with no item model and no select cube.
 - A locked item's description is specific to that item. Some descriptions and
   status lines reveal the unlock condition; others deliberately say that the
   condition is unknown.
@@ -49,17 +49,26 @@ devices are no longer displayed here; future gallery content is balls only.
 
 ## Balls
 
-All balls deal one hit point per impact. They differ in model, size, speed, and
-the description shown in the gallery.
+All balls deal one hit point per impact. They differ in model, size, speed,
+weight and the description shown in the gallery.
 
-| Ball | Diameter | Speed | Character | Unlock |
-| --- | --- | --- | --- | --- |
-| White | 42 mm | 1.8 m/s | The balanced default ball | Available from the first launch |
-| Pebble | 26 mm | 1.8 m/s | Small enough to thread one-cell gaps | Finish 1 arcade run |
-| Drift | 50 mm | 1.2 m/s | Plain yellow; large, slow, and easy to follow | Finish 2 arcade runs |
-| Dart | 34 mm | 3.0 m/s | Small and fast; rounds resolve quickly | Finish 3 arcade runs |
-| Cannon | 98 mm | 1.6 m/s | Wider than a cell; needs two-cell openings | Finish 5 arcade runs |
-| Draclyn | 46 mm | 2.3 m/s | Black engine ball with cyan axis rails | Break every block in the title's `BBVR` |
+| Ball | Colour | Diameter | Speed | Weight | Character | Unlock |
+| --- | --- | --- | --- | --- | --- | --- |
+| White | White | 42 mm | 1.8 m/s | 1.00 | The balanced default ball | Available from the first launch |
+| Pebble | Green | 26 mm | 2.0 m/s | 0.55 | Small enough to thread one-cell gaps | Complete the tutorial |
+| Drift | Yellow | 50 mm | 1.2 m/s | 1.25 | Large, slow and easy to follow | Finish 1 arcade run |
+| Dart | Violet | 34 mm | 3.0 m/s | 0.70 | Small and fast; rounds resolve quickly | Reach round 30 in arcade mode |
+| BB | Brick blue | 98 mm | 1.6 m/s | 1.90 | Wide and very heavy; needs two-cell openings | Hidden: break every title block |
+| Draclyn | Black | 46 mm | 2.3 m/s | 0.90 | Black engine ball with cyan axis rails | Hidden: strike the engine name three times |
+
+The Pebble, Drift and Dart reveal their conditions in the gallery. The BB and
+Draclyn cases say that the condition is unknown; their clues are atmospheric
+rather than instructions.
+
+**Clear save** in settings removes every unlock and returns the catalogue to the
+white starter ball. It also restores the standard gun and removes the
+leaderboard and both mode saves; presentation settings stay as they are. A
+centred `存档已清空` / `SAVE CLEARED` HUD confirms the action.
 
 A ball selection takes effect immediately. The equipped ball's own model, size,
 speed and trail are used by the menu and helper-screen balls, by future shots,
@@ -69,6 +78,16 @@ pickup's return flight.
 The Drift ball is a plain yellow sphere. It deliberately has no dark stripes:
 the yellow body is the whole model, including in the gallery, menu, recalled
 and pickup-return views.
+
+The BB ball is the title's brick blue rolled into a ball: two broad raised
+bands and four pale corner studs. The Draclyn ball is black with three cyan
+axis rails. Its unlocked description is exactly
+`【据说里面封印了一只狸猫】`.
+
+Every unlock is announced after its milestone with the same centred,
+head-following HUD panel used by tutorial instructions. The panel holds for
+three seconds and says `BALL UNLOCKED` above the ball's name. Several unlocks
+that complete together are queued and read one after another.
 
 ## Guns
 
@@ -118,9 +137,20 @@ The first launch has only the guaranteed `+1` pickup.
   corner. It is not shown on the action screens or the credits panel.
 - The menu ball can strike and remove each block. The title blocks are also
   valid targets for the menu laser and aim highlight.
-- Breaking the final block permanently unlocks the Draclyn ball and gun for the
-  profile.
+- Breaking the final block permanently unlocks the BB ball and the Draclyn gun
+  for the profile.
+- The Draclyn ball is independent of the title: it stays locked until the
+  credits condition is completed.
 - The unlock is independent of arcade finish count and survives a restart.
+
+## The engine signature
+
+- The credits carry a clickable `DRACLYN ENGINE` cube under the credit lines,
+  using the same one-hit-point menu control as every other screen.
+- The menu ball must strike it three times. The count is saved after every
+  strike, so it survives closing the credits or restarting the app.
+- The third strike permanently unlocks the black Draclyn ball and raises the
+  standard unlock HUD.
 
 ## The golden mystery ball
 

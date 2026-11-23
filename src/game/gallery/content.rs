@@ -78,6 +78,7 @@ pub(super) fn describe(world: &World, item: GalleryItem, language: Language) -> 
             Key::GalleryBallStats {
                 diameter_mm: (ball.diameter() * 1000.0).round() as u32,
                 speed_x10: (ball.speed() * 10.0).round() as u32,
+                weight_x10: (ball.weight() * 10.0).round() as u32,
             }
             .tr(language)
             .into_owned(),
@@ -95,14 +96,11 @@ pub(super) fn describe(world: &World, item: GalleryItem, language: Language) -> 
 fn status(profile: &Profile, item: GalleryItem) -> Key {
     if !unlocked(profile, item) {
         return match item {
-            GalleryItem::Ball(BallType::Pebble) => Key::GalleryUnlockAfterFinishes { finishes: 1 },
-            GalleryItem::Ball(BallType::Drift) => Key::GalleryUnlockAfterFinishes { finishes: 2 },
-            GalleryItem::Ball(BallType::Dart) | GalleryItem::Ball(BallType::Cannon) => {
-                Key::GalleryUnknown
-            }
-            GalleryItem::Ball(BallType::Draclyn) | GalleryItem::Gun(GunType::Draclyn) => {
-                Key::GalleryUnlockTitle
-            }
+            GalleryItem::Ball(BallType::Pebble) => Key::GalleryUnlockTutorial,
+            GalleryItem::Ball(BallType::Drift) => Key::GalleryUnlockAfterFinishes { finishes: 1 },
+            GalleryItem::Ball(BallType::Dart) => Key::GalleryUnlockAfterRounds { rounds: 30 },
+            GalleryItem::Ball(BallType::Bb | BallType::Draclyn) => Key::GalleryUnknown,
+            GalleryItem::Gun(GunType::Draclyn) => Key::GalleryUnlockTitle,
             GalleryItem::Device(DeviceKind::Laser) => {
                 Key::GalleryUnlockAfterFinishes { finishes: 1 }
             }

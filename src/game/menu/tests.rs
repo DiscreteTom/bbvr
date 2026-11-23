@@ -801,7 +801,7 @@ fn settings_stand_farther_without_moving_the_menu_they_return_to() {
 }
 
 #[test]
-fn the_bbvr_title_is_made_of_one_hit_point_blocks_and_unlocks_draclyn() {
+fn the_bbvr_title_is_made_of_one_hit_point_blocks_and_unlocks_the_bb_ball() {
     let mut app = menu_app();
     update(&mut app.world);
     let blocks = app.world.resource::<MainMenu>().title_blocks.clone();
@@ -850,6 +850,11 @@ fn the_bbvr_title_is_made_of_one_hit_point_blocks_and_unlocks_draclyn() {
     assert!(app.world.resource::<MainMenu>().title_blocks.is_empty());
     assert!(app.world.resource::<Meta>().profile.title_cleared);
     assert!(app
+        .world
+        .resource::<Meta>()
+        .profile
+        .ball_unlocked(crate::sim::BallType::Bb));
+    assert!(!app
         .world
         .resource::<Meta>()
         .profile

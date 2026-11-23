@@ -496,14 +496,15 @@ pub(super) fn break_title_block(world: &mut World, entity: Entity) {
         let newly = {
             let mut meta = world.resource_mut::<Meta>();
             let newly = meta.profile.unlock_title_content();
-            if newly {
+            if !newly.is_empty() {
                 meta.dirty = true;
             }
             newly
         };
-        if newly {
+        if !newly.is_empty() {
             super::meta::flush(world);
-            log::info!("the BBVR title broke apart: Draclyn ball and gun unlocked");
+            super::notice::announce_unlocks(world, &newly);
+            log::info!("the BBVR title broke apart: BB ball and Draclyn gun unlocked");
         }
     }
 }

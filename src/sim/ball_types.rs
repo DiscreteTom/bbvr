@@ -1,9 +1,9 @@
 //! The ball catalogue.
 //!
-//! A ball differs from another in exactly two ways that matter: how big it is,
-//! which decides the openings it fits through, and how fast it travels, which
-//! decides the pace of a round. Damage is the same for all of them, always, so
-//! no ball is ever simply better than another.
+//! A ball differs in how big it is, which decides the openings it fits through,
+//! how fast it travels, which decides the pace of a round, and how heavy it
+//! feels in the gun hand. Damage is the same for all of them, always, so no ball
+//! is ever simply better than another.
 
 use super::tuning::CELL;
 
@@ -14,13 +14,13 @@ pub enum BallType {
     Standard,
     /// Tiny, so it threads gaps nothing else can.
     Pebble,
-    /// Large enough that a single-cell gap is a wall to it.
-    Cannon,
+    /// A wide, heavy ball marked like one of the title's BBVR blocks.
+    Bb,
     /// Fast, so rounds pass quickly and the flight is hard to follow.
     Dart,
     /// Slow and readable.
     Drift,
-    /// The engine's own black ball, found by breaking the title's letters.
+    /// The engine's own black ball, said to have something sealed inside.
     Draclyn,
 }
 
@@ -31,7 +31,7 @@ impl BallType {
         BallType::Pebble,
         BallType::Drift,
         BallType::Dart,
-        BallType::Cannon,
+        BallType::Bb,
         BallType::Draclyn,
     ];
 
@@ -39,7 +39,7 @@ impl BallType {
         match self {
             BallType::Standard => "STANDARD",
             BallType::Pebble => "PEBBLE",
-            BallType::Cannon => "CANNON",
+            BallType::Bb => "BB",
             BallType::Dart => "DART",
             BallType::Drift => "DRIFT",
             BallType::Draclyn => "DRACLYN",
@@ -59,7 +59,7 @@ impl BallType {
             BallType::Standard => 0.042,
             BallType::Dart => 0.034,
             BallType::Drift => 0.050,
-            BallType::Cannon => 0.098,
+            BallType::Bb => 0.098,
             BallType::Draclyn => 0.046,
         }
     }
@@ -69,10 +69,25 @@ impl BallType {
         match self {
             BallType::Drift => 1.2,
             BallType::Standard => 1.8,
-            BallType::Pebble => 1.8,
-            BallType::Cannon => 1.6,
+            BallType::Pebble => 2.0,
+            BallType::Bb => 1.6,
             BallType::Dart => 3.0,
             BallType::Draclyn => 2.3,
+        }
+    }
+
+    /// How heavy the ball feels in the gun hand.
+    ///
+    /// This is the multiplier on the controller's shot and home pulses, and the
+    /// value the gallery calls weight. It never changes damage or flight.
+    pub fn weight(self) -> f32 {
+        match self {
+            BallType::Pebble => 0.55,
+            BallType::Dart => 0.70,
+            BallType::Draclyn => 0.90,
+            BallType::Standard => 1.00,
+            BallType::Drift => 1.25,
+            BallType::Bb => 1.90,
         }
     }
 
@@ -90,10 +105,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_the_cannon_is_wider_than_a_cell() {
-        assert!(BallType::Cannon.needs_wide_openings());
+    fn only_the_bb_ball_is_wider_than_a_cell() {
+        assert!(BallType::Bb.needs_wide_openings());
         for ball in BallType::ALL {
-            if ball == BallType::Cannon {
+            if ball == BallType::Bb {
                 continue;
             }
             assert!(
@@ -118,6 +133,30 @@ mod tests {
     fn every_ball_name_reads_back_to_its_ball() {
         for ball in BallType::ALL {
             assert_eq!(BallType::from_name(ball.name()), Some(ball));
+        }
+    }
+
+    #[test]
+    fn every_ball_has_a_distinct_weight() {
+        let mut weights: Vec<u32> = Vec::new();
+        for ball in BallType::ALL {
+            let weight = (ball.weight() * 100.0).round() as u32;
+            assert!(!weights.contains(&weight), "{ball:?} repeats a weight");
+            weights.push(weight);
+        }
+        assert!(
+            (BallType::Standard.weight() - 1.0).abs() < 1e-6,
+            "the white ball is the neutral weight"
+        );
+    }
+
+    #[test]
+    fn every_ball_has_a_distinct_speed() {
+        let mut speeds: Vec<u32> = Vec::new();
+        for ball in BallType::ALL {
+            let speed = (ball.speed() * 10.0).round() as u32;
+            assert!(!speeds.contains(&speed), "{ball:?} repeats a speed");
+            speeds.push(speed);
         }
     }
 }

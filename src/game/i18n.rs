@@ -85,6 +85,8 @@ pub enum Key {
     TutorialScrambler,
     TutorialRetry,
     TutorialComplete,
+    /// A ball unlocked by finishing a milestone.
+    BallUnlocked(GalleryItem),
     /// The warning a refused trigger wears on the gun's readout — why the shot
     /// did not happen — one key per way the container refuses a shot.
     RefusedOutside,
@@ -105,12 +107,17 @@ pub enum Key {
     GalleryBallStats {
         diameter_mm: u32,
         speed_x10: u32,
+        weight_x10: u32,
     },
     GalleryName(GalleryItem),
     GalleryDescription(GalleryItem),
     GalleryLockedDescription(GalleryItem),
     GalleryUnlockAfterFinishes {
         finishes: u32,
+    },
+    GalleryUnlockTutorial,
+    GalleryUnlockAfterRounds {
+        rounds: u32,
     },
     GalleryUnlockTitle,
     GalleryFuture,
@@ -121,6 +128,7 @@ pub enum Key {
     HelpBody,
     Credits,
     CreditsBody,
+    CreditsEngine,
     Quit,
     /// The way out of the settings, the help and the credits.
     Back,
@@ -147,6 +155,12 @@ pub enum Key {
     EffectsRow,
     LanguageRow,
     RenderScaleRow,
+    ClearSave,
+    ConfirmClearSave,
+    ResetSettings,
+    ConfirmResetSettings,
+    SaveCleared,
+    SettingsReset,
     /// A language's own name for itself, which is what a language picker shows:
     /// a player looking for their language looks for these words, whichever
     /// language the game is currently speaking.
@@ -264,9 +278,16 @@ impl I18nKey<Language> for Key {
                 Zh => Cow::Borrowed("本步骤需一次射击清空所有目标"),
             },
             Key::TutorialComplete => match locale {
-                En => Cow::Borrowed("TUTORIAL COMPLETE"),
-                Zh => Cow::Borrowed("已完成所有教程"),
+                En => Cow::Borrowed("TUTORIAL COMPLETE\nNEW BALL UNLOCKED: PEBBLE"),
+                Zh => Cow::Borrowed("已完成所有教程\n解锁新球：细石球"),
             },
+            Key::BallUnlocked(item) => {
+                let name = Key::GalleryName(item).tr(locale);
+                match locale {
+                    En => Cow::Owned(format!("BALL UNLOCKED\n{name}")),
+                    Zh => Cow::Owned(format!("新球已解锁\n{name}")),
+                }
+            }
             Key::RefusedOutside => match locale {
                 En => Cow::Borrowed("SHOT REFUSED — AIM INTO THE CONTAINER"),
                 Zh => Cow::Borrowed("无法射击 — 请瞄准容器"),
@@ -327,18 +348,23 @@ impl I18nKey<Language> for Key {
             Key::GalleryBallStats {
                 diameter_mm,
                 speed_x10,
+                weight_x10,
             } => match locale {
                 En => Cow::Owned(format!(
-                    "DIAMETER {} MM    SPEED {}.{} M/S",
+                    "DIAMETER {} MM    SPEED {}.{} M/S    WEIGHT {}.{}",
                     diameter_mm,
                     speed_x10 / 10,
-                    speed_x10 % 10
+                    speed_x10 % 10,
+                    weight_x10 / 10,
+                    weight_x10 % 10
                 )),
                 Zh => Cow::Owned(format!(
-                    "直径 {} 毫米    速度 {}.{} 米/秒",
+                    "直径 {} 毫米    速度 {}.{} 米/秒    重量 {}.{}",
                     diameter_mm,
                     speed_x10 / 10,
-                    speed_x10 % 10
+                    speed_x10 % 10,
+                    weight_x10 / 10,
+                    weight_x10 % 10
                 )),
             },
             Key::GalleryName(item) => match (locale, item) {
@@ -354,8 +380,8 @@ impl I18nKey<Language> for Key {
                 (Zh, GalleryItem::Ball(crate::sim::BallType::Drift)) => Cow::Borrowed("漂流球"),
                 (En, GalleryItem::Ball(crate::sim::BallType::Dart)) => Cow::Borrowed("DART"),
                 (Zh, GalleryItem::Ball(crate::sim::BallType::Dart)) => Cow::Borrowed("飞镖球"),
-                (En, GalleryItem::Ball(crate::sim::BallType::Cannon)) => Cow::Borrowed("CANNON"),
-                (Zh, GalleryItem::Ball(crate::sim::BallType::Cannon)) => Cow::Borrowed("重炮球"),
+                (En, GalleryItem::Ball(crate::sim::BallType::Bb)) => Cow::Borrowed("BB BALL"),
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Bb)) => Cow::Borrowed("BB 球"),
                 (En, GalleryItem::Ball(crate::sim::BallType::Draclyn)) => {
                     Cow::Borrowed("DRACLYN BALL")
                 }
@@ -416,17 +442,17 @@ impl I18nKey<Language> for Key {
                 (Zh, GalleryItem::Ball(crate::sim::BallType::Dart)) => {
                     Cow::Borrowed("小而快，回合更短，弹道更锐利。")
                 }
-                (En, GalleryItem::Ball(crate::sim::BallType::Cannon)) => {
-                    Cow::Borrowed("WIDE AND HEAVY. NEEDS TWO-CELL OPENINGS.")
-                }
-                (Zh, GalleryItem::Ball(crate::sim::BallType::Cannon)) => {
-                    Cow::Borrowed("宽大沉重，需要至少两格宽的通道。")
+                (En, GalleryItem::Ball(crate::sim::BallType::Bb)) => Cow::Borrowed(
+                    "A WIDE BRICK BLUE BALL. VERY HEAVY, AND IT NEEDS TWO-CELL OPENINGS.",
+                ),
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Bb)) => {
+                    Cow::Borrowed("宽大的砖蓝色小球，非常沉重，需要至少两格宽的通道。")
                 }
                 (En, GalleryItem::Ball(crate::sim::BallType::Draclyn)) => {
-                    Cow::Borrowed("A BLACK ENGINE BALL WITH CYAN AXES.")
+                    Cow::Borrowed("LEGEND SAYS A TANUKI IS SEALED INSIDE.")
                 }
                 (Zh, GalleryItem::Ball(crate::sim::BallType::Draclyn)) => {
-                    Cow::Borrowed("带青色轴线的黑色引擎球。")
+                    Cow::Borrowed("【据说里面封印了一只狸猫】")
                 }
                 (En, GalleryItem::Gun(crate::sim::GunType::Standard)) => {
                     Cow::Borrowed("THE ORIGINAL COMPACT HAND CANNON.")
@@ -472,17 +498,17 @@ impl I18nKey<Language> for Key {
                 (Zh, GalleryItem::Ball(crate::sim::BallType::Standard)) => {
                     Cow::Borrowed("白色初始小球始终可用。")
                 }
-                (En, GalleryItem::Ball(crate::sim::BallType::Pebble)) => Cow::Borrowed(
-                    "A TINY BALL ROLLS BEHIND THE LOCK. ONE ARCADE FINISH MAY OPEN IT.",
-                ),
-                (Zh, GalleryItem::Ball(crate::sim::BallType::Pebble)) => {
-                    Cow::Borrowed("锁后滚动着一颗很小的球，完成 1 次街机模式也许能打开。")
+                (En, GalleryItem::Ball(crate::sim::BallType::Pebble)) => {
+                    Cow::Borrowed("A TINY BALL ROLLS BEHIND THE LOCK.")
                 }
-                (En, GalleryItem::Ball(crate::sim::BallType::Drift)) => Cow::Borrowed(
-                    "SOMETHING LARGE DRIFTS IN THE CASE. TWO ARCADE FINISHES MAY OPEN IT.",
-                ),
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Pebble)) => {
+                    Cow::Borrowed("锁后滚动着一颗很小的球。")
+                }
+                (En, GalleryItem::Ball(crate::sim::BallType::Drift)) => {
+                    Cow::Borrowed("SOMETHING LARGE DRIFTS IN THE CASE.")
+                }
                 (Zh, GalleryItem::Ball(crate::sim::BallType::Drift)) => {
-                    Cow::Borrowed("盒中有什么沉重的东西在漂移，完成 2 次街机模式也许能打开。")
+                    Cow::Borrowed("盒中有什么缓慢漂移的东西。")
                 }
                 (En, GalleryItem::Ball(crate::sim::BallType::Dart)) => {
                     Cow::Borrowed("A FAST SHADOW CROSSES THE LOCKED CASE.")
@@ -490,17 +516,17 @@ impl I18nKey<Language> for Key {
                 (Zh, GalleryItem::Ball(crate::sim::BallType::Dart)) => {
                     Cow::Borrowed("一道很快的影子掠过上锁的盒子。")
                 }
-                (En, GalleryItem::Ball(crate::sim::BallType::Cannon)) => {
-                    Cow::Borrowed("A HEAVY SEALED CHAMBER. NO CLUE IS ETCHED INTO IT.")
+                (En, GalleryItem::Ball(crate::sim::BallType::Bb)) => {
+                    Cow::Borrowed("A BRICK BLUE BALL KNOCKS BEHIND THE LOCK.")
                 }
-                (Zh, GalleryItem::Ball(crate::sim::BallType::Cannon)) => {
-                    Cow::Borrowed("沉重的密封舱，表面没有任何线索。")
+                (Zh, GalleryItem::Ball(crate::sim::BallType::Bb)) => {
+                    Cow::Borrowed("锁后传来一颗砖蓝色小球撞击的声音。")
                 }
                 (En, GalleryItem::Ball(crate::sim::BallType::Draclyn)) => {
-                    Cow::Borrowed("FOUR BROKEN LETTERS HOLD THE DRACLYN SIGNATURE.")
+                    Cow::Borrowed("A BLACK ENGINE BALL SLEEPS BEHIND THE LOCK.")
                 }
                 (Zh, GalleryItem::Ball(crate::sim::BallType::Draclyn)) => {
-                    Cow::Borrowed("四个破碎的字母封存着 DRACLYN 的印记。")
+                    Cow::Borrowed("一颗黑色引擎球沉睡在锁后。")
                 }
                 (En, GalleryItem::Gun(crate::sim::GunType::Standard)) => {
                     Cow::Borrowed("THE STANDARD GUN IS ALWAYS AVAILABLE.")
@@ -540,8 +566,24 @@ impl I18nKey<Language> for Key {
                 }
             },
             Key::GalleryUnlockAfterFinishes { finishes } => match locale {
-                En => Cow::Owned(format!("UNLOCKS AFTER {finishes} ARCADE FINISHES")),
-                Zh => Cow::Owned(format!("完成 {finishes} 次街机模式后解锁")),
+                En => Cow::Owned(if finishes == 1 {
+                    "COMPLETE 1 ARCADE RUN TO UNLOCK".to_string()
+                } else {
+                    format!("COMPLETE {finishes} ARCADE RUNS TO UNLOCK")
+                }),
+                Zh => Cow::Owned(if finishes == 1 {
+                    "完成 1 次街机模式后解锁".to_string()
+                } else {
+                    format!("完成 {finishes} 次街机模式后解锁")
+                }),
+            },
+            Key::GalleryUnlockTutorial => match locale {
+                En => Cow::Borrowed("COMPLETE THE TUTORIAL TO UNLOCK"),
+                Zh => Cow::Borrowed("完成教程后解锁"),
+            },
+            Key::GalleryUnlockAfterRounds { rounds } => match locale {
+                En => Cow::Owned(format!("REACH ROUND {rounds} IN ARCADE MODE")),
+                Zh => Cow::Owned(format!("街机模式达到第 {rounds} 回合后解锁")),
             },
             Key::GalleryUnlockTitle => match locale {
                 En => Cow::Borrowed("BREAK EVERY BLOCK IN THE BBVR TITLE"),
@@ -595,13 +637,17 @@ impl I18nKey<Language> for Key {
                 En => Cow::Borrowed(
                     "DESIGN, CODE AND SOUND\nDISCRETETOM\n\n\
                      BGM SHANGHAI NIGHTS\nGENERATED WITH MINIMAX MUSIC-3.0 (AI)\n\n\
-                     BUILT ON THE DRACLYN ENGINE",
+                     BUILT ON THE",
                 ),
                 Zh => Cow::Borrowed(
                     "设计、程序与音效\nDISCRETETOM\n\n\
                      背景音乐 SHANGHAI NIGHTS\n由 MINIMAX MUSIC-3.0 生成（AI）\n\n\
-                     基于 DRACLYN 引擎构建",
+                     基于",
                 ),
+            },
+            Key::CreditsEngine => match locale {
+                En => Cow::Borrowed("DRACLYN ENGINE"),
+                Zh => Cow::Borrowed("DRACLYN 引擎"),
             },
             Key::Quit => match locale {
                 En => Cow::Borrowed("QUIT"),
@@ -661,6 +707,30 @@ impl I18nKey<Language> for Key {
                 En => Cow::Borrowed("RENDER SCALE"),
                 Zh => Cow::Borrowed("渲染缩放"),
             },
+            Key::ClearSave => match locale {
+                En => Cow::Borrowed("CLEAR SAVE"),
+                Zh => Cow::Borrowed("清空存档"),
+            },
+            Key::ConfirmClearSave => match locale {
+                En => Cow::Borrowed("CONFIRM CLEAR"),
+                Zh => Cow::Borrowed("确认清空"),
+            },
+            Key::ResetSettings => match locale {
+                En => Cow::Borrowed("RESET SETTINGS"),
+                Zh => Cow::Borrowed("重置设置"),
+            },
+            Key::ConfirmResetSettings => match locale {
+                En => Cow::Borrowed("CONFIRM RESET"),
+                Zh => Cow::Borrowed("确认重置"),
+            },
+            Key::SaveCleared => match locale {
+                En => Cow::Borrowed("SAVE CLEARED"),
+                Zh => Cow::Borrowed("存档已清空"),
+            },
+            Key::SettingsReset => match locale {
+                En => Cow::Borrowed("SETTINGS RESET"),
+                Zh => Cow::Borrowed("设置已重置"),
+            },
             Key::Language(value) => match value {
                 Language::En => Cow::Borrowed("ENGLISH"),
                 Language::Zh => Cow::Borrowed("中文"),
@@ -694,7 +764,7 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 95] = [
+    const ALL: [Key; 105] = [
         Key::Controls,
         Key::ContainerFill,
         Key::Readout { round: 3, secs: 83 },
@@ -718,6 +788,7 @@ mod tests {
         Key::TutorialScrambler,
         Key::TutorialRetry,
         Key::TutorialComplete,
+        Key::BallUnlocked(GalleryItem::Ball(crate::sim::BallType::Standard)),
         Key::RefusedOutside,
         Key::RefusedInside,
         Key::ArcadeMode,
@@ -734,12 +805,13 @@ mod tests {
         Key::GalleryBallStats {
             diameter_mm: 42,
             speed_x10: 18,
+            weight_x10: 10,
         },
         Key::GalleryName(GalleryItem::Ball(crate::sim::BallType::Standard)),
         Key::GalleryName(GalleryItem::Ball(crate::sim::BallType::Pebble)),
         Key::GalleryName(GalleryItem::Ball(crate::sim::BallType::Drift)),
         Key::GalleryName(GalleryItem::Ball(crate::sim::BallType::Dart)),
-        Key::GalleryName(GalleryItem::Ball(crate::sim::BallType::Cannon)),
+        Key::GalleryName(GalleryItem::Ball(crate::sim::BallType::Bb)),
         Key::GalleryName(GalleryItem::Ball(crate::sim::BallType::Draclyn)),
         Key::GalleryName(GalleryItem::Gun(crate::sim::GunType::Standard)),
         Key::GalleryName(GalleryItem::Gun(crate::sim::GunType::Draclyn)),
@@ -751,7 +823,7 @@ mod tests {
         Key::GalleryDescription(GalleryItem::Ball(crate::sim::BallType::Pebble)),
         Key::GalleryDescription(GalleryItem::Ball(crate::sim::BallType::Drift)),
         Key::GalleryDescription(GalleryItem::Ball(crate::sim::BallType::Dart)),
-        Key::GalleryDescription(GalleryItem::Ball(crate::sim::BallType::Cannon)),
+        Key::GalleryDescription(GalleryItem::Ball(crate::sim::BallType::Bb)),
         Key::GalleryDescription(GalleryItem::Ball(crate::sim::BallType::Draclyn)),
         Key::GalleryDescription(GalleryItem::Gun(crate::sim::GunType::Standard)),
         Key::GalleryDescription(GalleryItem::Gun(crate::sim::GunType::Draclyn)),
@@ -763,7 +835,7 @@ mod tests {
         Key::GalleryLockedDescription(GalleryItem::Ball(crate::sim::BallType::Pebble)),
         Key::GalleryLockedDescription(GalleryItem::Ball(crate::sim::BallType::Drift)),
         Key::GalleryLockedDescription(GalleryItem::Ball(crate::sim::BallType::Dart)),
-        Key::GalleryLockedDescription(GalleryItem::Ball(crate::sim::BallType::Cannon)),
+        Key::GalleryLockedDescription(GalleryItem::Ball(crate::sim::BallType::Bb)),
         Key::GalleryLockedDescription(GalleryItem::Ball(crate::sim::BallType::Draclyn)),
         Key::GalleryLockedDescription(GalleryItem::Gun(crate::sim::GunType::Standard)),
         Key::GalleryLockedDescription(GalleryItem::Gun(crate::sim::GunType::Draclyn)),
@@ -772,6 +844,8 @@ mod tests {
         Key::GalleryLockedDescription(GalleryItem::Device(crate::sim::DeviceKind::Scrambler)),
         Key::GalleryLockedDescription(GalleryItem::Device(crate::sim::DeviceKind::Golden)),
         Key::GalleryUnlockAfterFinishes { finishes: 2 },
+        Key::GalleryUnlockTutorial,
+        Key::GalleryUnlockAfterRounds { rounds: 30 },
         Key::GalleryUnlockTitle,
         Key::GalleryFuture,
         Key::GalleryUnknown,
@@ -781,6 +855,7 @@ mod tests {
         Key::HelpBody,
         Key::Credits,
         Key::CreditsBody,
+        Key::CreditsEngine,
         Key::Quit,
         Key::Back,
         Key::BackToMenu,
@@ -798,6 +873,12 @@ mod tests {
         Key::EffectsRow,
         Key::LanguageRow,
         Key::RenderScaleRow,
+        Key::ClearSave,
+        Key::ConfirmClearSave,
+        Key::ResetSettings,
+        Key::ConfirmResetSettings,
+        Key::SaveCleared,
+        Key::SettingsReset,
         Key::Language(Language::En),
         Key::Language(Language::Zh),
         Key::RoundsAndBest {
@@ -877,6 +958,15 @@ mod tests {
         assert_eq!(
             Key::TutorialRetry.tr(Language::En),
             "CLEAR ALL TARGETS IN ONE SHOT TO CONTINUE"
+        );
+    }
+
+    #[test]
+    fn the_draclyn_ball_keeps_its_exact_hidden_description() {
+        assert_eq!(
+            Key::GalleryDescription(GalleryItem::Ball(crate::sim::BallType::Draclyn))
+                .tr(Language::Zh),
+            "【据说里面封印了一只狸猫】"
         );
     }
 

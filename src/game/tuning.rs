@@ -534,7 +534,7 @@ pub fn ball_color(ball: crate::sim::BallType) -> Color {
         BallType::Pebble => Color::rgb(0.55, 1.0, 0.62),
         BallType::Drift => Color::rgb(1.0, 0.76, 0.35),
         BallType::Dart => Color::rgb(0.78, 0.55, 1.0),
-        BallType::Cannon => Color::rgb(0.72, 0.80, 0.92),
+        BallType::Bb => Color::rgb(0.18, 0.52, 0.96),
         BallType::Draclyn => Color::rgb(0.015, 0.018, 0.025),
     }
 }

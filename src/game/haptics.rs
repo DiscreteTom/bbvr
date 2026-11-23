@@ -11,16 +11,16 @@
 //! felt in the hand holding the gun, and only there: the other hand stays still,
 //! and everything else the game does is left to the sound and the light.
 //!
-//! The whole feature is one level. A pulse is scaled by the player's vibration
-//! setting before it goes anywhere, so *nothing* is a pulse of zero rather than
-//! a second code path — and the engine drops a pulse on a machine with no
-//! controllers. The barrel is not a pulse: it is part of how the gun looks, so
-//! it moves whether or not the player wants to feel anything.
+//! A pulse first takes the equipped ball's weight, then the player's vibration
+//! level, so *nothing* is a pulse of zero rather than a second code path — and
+//! the engine drops a pulse on a machine with no controllers. The barrel is not
+//! a pulse: it is part of how the gun looks, so it moves by the same authored
+//! amount whether or not the player wants to feel anything.
 
 use draclyn::ecs::prelude::World;
 use draclyn::{Haptic, XrHand, XrRuntime};
 
-use crate::game::components::Recoil;
+use crate::game::components::{Game, Recoil};
 use crate::game::settings::Settings;
 use crate::sim::Event;
 
@@ -59,7 +59,7 @@ const REWARD: Kick = HOME;
 /// own menu ball is spawned. Both therefore use the same pulse in the same hand.
 pub(crate) fn shot(world: &mut World) {
     let hand = super::aim::preferred_hand(world);
-    kick(world, hand, SHOT);
+    kick(world, hand, weighted(world, SHOT));
 }
 
 /// One ball landing back in the gun.
@@ -68,7 +68,7 @@ pub(crate) fn shot(world: &mut World) {
 /// own ball reaches the muzzle. Both use the same pulse in the same hand.
 pub(crate) fn home(world: &mut World) {
     let hand = super::aim::preferred_hand(world);
-    kick(world, hand, HOME);
+    kick(world, hand, weighted(world, HOME));
 }
 
 /// The kicks this frame's events call for, on the hand holding the gun.
@@ -93,7 +93,23 @@ pub fn on_events(world: &mut World, events: &[Event]) {
             _ => continue,
         };
         let hand = super::aim::preferred_hand(world);
-        kick(world, hand, moment);
+        kick(world, hand, weighted(world, moment));
+    }
+}
+
+/// The catalogue's weight is the controller pulse's scale. The gun's recoil is
+/// the same sight for every ball; only the felt strength changes.
+fn weighted(world: &World, moment: Kick) -> Kick {
+    let weight = world
+        .get_resource::<Game>()
+        .map(|game| game.0.ball_type.weight())
+        .unwrap_or(1.0);
+    Kick {
+        recoil: moment.recoil,
+        pulse: Haptic {
+            amplitude: (moment.pulse.amplitude * weight).clamp(0.0, 1.0),
+            ..moment.pulse
+        },
     }
 }
 

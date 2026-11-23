@@ -543,6 +543,24 @@ fn a_round_that_ends_writes_the_run_down() {
     );
 }
 
+#[test]
+fn entering_round_thirty_unlocks_the_dart_during_the_run() {
+    let mut world = World::new();
+    let mut sim = Sim::new(4);
+    sim.round = crate::sim::profile::DART_ROUNDS;
+    world.insert_resource(Game(sim));
+    world.insert_resource(Meta::default());
+
+    round_ended(&mut world, crate::sim::profile::DART_ROUNDS - 1);
+
+    let profile = &world.resource::<Meta>().profile;
+    assert_eq!(profile.best_arcade_round, crate::sim::profile::DART_ROUNDS);
+    assert!(
+        profile.ball_unlocked(crate::sim::BallType::Dart),
+        "the milestone is banked before the run finishes"
+    );
+}
+
 /// The one round that is not written down is the round whose scatter filled the
 /// container. It starts the failure beat with shooting disabled and the final
 /// board still visible; only after that hold does the summary open and the save

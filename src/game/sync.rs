@@ -89,6 +89,7 @@ pub fn drive_world(world: &mut World) {
     super::summary::update(world);
     super::arcade_intro::update(world, dt);
     super::tutorial::update(world, dt);
+    super::notice::update(world, dt);
     super::loss::update(world, dt);
     // Where the interface has got to: the run and the panel standing over it
     // trade the frame over a fade, and both of them are about to be drawn.
@@ -309,6 +310,7 @@ pub(super) fn round_ended(world: &mut World, round: u32) {
             ""
         }
     );
+    note_arcade_progress(world);
     if over {
         super::loss::begin(world);
         dim_the_container(world);
@@ -316,6 +318,34 @@ pub(super) fn round_ended(world: &mut World, round: u32) {
         log::debug!("tutorial round {round} done; its lesson owns the next field");
     } else {
         super::flow::save_the_run(world);
+    }
+}
+
+/// The next round is the one the player is about to play, so a run that has just
+/// finished round 29 has reached round 30 and completed the dart's milestone.
+fn note_arcade_progress(world: &mut World) {
+    let (mode, reached) = {
+        let game = world.resource::<Game>();
+        (game.0.mode, game.0.round)
+    };
+    if mode != crate::sim::GameMode::Arcade || super::tutorial::is_active(world) {
+        return;
+    }
+    let (newly, changed) = {
+        let mut meta = world.resource_mut::<super::meta::Meta>();
+        let before = meta.profile.best_arcade_round;
+        let newly = meta.profile.reach_arcade_round(reached);
+        let changed = meta.profile.best_arcade_round != before;
+        if changed {
+            meta.dirty = true;
+        }
+        (newly, changed)
+    };
+    if changed {
+        super::meta::flush(world);
+    }
+    if !newly.is_empty() {
+        super::notice::announce_unlocks(world, &newly);
     }
 }
 

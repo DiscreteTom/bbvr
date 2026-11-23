@@ -49,8 +49,9 @@ Every tunable number in these documents, in one place. Change the value here and
 
 | Constant | Value |
 | --- | --- |
-| Ball speed | Drift 1.2, Cannon 1.6, Standard/Pebble 1.8, Draclyn 2.3, Dart 3.0 m/s |
-| Ball diameter | Pebble 26, Dart 34, Standard 42, Draclyn 46, Drift 50, Cannon 98 mm |
+| Ball speed | Drift 1.2, BB 1.6, Standard 1.8, Pebble 2.0, Draclyn 2.3, Dart 3.0 m/s |
+| Ball diameter | Pebble 26, Dart 34, Standard 42, Draclyn 46, Drift 50, BB 98 mm |
+| Ball weight | Pebble 0.55, Dart 0.70, Draclyn 0.90, Standard 1.00, Drift 1.25, BB 1.90. Multiplies the controller amplitude of every shot/home pulse; the setting level is applied after it |
 | Ball comes home | By leaving through the window, from outside the container on a line that no longer points into it, or when the player calls the volley home. Never by time or by a count of bounces. A called ball is done with the container the moment it is called, so it flies out through the field and the faces. The last leg is flown in the play space, absolute of how the container is being worked, so a player turning or sliding the container cannot drag the ball off its line |
 | The turn onto the way home | 0.35 s, eased at each end. The ball leaves the container still flying the way it arrived and comes round onto the run at the gun: the handoff at the window is not a corner, and the ball settles onto the gun instead of arriving at it still turning. Read in the play space like the rest of the leg, so the arc is the same however the container is worked. It costs about 0.1 s a round |
 | Ball look in flight | The equipped ball's own model and colour; no change except the dim recalled colour on a returning ball |
@@ -205,21 +206,23 @@ The session's one continuous sound. It belongs to the session, not a run (see
 The controller's own channel. Every pulse is a strength (`0..=1` on the
 controller) and a duration in seconds; the frequency is left to the runtime,
 because devices differ in what they can render. The engine holds a pulse to what
-a device can take and caps one at 5 s. Everything here is scaled by the player's
-vibration level, so a level of zero is a pulse of nothing and half way up is
-half as hard.
+a device can take and caps one at 5 s. The equipped ball's weight scales the
+pulse, then the player's vibration level scales it again, so a level of zero is
+a pulse of nothing and half way up is half as hard. The gun's barrel recoil is
+unchanged by either.
 
 | Pulse | Strength | Duration |
 | --- | --- | --- |
-| Ball fired | 0.30 | 50 ms |
-| Ball home | 0.30 | 50 ms |
-| Pickup collected | 0.30 | 50 ms |
+| Ball fired | 0.30 × ball weight | 50 ms |
+| Ball home | 0.30 × ball weight | 50 ms |
+| Pickup collected | 0.30 × ball weight | 50 ms |
 
 Only three pulses exist, one for each kind of moment the gun hand is struck: a
 shot (once for every ball leaving the muzzle), the ball landing back in the gun,
 and a pickup collected for the round to come. Firing and the catch share the
-same pulse. Each moment also kicks the barrel, out of the same value, so what
-the player sees and what they feel are always the same moment.
+same pulse. Each moment also kicks the barrel by its authored recoil, so what
+the player sees and what they feel are always the same moment; only the felt
+amplitude takes the ball weight.
 
 - Which hand feels it: the gun hand, and only the gun hand. The other hand is
   silent, whatever the frame contains.
@@ -367,8 +370,8 @@ Every block is the same material: what a block is, is its hit points.
 
 | Constant | Value |
 | --- | --- |
-| Balls | Standard, Pebble, Drift, Dart, Cannon, Draclyn. Every impact deals 1 hit point |
-| Ball unlocks | Pebble after 1 arcade finish, Drift after 2, Dart after 3, Cannon after 5; Draclyn after all title blocks break |
+| Balls | Standard, Pebble, Drift, Dart, BB, Draclyn. Every impact deals 1 hit point |
+| Ball unlocks | Pebble after the tutorial; Drift after 1 arcade finish; Dart on reaching round 30; BB after all title blocks break; Draclyn after three credits strikes |
 | Guns | Standard and Draclyn; gun choice changes the model, not the muzzle or shot. Guns are not shown in the gallery |
 | Gun unlocks | Standard at launch; Draclyn after all title blocks break |
 | Device unlocks | `+1` at launch, laser after 1 arcade finish, scrambler after 2. A newly earned device starts enabled |
@@ -376,9 +379,11 @@ Every block is the same material: what a block is, is its hit points.
 | Gallery placement | Curved exhibition wall with three rows of three ball positions, 40 cm apart horizontally and 23 cm apart vertically |
 | Gallery cells | 17 cm recessed cells, with the ball's world model and a standard 6.72 cm menu cube only while that ball can be selected. The select cube has no name label; the ball's name belongs to its laser hover card |
 | Locked displays | A gold cuboid padlock replaces the item model; no select cube is shown |
-| Gallery hover | A gun-laser ray that intersects the ball's model or its 17 × 17 cm background panel shows a 400 × 120 information panel centered 1.2 cm above the ball's own radius and 12 cm in front of the interface plane. The nearest intersected exhibit wins. The panel draws in an overlay group with cleared depth so world geometry cannot cover it. Its orientation is frozen when the gallery opens toward an initial player head at 1.6 m rather than following later head or container movement. It has wrapped name/description text and ball diameter/speed. Unlocked balls do not add an `ENABLED` / “已启用” status line |
+| Gallery hover | A gun-laser ray that intersects the ball's model or its 17 × 17 cm background panel shows a 400 × 120 information panel centered 1.2 cm above the ball's own radius and 12 cm in front of the interface plane. The nearest intersected exhibit wins. The panel draws in an overlay group with cleared depth so world geometry cannot cover it. Its orientation is frozen when the gallery opens toward an initial player head at 1.6 m rather than following later head or container movement. It has wrapped name/description text and ball diameter/speed/weight. Unlocked balls do not add an `ENABLED` / “已启用” status line |
 | Gallery back | The back cube is centered below the three-row grid |
+| Notice HUD | Uses the tutorial/arcade briefing panel: 1200 × 180 canvas over 0.84 × 0.126 m, followed at 1.2 m, 44 px centred text, held 3 s. It draws in overlay group 60 and does not replace or fade the screen underneath. Ball unlocks, `SAVE CLEARED` / `存档已清空` and `SETTINGS RESET` / `设置已重置` share one queue |
 | Title letters | The mode-selection screen's `BBVR` is built from white cubes at the normal 6.72 cm run-block size, with 6 mm gaps; each block can be struck by the menu ball. Arcade and endless action screens have no title blocks |
+| Credits engine | A `DRACLYN ENGINE` one-hit-point cube at canvas `(800, 590)` on the 1600 × 900 credits panel. Three menu-ball strikes save and unlock the Draclyn ball |
 | Title instruction | Localized `- trigger hint -`, on a 900 × 100 canvas over 64 × 7.1 cm at 44 px. On mode selection its centre is 6.4 cm below the title's bottom edge; on action screens it is 11 cm above the compact grid. One 1.8 s pulse starts fully transparent for 0.3 s, eases up for 0.35 s, holds at 100% for 0.8 s, then eases down for 0.35 s |
 | Main-menu spacing | Menu cubes use 48 cm horizontal and 22 cm vertical spacing, shifted 8 cm down beneath the enlarged title on mode selection. Mode action screens use the same spacing without the title gap and sit 10 cm higher in the space it leaves; their *back* cube drops another 12 cm below the action row |
 
@@ -519,6 +524,8 @@ entry, and saved with the profile. None of them changes a rule.
 | Level controls | One row reads left cube, `-`, progress bar, `+`, right cube, all centred at the same height. The cubes are at 560 and 1440 canvas pixels; the signs are at 680 and 1320; the progress bar spans 760–1240 pixels at 28 pixels high. The cubes carry no text below them |
 | Level progress | The bar runs from 0% to 100% in ten-percent steps, uses the engine theme's default blue `(0.35, 0.55, 0.85, 0.90)` without a game override, and draws its exact percentage inside the bar |
 | Limits | At 0% the left cube and `-` label are hidden; at 100% the right cube and `+` label are hidden. A hidden cube is also removed from aiming and shot queries |
+| Bottom actions | Clear save, reset settings and back form one row at y = 760, at x = 430, 800 and 1170. They use the medium paired label canvas, 320 × 112 pixels over 0.21 × 0.0735 m |
+| Confirmation | The first strike on clear save or reset settings changes its label to `CONFIRM CLEAR` / `确认清空` or `CONFIRM RESET` / `确认重置`. Only a second strike on the same cube acts. Any other control cancels the pending action |
 
 | Option | Values |
 | --- | --- |
@@ -527,6 +534,8 @@ entry, and saved with the profile. None of them changes a rule.
 | Music | Minus and plus cubes step from silent to the music's own −10 dB in 10% increments |
 | Effects | Minus and plus cubes step from silent to the level the effects were mixed at in 10% increments |
 | Language | English or Chinese (中文), each in its own name; saved as `en` / `zh`. The default is the system's own: a first launch with no profile opens in the system's language — Chinese on a system set to Chinese, English on any other |
+| Clear save | Resets scores, the leaderboard, unlocks, loadout and both mode saves. It leaves every player option, including language, unchanged |
+| Reset settings | Restores vibration, music and effects to 100%, and render scale to 120%. It keeps the chosen language and all game progress |
 
 Each level is a square on the amplitude, so half way up its range is half as
 loud rather than half the signal. What is *not* an option is part of the

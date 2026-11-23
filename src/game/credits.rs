@@ -16,6 +16,7 @@ use crate::game::panel::{self, CANVAS, METERS};
 pub struct Credits {
     root: Option<Entity>,
     back: Option<Entity>,
+    engine: Option<Entity>,
 }
 
 /// Whether the credits are standing in front of the player.
@@ -71,6 +72,14 @@ pub fn open(world: &mut World) {
         Key::Back,
     )
     .cube;
+    let engine = super::block_ui::button(
+        world,
+        root,
+        super::block_ui::local(CANVAS, METERS, Vec2::new(800.0, 590.0), 0.08),
+        &tile,
+        Key::CreditsEngine,
+    )
+    .cube;
 
     // The panel the menu is standing in for: one interface, one place, so
     // opening the credits does not move what the player is reading.
@@ -79,6 +88,7 @@ pub fn open(world: &mut World) {
     let mut credits = world.resource_mut::<Credits>();
     credits.root = Some(root);
     credits.back = Some(back);
+    credits.engine = Some(engine);
     log::debug!("credits opened");
 }
 
@@ -89,7 +99,9 @@ pub fn close(world: &mut World) {
         super::block_ui::close(world, root);
         super::fade::dismiss(world, root);
     }
-    world.resource_mut::<Credits>().back = None;
+    let mut credits = world.resource_mut::<Credits>();
+    credits.back = None;
+    credits.engine = None;
 }
 
 /// Put the panel back in front of the player, and act on the way out.
@@ -97,11 +109,34 @@ pub fn update(world: &mut World) {
     if world.resource::<Credits>().root.is_none() {
         return;
     }
-    let back = world.resource::<Credits>().back;
+    let (back, engine) = {
+        let credits = world.resource::<Credits>();
+        (credits.back, credits.engine)
+    };
     if let Some(pressed) = super::block_ui::take_pressed(world) {
         if Some(pressed) == back {
             super::fade::return_to_menu(world);
+            return;
         }
+        if Some(pressed) == engine {
+            strike_engine(world);
+        }
+    }
+}
+
+fn strike_engine(world: &mut World) {
+    let newly = {
+        let mut meta = world.resource_mut::<super::meta::Meta>();
+        let before = meta.profile.draclyn_clicks;
+        let newly = meta.profile.click_credits_engine();
+        if meta.profile.draclyn_clicks != before {
+            meta.dirty = true;
+        }
+        newly
+    };
+    if !newly.is_empty() {
+        super::meta::flush(world);
+        super::notice::announce_unlocks(world, &newly);
     }
 }
 

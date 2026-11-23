@@ -26,20 +26,20 @@ is the thing worth routing a shot for.
 
 ## What a ball type is
 
-A ball type has four properties: **model**, **size**, **speed** and
+A ball type has five properties: **model**, **size**, **speed**, **weight** and
 **description**.
 
 The rule that holds the whole system together: **every ball deals exactly 1 hit
 point per impact, always.** Size and speed change how a ball travels, never how
 much damage it does, and nothing changes the magazine.
 
-There is no shop and no currency: the player earns catalogued balls through
-arcade finishes, while the Draclyn ball is found by breaking the title. The
-gallery holds the full catalogue and the equip choice; there is still only one
-ball equipped for a run.
+There is no shop and no currency: the player earns catalogued balls by finishing
+the tutorial, finishing an arcade run, reaching round 30, breaking the title or
+striking the engine name in the credits. The gallery holds the full catalogue
+and the equip choice; there is still only one ball equipped for a run.
 
 The starting white ball is 42 mm at 1.8 m/s. The catalogue adds a 26 mm Pebble,
-50 mm Drift, 34 mm Dart, 98 mm Cannon, and the 46 mm black Draclyn ball. Their
+50 mm Drift, 34 mm Dart, 98 mm BB, and the 46 mm black Draclyn ball. Their
 unlock conditions and descriptions are in
 [13-gallery-and-content.md](./13-gallery-and-content.md).
 
@@ -81,6 +81,21 @@ thing that changes is how long the round takes in real time.
 
 Speed therefore changes how the game feels and how long a session lasts, and it
 never changes how well the player does.
+
+### Weight
+
+Weight is the strength of the ball's shot and home vibration in the gun hand.
+It is shown in the gallery as a multiplier where the standard ball is `1.00`.
+The gallery descriptions call this property **weight**:
+
+| Weight | Effect |
+| --- | --- |
+| Light | Softer controller pulses: easier on the hand and less tactile feedback |
+| Standard | The white ball's baseline pulses |
+| Heavy | Stronger pulses, making the ball feel larger and more physical |
+
+Weight never changes damage, size, speed or flight. The catalogue's multipliers
+run from `.55` for the Pebble to `1.90` for the BB ball.
 
 ### Appearance
 

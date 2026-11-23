@@ -110,8 +110,9 @@ and the way out.
   [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)).
 - The **credits** are the game's record of itself: who made it, the background
   music and the AI model that generated it (see
-  [12-music.md](./12-music.md)), and the engine it is built on. The running
-  build's version belongs to the title screen instead.
+  [12-music.md](./12-music.md)), and the engine it is built on. The engine credit
+  is a shootable `DRACLYN ENGINE` cube; three strikes unlock the hidden Draclyn
+  ball. The running build's version belongs to the title screen instead.
 - Gallery, settings and credits are drawn **instead of** the
   mode-selection cubes. The leaderboard is drawn instead of the arcade screen.
   The screen that opened the panel comes back when it closes.
@@ -162,6 +163,12 @@ and the way out.
   cube; all five share one height. Every hit moves the level by 10%; the label
   and cube that cannot move farther are hidden at 0% or 100%. Language choices
   are translated text under their own cubes.
+- The bottom row holds clear save, reset settings and back. Clear save and reset
+  settings require a second strike on the changed `CONFIRM` label; any other
+  control cancels the pending action. Clear save removes progress and run saves
+  but keeps settings, while reset settings keeps progress and the chosen
+  language. A successful action raises the shared centred HUD with `存档已清空`
+  / `SAVE CLEARED` or `设置已重置` / `SETTINGS RESET`.
 - Pause and the end-of-run summary use the same shared ball and cube controls,
   so there is no screen left that needs a UI pointer to activate a button.
 
@@ -214,9 +221,10 @@ and the way out.
   "- press the trigger to fire the ball -" on every menu level; on
   mode-selection it sits under the title, and on an action screen it sits above
   the smaller grid. The menu laser and ball can strike each title block.
-  Breaking the final block unlocks the black Draclyn ball and the Draclyn gun
-  for the profile. A small muted build tag sits at the lower-right corner of
-  `BBVR`, and leaves with the title on the mode action screens.
+  Breaking the final block unlocks the BB ball and the Draclyn gun for the
+  profile. The black Draclyn ball belongs to the credits' three-strike secret
+  instead. A small muted build tag sits at the lower-right corner of `BBVR`, and
+  leaves with the title on the mode action screens.
 
 ## The pause menu
 

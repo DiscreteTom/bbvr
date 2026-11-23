@@ -254,6 +254,13 @@ fn passing_the_last_lesson_shows_the_completion_hud_and_returns_to_title() {
         1,
         "finishing the tutorial gets one confirmation sound"
     );
+    assert!(
+        app.world
+            .resource::<crate::game::meta::Meta>()
+            .profile
+            .tutorial_completed,
+        "the completion is written to the profile"
+    );
 
     update(&mut app.world, ARCADE_INTRO_HOLD_SECS);
     assert_eq!(

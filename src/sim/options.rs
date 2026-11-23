@@ -114,6 +114,15 @@ impl Default for Options {
 }
 
 impl Options {
+    /// Restore every presentation control to its design default while keeping
+    /// the language the player is already reading.
+    pub fn reset_presentation(self) -> Self {
+        Self {
+            language: self.language,
+            ..Self::default()
+        }
+    }
+
     /// The profile lines for these options.
     pub fn to_text(&self) -> String {
         format!(
@@ -238,5 +247,26 @@ mod tests {
         options.read("music", "-3");
         assert_eq!(options.effects, 1.0);
         assert_eq!(options.music, 0.0);
+    }
+
+    #[test]
+    fn resetting_presentation_keeps_the_chosen_language() {
+        let options = Options {
+            haptics: 0.2,
+            render_scale: RenderScale::Pct150,
+            music: 0.3,
+            effects: 0.4,
+            language: Language::Zh,
+        };
+
+        let reset = options.reset_presentation();
+
+        assert_eq!(
+            reset,
+            Options {
+                language: Language::Zh,
+                ..Options::default()
+            }
+        );
     }
 }

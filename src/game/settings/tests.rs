@@ -1,6 +1,8 @@
 //! The settings screen: one cube per choice, a minus/plus pair per level, and
 //! the choices stick.
 
+mod actions;
+
 use super::*;
 use crate::game::i18n::{self, Key};
 use crate::game::meta::Meta;
@@ -133,6 +135,22 @@ fn is_entity_visible(world: &World, entity: Entity) -> bool {
     !matches!(world.get::<Visibility>(entity), Some(Visibility::Hidden))
 }
 
+fn clear_save_button(app: &App) -> crate::game::block_ui::Button {
+    app.world
+        .resource::<SettingsPanel>()
+        .actions
+        .clear
+        .expect("the panel offers clear save")
+}
+
+fn reset_settings_button(app: &App) -> crate::game::block_ui::Button {
+    app.world
+        .resource::<SettingsPanel>()
+        .actions
+        .reset
+        .expect("the panel offers reset settings")
+}
+
 fn pixel_x(world: &World, entity: Entity) -> f32 {
     let at = world
         .get::<Transform>(entity)
@@ -198,6 +216,24 @@ fn the_panel_offers_every_setting_the_design_lists() {
             .is_some(),
         "back is a one-hit-point cube too"
     );
+    for (name, button) in [
+        (
+            "clear save",
+            panel.actions.clear.expect("the clear-save control"),
+        ),
+        (
+            "reset settings",
+            panel.actions.reset.expect("the reset-settings control"),
+        ),
+    ] {
+        assert!(
+            app.world
+                .get::<crate::game::block_ui::BlockButton>(button.cube)
+                .is_some(),
+            "{name} is a shootable one-hit-point cube"
+        );
+        assert!(!label_of(&app.world, button.label).is_empty());
+    }
 }
 
 #[test]

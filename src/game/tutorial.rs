@@ -169,6 +169,7 @@ pub(crate) fn on_events(world: &mut World, events: &[Event]) {
             world.resource_mut::<Tutorial>().phase = Phase::WaitingForPickup;
         }
         TutorialStage::Scrambler => {
+            complete_tutorial(world);
             super::audio::play_tutorial_success(world);
             show_complete(world);
         }
@@ -177,6 +178,21 @@ pub(crate) fn on_events(world: &mut World, events: &[Event]) {
             show_next(world, stage);
         }
         _ => fail_stage(world, stage),
+    }
+}
+
+fn complete_tutorial(world: &mut World) {
+    let newly = {
+        let mut meta = world.resource_mut::<super::meta::Meta>();
+        let newly = meta.profile.complete_tutorial();
+        if !newly.is_empty() {
+            meta.dirty = true;
+        }
+        newly
+    };
+    if !newly.is_empty() {
+        super::meta::flush(world);
+        log::info!("tutorial complete: {newly:?} unlocked");
     }
 }
 

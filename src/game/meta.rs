@@ -103,6 +103,22 @@ pub fn flush(world: &mut World) {
     }
 }
 
+/// Clear the player's records, unlocks and saved runs while keeping their
+/// presentation settings.
+pub fn clear_progress(world: &mut World) {
+    let mut profile = world.resource::<Meta>().profile.clone();
+    profile.clear_progress();
+    save(world, &profile);
+    for mode in GameMode::ALL {
+        write_run(world, mode, None);
+    }
+    let mut meta = world.resource_mut::<Meta>();
+    meta.profile = profile;
+    meta.runs = [None, None];
+    meta.dirty = false;
+    log::info!("save progress cleared; settings kept");
+}
+
 /// Read both mode saves once, when the game is built.
 pub fn load_runs(world: &World) -> [Option<RunSave>; 2] {
     std::array::from_fn(|index| {
@@ -413,6 +429,40 @@ mod tests {
         .unwrap();
 
         assert!(load_run(&world, GameMode::Arcade).is_none());
+        std::fs::remove_dir_all(user.parent().unwrap()).ok();
+    }
+
+    #[test]
+    fn clearing_progress_removes_runs_and_records_but_keeps_settings() {
+        let (mut world, user) = world_with_data_dir("clear-progress");
+        world.insert_resource(Meta::default());
+        {
+            let mut meta = world.resource_mut::<Meta>();
+            meta.profile.bank(900, 12);
+            meta.profile.complete_tutorial();
+            meta.profile.options.music = 0.3;
+            meta.profile.options.language = Language::Zh;
+        }
+        let mut arcade = Sim::new(9);
+        arcade.score = 840;
+        let endless = Sim::with_mode(9, crate::sim::BallType::Standard, GameMode::Endless);
+        store_run(&mut world, arcade.save());
+        store_run(&mut world, endless.save());
+
+        clear_progress(&mut world);
+
+        let meta = world.resource::<Meta>();
+        assert_eq!(meta.profile.best_score, 0);
+        assert_eq!(meta.profile.arcade_finishes, 0);
+        assert!(!meta.profile.tutorial_completed);
+        assert_eq!(meta.profile.options.music, 0.3);
+        assert_eq!(meta.profile.options.language, Language::Zh);
+        assert!(meta.runs.iter().all(Option::is_none));
+        assert!(!user.join(run_key(GameMode::Arcade)).exists());
+        assert!(!user.join(run_key(GameMode::Endless)).exists());
+        let saved = load(&world);
+        assert_eq!(saved.best_score, 0);
+        assert_eq!(saved.options.music, 0.3);
         std::fs::remove_dir_all(user.parent().unwrap()).ok();
     }
 }

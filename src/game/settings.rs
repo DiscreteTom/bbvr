@@ -21,6 +21,7 @@ use crate::game::tuning::{UI_CONFIGURE_COLOR, UI_NEGATIVE_COLOR, UI_POSITIVE_COL
 use crate::sim::options::{Language, RenderScale};
 use crate::sim::Options;
 
+mod actions;
 mod level;
 
 use level::{percent, Level, LEVEL_STEP};
@@ -86,6 +87,7 @@ pub struct SettingsPanel {
     /// Every level's controls and the progress bar they change.
     levels: Vec<LevelControl>,
     close: Option<Entity>,
+    actions: actions::Actions,
 }
 
 #[derive(Clone, Copy)]
@@ -275,14 +277,7 @@ pub(crate) fn open(world: &mut World) {
             }
         }
     }
-    let close_button = super::block_ui::button(
-        world,
-        root,
-        super::block_ui::local(CANVAS, METERS, Vec2::new(800.0, 790.0), 0.08),
-        &tile,
-        Key::Back,
-    )
-    .cube;
+    let (action_controls, close_button) = actions::spawn(world, root, &tile);
 
     // Settings sit farther back than the menu that opened them. The interface's
     // remembered place stays where it was, so closing returns the menu there.
@@ -297,6 +292,7 @@ pub(crate) fn open(world: &mut World) {
         panel.scales = scales;
         panel.levels = levels;
         panel.close = Some(close_button);
+        panel.actions = action_controls;
     }
     refresh(world, &settings.0);
     log::debug!("settings panel opened");
@@ -314,6 +310,7 @@ pub(crate) fn close(world: &mut World) {
     panel.scales.clear();
     panel.levels.clear();
     panel.close = None;
+    panel.actions = actions::Actions::default();
     log::debug!("settings panel closed");
 }
 
@@ -327,21 +324,23 @@ pub fn update(world: &mut World) {
     if !is_open(world) {
         return;
     }
-    let (buttons, scales, levels, close_button) = {
+    let (buttons, scales, levels, close_button, mut action_controls) = {
         let panel = world.resource::<SettingsPanel>();
         (
             panel.buttons.clone(),
             panel.scales.clone(),
             panel.levels.clone(),
             panel.close,
+            panel.actions,
         )
     };
     let mut changed = false;
     if let Some(pressed) = super::block_ui::take_pressed(world) {
-        if Some(pressed) == close_button {
+        if actions::handle(world, &mut action_controls, close_button, pressed) {
             super::fade::return_to_menu(world);
             return;
         }
+        world.resource_mut::<SettingsPanel>().actions = action_controls;
         if let Some((_, _, language)) = buttons.iter().find(|(button, _, _)| *button == pressed) {
             if apply(&mut world.resource_mut::<Settings>().0, *language) {
                 changed = true;
@@ -420,7 +419,7 @@ fn apply_scale(options: &mut Options, scale: RenderScale) -> bool {
     changed
 }
 
-fn apply_live_scale(world: &mut World, scale: RenderScale) {
+pub(super) fn apply_live_scale(world: &mut World, scale: RenderScale) {
     let Some(mut runtime) = world.get_resource_mut::<draclyn::XrRuntime>() else {
         return;
     };
@@ -481,6 +480,8 @@ fn refresh(world: &mut World, options: &Options) {
             }
         }
     }
+    let actions = world.resource::<SettingsPanel>().actions;
+    actions::refresh(world, actions);
 }
 
 fn set_label_visible(world: &mut World, entity: Entity, visible: bool) {

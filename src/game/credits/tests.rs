@@ -3,7 +3,9 @@
 use super::*;
 use crate::game::components::{Aim, CubePose};
 use crate::game::i18n::Key;
+use crate::game::meta::Meta;
 use crate::sim::options::Language;
+use crate::sim::BallType;
 use draclyn::ecs::prelude::{QueryState, World};
 use draclyn::{
     App, Camera, I18nKey, I18nModule, InputModule, SceneModule, UiModule, UiPointers, Vec3,
@@ -25,6 +27,7 @@ fn credits_app() -> App {
     app.world.insert_resource(Credits::default());
     app.world.insert_resource(Aim::default());
     app.world.insert_resource(CubePose::default());
+    app.world.insert_resource(Meta::default());
     app.world.insert_resource(UiPointers::default());
     app
 }
@@ -111,6 +114,47 @@ fn the_credits_do_not_show_the_version_of_the_build() {
     assert!(
         worn.iter().all(|text| text != &version),
         "the credits leave the build number to the title: {worn:?}"
+    );
+}
+
+#[test]
+fn three_strikes_on_the_engine_name_unlock_the_hidden_ball() {
+    let mut app = credits_app();
+    open(&mut app.world);
+    let engine = app
+        .world
+        .resource::<Credits>()
+        .engine
+        .expect("engine control");
+    assert_eq!(
+        app.world
+            .get::<draclyn::UiText>(
+                app.world
+                    .get::<crate::game::block_ui::BlockButton>(engine)
+                    .expect("a shootable engine name")
+                    .0
+                    .label_text
+            )
+            .expect("the engine word")
+            .content,
+        "DRACLYN ENGINE"
+    );
+
+    for expected in 1..=3 {
+        crate::game::block_ui::press_for_test(&mut app.world, engine);
+        update(&mut app.world);
+        assert_eq!(
+            app.world.resource::<Meta>().profile.draclyn_clicks,
+            expected
+        );
+    }
+
+    assert!(
+        app.world
+            .resource::<Meta>()
+            .profile
+            .ball_unlocked(BallType::Draclyn),
+        "the third strike completes the hidden credits condition"
     );
 }
 

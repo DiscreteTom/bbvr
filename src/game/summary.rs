@@ -63,12 +63,14 @@ pub fn on_run_lost(world: &mut World) {
             game.0.score,
         )
     };
-    {
+    let newly = {
         let mut meta = world.resource_mut::<Meta>();
-        meta.profile.bank(score, best_round);
+        let newly = meta.profile.bank(score, best_round);
         meta.dirty = true;
-    }
+        newly
+    };
     flush(world);
+    super::notice::announce_unlocks(world, &newly);
     // The run is over: there is nothing left to play until the next one, so the
     // menu's *continue* has nothing to offer from here on — and the save a
     // round end would have written is taken down with it.

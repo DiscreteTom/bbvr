@@ -9,7 +9,7 @@ use crate::game::menu_cube::{self, CubeVisual, LabelStyle};
 use crate::game::tuning::{
     block_size, UI_ARCADE_COLOR, UI_CONFIGURE_COLOR, UI_CREDITS_COLOR, UI_DESTRUCTIVE_COLOR,
     UI_ENDLESS_COLOR, UI_FEATURE_COLOR, UI_INFO_COLOR, UI_LANGUAGE_EN_COLOR, UI_LANGUAGE_ZH_COLOR,
-    UI_NAVIGATION_COLOR, UI_POSITIVE_COLOR, UI_PRIMARY_COLOR, UI_REWARD_COLOR,
+    UI_NAVIGATION_COLOR, UI_NEGATIVE_COLOR, UI_POSITIVE_COLOR, UI_PRIMARY_COLOR, UI_REWARD_COLOR,
 };
 
 const LABEL_CANVAS: Vec2 = Vec2::new(640.0, 112.0);
@@ -136,7 +136,8 @@ pub fn action_color(key: Key) -> Color {
         Key::Settings => UI_CONFIGURE_COLOR,
         Key::Credits => UI_CREDITS_COLOR,
         Key::Back | Key::BackToMenu => UI_NAVIGATION_COLOR,
-        Key::Quit => UI_DESTRUCTIVE_COLOR,
+        Key::Quit | Key::ClearSave | Key::ConfirmClearSave => UI_DESTRUCTIVE_COLOR,
+        Key::ResetSettings | Key::ConfirmResetSettings => UI_NEGATIVE_COLOR,
         Key::Language(crate::sim::options::Language::En) => UI_LANGUAGE_EN_COLOR,
         Key::Language(crate::sim::options::Language::Zh) => UI_LANGUAGE_ZH_COLOR,
         _ => UI_INFO_COLOR,

@@ -613,9 +613,9 @@ fn a_volley_called_home_comes_out_of_a_full_field_to_the_gun() {
     );
 }
 
-/// One hole in one plane. The pebble threads it; the cannon cannot.
+/// One hole in one plane. The pebble threads it; the BB ball cannot.
 #[test]
-fn a_cannon_needs_a_wider_opening_than_a_pebble() {
+fn the_bb_ball_needs_a_wider_opening_than_a_pebble() {
     let (k, hole) = (5, (4, 4));
     let through = |ball: BallType| {
         let mut table = empty_table(2);
@@ -662,7 +662,7 @@ fn a_cannon_needs_a_wider_opening_than_a_pebble() {
         through(BallType::Pebble),
         "the pebble fits through one cell"
     );
-    assert!(!through(BallType::Cannon), "the cannon does not");
+    assert!(!through(BallType::Bb), "the BB ball does not");
 }
 
 /// A hit is a contact, and a contact takes one hit point off the block.

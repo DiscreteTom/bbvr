@@ -1,6 +1,7 @@
 //! Gallery behaviour tests.
 
 mod aiming;
+mod content;
 mod movement;
 
 use super::*;
@@ -298,6 +299,7 @@ fn the_laser_hover_shows_a_balls_size_speed_and_description() {
     assert!(text.contains("WHITE BALL"), "{text}");
     assert!(text.contains("DIAMETER 42 MM"), "{text}");
     assert!(text.contains("SPEED 1.8 M/S"), "{text}");
+    assert!(text.contains("WEIGHT 1.0"), "{text}");
 }
 
 #[test]
@@ -419,115 +421,31 @@ fn locked_items_show_a_lock_and_their_own_secret_description() {
     let info = app.world.resource::<Gallery>().info.unwrap();
     let text = &app.world.get::<draclyn::UiText>(info).unwrap().content;
     assert!(text.contains("LOCKED"), "{text}");
-    assert!(text.contains("ONE ARCADE FINISH"), "{text}");
+    assert!(text.contains("COMPLETE THE TUTORIAL"), "{text}");
     assert!(!text.contains("DIAMETER"), "a locked ball reveals no stats");
+
+    world_hover(&mut app, GalleryItem::Ball(BallType::Drift));
+    let text = &app.world.get::<draclyn::UiText>(info).unwrap().content;
+    assert!(text.contains("COMPLETE 1 ARCADE RUN"), "{text}");
 
     world_hover(&mut app, GalleryItem::Ball(BallType::Dart));
     let text = &app.world.get::<draclyn::UiText>(info).unwrap().content;
+    assert!(text.contains("REACH ROUND 30"), "{text}");
+
+    world_hover(&mut app, GalleryItem::Ball(BallType::Bb));
+    let text = &app.world.get::<draclyn::UiText>(info).unwrap().content;
     assert!(text.contains("UNLOCK CONDITION UNKNOWN"), "{text}");
-    assert!(!text.contains("FINISH 3"), "{text}");
+    assert!(
+        !text.contains("BBVR"),
+        "the hidden condition stays hidden: {text}"
+    );
+
+    world_hover(&mut app, GalleryItem::Ball(BallType::Draclyn));
+    let text = &app.world.get::<draclyn::UiText>(info).unwrap().content;
+    assert!(text.contains("UNLOCK CONDITION UNKNOWN"), "{text}");
 }
 
 fn world_hover(app: &mut App, item: GalleryItem) {
     app.world.resource_mut::<Gallery>().hovered = Some(item);
     refresh(&mut app.world);
-}
-
-#[test]
-fn choosing_a_ball_equips_it_immediately() {
-    let mut app = gallery_app();
-    {
-        let mut meta = app.world.resource_mut::<Meta>();
-        meta.profile.title_cleared = true;
-    }
-    let flying = {
-        let mut sim = app.world.resource_mut::<Game>();
-        sim.0.balls.push(Ball::with_ball_type(
-            7,
-            Vec3::ZERO,
-            Vec3::Z,
-            BallType::Standard,
-        ));
-        sim.0.balls[0].id
-    };
-    let entity = crate::game::balls::spawn(
-        &mut app.world,
-        flying,
-        Vec3::ZERO,
-        Vec3::Z,
-        BallType::Standard,
-    );
-    open(&mut app.world);
-
-    let button = |app: &App, item| {
-        app.world
-            .resource::<Gallery>()
-            .displays
-            .iter()
-            .find(|display| display.item == item)
-            .and_then(|display| display.button)
-            .map(|button| button.cube)
-            .unwrap()
-    };
-
-    let draclyn_ball = button(&app, GalleryItem::Ball(BallType::Draclyn));
-    super::super::block_ui::press_for_test(&mut app.world, draclyn_ball);
-    update(&mut app.world);
-    assert_eq!(
-        app.world.resource::<Meta>().profile.selected_ball,
-        BallType::Draclyn
-    );
-    assert_eq!(app.world.resource::<Game>().0.ball_type, BallType::Draclyn);
-    let sim_ball = app
-        .world
-        .resource::<Game>()
-        .0
-        .balls
-        .iter()
-        .find(|ball| ball.id == flying)
-        .expect("the flying ball stays in the run");
-    assert_eq!(sim_ball.ball_type, BallType::Draclyn);
-    assert_eq!(sim_ball.diameter, BallType::Draclyn.diameter());
-    assert_eq!(sim_ball.speed, BallType::Draclyn.speed());
-    assert_eq!(
-        app.world.get::<crate::game::balls::BallVisual>(entity),
-        Some(&crate::game::balls::BallVisual(BallType::Draclyn)),
-        "the ball already out adopts the selected model"
-    );
-    let mesh = app
-        .world
-        .get::<draclyn::Mesh3D>(entity)
-        .expect("the flying ball's model");
-    let radius = mesh
-        .vertices
-        .iter()
-        .map(|vertex| Vec3::from(vertex.position).length())
-        .fold(0.0, f32::max);
-    assert!(
-        (radius - BallType::Draclyn.diameter() * 0.5).abs() < 1e-5,
-        "the model takes the selected ball's diameter: {radius}"
-    );
-    assert_eq!(
-        app.world
-            .get::<draclyn::Collider3D>(entity)
-            .expect("the flying ball's collider")
-            .shape,
-        draclyn::ColliderShape3D::Ball(BallType::Draclyn.diameter() * 0.5),
-        "the body remains the model the player sees"
-    );
-    assert!(
-        app.world.get_entity(draclyn_ball).is_err(),
-        "the selected item's button is removed after the hit"
-    );
-    assert!(
-        app.world
-            .resource::<Gallery>()
-            .displays
-            .iter()
-            .find(|display| display.item == GalleryItem::Ball(BallType::Standard))
-            .unwrap()
-            .button
-            .is_some(),
-        "the previously equipped ball regains its button"
-    );
 }
