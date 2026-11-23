@@ -45,8 +45,11 @@ and it is not a recording.
 - The pause holds the music with the run: the music is held while the run is
   paused, and goes on from where it was when the run resumes. A pause heard
   again is not a beginning.
-- Coming back to the main menu starts the track over from the intro, so every
-  sitting at the menu opens on the beginning.
+- Coming back to the main menu from a scored run starts the track over from the
+  intro, so every scored sitting at the menu opens on the beginning.
+- Coming back from the tutorial keeps the current part playing. The tutorial is
+  part of the sitting that started at the menu, so its return does not replay
+  the intro.
 - A finished run does not stop the music: the summary keeps it, and the start
   over waits for the menu. *Play again* goes straight into the next run, so it
   carries the music on like any other run.

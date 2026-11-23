@@ -8,8 +8,8 @@
 //! The music is the game's own, not a run's. It begins when the app opens on the
 //! main menu, carries across runs (starting a run does not restart it), and is
 //! held and let go with the pause. It starts over from the intro when the player
-//! comes back to the main menu, so every sitting at the menu opens on the
-//! beginning.
+//! comes back to the main menu from a scored run, so every sitting at the menu
+//! opens on the beginning. Leaving the tutorial keeps the current part playing.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
@@ -76,6 +76,9 @@ pub struct Music {
     /// Whether the music should be held still: the pause's own answer, kept so
     /// it lands on a sink that is not there yet, and so it can be read back.
     held: bool,
+    /// A tutorial is handing the main menu back to the player. This survives the
+    /// fade to the title and suppresses the usual restart there.
+    keep_on_title: bool,
 }
 
 impl Music {
@@ -83,6 +86,14 @@ impl Music {
     pub(crate) fn playing(&self) -> Option<Entity> {
         self.playing.map(|(entity, _)| entity)
     }
+}
+
+/// Leave the current part playing when the interface next reaches the title.
+///
+/// The tutorial is a lesson, not another sitting at the menu: coming back from
+/// it should not replay the track's intro.
+pub(crate) fn keep_playing_to_title(world: &mut World) {
+    world.resource_mut::<Music>().keep_on_title = true;
 }
 
 /// Keep the music with the game: the main menu starts the track at its head, the
@@ -101,18 +112,26 @@ pub fn update(world: &mut World) {
     // The track starts from the top when it is not playing yet, and comes back
     // to the top when the game returns to the menu. A run that begins from the
     // menu carries the music on rather than restarting it.
-    let opening = {
+    let (opening, keep_on_title) = {
         let music = world.resource::<Music>();
+        let keep_on_title = phase == Run::Title && music.keep_on_title;
         // Nothing is playing yet: the session's music has to come in, wherever
         // the app opened — the menu, or a development switch that skips it.
-        music.playing.is_none()
-            // Back at the menu: the track starts over from the intro.
-            || (phase == Run::Title && music.phase != Run::Title)
+        let opening = music.playing.is_none()
+            // Back at the menu from a scored run: start over from the intro.
+            || (phase == Run::Title && music.phase != Run::Title && !keep_on_title);
+        (opening, keep_on_title)
     };
     if opening {
         restart(world);
     }
-    world.resource_mut::<Music>().phase = phase;
+    {
+        let mut music = world.resource_mut::<Music>();
+        music.phase = phase;
+        if keep_on_title {
+            music.keep_on_title = false;
+        }
+    }
     apply_hold(world, held, changed);
     hand_off_to_the_body(world);
 }

@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::game::flow;
+use crate::sim::TutorialStage;
 use draclyn::ecs::prelude::QueryState;
 
 /// A world with the music and a run phase, and no output device: the engine
@@ -132,6 +133,33 @@ fn coming_back_to_the_menu_starts_the_track_over() {
     assert_ne!(back.0, menu, "the menu starts the track over");
     assert_eq!(back.1, Part::Intro, "from the intro");
     assert_eq!(parts(&mut world), 1, "the old part is thrown away");
+}
+
+/// A tutorial is already part of the current sitting: its return to the title
+/// keeps the track where it was instead of replaying the intro.
+#[test]
+fn returning_from_the_tutorial_keeps_the_track_playing() {
+    let mut world = music_world();
+    update(&mut world);
+    flow::set(&mut world, Run::Playing);
+    update(&mut world);
+    let started = track(&world);
+
+    crate::game::tutorial::begin(&mut world, TutorialStage::BreakBlock);
+    flow::begin_return_to_title(&mut world);
+    flow::set(&mut world, Run::Title);
+    update(&mut world);
+
+    assert_eq!(
+        track(&world),
+        started,
+        "the tutorial's return does not replay the music"
+    );
+    assert_eq!(
+        parts(&mut world),
+        1,
+        "and the old part is still the only one"
+    );
 }
 
 /// *Play again* goes straight back into a run without the menu, so the music

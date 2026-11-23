@@ -109,6 +109,9 @@ pub fn set(world: &mut World, phase: Run) {
 /// only once that panel has reached the transparent seam, and only then moves
 /// to [`Run::Title`] so the main menu is summoned in the new interface frame.
 pub(crate) fn begin_return_to_title(world: &mut World) {
+    if super::tutorial::is_active(world) {
+        super::music::keep_playing_to_title(world);
+    }
     set(world, Run::ReturningToTitle);
 }
 
