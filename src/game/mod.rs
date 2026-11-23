@@ -247,6 +247,11 @@ pub fn build_game(app: &mut App) {
     // after the physics step's own per-frame work, which is where this frame's
     // collision events are collected.
     app.add_systems(sync::drive_world.after(PhysicsSet3D::Step));
+    // SteamVR reserves the menu button and opens its dashboard instead of
+    // delivering the press. Keep this system outside the focused-app gate so
+    // the resulting focus loss can still put up the game's pause menu.
+    #[cfg(feature = "steam-pcvr")]
+    app.add_systems_always(menu::pause_for_runtime_menu);
     // The contacts are the one thing read per *step* rather than per frame: the
     // engine announces a contact on the step it begins, and a frame can run
     // several steps, so only a fixed-update system sees every contact however

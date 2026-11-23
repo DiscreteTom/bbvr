@@ -1724,6 +1724,40 @@ fn the_menu_button_still_pauses_a_run_and_resumes_it() {
     assert_eq!(get(&app.world), Run::Playing);
 }
 
+#[cfg(feature = "steam-pcvr")]
+#[test]
+fn steamvr_menu_focus_loss_pauses_the_run() {
+    let mut world = draclyn::ecs::prelude::World::new();
+    world.insert_resource(Run::Playing);
+    let mut runtime = XrRuntime::default();
+    runtime.prev_state = XrSessionState::Focused;
+    runtime.state = XrSessionState::Visible;
+    world.insert_resource(runtime);
+
+    pause_for_runtime_menu(&mut world);
+
+    assert_eq!(
+        get(&world),
+        Run::Paused,
+        "closing the SteamVR menu should reveal the game's pause menu"
+    );
+}
+
+#[cfg(feature = "steam-pcvr")]
+#[test]
+fn a_session_that_stays_focused_does_not_pause_for_steamvr() {
+    let mut world = draclyn::ecs::prelude::World::new();
+    world.insert_resource(Run::Playing);
+    let mut runtime = XrRuntime::default();
+    runtime.prev_state = XrSessionState::Focused;
+    runtime.state = XrSessionState::Focused;
+    world.insert_resource(runtime);
+
+    pause_for_runtime_menu(&mut world);
+
+    assert_eq!(get(&world), Run::Playing);
+}
+
 #[test]
 fn an_open_menu_keeps_its_world_place_as_the_player_looks_around() {
     let mut app = menu_app();

@@ -101,6 +101,11 @@ nothing to go on, so it opens in the language the system itself is set to —
 Chinese on a system set to Chinese, English on any other — and the settings
 panel is where it is changed from then on.
 
+On Steam PC VR, SteamVR opens its own dashboard when the menu button is pressed.
+The `steam-pcvr` build also pauses the run behind that dashboard, so closing
+SteamVR's menu reveals the game's pause menu. Pico and Quest keep using the
+controller's menu button directly.
+
 The game opens **in front of the player**: the container and the panel come to
 them on the first frame the session reports a head it can place things against.
 An app launched from off the play space's own base — or facing away from it —
