@@ -790,6 +790,15 @@ mod tests {
             "paler than the gun: {:?}",
             barrel.color
         );
+        assert_eq!(
+            barrel.color.a, GUN_GHOST_ALPHA,
+            "the copy uses the tuned, clearly visible opacity"
+        );
+        assert!(
+            barrel.color.a >= 0.50,
+            "the shot marker stays easy to see: {:?}",
+            barrel.color
+        );
         assert!(barrel.texture.is_none(), "the copy wears no number");
 
         // The grip under the breech is part of the copy, and the barrel has no

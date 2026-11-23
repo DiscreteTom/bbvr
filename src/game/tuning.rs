@@ -456,7 +456,7 @@ pub const OFF_HAND_MARKER_COLOR: Color = Color::rgb(0.72, 0.88, 1.0);
 /// body in the same colour, only paler, so it reads as a marker rather than as
 /// a second gun in the player's hands.
 pub const GUN_GHOST_COLOR: Color = Color::rgba(0.09, 0.09, 0.12, GUN_GHOST_ALPHA);
-pub const GUN_GHOST_ALPHA: f32 = 0.35;
+pub const GUN_GHOST_ALPHA: f32 = 0.55;
 pub const AIM_LINE_COLOR: Color = Color::rgb(0.20, 0.75, 1.0);
 /// The aim line's colour while the trigger would be refused. It is the red the
 /// container's own walls wear when the field has reached them, so the game has one
