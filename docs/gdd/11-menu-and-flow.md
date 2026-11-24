@@ -238,11 +238,11 @@ and the way out.
 - The menu button stops a run where it is, and the pause menu takes the run's
   place — **not** the main menu. The container, field, balls, and the run panels
   above and below the container are hidden while the pause menu is up.
-- On Steam PC VR, SteamVR reserves the menu button and opens its own dashboard
-  before the app receives the press. The `steam-pcvr` build treats the resulting
-  loss of OpenXR focus as the same pause request, so closing SteamVR's dashboard
-  reveals the game's pause menu. Standalone Pico and Quest still use the
-  controller menu button directly.
+- On Steam PC VR and Steam Frame, SteamVR reserves the menu button and opens its
+  own dashboard before the app receives the press. The `steam-pcvr` and
+  `steam-frame` builds treat the resulting loss of OpenXR focus as the same
+  pause request, so closing SteamVR's dashboard reveals the game's pause menu.
+  Standalone Pico and Quest still use the controller menu button directly.
 - It has two entries, and they are the whole of the decision: **continue** puts
   the run back in the player's hands where it stopped — a volley in flight and
   all, because a pause is a pause — and **main menu** leaves it and goes back to

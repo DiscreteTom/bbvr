@@ -148,9 +148,9 @@ fn pressed(world: &World) -> bool {
 /// SteamVR reserves the controller's menu button for its own dashboard and
 /// does not deliver it through OpenXR. Opening that dashboard does move the
 /// session from `Focused` to `Visible`, so treat that focus loss as the menu
-/// request on a `steam-pcvr` build. The pause menu is then ready when the
-/// player closes SteamVR's menu.
-#[cfg(feature = "steam-pcvr")]
+/// request on a Steam build. The pause menu is then ready when the player
+/// closes SteamVR's menu.
+#[cfg(feature = "steam-runtime")]
 pub fn pause_for_runtime_menu(world: &mut World) {
     let menu_took_focus = world.get_resource::<XrRuntime>().is_some_and(|runtime| {
         runtime.just_unfocused() && runtime.state == draclyn::XrSessionState::Visible

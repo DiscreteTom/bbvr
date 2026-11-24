@@ -1737,7 +1737,7 @@ fn the_menu_button_still_pauses_a_run_and_resumes_it() {
     assert_eq!(get(&app.world), Run::Playing);
 }
 
-#[cfg(feature = "steam-pcvr")]
+#[cfg(feature = "steam-runtime")]
 #[test]
 fn steamvr_menu_focus_loss_pauses_the_run() {
     let mut world = draclyn::ecs::prelude::World::new();
@@ -1756,7 +1756,7 @@ fn steamvr_menu_focus_loss_pauses_the_run() {
     );
 }
 
-#[cfg(feature = "steam-pcvr")]
+#[cfg(feature = "steam-runtime")]
 #[test]
 fn a_session_that_stays_focused_does_not_pause_for_steamvr() {
     let mut world = draclyn::ecs::prelude::World::new();

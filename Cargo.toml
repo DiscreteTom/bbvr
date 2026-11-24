@@ -11,9 +11,13 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 default = []
-# Steam PC VR release build: keep the OpenXR desktop path and add the
-# Steamworks lifecycle (init, callback pump and shutdown).
-steam-pcvr = ["draclyn/steam"]
+# Shared Steamworks lifecycle (init, callback pump and shutdown).
+steam-runtime = ["draclyn/steam"]
+# SteamVR on Windows and desktop Linux.
+steam-pcvr = ["steam-runtime"]
+# Steam Frame: SteamVR on ARM64 Linux, with the SDK's linuxarm64
+# libsteam_api.so selected by the Cargo target.
+steam-frame = ["steam-runtime"]
 
 [dependencies]
 # The engine is referenced by local path. Its default features stay on; the

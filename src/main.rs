@@ -16,7 +16,7 @@ fn main() -> draclyn::AppExit {
     let mut app = draclyn::AppBuilder::new()
         .game_config(bbvr::game_config())
         .build_xr_with(|app| {
-            #[cfg(feature = "steam-pcvr")]
+            #[cfg(feature = "steam-runtime")]
             bbvr::install_steam(app);
             bbvr::build_game(app);
         });

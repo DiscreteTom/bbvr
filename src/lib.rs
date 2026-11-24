@@ -18,16 +18,16 @@ pub mod sim;
 pub use game::build_game;
 pub use sim::Sim;
 
-/// The App ID the `steam-pcvr` build passes to Steamworks.
-#[cfg(feature = "steam-pcvr")]
+/// The App ID the Steam PC VR and Steam Frame builds pass to Steamworks.
+#[cfg(feature = "steam-runtime")]
 pub const STEAM_APP_ID: u32 = 4_280_590;
 
-/// Install the Steamworks lifecycle into a `steam-pcvr` app.
+/// Install the Steamworks lifecycle into a Steam PC VR or Steam Frame app.
 ///
 /// The module initializes Steam before the game builds, pumps callbacks once
 /// per frame and shuts Steam down with the app. A run without Steam remains
 /// playable and publishes `SteamState::Unavailable`.
-#[cfg(feature = "steam-pcvr")]
+#[cfg(feature = "steam-runtime")]
 pub fn install_steam(app: &mut draclyn::App) {
     app.insert_resource(draclyn::SteamConfig::new(STEAM_APP_ID));
     app.add_module(draclyn::SteamModule);
@@ -62,9 +62,9 @@ draclyn::xr_android_main!(
 
 #[cfg(test)]
 mod tests {
-    #[cfg(feature = "steam-pcvr")]
+    #[cfg(feature = "steam-runtime")]
     #[test]
-    fn steam_pcvr_installs_the_steamworks_lifecycle() {
+    fn steam_builds_install_the_steamworks_lifecycle() {
         let mut app = draclyn::App::new_frame_loop();
         super::install_steam(&mut app);
 

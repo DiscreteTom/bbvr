@@ -90,6 +90,10 @@ Out:
 
 ## Constraints that apply to every phase
 
+- The game ships to standalone Pico / Quest, Steam PC VR on 64-bit Windows,
+  and Steam Frame on ARM64 Linux. Steam Frame uses its own `steam-frame` build
+  feature and the Steamworks `linuxarm64` runtime library; gameplay and tuning
+  do not fork by platform.
 - No win condition is ever added. Arcade ends when the container is full, and that is
   its only ending. Endless has no loss phase and stops adding content at 900
   occupied cells.

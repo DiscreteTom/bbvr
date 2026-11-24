@@ -111,6 +111,42 @@ Keep those files at the depot root rather than inside a top-level folder, and
 replace the versioned ZIP whenever the build changes. The script prints the ZIP
 path, size and SHA-256 after validating its entries.
 
+### Steam Frame (Linux ARM64)
+
+Steam Frame is an ARM64 Linux SteamVR target. Use the separate `steam-frame`
+feature so the Windows and Steam Frame builds cannot be confused:
+
+```sh
+rustup target add aarch64-unknown-linux-gnu
+cargo build --release --bin bbvr-desktop \
+  --target aarch64-unknown-linux-gnu --features steam-frame
+draclyn steam-sdk --release --target aarch64-unknown-linux-gnu
+```
+
+The engine's `steam-sdk` command selects Steamworks'
+`redistributable_bin/linuxarm64/libsteam_api.so` for this target. The game links
+with `$ORIGIN` RUNPATH, so that `.so` beside `bbvr` is found at launch. On a
+Windows development host, install `cargo-zigbuild` and Zig, then use
+`cargo zigbuild --target aarch64-unknown-linux-gnu.2.31` in place of
+`cargo build`; a native ARM64 Linux host can use plain Cargo. Cross-building
+the engine's ALSA and gamepad backends also needs an ARM64 Linux sysroot with
+`libasound` and `libudev` plus pkg-config metadata (`PKG_CONFIG_PATH`,
+`PKG_CONFIG_ALLOW_CROSS=1`).
+
+Build the Steam Frame depot artifact with:
+
+```powershell
+pwsh -File scripts/package-steam-frame.ps1
+```
+
+The script regenerates assets, builds the ARM64 Linux executable with
+`steam-frame`, stages `bbvr` and the ARM64 `libsteam_api.so`, validates both ELF
+headers, and writes `target/dist/bbvr-steam-frame-<version>.zip`. The ZIP root
+contains exactly:
+
+- `bbvr`
+- `libsteam_api.so`
+
 The game opens on the main menu with the left controller's menu button. It is
 where a run is started or continued, and where the help panel
 (every headset operation), the settings panel (the language, render scale, controller
@@ -125,10 +161,10 @@ nothing to go on, so it opens in the language the system itself is set to —
 Chinese on a system set to Chinese, English on any other — and the settings
 panel is where it is changed from then on.
 
-On Steam PC VR, SteamVR opens its own dashboard when the menu button is pressed.
-The `steam-pcvr` build also pauses the run behind that dashboard, so closing
-SteamVR's menu reveals the game's pause menu. Pico and Quest keep using the
-controller's menu button directly.
+On Steam PC VR and Steam Frame, SteamVR opens its own dashboard when the menu
+button is pressed. The `steam-pcvr` and `steam-frame` builds also pause the run
+behind that dashboard, so closing SteamVR's menu reveals the game's pause menu.
+Pico and Quest keep using the controller's menu button directly.
 
 The game opens **in front of the player**: the container and the panel come to
 them on the first frame the session reports a head it can place things against.
