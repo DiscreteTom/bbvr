@@ -1,5 +1,6 @@
 use super::*;
 use crate::game::components::{Aim, Game};
+use crate::game::controller_map::XrActions;
 use crate::game::i18n::Key;
 use crate::game::tuning::block_size;
 use crate::sim::{BallType, Sim};
@@ -101,6 +102,7 @@ fn the_trigger_fires_one_ball_and_a_hit_selects_the_control() {
     let mut runtime = XrRuntime::default();
     runtime.state = XrSessionState::Focused;
     runtime.frame = Some(frame);
+    world.insert_resource(XrActions::default());
     world.insert_resource(runtime);
 
     update(&mut world, 0.01);
@@ -170,6 +172,7 @@ fn a_helper_screen_uses_the_one_ball_readout_on_the_gun() {
     let mut runtime = XrRuntime::default();
     runtime.state = XrSessionState::Focused;
     runtime.frame = Some(frame);
+    world.insert_resource(XrActions::default());
     world.insert_resource(runtime);
 
     update(&mut world, 0.01);
@@ -218,6 +221,7 @@ fn a_helper_screen_ball_wears_the_selected_catalogue_model() {
     let mut runtime = XrRuntime::default();
     runtime.state = XrSessionState::Focused;
     runtime.frame = Some(frame);
+    world.insert_resource(XrActions::default());
     world.insert_resource(runtime);
 
     update(&mut world, 0.01);

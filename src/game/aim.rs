@@ -100,9 +100,7 @@ pub fn take_gun(world: &mut World) -> bool {
 /// This is the one place the game reads a controller trigger edge, shared by
 /// taking the gun and firing it.
 pub(crate) fn hand_trigger_just_pressed(world: &World, hand: XrHand) -> bool {
-    world.get_resource::<XrRuntime>().is_some_and(|runtime| {
-        runtime.is_running() && runtime.trigger_just_pressed(&XrTracker::Hand(hand))
-    })
+    super::controller_map::fire_just_pressed(world, hand)
 }
 
 /// Recompute [`Aim`], place the gun, and tell the simulation where the muzzle
@@ -256,6 +254,7 @@ pub fn aimed_face(local_muzzle: Vec3, local_dir: Vec3) -> Option<Face> {
 mod tests {
     use super::*;
     use crate::game::components::{Grab, OffHandMarker};
+    use crate::game::controller_map::XrActions;
     use crate::game::flow::Run;
     use draclyn::{XrControllerInput, XrFrame, XrPose, XrSessionState};
 
@@ -307,6 +306,7 @@ mod tests {
         let mut world = World::new();
         world.insert_resource(Run::Playing);
         world.insert_resource(PreferredHand::default());
+        world.insert_resource(XrActions::default());
         world.insert_resource(triggering(XrHand::Left));
 
         assert!(take_gun(&mut world), "the empty hand's pull takes the gun");
@@ -327,6 +327,7 @@ mod tests {
         let mut world = World::new();
         world.insert_resource(Run::Playing);
         world.insert_resource(PreferredHand::default());
+        world.insert_resource(XrActions::default());
         world.insert_resource(triggering(XrHand::Right));
 
         assert!(!take_gun(&mut world));
@@ -339,6 +340,7 @@ mod tests {
     fn a_menu_trigger_does_not_take_the_gun() {
         let mut world = World::new();
         world.insert_resource(PreferredHand::default());
+        world.insert_resource(XrActions::default());
         world.insert_resource(triggering(XrHand::Left));
 
         assert!(!take_gun(&mut world));

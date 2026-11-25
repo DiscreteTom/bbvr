@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::game::components::{ContainerMotion, CubePose, Game, PanelRoot, RigRefs, Views};
+use crate::game::controller_map::XrActions;
 use crate::game::fade::{self, Fade};
 use crate::game::flow::get;
 use crate::game::i18n::Key;
@@ -27,6 +28,7 @@ fn menu_app() -> App {
     app.add_module(UiModule);
     app.add_module(InputModule);
     app.add_module(draclyn::I18nModule::<Key, Language>::default());
+    app.world.insert_resource(XrActions::default());
     let anchor = app.world.spawn(Transform::default()).id();
     let camera = app
         .world

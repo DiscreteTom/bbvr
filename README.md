@@ -135,12 +135,53 @@ the engine's ALSA and gamepad backends also needs an ARM64 Linux sysroot with
 
 The standalone build uses `AppBuilder::without_window()`: the headset is its
 only presentation output and it does not create a desktop preview window.
+BBVR's XR input map gives Steam Frame's LB and RB the same fire/handover action
+as LT and RT on the same hand. The raw bumper inputs remain distinct in
+Draclyn, so another game can bind them to extra actions or omit the trigger
+alias.
 
 Build the Steam Frame depot artifact with:
 
 ```powershell
 pwsh -File scripts/package-steam-frame.ps1
 ```
+
+On a Windows development host, the script requires `cargo-zigbuild`, Zig,
+`pkgconf`, and an ARM64 Linux sysroot containing ALSA and udev. WinGet installs
+Zig and pkg-config under package directories that are not always on `PATH`, so
+prepare the process environment first:
+
+```powershell
+winget install --id zig.zig --exact
+cargo install cargo-zigbuild
+winget install --id pkgconf.pkgconf --exact
+
+$zig = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\zig.zig_*" `
+    -Recurse -Filter zig.exe |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
+$pkgConfig = Get-ChildItem "$env:ProgramFiles\pkgconf-*" `
+    -Recurse -Filter pkg-config.exe |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
+if (-not $zig -or -not $pkgConfig) {
+    throw "Zig and pkgconf must both be installed"
+}
+
+$env:PATH = "$($zig.Directory.FullName);$($pkgConfig.Directory.FullName);$env:PATH"
+$env:PKG_CONFIG_ALLOW_CROSS = '1'
+$env:PKG_CONFIG_PATH = (Resolve-Path 'target\cross-sysroot\lib\pkgconfig').Path
+$env:PKG_CONFIG_SYSROOT_DIR = (Resolve-Path 'target\cross-sysroot').Path
+
+pwsh -File scripts/package-steam-frame.ps1
+```
+
+The sysroot must provide `lib/pkgconfig/alsa.pc`, `lib/pkgconfig/libudev.pc`,
+and the matching libraries under `usr/lib/aarch64-linux-gnu`. The packaging
+script does not download that sysroot. If Cargo reports `Failed to find zig`,
+the Zig directory is still missing from `PATH`; if `alsa-sys` reports that
+pkg-config cannot cross-compile, the three `PKG_CONFIG_*` variables or the
+sysroot metadata are missing.
 
 The script regenerates assets, builds the ARM64 Linux executable with
 `steam-frame`, stages `bbvr` and the ARM64 `libsteam_api.so`, validates both ELF

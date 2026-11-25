@@ -163,6 +163,7 @@ pub fn fresh_seed() -> u64 {
 mod tests {
     use super::*;
     use crate::game::components::PreferredHand;
+    use crate::game::controller_map::XrActions;
     use crate::game::flow::Run;
     use crate::sim::Sim;
     use draclyn::{
@@ -198,6 +199,7 @@ mod tests {
     #[test]
     fn the_gun_hands_trigger_fires() {
         let mut world = World::new();
+        world.insert_resource(XrActions::default());
         world.insert_resource(trigger_down(XrHand::Left));
         assert!(
             fire_pressed(&mut world, XrHand::Left),
@@ -215,6 +217,7 @@ mod tests {
     #[test]
     fn the_face_buttons_do_not_fire_the_gun() {
         let mut world = World::new();
+        world.insert_resource(XrActions::default());
         world.insert_resource(button_down(XrHand::Right, XrControllerButton::A));
         assert!(!fire_pressed(&mut world, XrHand::Right), "A swaps the view");
         assert!(!fire_pressed(&mut world, XrHand::Left), "on either hand");
@@ -249,6 +252,7 @@ mod tests {
         world.insert_resource(PreferredHand::default());
         world.insert_resource(Game(Sim::new(1)));
         world.insert_resource(Aim::default());
+        world.insert_resource(XrActions::default());
         world.insert_resource(trigger_down(XrHand::Left));
 
         let took_gun = crate::game::aim::take_gun(&mut world);
@@ -276,6 +280,7 @@ mod tests {
         world.insert_resource(Run::Playing);
         world.insert_resource(Game(Sim::new(1)));
         world.insert_resource(Aim::default());
+        world.insert_resource(XrActions::default());
         crate::game::growth::begin(&mut world, vec![(4, 4, 4)]);
         world.insert_resource(trigger_down(XrHand::Right));
 

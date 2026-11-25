@@ -38,3 +38,20 @@ The APK only needs repackaging when the build could have changed; a change to th
 ## 7. Package Steam PC VR releases with the script
 
 When asked for a Steam upload artifact, run `pwsh -File scripts/package-steam.ps1`. It regenerates assets, builds the release executable with `steam-pcvr`, stages the required runtime DLLs, validates the ZIP entries and writes `target/dist/bbvr-steam-pcvr-<version>.zip`. Report the ZIP path and SHA-256.
+
+## 8. Prepare the Windows Steam Frame cross-build environment
+
+`scripts/package-steam-frame.ps1` needs `cargo-zigbuild`, Zig, pkg-config
+(`pkgconf`) and the ARM64 sysroot described in the README. WinGet may install
+Zig and pkg-config without adding their directories to `PATH`, and Cargo's
+build script for ALSA/udev does not infer the target sysroot.
+
+Before packaging on Windows, add both tool directories to `PATH` and set
+`PKG_CONFIG_ALLOW_CROSS=1`, `PKG_CONFIG_PATH` and `PKG_CONFIG_SYSROOT_DIR` as
+shown in the README. The sysroot must contain `lib/pkgconfig/*.pc` plus the
+ARM64 `libasound.so` and `libudev.so`. Keep those generated files under
+`target/`; do not commit them.
+
+“Failed to find zig” or “pkg-config has not been configured to support
+cross-compilation” are environment errors, not source failures. Fix the
+environment and rerun the packaging script.

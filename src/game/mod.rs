@@ -13,6 +13,7 @@ pub mod break_fx;
 pub mod clips;
 pub mod components;
 pub mod container_score;
+pub mod controller_map;
 pub mod credits;
 pub mod cube;
 pub mod digits;
@@ -97,6 +98,10 @@ pub fn build_game(app: &mut App) {
     // The engine's i18n: the locale resource and the system that keeps every
     // `Translated` label on the current language.
     app.add_module(I18nModule::<i18n::Key, Language>::default());
+    // Physical XR inputs stay separate in Draclyn; this maps BBVR's trigger
+    // aliases (including Steam Frame LB/RB) onto the game's fire action.
+    app.world
+        .insert_resource(controller_map::XrActions::default());
     // The physical world: the container's collision, its layers, and a gravity-free
     // space that is the cube's own.
     physics::install(app);
