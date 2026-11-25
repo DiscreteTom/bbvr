@@ -239,6 +239,11 @@ pub const FACE_BUTTON_HOLD_SECS: f32 = 0.60;
 pub const FADE_SECS: f32 = 0.16;
 /// How long the arcade objective stays fully visible before the run fades in.
 pub const ARCADE_INTRO_HOLD_SECS: f32 = 3.0;
+/// The shared briefing/notice HUD sits this far below the camera centre in VR.
+///
+/// The panel and its text are geometrically centred; this compensates for the
+/// headset's slightly high visual centre so the HUD reads as screen-centred.
+pub const MESSAGE_HUD_HEIGHT_OFFSET: f32 = -0.18;
 /// How long the failed board stays visible while the loss sound plays.
 pub const LOSS_HOLD_SECS: f32 = 1.0;
 /// How fast a thumbstick turns the container, radians per second at a full push in

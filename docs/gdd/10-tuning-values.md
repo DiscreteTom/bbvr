@@ -387,7 +387,7 @@ Every block is the same material: what a block is, is its hit points.
 | Locked displays | A gold cuboid padlock replaces the item model; no select cube is shown |
 | Gallery hover | A gun-laser ray that intersects the ball's model or its 17 × 17 cm background panel shows a 400 × 120 information panel centered 1.2 cm above the ball's own radius and 12 cm in front of the interface plane. The nearest intersected exhibit wins. The panel draws in an overlay group with cleared depth so world geometry cannot cover it. Its orientation is frozen when the gallery opens toward an initial player head at 1.6 m rather than following later head or container movement. It has wrapped name/description text and ball diameter/speed/weight. Unlocked balls do not add an `ENABLED` / “已启用” status line |
 | Gallery back | The back cube is centered below the three-row grid |
-| Notice HUD | Uses the tutorial/arcade briefing panel: 1200 × 180 canvas over 0.84 × 0.126 m, followed at 1.2 m, 44 px centred text, held 3 s. It draws in overlay group 60 and does not replace or fade the screen underneath. Ball unlocks, `SAVE CLEARED` / `存档已清空` and `SETTINGS RESET` / `设置已重置` share one queue |
+| Notice HUD | Uses the tutorial/arcade briefing panel: 1200 × 180 canvas over 0.84 × 0.126 m, followed at 1.2 m and 18 cm below eye level, with 44 px centred text, held 3 s. It draws in overlay group 60 and does not replace or fade the screen underneath. Ball unlocks, `SAVE CLEARED` / `存档已清空` and `SETTINGS RESET` / `设置已重置` share one queue |
 | Title letters | The mode-selection screen's `BBVR` is built from white cubes at the normal 6.72 cm run-block size, with 6 mm gaps; each block can be struck by the menu ball. Arcade and endless action screens have no title blocks |
 | Credits columns | On the 1600 × 900 panel, author/music copy occupies `(80, 180)`–`(760, 580)`. A 2 px divider runs at x = 805 from y = 170 to 610. The separate engine line occupies `(850, 280)`–`(1350, 400)` |
 | Credits engine block | While Draclyn is locked, a teal 3-HP cube at canvas `(1460, 340)` reads `3`, `2`, `1` across three hits. The third hit breaks and removes it and unlocks the Draclyn ball; it never appears again once unlocked. The engine line remains in both cases |
@@ -447,7 +447,7 @@ container.
 | Text | `DON'T LET THE BLOCKS FILL THE CONTAINER!` / `不要让方块填满容器！` |
 | Type | 44 canvas pixels, centred in a 1120 × 106-pixel text box |
 | Panel | A head-following world-space panel, 1200 × 180 logical pixels over 0.84 × 0.126 m. Its dark slate is 1200 × 180 pixels with an 18-pixel corner and a steel border |
-| Following | Locked with no smoothing at 1.2 m in front of the camera, vertically centred at zero offset. The real stereo depth keeps the eye's focus and convergence together |
+| Following | Locked with no smoothing at 1.2 m in front of the camera and 18 cm below eye level. The panel and its text box are geometrically centred; the downward offset compensates for the headset's slightly high visual centre. The real stereo depth keeps the eye's focus and convergence together |
 | Sequence | The panel fades in through the interface seam, stays fully visible for 3 s, then fades out before the container and both run panels fade in |
 | Input | None: the built run is held in `Briefing`, with its clock, physics and trigger inactive |
 | Gun | The equipped gun model remains visible in every phase, including the objective panel |
@@ -457,9 +457,10 @@ container.
 
 The tutorial is the first mode-selection entry and is not a saved mode. Every
 instruction uses the arcade objective's 1200 × 180 HUD panel, 1.2 m in front of
-the eye with no smoothing, and holds fully visible for 3 s before the container
-returns. Tutorial rounds do not scatter or save, and the anti-loop scrambler is
-off so only the lesson's own device introduces a scrambler.
+the eye and 18 cm below eye level with no smoothing, and holds fully visible for
+3 s before the container returns. Tutorial rounds do not scatter or save, and
+the anti-loop scrambler is off so only the lesson's own device introduces a
+scrambler.
 
 | Constant | Value |
 | --- | --- |

@@ -58,7 +58,7 @@ pub(crate) fn message_panel(world: &mut World, key: Key) -> Entity {
             Transform::default(),
             UiPanelFollow {
                 distance: FOLLOW_DISTANCE,
-                height_offset: 0.0,
+                height_offset: tuning::MESSAGE_HUD_HEIGHT_OFFSET,
                 responsiveness: 0.0,
             },
             PanelRoot,
@@ -123,7 +123,7 @@ fn close(world: &mut World) {
 mod tests {
     use super::*;
     use draclyn::ecs::prelude::QueryState;
-    use draclyn::{Children, I18nKey, UiPanelFollow, UiPresenter, UiTarget, UiText};
+    use draclyn::{Children, I18nKey, TextValign, UiPanelFollow, UiPresenter, UiTarget, UiText};
 
     #[test]
     fn the_objective_is_shown_before_the_arcade_run_starts() {
@@ -166,10 +166,10 @@ mod tests {
                 .expect("the follow target"),
             UiPanelFollow {
                 distance: FOLLOW_DISTANCE,
-                height_offset: 0.0,
+                height_offset: tuning::MESSAGE_HUD_HEIGHT_OFFSET,
                 responsiveness: 0.0,
             },
-            "the panel stays centred and keeps a comfortable focus distance"
+            "the HUD keeps its focus distance and device-centre correction"
         );
         let children: Vec<_> = app
             .world
@@ -179,6 +179,7 @@ mod tests {
             .copied()
             .collect();
         assert!(!children.is_empty(), "the HUD has its panel and text");
+        let mut text_count = 0;
         for child in children {
             let node = app.world.get::<UiNode>(child).expect("a centred HUD node");
             assert_eq!(
@@ -191,7 +192,16 @@ mod tests {
                 size.x <= HUD_PANEL.x && size.y <= HUD_PANEL.y,
                 "the objective uses the compact central HUD area: {size:?}"
             );
+            if let Some(text) = app.world.get::<UiText>(child) {
+                text_count += 1;
+                assert_eq!(
+                    text.valign,
+                    TextValign::Center,
+                    "the text block is vertically centred in its own box"
+                );
+            }
         }
+        assert_eq!(text_count, 1, "the HUD has one centred text block");
 
         update(&mut app.world, tuning::ARCADE_INTRO_HOLD_SECS - 0.1);
         assert_eq!(
