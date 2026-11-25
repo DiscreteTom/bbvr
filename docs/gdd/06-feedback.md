@@ -116,6 +116,12 @@ Devices are not blocks, and they must not sound or look like blocks. Each device
 needs a distinct, unmistakable identity: the player has to be able to hear a
 laser trigger from behind their own head.
 
+Pickups, lasers and scramblers each carry the same small continuous sparkle
+around their sphere, coloured to match the device: white for the pickup,
+purple for the laser, and cyan for the scrambler. The sparkle uses the break
+burst's short reach and slow particles so it attracts attention without
+competing with a nearby block breaking.
+
 ### Laser
 
 A laser firing is the largest event in the game and should be staged like one.

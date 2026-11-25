@@ -119,7 +119,9 @@ where they were generated.
 A device has no volume: a ball flying into one passes straight through, exactly
 as it would through an empty cell. Reaching the device is the whole trigger, and
 the shot carries on afterwards along the line the player chose. Devices are
-drawn as spheres so they never read as blocks from a distance.
+drawn as spheres so they never read as blocks from a distance. A pickup, laser
+or scrambler also wears a small continuous sparkle in its own colour, so a
+readable device catches the eye without its label or behaviour saying it first.
 
 Rules that hold for every device:
 

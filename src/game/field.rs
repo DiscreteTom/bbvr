@@ -165,11 +165,15 @@ fn spawn_cell(world: &mut World, at: usize, entry: Entry) -> Entity {
 }
 
 fn spawn_device(world: &mut World, center: Vec3, device: Device) -> Entity {
-    let (radius, color) = match device {
-        Device::Laser { .. } => (CELL * 0.30, LASER_COLOR),
-        Device::BallPickup => (pickup_radius(), PICKUP_COLOR),
-        Device::Scrambler { .. } => (scrambler_radius(), SCRAMBLER_COLOR),
-        Device::Golden { .. } => (scrambler_radius(), GOLDEN_DEVICE_COLOR),
+    let (radius, color, glow) = match device {
+        Device::Laser { .. } => (CELL * 0.30, LASER_COLOR, Some(LASER_COLOR)),
+        Device::BallPickup => (
+            pickup_radius(),
+            PICKUP_COLOR,
+            Some(crate::game::tuning::BREAK_BURST_COLOR),
+        ),
+        Device::Scrambler { .. } => (scrambler_radius(), SCRAMBLER_COLOR, Some(SCRAMBLER_COLOR)),
+        Device::Golden { .. } => (scrambler_radius(), GOLDEN_DEVICE_COLOR, None),
     };
     let entity = world
         .spawn((
@@ -191,10 +195,13 @@ fn spawn_device(world: &mut World, center: Vec3, device: Device) -> Entity {
         ))
         .id();
 
+    if let Some(color) = glow {
+        super::device_fx::spawn(world, entity, color);
+    }
+
     // The pickup says what it gives: a `+1` lying flat over it.
     if matches!(device, Device::BallPickup) {
         super::pickup_text::dress(world, entity, center);
-        super::pickup_fx::spawn(world, entity);
     }
 
     // The scrambler says what it does: three arrows standing up like a trident.
@@ -267,6 +274,32 @@ mod tests {
         let mut world = world_with(1);
         let pickup = spawn_device(&mut world, Vec3::ZERO, Device::BallPickup);
         assert_eq!(world.get::<Mesh3D>(pickup).unwrap().color, PICKUP_COLOR);
+    }
+
+    #[test]
+    fn readable_devices_wear_a_sparkle_in_their_own_colour() {
+        use draclyn::ecs::prelude::QueryState;
+        use draclyn::Particles3D;
+
+        let mut world = world_with(1);
+        for (device, expected) in [
+            (
+                Device::laser(&mut Rng::new(2)),
+                crate::game::tuning::LASER_COLOR,
+            ),
+            (Device::BallPickup, crate::game::tuning::BREAK_BURST_COLOR),
+            (Device::scrambler(), crate::game::tuning::SCRAMBLER_COLOR),
+        ] {
+            let parent = spawn_device(&mut world, Vec3::ZERO, device);
+            let mut glows = QueryState::<(&Particles3D, &ChildOf)>::new(&mut world);
+            let glow = glows
+                .iter(&world)
+                .find_map(|(particles, child)| {
+                    (child.0 == parent).then_some(particles.material.color)
+                })
+                .expect("the readable device has a sparkle");
+            assert_eq!(glow, expected, "{device:?} uses its own colour");
+        }
     }
 
     /// A block collides as the cube it is drawn as. The collider used to be a

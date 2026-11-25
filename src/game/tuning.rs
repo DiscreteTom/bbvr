@@ -313,21 +313,19 @@ pub const BREAK_BURST_GRAVITY: f32 = -0.7;
 pub const BREAK_BURST_RADIUS: f32 = CELL * 0.32;
 pub const BREAK_BURST_CLEANUP_PAD: f32 = 0.08;
 
-/// The small continuous sparkle around a `+1` ball pickup.
+/// The small continuous sparkle around a readable device.
 ///
-/// It uses the break burst's white-to-clear language at a much shorter reach,
-/// so the pickup reads as alive without competing with a nearby block breaking.
-pub const PICKUP_GLOW_PARTICLES: usize = 24;
-pub const PICKUP_GLOW_SECS: f32 = 1.0;
-pub const PICKUP_GLOW_SIZE: f32 = 0.013;
-pub const PICKUP_GLOW_VELOCITY_MIN: f32 = 0.12;
-pub const PICKUP_GLOW_VELOCITY_MAX: f32 = 0.40;
-pub const PICKUP_GLOW_DAMPING: f32 = 2.2;
-pub const PICKUP_GLOW_RADIAL_ACCEL: f32 = -0.18;
-pub const PICKUP_GLOW_GRAVITY: f32 = 0.0;
-pub const PICKUP_GLOW_RADIUS: f32 = CELL * 0.30;
-pub const PICKUP_GLOW_COLOR: Color = BREAK_BURST_COLOR;
-pub const PICKUP_GLOW_END_COLOR: Color = BREAK_BURST_END_COLOR;
+/// It uses the break burst's short reach and fade at a lower emission rate, so
+/// a device reads as alive without competing with a nearby block breaking.
+pub const DEVICE_GLOW_PARTICLES: usize = 24;
+pub const DEVICE_GLOW_SECS: f32 = 1.0;
+pub const DEVICE_GLOW_SIZE: f32 = 0.013;
+pub const DEVICE_GLOW_VELOCITY_MIN: f32 = 0.12;
+pub const DEVICE_GLOW_VELOCITY_MAX: f32 = 0.40;
+pub const DEVICE_GLOW_DAMPING: f32 = 2.2;
+pub const DEVICE_GLOW_RADIAL_ACCEL: f32 = -0.18;
+pub const DEVICE_GLOW_GRAVITY: f32 = 0.0;
+pub const DEVICE_GLOW_RADIUS: f32 = CELL * 0.30;
 
 /// The short sparks at the gun's muzzle: yellow when a ball leaves, blue when
 /// one comes home. Both are per ball, so a stream of shots reads as a stream of

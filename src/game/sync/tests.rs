@@ -745,8 +745,8 @@ fn the_container_a_run_is_picked_back_up_in_draws_the_devices_in_it() {
     let mut missing = Vec::new();
     for (at, what, marks) in [
         (pickup_at, "the `+1` ball", 2),
-        (laser_at, "the laser", 2),
-        (scrambler_at, "the scrambler", 1),
+        (laser_at, "the laser", 3),
+        (scrambler_at, "the scrambler", 2),
     ] {
         let device = app.world.resource::<Views>().cells[crate::sim::grid::idx(at.0, at.1, at.2)]
             .unwrap_or_else(|| panic!("{what} the save brought back is in the container"));
