@@ -67,6 +67,21 @@ pub fn is_open(world: &World) -> bool {
         .is_some_and(|tutorial| tutorial.root.is_some())
 }
 
+/// The lesson text the container's top panel wears while the tutorial is live.
+pub(crate) fn container_hint(world: &World) -> Option<Key> {
+    let tutorial = world.get_resource::<Tutorial>()?;
+    if !tutorial.active {
+        return None;
+    }
+    Some(match tutorial.phase {
+        Phase::Failure => Key::TutorialRetry,
+        Phase::Complete | Phase::Leaving => Key::TutorialComplete,
+        Phase::Instruction | Phase::Playing | Phase::WaitingForPickup => {
+            instruction_key(tutorial.stage)
+        }
+    })
+}
+
 /// Whether the tutorial is holding fire while the pickup's reward ball lands.
 pub(crate) fn blocks_fire(world: &World) -> bool {
     world

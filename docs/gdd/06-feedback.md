@@ -347,6 +347,11 @@ the list of the runs it is measured by.
   count and container fill. A second operation panel below the cube carries the
   controls. The player's hands carry no UI, so that interface stays with the
   object being played rather than moving with either controller.
+- During the tutorial the top panel carries only the current lesson instruction;
+  the normal run values and fill bar are hidden until the tutorial ends. The
+  lesson text keeps the panel's world-space position, rotation and composition
+  order, so it remains part of the container interface rather than becoming a
+  head-locked overlay.
 - The run panel writes `ROUND N    TIME M:SS` on its first row, then `SCORE N`
   and `SMASHED N` with separate `+M` gain labels beside them, with container fill
   below. `N` is the standing total and `M` is the current round's displayed

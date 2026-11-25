@@ -183,11 +183,11 @@ fn the_run_line_and_stats_use_the_requested_format_in_every_language() {
     sim.state = State::Resolving;
 
     assert_eq!(
-        readout(&sim, false, Language::En),
+        readout(&sim, Language::En),
         "ARCADE MODE    ROUND 1    TIME 12:34"
     );
     assert_eq!(
-        readout(&sim, false, Language::Zh),
+        readout(&sim, Language::Zh),
         "街机模式    回合 1    时间 12:34"
     );
     assert_eq!(
@@ -216,17 +216,13 @@ fn the_run_line_names_the_active_mode_before_the_round() {
     sim.round = 4;
 
     assert_eq!(
-        readout(&sim, true, Language::Zh),
-        "新手教程    回合 4    时间 0:00"
-    );
-    assert_eq!(
-        readout(&sim, false, Language::Zh),
+        readout(&sim, Language::Zh),
         "街机模式    回合 4    时间 0:00"
     );
 
     sim.mode = GameMode::Endless;
     assert_eq!(
-        readout(&sim, false, Language::En),
+        readout(&sim, Language::En),
         "ENDLESS MODE    ROUND 4    TIME 0:00"
     );
 }

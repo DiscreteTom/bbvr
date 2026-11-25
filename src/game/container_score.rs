@@ -43,6 +43,7 @@ pub struct ContainerScore {
     pub readout: Entity,
     pub controls: Entity,
     pub progress: Entity,
+    pub progress_label: Entity,
     pub progress_text: Entity,
     pub prompt_visible: bool,
     pending_score: u64,
@@ -52,10 +53,8 @@ pub struct ContainerScore {
 }
 
 /// The merged panel's run line: the active mode, round and run timer.
-pub fn readout(sim: &Sim, tutorial: bool, language: Language) -> String {
-    let mode = if tutorial {
-        Key::Tutorial
-    } else if sim.mode == crate::sim::GameMode::Endless {
+pub fn readout(sim: &Sim, language: Language) -> String {
+    let mode = if sim.mode == crate::sim::GameMode::Endless {
         Key::EndlessMode
     } else {
         Key::ArcadeMode
@@ -142,6 +141,7 @@ pub fn spawn(world: &mut World, container: Entity) -> ContainerScore {
         readout: panels.readout,
         controls: panels.controls,
         progress: panels.progress,
+        progress_label: panels.progress_label,
         progress_text: panels.progress_text,
         prompt_visible: true,
         pending_score: 0,
@@ -192,10 +192,11 @@ pub fn update(world: &mut World, dt: f32) {
             progress_text.content = progress_content;
         }
     }
-    let readout_content = readout(
-        &world.resource::<Game>().0,
-        super::tutorial::is_active(world),
-        language,
+    let tutorial_hint = super::tutorial::container_hint(world);
+    let tutorial_mode = tutorial_hint.is_some();
+    let readout_content = tutorial_hint.map_or_else(
+        || readout(&world.resource::<Game>().0, language),
+        |key| key.tr(language).into_owned(),
     );
     if let Some(mut text) = world.get_mut::<UiText>(panel.readout) {
         if text.content != readout_content {
@@ -205,6 +206,7 @@ pub fn update(world: &mut World, dt: f32) {
             text.color = Some(CONTAINER_PANEL_TEXT_COLOR);
         }
     }
+    layout::set_tutorial_mode(world, panel, tutorial_mode);
     let content = Key::Controls.tr(language).into_owned();
     if let Some(mut text) = world.get_mut::<UiText>(panel.controls) {
         if text.content != content {

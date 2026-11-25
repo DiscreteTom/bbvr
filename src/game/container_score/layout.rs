@@ -7,7 +7,7 @@
 use draclyn::ecs::prelude::{ChildOf, Entity, World};
 use draclyn::{
     LabelBuilder, PanelBuilder, ProgressBarBuilder, RenderGroup, TextAlign, Transform, Translated,
-    UiNode, UiPresenter, UiText, Vec2, Vec3,
+    UiNode, UiPresenter, UiText, Vec2, Vec3, Visibility,
 };
 
 use crate::game::components::{Aim, CubePose, RigRefs};
@@ -30,6 +30,7 @@ pub(super) struct Panels {
     pub readout: Entity,
     pub controls: Entity,
     pub progress: Entity,
+    pub progress_label: Entity,
     pub progress_text: Entity,
 }
 
@@ -168,6 +169,7 @@ pub(super) fn spawn(world: &mut World, container: Entity) -> Panels {
         readout,
         controls,
         progress,
+        progress_label,
         progress_text,
     }
 }
@@ -212,6 +214,41 @@ fn spawn_panel(
         .border_width(2.0)
         .spawn(world, UiNode::full_rect(), Some(root));
     (root, background)
+}
+
+/// Show either the full run readout or the single tutorial instruction.
+pub(super) fn set_tutorial_mode(world: &mut World, panel: ContainerScore, tutorial: bool) {
+    for entity in [
+        panel.score_text,
+        panel.score_gain_text,
+        panel.smashed_text,
+        panel.smashed_gain_text,
+        panel.progress,
+        panel.progress_label,
+        panel.progress_text,
+    ] {
+        set_hidden(world, entity, tutorial);
+    }
+    let readout = if tutorial {
+        UiNode::full_rect()
+    } else {
+        UiNode::bar(
+            Vec2::new(CONTAINER_HUD_CANVAS.x, CONTAINER_HUD_READOUT_HEIGHT),
+            CONTAINER_HUD_READOUT_Y,
+        )
+    };
+    if let Some(mut node) = world.get_mut::<UiNode>(panel.readout) {
+        *node = readout;
+    }
+}
+
+fn set_hidden(world: &mut World, entity: Entity, hidden: bool) {
+    let is_hidden = matches!(world.get::<Visibility>(entity), Some(Visibility::Hidden));
+    if hidden && !is_hidden {
+        world.entity_mut(entity).insert(Visibility::Hidden);
+    } else if !hidden && is_hidden {
+        world.entity_mut(entity).remove::<Visibility>();
+    }
 }
 
 /// Face both panels at the camera. The merged run panel grows by an equal

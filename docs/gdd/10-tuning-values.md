@@ -341,7 +341,7 @@ Every block is the same material: what a block is, is its hit points.
 | Rotation | Each panel's plane is rebuilt every frame from the camera position in the container's local space, with up kept on the world-space vertical, so rotating the container never carries the panels to the side or rolls the text |
 | Run panel canvas and size | 1960 × 320 logical pixels over 140 × 22.86 cm |
 | Operation panel canvas and size | 1260 × 240 logical pixels over 90 × 17.14 cm |
-| Run line | The active mode, round and run timer at 60 canvas pixels on the run panel. The mode reads `TUTORIAL`, `ARCADE MODE` or `ENDLESS MODE` before the round, so a run's rules are identifiable at a glance |
+| Run line | The active mode, round and run timer at 60 canvas pixels on the run panel. The mode reads `ARCADE MODE` or `ENDLESS MODE` before the round, so a run's rules are identifiable at a glance. During the tutorial the regular run line, score, smashed count and fill bar are hidden; the current lesson instruction instead fills the whole 1960 × 320 canvas at 60 pixels |
 | Score and smashed | The run panel has two groups on one row at 50 canvas pixels. Each group has a `SCORE N` or `SMASHED N` total and a separate `+M` gain label, where `N` is the standing total and `M` the displayed round gain. A gain is hidden until it is greater than zero: neither `+0` nor an empty placeholder is drawn. Between rounds only the run's score and smashed-block totals remain |
 | Run timer | The run's own clock, `m:ss`, counting up from the first frame: wall-clock seconds, aiming included, and it stops when the container in an arcade run becomes full. Endless never stops for a loss. Minutes are not capped, so a long run reads `123:45` rather than wrapping |
 | Container fill | A rectangular progress bar under the run line, labelled `CONTAINER FILLED` / `容器填充` at 45 canvas pixels. The label owns a 600-pixel left-aligned region, followed by a 40-pixel gap before the bar, so the long English label cannot reach the track. Its fill is the occupied cells of the 10 × 10 × 10 inner container over the 1000-cell capacity; the outer ball-flight layer does not count. The fill stays cyan `(0.32, 0.82, 1.0)` below 60%, turns muted amber `(0.86, 0.58, 0.18)` at 60–79%, and soft red `(0.82, 0.28, 0.24)` at 80–100% |
@@ -461,11 +461,11 @@ off so only the lesson's own device introduces a scrambler.
 
 | Constant | Value |
 | --- | --- |
-| First lesson | 10 balls; one 10-HP block; top run panel only |
-| Pickup lesson | 1 ball and one `+1`; top run panel only. After the shot ball and the `+1` reward are both home, replace the pickup with one 2-HP block and 2 balls |
-| Bounce lesson | 10 balls; two 10-HP blocks on a diagonal in one depth plane, about two cells apart; both run panels. A steep side-face shot must rebound through both in one volley or the field and 10-ball magazine reset |
-| Laser lesson | 10 balls; one three-axis laser with four 10-HP blocks on its X/Y lines; both run panels. All four must break in one volley or the field and magazine reset |
-| Scrambler lesson | 10 balls and one scrambler; both run panels. Reaching the scrambler and getting every ball home ends the tutorial |
+| First lesson | 10 balls; one 10-HP block; top tutorial panel only |
+| Pickup lesson | 1 ball and one `+1`; top tutorial panel only. After the shot ball and the `+1` reward are both home, replace the pickup with one 2-HP block and 2 balls |
+| Bounce lesson | 10 balls; two 10-HP blocks on a diagonal in one depth plane, about two cells apart; top tutorial panel plus the operation panel. A steep side-face shot must rebound through both in one volley or the field and 10-ball magazine reset |
+| Laser lesson | 10 balls; one three-axis laser with four 10-HP blocks on its X/Y lines; top tutorial panel plus the operation panel. All four must break in one volley or the field and magazine reset |
+| Scrambler lesson | 10 balls and one scrambler; top tutorial panel plus the operation panel. Reaching the scrambler and getting every ball home ends the tutorial |
 | Success feedback | Every passed lesson plays one positive chime after its pass condition is fully met |
 | Failure feedback | A failed lesson plays the short refusal knock first, then shows `本步骤需一次射击清空所有目标` / `CLEAR ALL TARGETS IN ONE SHOT TO CONTINUE` on the shared HUD for 3 s, then restores the authored field and magazine |
 | Completion | `已完成所有教程` / `TUTORIAL COMPLETE` on the shared HUD for 3 s, then the title returns |

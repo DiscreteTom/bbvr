@@ -3,7 +3,7 @@ use crate::game::fade::Fade;
 use crate::game::i18n;
 use crate::sim::{Block, Entry};
 use draclyn::ecs::prelude::QueryState;
-use draclyn::{AudioStreamPlayer, UiText};
+use draclyn::{AudioStreamPlayer, UiNode, UiText, Visibility};
 
 fn app() -> draclyn::App {
     let mut app = draclyn::App::new_frame_loop();
@@ -39,6 +39,94 @@ fn finish_instruction(app: &mut draclyn::App) {
     update(&mut app.world, ARCADE_INTRO_HOLD_SECS);
     assert_eq!(flow::get(&app.world), Run::Playing);
     assert!(!is_open(&app.world));
+}
+
+#[test]
+fn the_container_hud_shows_only_the_current_tutorial_step() {
+    let mut app = app();
+    {
+        let mut tutorial = app.world.resource_mut::<Tutorial>();
+        tutorial.active = true;
+        tutorial.stage = TutorialStage::Laser;
+        tutorial.phase = Phase::Playing;
+    }
+
+    crate::game::container_score::update(&mut app.world, 0.0);
+    let panel = *app
+        .world
+        .resource::<crate::game::container_score::ContainerScore>();
+    let expected = i18n::tr(&app.world, Key::TutorialLaser);
+    assert_eq!(
+        app.world
+            .get::<UiText>(panel.readout)
+            .expect("the tutorial prompt")
+            .content,
+        expected
+    );
+    for (entity, what) in [
+        (panel.score_text, "score"),
+        (panel.score_gain_text, "score gain"),
+        (panel.smashed_text, "smashed count"),
+        (panel.smashed_gain_text, "smashed gain"),
+        (panel.progress, "fill bar"),
+        (panel.progress_label, "fill label"),
+        (panel.progress_text, "fill percentage"),
+    ] {
+        assert!(
+            matches!(
+                app.world.get::<Visibility>(entity),
+                Some(Visibility::Hidden)
+            ),
+            "the tutorial hides the {what}"
+        );
+    }
+    assert_eq!(
+        app.world.get::<UiNode>(panel.readout),
+        Some(&UiNode::full_rect()),
+        "the lesson text uses the whole top panel"
+    );
+
+    stop(&mut app.world);
+    crate::game::container_score::update(&mut app.world, 0.0);
+    let expected = crate::game::container_score::readout(
+        &app.world.resource::<Game>().0,
+        i18n::language_of(&app.world),
+    );
+    assert_eq!(
+        app.world
+            .get::<UiText>(panel.readout)
+            .expect("the restored run readout")
+            .content,
+        expected
+    );
+    for entity in [
+        panel.score_text,
+        panel.score_gain_text,
+        panel.smashed_text,
+        panel.smashed_gain_text,
+        panel.progress,
+        panel.progress_label,
+        panel.progress_text,
+    ] {
+        assert!(
+            !matches!(
+                app.world.get::<Visibility>(entity),
+                Some(Visibility::Hidden)
+            ),
+            "leaving the tutorial restores the normal run panel"
+        );
+    }
+    assert_eq!(
+        app.world.get::<UiNode>(panel.readout),
+        Some(&UiNode::bar(
+            draclyn::Vec2::new(
+                crate::game::tuning::CONTAINER_HUD_CANVAS.x,
+                crate::game::tuning::CONTAINER_HUD_READOUT_HEIGHT,
+            ),
+            crate::game::tuning::CONTAINER_HUD_READOUT_Y,
+        )),
+        "the run readout returns to its normal row"
+    );
 }
 
 #[test]
