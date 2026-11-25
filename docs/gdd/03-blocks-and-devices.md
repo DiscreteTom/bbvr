@@ -322,8 +322,9 @@ stopped making progress.
 - Devices are placed before the blocks, in the same pass: the ball pickup is
   placed whenever another ball still fits below the 99-ball maximum, and lasers
   and scramblers are a find rather than the shape of every round, never more
-  than three of the two together. Only enabled, unlocked lasers and scramblers
-  enter that roll. Endless uses this same device generation.
+  than three of the two together. Lasers and scramblers are available from the
+  first launch, with no unlock or enable state; the roll alone decides whether
+  they appear. Endless uses this same device generation.
 - The golden mystery ball has its own rare roll and is not controlled by the
   laser/scrambler switches.
 - Arcade scatter always arrives with something in it, even if the container is nearly

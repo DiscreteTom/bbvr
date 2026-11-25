@@ -33,6 +33,12 @@ fn clearing_the_save_requires_a_confirmation_and_keeps_settings() {
         ..Default::default()
     };
     app.world.resource_mut::<Settings>().0 = options;
+    app.world
+        .insert_resource(crate::game::components::Game(crate::sim::Sim::new(1)));
+    app.world
+        .resource_mut::<crate::game::components::Game>()
+        .0
+        .devices = crate::sim::EnabledDevices::NONE;
     {
         let mut meta = app.world.resource_mut::<Meta>();
         meta.profile.best_score = 900;
@@ -64,6 +70,14 @@ fn clearing_the_save_requires_a_confirmation_and_keeps_settings() {
     assert!(!meta.profile.tutorial_completed);
     assert_eq!(meta.profile.selected_ball, crate::sim::BallType::Standard);
     assert_eq!(meta.profile.options, options);
+    assert_eq!(
+        app.world
+            .resource::<crate::game::components::Game>()
+            .0
+            .devices,
+        crate::sim::EnabledDevices::ALL,
+        "clearing progress cannot remove default device content"
+    );
     assert_eq!(label_of(&app.world, clear.label), "CLEAR SAVE");
     assert_eq!(
         app.world

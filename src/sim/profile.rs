@@ -6,7 +6,6 @@
 //! to load, and a human can read and edit it.
 
 use super::ball_types::BallType;
-use super::devices::EnabledDevices;
 use super::guns::GunType;
 use super::options::Options;
 
@@ -22,9 +21,6 @@ pub const DART_ENDLESS_ROUNDS: u32 = 50;
 /// Before this change Dart unlocked at arcade round 30. Old saves at or past
 /// that round keep the ball they already earned.
 const LEGACY_DART_ARCADE_ROUNDS: u32 = 30;
-/// Arcade finishes required to unlock the laser and scrambler.
-pub const LASER_FINISHES: u32 = 1;
-pub const SCRAMBLER_FINISHES: u32 = 2;
 /// The hidden engine mark opens after this many strikes in the credits.
 pub const DRACLYN_CREDITS_CLICKS: u8 = 3;
 
@@ -57,10 +53,6 @@ pub struct Profile {
     pub draclyn_clicks: u8,
     pub selected_ball: BallType,
     pub selected_gun: GunType,
-    /// Device switches are separate from unlocks: once earned, a device can be
-    /// turned off again from the gallery.
-    pub laser_enabled: bool,
-    pub scrambler_enabled: bool,
     /// How the player has asked the game to present itself.
     pub options: Options,
 }
@@ -80,8 +72,6 @@ impl Default for Profile {
             draclyn_clicks: 0,
             selected_ball: BallType::Standard,
             selected_gun: GunType::Standard,
-            laser_enabled: false,
-            scrambler_enabled: false,
             options: Options::default(),
         }
     }
@@ -101,14 +91,7 @@ impl Profile {
         self.best_score = self.best_score.max(score);
         self.best_round_damage = self.best_round_damage.max(best_round_damage);
         self.record(score);
-        let finishes_before = self.arcade_finishes;
         self.arcade_finishes = self.arcade_finishes.saturating_add(1);
-        if finishes_before < LASER_FINISHES && self.arcade_finishes >= LASER_FINISHES {
-            self.laser_enabled = true;
-        }
-        if finishes_before < SCRAMBLER_FINISHES && self.arcade_finishes >= SCRAMBLER_FINISHES {
-            self.scrambler_enabled = true;
-        }
         self.newly_unlocked(before)
     }
 
@@ -127,21 +110,6 @@ impl Profile {
         match gun {
             GunType::Standard => true,
             GunType::Draclyn => self.title_cleared,
-        }
-    }
-
-    pub fn laser_unlocked(&self) -> bool {
-        self.arcade_finishes >= LASER_FINISHES
-    }
-
-    pub fn scrambler_unlocked(&self) -> bool {
-        self.arcade_finishes >= SCRAMBLER_FINISHES
-    }
-
-    pub fn enabled_devices(&self) -> EnabledDevices {
-        EnabledDevices {
-            laser: self.laser_unlocked() && self.laser_enabled,
-            scrambler: self.scrambler_unlocked() && self.scrambler_enabled,
         }
     }
 
@@ -244,7 +212,7 @@ impl Profile {
 
     pub fn to_text(&self) -> String {
         let mut text = format!(
-            "best_score={}\nbest_round_damage={}\narcade_finishes={}\narcade_summary_seen={}\nbest_arcade_round={}\nbest_endless_round={}\ntutorial_completed={}\ntitle_cleared={}\ndraclyn_clicks={}\nselected_ball={}\nselected_gun={}\nlaser_enabled={}\nscrambler_enabled={}\n",
+            "best_score={}\nbest_round_damage={}\narcade_finishes={}\narcade_summary_seen={}\nbest_arcade_round={}\nbest_endless_round={}\ntutorial_completed={}\ntitle_cleared={}\ndraclyn_clicks={}\nselected_ball={}\nselected_gun={}\n",
             self.best_score,
             self.best_round_damage,
             self.arcade_finishes,
@@ -256,8 +224,6 @@ impl Profile {
             self.draclyn_clicks,
             self.selected_ball.name(),
             self.selected_gun.name(),
-            self.laser_enabled as u8,
-            self.scrambler_enabled as u8,
         );
         for score in &self.leaderboard {
             text.push_str(&format!("leaderboard={score}\n"));
@@ -273,8 +239,6 @@ impl Profile {
         let mut finishes_seen = false;
         let mut arcade_summary_seen = false;
         let mut endless_round_seen = false;
-        let mut laser_switch_seen = false;
-        let mut scrambler_switch_seen = false;
         for line in text.lines() {
             let Some((key, value)) = line.split_once('=') else {
                 continue;
@@ -312,14 +276,6 @@ impl Profile {
                     profile.selected_gun =
                         GunType::from_name(value).unwrap_or(profile.selected_gun);
                 }
-                "laser_enabled" => {
-                    laser_switch_seen = true;
-                    profile.laser_enabled = value != "0";
-                }
-                "scrambler_enabled" => {
-                    scrambler_switch_seen = true;
-                    profile.scrambler_enabled = value != "0";
-                }
                 // One line per score, in the order they were written: settle the
                 // whole board below, so a file a human reordered or grew still
                 // reads as a sorted, capped list.
@@ -346,12 +302,6 @@ impl Profile {
             // profiles written before endless-round tracking existed.
             profile.best_endless_round = DART_ENDLESS_ROUNDS;
         }
-        if !laser_switch_seen && profile.laser_unlocked() {
-            profile.laser_enabled = true;
-        }
-        if !scrambler_switch_seen && profile.scrambler_unlocked() {
-            profile.scrambler_enabled = true;
-        }
         // A hand-edit can leave the best-run line under the board's own top: the
         // records never read lower than the leaderboard's first entry.
         profile.best_score = profile
@@ -363,8 +313,6 @@ impl Profile {
         if !profile.gun_unlocked(profile.selected_gun) {
             profile.selected_gun = GunType::Standard;
         }
-        profile.laser_enabled &= profile.laser_unlocked();
-        profile.scrambler_enabled &= profile.scrambler_unlocked();
         profile
     }
 }
@@ -395,24 +343,12 @@ mod tests {
     }
 
     #[test]
-    fn earned_devices_can_be_switched_off_without_re_enabling_later() {
-        let mut profile = Profile::new();
-        profile.bank(100, 1);
-        profile.laser_enabled = false;
-
-        profile.bank(200, 1);
-
-        assert!(!profile.laser_enabled, "the player's choice stays off");
-        assert!(
-            profile.scrambler_enabled,
-            "the newly earned device comes on"
-        );
+    fn legacy_device_switch_lines_are_ignored() {
+        let restored = Profile::from_text("laser_enabled=0\nscrambler_enabled=0\n");
         assert_eq!(
-            profile.enabled_devices(),
-            EnabledDevices {
-                laser: false,
-                scrambler: true,
-            }
+            restored,
+            Profile::new(),
+            "removed device switches cannot disable default content"
         );
     }
 
@@ -443,7 +379,6 @@ mod tests {
         profile.unlock_draclyn_credits();
         profile.selected_ball = BallType::Draclyn;
         profile.selected_gun = GunType::Draclyn;
-        profile.laser_enabled = false;
         profile.options.haptics = 0.25;
         profile.options.music = 0.5;
         profile.options.render_scale = super::super::options::RenderScale::Pct140;
@@ -497,13 +432,6 @@ mod tests {
             !profile.ball_unlocked(BallType::Pebble),
             "an arcade finish is not a tutorial completion"
         );
-        assert!(profile.laser_unlocked());
-        assert!(profile.scrambler_unlocked());
-        assert!(
-            !profile.laser_enabled,
-            "an explicit switch the player left off remains off"
-        );
-        assert!(profile.scrambler_enabled);
     }
 
     #[test]

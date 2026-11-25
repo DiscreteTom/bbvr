@@ -9,8 +9,6 @@ fn each_known_ball_waits_for_its_own_milestone() {
     assert!(!profile.ball_unlocked(BallType::Pebble));
     assert!(!profile.ball_unlocked(BallType::Drift));
     assert!(!profile.ball_unlocked(BallType::Dart));
-    assert!(!profile.laser_unlocked());
-    assert!(!profile.scrambler_unlocked());
 
     assert_eq!(
         profile.complete_tutorial(),
@@ -40,14 +38,9 @@ fn each_known_ball_waits_for_its_own_milestone() {
         profile.enter_arcade_summary().is_empty(),
         "later results screens do not announce the Drift again"
     );
-    assert!(profile.laser_unlocked());
-    assert!(profile.laser_enabled);
-    assert!(!profile.scrambler_unlocked());
     assert!(!profile.ball_unlocked(BallType::Dart));
 
     profile.bank(200, 1);
-    assert!(profile.scrambler_unlocked());
-    assert!(profile.scrambler_enabled);
 
     assert!(profile.reach_arcade_round(DART_ENDLESS_ROUNDS).is_empty());
     assert!(

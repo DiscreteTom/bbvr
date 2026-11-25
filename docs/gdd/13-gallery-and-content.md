@@ -109,15 +109,16 @@ both use the equipped model.
 
 ## Devices
 
-Devices are unlocked by finished arcade runs and continue to appear in the run.
-They are no longer shown in the gallery, so the gallery has no device switches.
-The first launch has only the guaranteed `+1` pickup.
+Lasers, scramblers and the guaranteed `+1` pickup are available from the first
+launch. The optional devices are not progression rewards and have no unlock or
+enable state; each round's ordinary device roll decides whether they appear.
+They are not shown in the gallery.
 
 | Device | Character | Unlock |
 | --- | --- | --- |
 | `+1` ball | White ball; worth one more ball from the next round | Available from the first launch |
-| Laser | Fires along one, two, or all three axes | Finish 1 arcade run |
-| Scrambler | Scatters a ball within an 80-degree cone | Finish 2 arcade runs |
+| Laser | Fires along one, two, or all three axes | Available from the first launch |
+| Scrambler | Scatters a ball within an 80-degree cone | Available from the first launch |
 | Golden mystery ball | Rare future-content placeholder | Future update |
 
 ## The white pickup

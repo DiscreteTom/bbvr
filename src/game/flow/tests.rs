@@ -204,23 +204,23 @@ fn starting_a_run_replaces_whatever_run_there_was() {
 }
 
 #[test]
-fn a_new_run_uses_the_gallery_ball_and_enabled_devices() {
+fn a_new_run_uses_the_gallery_ball_and_every_device() {
     let mut world = world();
     {
         let mut meta = world.resource_mut::<Meta>();
-        meta.profile.arcade_finishes = 2;
         meta.profile.arcade_summary_seen = true;
         meta.profile.selected_ball = BallType::Drift;
-        meta.profile.laser_enabled = false;
-        meta.profile.scrambler_enabled = true;
     }
 
     start_run(&mut world);
 
     let sim = &world.resource::<Game>().0;
     assert_eq!(sim.ball_type, BallType::Drift);
-    assert!(!sim.devices.laser);
-    assert!(sim.devices.scrambler);
+    assert_eq!(
+        sim.devices,
+        crate::sim::EnabledDevices::ALL,
+        "optional devices are available from the first run"
+    );
 }
 
 #[test]

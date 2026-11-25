@@ -92,7 +92,7 @@ fn clear_save(world: &mut World) {
     meta::clear_progress(world);
     if let Some(mut game) = world.get_resource_mut::<crate::game::components::Game>() {
         game.0.select_ball(BallType::Standard);
-        game.0.devices = EnabledDevices::NONE;
+        game.0.devices = EnabledDevices::ALL;
     }
     super::super::balls::equip_live(world, BallType::Standard);
     super::super::spawn::apply_gun_type(world, GunType::Standard);

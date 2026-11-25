@@ -165,7 +165,7 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Tutorial scatter cone | 45° around the entering line, used only in tutorial rounds: every scattered ball keeps at least cos 45° ≈ 0.71 of its travel toward the face it entered, so the lesson does not spend a long time sliding almost parallel to that face |
 | Scrambler clear run | 3 cells, 21 cm, of flight: a ball a scrambler has just thrown off is left alone by that scrambler until it has flown that far (about 0.12 s at the standard ball's 1.8 m/s, and the same 21 cm in a slower ball's longer time). The shortest a ball can leave a scrambler's cell and come back is the trip one cell out and one cell back — 3 cells less twice the ball's own radius, about 2.5 cells for a ball that fits a cell-wide gap — so 3 cells clears it with space to spare and the ball is through the cell by the time it is the scrambler's to throw off again |
 | Device volume | None: a ball flies through a device exactly as it does through an empty cell |
-| Optional device generation | Only unlocked and enabled lasers and scramblers enter the ordinary device roll. The guaranteed `+1` pickup is always generated while the magazine has capacity |
+| Optional device generation | Lasers and scramblers are always eligible from the first run; the ordinary device roll alone decides whether they appear. The guaranteed `+1` pickup is always generated while the magazine has capacity |
 | Golden mystery chance | 0.01% (0.0001) per scatter, independent of the laser and scrambler switches. It consumes on contact and grants no reward yet |
 | Laser trigger | Once per ball that reaches it, so a volley fires it as often as it crosses it |
 | Scrambler trigger | Once per ball per clear run, and once per ball per scrambler: a volley is still scattered ball by ball, a ball that has flown clear is scattered again if it comes back, and a second scrambler always throws it off — two can stand one cell apart, which a ball crosses in a fraction of a clear run |
@@ -380,8 +380,8 @@ Every block is the same material: what a block is, is its hit points.
 | Ball unlocks | Pebble after the tutorial; Drift on first entering an arcade results screen; Dart on reaching round 50 in endless mode; BB after all title blocks break; Draclyn after three credits strikes |
 | Guns | Standard and Draclyn; gun choice changes the model, not the muzzle or shot. Guns are not shown in the gallery |
 | Gun unlocks | Standard at launch; Draclyn after all title blocks break |
-| Device unlocks | `+1` at launch, laser after 1 arcade finish, scrambler after 2. A newly earned device starts enabled |
-| Device switches | Devices are no longer shown or toggled in the gallery |
+| Device availability | `+1`, laser and scrambler are all available from launch, with no unlock or enable state |
+| Device switches | Devices are not shown or toggled in the gallery |
 | Gallery placement | Curved exhibition wall with three rows of three ball positions, 40 cm apart horizontally and 23 cm apart vertically |
 | Gallery cells | 17 cm recessed cells, with the ball's world model and a standard 6.72 cm menu cube only while that ball can be selected. The select cube has no name label; the ball's name belongs to its laser hover card |
 | Locked displays | A gold cuboid padlock replaces the item model; no select cube is shown |

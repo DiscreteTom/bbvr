@@ -13,10 +13,8 @@ pub(super) fn unlocked(profile: &Profile, item: GalleryItem) -> bool {
     match item {
         GalleryItem::Ball(ball) => profile.ball_unlocked(ball),
         GalleryItem::Gun(gun) => profile.gun_unlocked(gun),
-        GalleryItem::Device(DeviceKind::Pickup) => true,
-        GalleryItem::Device(DeviceKind::Laser) => profile.laser_unlocked(),
-        GalleryItem::Device(DeviceKind::Scrambler) => profile.scrambler_unlocked(),
         GalleryItem::Device(DeviceKind::Golden) => false,
+        GalleryItem::Device(_) => true,
     }
 }
 
@@ -28,25 +26,15 @@ pub(super) fn activate(world: &mut World, item: GalleryItem) {
         match item {
             GalleryItem::Ball(ball) => changed = profile.select_ball(ball),
             GalleryItem::Gun(gun) => changed = profile.select_gun(gun),
-            GalleryItem::Device(DeviceKind::Laser) if profile.laser_unlocked() => {
-                profile.laser_enabled = !profile.laser_enabled;
-                changed = true;
-            }
-            GalleryItem::Device(DeviceKind::Scrambler) if profile.scrambler_unlocked() => {
-                profile.scrambler_enabled = !profile.scrambler_enabled;
-                changed = true;
-            }
             _ => {}
         }
         if changed {
             let selected_gun = profile.selected_gun;
             let selected_ball = profile.selected_ball;
-            let devices = profile.enabled_devices();
             meta.dirty = true;
             drop(meta);
             world.resource_mut::<Game>().0.select_ball(selected_ball);
             super::super::balls::equip_live(world, selected_ball);
-            world.resource_mut::<Game>().0.devices = devices;
             super::super::spawn::apply_gun_type(world, selected_gun);
             flush(world);
             log::debug!("gallery selection: {item:?}");
@@ -103,12 +91,6 @@ fn status(profile: &Profile, item: GalleryItem) -> Key {
             }
             GalleryItem::Ball(BallType::Bb | BallType::Draclyn) => Key::GalleryUnknown,
             GalleryItem::Gun(GunType::Draclyn) => Key::GalleryUnlockTitle,
-            GalleryItem::Device(DeviceKind::Laser) => {
-                Key::GalleryUnlockAfterFinishes { finishes: 1 }
-            }
-            GalleryItem::Device(DeviceKind::Scrambler) => {
-                Key::GalleryUnlockAfterFinishes { finishes: 2 }
-            }
             GalleryItem::Device(DeviceKind::Golden) => Key::GalleryFuture,
             _ => Key::GalleryLocked,
         };
@@ -116,14 +98,8 @@ fn status(profile: &Profile, item: GalleryItem) -> Key {
     match item {
         GalleryItem::Ball(ball) if profile.selected_ball == ball => Key::GallerySelected,
         GalleryItem::Gun(gun) if profile.selected_gun == gun => Key::GalleryEquipped,
-        GalleryItem::Device(DeviceKind::Pickup) => Key::GalleryEnabled,
-        GalleryItem::Device(DeviceKind::Laser) if profile.laser_enabled => Key::GalleryEnabled,
-        GalleryItem::Device(DeviceKind::Laser) => Key::GalleryDisabled,
-        GalleryItem::Device(DeviceKind::Scrambler) if profile.scrambler_enabled => {
-            Key::GalleryEnabled
-        }
-        GalleryItem::Device(DeviceKind::Scrambler) => Key::GalleryDisabled,
         GalleryItem::Device(DeviceKind::Golden) => Key::GalleryFuture,
+        GalleryItem::Device(_) => Key::GalleryEnabled,
         _ => Key::GalleryEnabled,
     }
 }
