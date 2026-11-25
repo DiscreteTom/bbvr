@@ -16,6 +16,14 @@ use super::{
 };
 
 impl Sim {
+    fn scatter_cone(&self) -> f32 {
+        if self.tutorial {
+            TUTORIAL_SCATTER_CONE
+        } else {
+            SCATTER_CONE
+        }
+    }
+
     /// Advance the rules one frame, against what the physics world reports.
     ///
     /// The reports are the physics engine's word: where each ball is, which way
@@ -215,9 +223,10 @@ impl Sim {
                 }
                 devices::mark_scrambler_triggered(&mut self.field, at);
                 self.field_dirty = true;
+                let cone = self.scatter_cone();
                 let Sim { balls, rng, .. } = self;
                 let ball = &mut balls[slot];
-                ball.dir = devices::scattered_direction(ball.entry, rng);
+                ball.dir = devices::scattered_direction(ball.entry, cone, rng);
                 ball.scatter = ScatterLock {
                     cell: at,
                     secs: SCATTER_LOCK_CELLS * CELL / ball.speed,
@@ -321,7 +330,7 @@ impl Sim {
         // exactly as a scrambler would do to it.
         let pos = self.balls[stalled].pos;
         let entry = self.balls[stalled].entry;
-        let dir = devices::scattered_direction(entry, &mut self.rng);
+        let dir = devices::scattered_direction(entry, self.scatter_cone(), &mut self.rng);
         let ball = &mut self.balls[stalled];
         ball.dir = dir;
         // The scrambler the cube just put in the ball's way did this, so the

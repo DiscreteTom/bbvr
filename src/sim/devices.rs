@@ -18,7 +18,7 @@
 
 use super::grid::{Entry, Field};
 use super::rng::Rng;
-use super::tuning::{GRID_N, SCATTER_CONE};
+use super::tuning::GRID_N;
 
 /// Axis bit for the x (left–right) grid lines.
 pub const AXIS_X: u8 = 0b001;
@@ -272,14 +272,14 @@ pub fn sweep_triggered(field: &mut Field) -> u32 {
 }
 
 /// Where a scrambler sends a ball that came in along `incident`: anywhere
-/// inside a cone of [`SCATTER_CONE`] around that line, with the azimuth a full
+/// inside a cone of `max_angle` around that line, with the azimuth a full
 /// circle around it.
 ///
 /// The ball's speed is not the scrambler's to change, so the turn is the whole
 /// effect. Because the cone is narrower than a right angle, the ball keeps a
 /// share of the speed it had along the line it entered on: a shot that came in
 /// through the +X face is never sent back at +X, whatever the scramble picks.
-pub fn scattered_direction(incident: glam::Vec3, rng: &mut Rng) -> glam::Vec3 {
+pub fn scattered_direction(incident: glam::Vec3, max_angle: f32, rng: &mut Rng) -> glam::Vec3 {
     let axis = if incident.length_squared() > 1e-6 {
         incident.normalize()
     } else {
@@ -298,7 +298,7 @@ pub fn scattered_direction(incident: glam::Vec3, rng: &mut Rng) -> glam::Vec3 {
 
     // Uniform over the cone's solid angle: the cosine of the lean is uniform
     // from the cone's edge to its axis.
-    let cos_lean = 1.0 - rng.unit() * (1.0 - SCATTER_CONE.cos());
+    let cos_lean = 1.0 - rng.unit() * (1.0 - max_angle.cos());
     let sin_lean = (1.0 - cos_lean * cos_lean).max(0.0).sqrt();
     let azimuth = rng.unit() * core::f32::consts::TAU;
 

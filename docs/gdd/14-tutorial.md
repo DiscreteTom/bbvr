@@ -27,7 +27,7 @@ magazine and devices, so gallery device settings do not change the lesson.
 | Extra ball | Same trigger lesson, read from the pickup result | Top tutorial panel only; 2 balls; one 2-HP block | Both balls hit and break the block in one volley. A miss restores the field and 2 balls |
 | Bounce | `使用摇杆旋转容器` / `TURN THE CONTAINER WITH THE STICK` | Top tutorial panel plus the operation panel; 10 balls; two 10-HP blocks on a diagonal in one depth plane, about two cells apart | Turn the container for a steep side-face rebound that crosses both targets. Both blocks must break in one volley; otherwise the failure sequence restores them and the 10-ball magazine |
 | Laser | `紫色激光会攻击光路上的所有方块` / `THE PURPLE LASER STRIKES EVERY BLOCK IN ITS PATH` | Top tutorial panel plus the operation panel; 10 balls; one three-axis laser; four 10-HP blocks on its X/Y paths | A ball must reach the laser, and all four blocks must break before the volley ends. A miss restores the field and 10 balls |
-| Scrambler | `散射器会使小球分散` / `THE SCRAMBLER SCATTERS THE BALLS` | Top tutorial panel plus the operation panel; 10 balls; one scrambler | Reach the scrambler and let every ball come home |
+| Scrambler | `散射器会使小球分散` / `THE SCRAMBLER SCATTERS THE BALLS` | Top tutorial panel plus the operation panel; 10 balls; one scrambler | Reach the scrambler and let every ball come home. The tutorial uses a narrower 45° cone, keeping scattered balls closer to the entry normal so they leave promptly |
 
 The pickup lesson waits for the reward ball as well as the shot. The next block
 appears only after both are at the gun, so the extra ball is visibly earned

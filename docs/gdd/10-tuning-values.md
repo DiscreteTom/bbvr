@@ -162,6 +162,7 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | How many once a round has a device | 1 most of the time, one more on a 30% roll, up to 3 |
 | A device is a laser | About 65% of the time; a scrambler otherwise |
 | Scatter cone | 80° around the line the ball entered the cube on, with the azimuth the whole circle: a scattered ball keeps at least cos 80° ≈ 0.17 of its speed along that line, so it can never be sent back out of the window it came in by |
+| Tutorial scatter cone | 45° around the entering line, used only in tutorial rounds: every scattered ball keeps at least cos 45° ≈ 0.71 of its travel toward the face it entered, so the lesson does not spend a long time sliding almost parallel to that face |
 | Scrambler clear run | 3 cells, 21 cm, of flight: a ball a scrambler has just thrown off is left alone by that scrambler until it has flown that far (about 0.12 s at the standard ball's 1.8 m/s, and the same 21 cm in a slower ball's longer time). The shortest a ball can leave a scrambler's cell and come back is the trip one cell out and one cell back — 3 cells less twice the ball's own radius, about 2.5 cells for a ball that fits a cell-wide gap — so 3 cells clears it with space to spare and the ball is through the cell by the time it is the scrambler's to throw off again |
 | Device volume | None: a ball flies through a device exactly as it does through an empty cell |
 | Optional device generation | Only unlocked and enabled lasers and scramblers enter the ordinary device roll. The guaranteed `+1` pickup is always generated while the magazine has capacity |
@@ -466,7 +467,7 @@ off so only the lesson's own device introduces a scrambler.
 | Pickup lesson | 1 ball and one `+1`; top tutorial panel only. After the shot ball and the `+1` reward are both home, replace the pickup with one 2-HP block and 2 balls |
 | Bounce lesson | 10 balls; two 10-HP blocks on a diagonal in one depth plane, about two cells apart; top tutorial panel plus the operation panel. A steep side-face shot must rebound through both in one volley or the field and 10-ball magazine reset |
 | Laser lesson | 10 balls; one three-axis laser with four 10-HP blocks on its X/Y lines; top tutorial panel plus the operation panel. All four must break in one volley or the field and magazine reset |
-| Scrambler lesson | 10 balls and one scrambler; top tutorial panel plus the operation panel. Reaching the scrambler and getting every ball home ends the tutorial |
+| Scrambler lesson | 10 balls and one scrambler; top tutorial panel plus the operation panel. Scrambles use the tutorial's narrower 45° cone. Reaching the scrambler and getting every ball home ends the tutorial |
 | Success feedback | Every passed lesson plays one positive chime after its pass condition is fully met |
 | Failure feedback | A failed lesson plays the short refusal knock first, then shows `本步骤需一次射击清空所有目标` / `CLEAR ALL TARGETS IN ONE SHOT TO CONTINUE` on the shared HUD for 3 s, then restores the authored field and magazine |
 | Completion | `已完成所有教程` / `TUTORIAL COMPLETE` on the shared HUD for 3 s, then the title returns |

@@ -292,7 +292,7 @@ fn a_scramble_is_a_cone_around_the_line_the_ball_came_in_on() {
     let mut seen: Vec<Vec3> = Vec::new();
 
     for _ in 0..512 {
-        let dir = devices::scattered_direction(Vec3::X, &mut rng);
+        let dir = devices::scattered_direction(Vec3::X, SCATTER_CONE, &mut rng);
         assert!(
             (dir.length() - 1.0).abs() < 1e-4,
             "a scatter is a direction, so it is a unit vector: {dir:?}"
@@ -320,7 +320,7 @@ fn a_scramble_is_a_cone_around_the_line_the_ball_came_in_on() {
     );
 
     // Every line gets its own cone, not one shared direction.
-    let inward = devices::scattered_direction(Vec3::NEG_Z, &mut rng);
+    let inward = devices::scattered_direction(Vec3::NEG_Z, SCATTER_CONE, &mut rng);
     assert!(
         inward.z < 0.0,
         "a ball that came in through the +Z face keeps going -Z: {inward:?}"

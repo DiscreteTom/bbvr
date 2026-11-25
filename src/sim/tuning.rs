@@ -142,6 +142,14 @@ pub const GOLDEN_DEVICE_CHANCE: f32 = 0.0001;
 /// own entering direction, not a single direction.
 pub const SCATTER_CONE: f32 = core::f32::consts::PI * 4.0 / 9.0;
 
+/// The narrower scrambler cone used only by the tutorial.
+///
+/// Forty-five degrees keeps at least 71% of the ball's travel toward the
+/// container face it entered, so the lesson's scattered balls leave promptly
+/// instead of running almost parallel to that face. Normal runs keep the wide
+/// [`SCATTER_CONE`].
+pub const TUTORIAL_SCATTER_CONE: f32 = core::f32::consts::FRAC_PI_4;
+
 /// The clear run a scrambler owes the ball it has just sent somewhere new, in
 /// cells of flight: until the ball has flown this far, that same scrambler
 /// leaves it alone.

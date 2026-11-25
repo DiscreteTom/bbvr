@@ -229,6 +229,9 @@ target, not as a bonus.
 - Struck by a ball, it scatters that ball's direction within a cone around the
   line the ball entered the cube on. The cone's azimuth is the whole circle, so
   the ball can come out turned almost any way it likes.
+- The tutorial uses a narrower 45° cone so its demonstration balls stay more
+  perpendicular to the face they entered and leave the container promptly.
+  Normal runs keep the full 80° cone.
 - **Never backwards.** The cone is narrower than a right angle, so the ball
   keeps a share of the travel it came in with: a ball that came in through the
   +X face is travelling -X between the walls, and however the scrambler turns

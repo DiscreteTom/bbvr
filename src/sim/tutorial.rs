@@ -122,8 +122,9 @@ fn seed_stage(sim: &mut Sim, stage: TutorialStage) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::sim::tuning::{MAGAZINE_MAX, SCATTER_CONE};
-    use crate::sim::{devices, Event, State};
+    use crate::sim::grid::cell_center;
+    use crate::sim::tuning::{MAGAZINE_MAX, SCATTER_CONE, TUTORIAL_SCATTER_CONE};
+    use crate::sim::{devices, Ball, BallCommand, BallReport, Event, State};
     use glam::Vec3;
 
     fn sim_for(stage: TutorialStage) -> Sim {
@@ -251,14 +252,55 @@ mod tests {
     }
 
     #[test]
-    fn a_scramble_keeps_the_lesson_ball_speed_and_stays_inside_the_cone() {
+    fn a_tutorial_scramble_stays_close_to_the_entry_normal() {
         let mut rng = crate::sim::Rng::new(3);
         let incident = Vec3::Z;
-        for _ in 0..32 {
-            let scattered = devices::scattered_direction(incident, &mut rng);
+        assert!(TUTORIAL_SCATTER_CONE < SCATTER_CONE);
+        for _ in 0..512 {
+            let scattered = devices::scattered_direction(incident, TUTORIAL_SCATTER_CONE, &mut rng);
             assert!((scattered.length() - 1.0).abs() < 1e-5);
-            assert!(scattered.dot(incident) >= SCATTER_CONE.cos() - 1e-5);
+            assert!(
+                scattered.dot(incident) >= TUTORIAL_SCATTER_CONE.cos() - 1e-5,
+                "the tutorial ball keeps enough travel toward the face it entered: {scattered:?}"
+            );
+            assert!(
+                scattered.dot(incident) > SCATTER_CONE.cos(),
+                "the tutorial uses a tighter cone than a normal run: {scattered:?}"
+            );
         }
+    }
+
+    #[test]
+    fn a_tutorial_scrambler_uses_the_narrower_cone() {
+        let mut sim = sim_for(TutorialStage::Scrambler);
+        let from = cell_center(5, 5, 4);
+        let to = cell_center(5, 5, 5);
+        sim.balls
+            .push(Ball::with_ball_type(0, from, Vec3::Z, BallType::Standard));
+        sim.state = State::Resolving;
+
+        let commands = sim.update(
+            1.0 / 60.0,
+            &[BallReport {
+                id: 0,
+                pos: to,
+                dir: Vec3::Z,
+                hits: Vec::new(),
+            }],
+        );
+
+        let scattered = sim.balls[0].dir;
+        assert!(
+            scattered.dot(Vec3::Z) >= TUTORIAL_SCATTER_CONE.cos() - 1e-5,
+            "the live tutorial scatter stays inside its narrow cone: {scattered:?}"
+        );
+        assert!(
+            commands.iter().any(|command| matches!(
+                command,
+                BallCommand::Steer { dir, .. } if (*dir - scattered).length() < 1e-5
+            )),
+            "the physics ball is steered along the tutorial-scattered direction"
+        );
     }
 
     #[test]
