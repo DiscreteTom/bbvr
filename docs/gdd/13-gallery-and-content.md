@@ -25,11 +25,13 @@ devices are no longer displayed here; future gallery content is balls only.
   directly above the exhibit and in front of the gallery plane, and draws after
   the world with a cleared depth range so exhibits cannot cover it. Its
   left-right yaw is calculated separately for each exhibit from that exhibit's
-  horizontal position toward the XR origin, transformed into the gallery's own
-  space. The panels therefore fan inward rather than remaining parallel. Their
-  orientation is frozen rather than following later head, recentre or container
-  movement. The canvas is double-sided so a hover card at the edge of the arc
-  cannot disappear when its plane turns away from one eye by a few degrees.
+  horizontal position toward a fixed origin on the gallery's own facing axis.
+  The panels therefore fan inward rather than remaining parallel. This fan does
+  not depend on the XR play-space base, so the game's opening recentre, a later
+  system recentre, head movement or container movement cannot leave the cards
+  facing a different origin. The canvas is double-sided so a hover card at the
+  edge of the arc cannot disappear when its plane turns away from one eye by a
+  few degrees.
 - The panel shows the ball's name, description, current state, and how to unlock
   it.
 - Ball entries also show their exact diameter, speed and weight. Weight is the

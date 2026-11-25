@@ -8,11 +8,11 @@ use hover::update as hover;
 
 use draclyn::ecs::prelude::{ChildOf, Entity, Resource, World};
 use draclyn::{
-    Color, GlobalTransform, LabelBuilder, PanelBack, PanelBuilder, RenderGroup, TextAlign,
-    TextWrap, Transform, UiNode, UiPresenter, Vec2, Vec3,
+    Color, LabelBuilder, PanelBack, PanelBuilder, RenderGroup, TextAlign, TextWrap, Transform,
+    UiNode, UiPresenter, Vec2, Vec3,
 };
 
-use crate::game::components::{PanelRoot, RigRefs};
+use crate::game::components::PanelRoot;
 use crate::game::i18n::{self, Key};
 use crate::game::meta::Meta;
 use crate::game::panel::{self, CANVAS, METERS};
@@ -32,6 +32,10 @@ const INFO_METERS: Vec2 = Vec2::new(0.40, 0.12);
 const INFO_GAP: f32 = 0.012;
 /// Bring the hover card in front of the gallery plane and every world control.
 const INFO_Z: f32 = 0.12;
+/// The gallery's fixed facing origin: where the player stands when the wall is
+/// placed in front of them. Keeping this in gallery space makes the fan
+/// independent of the headset's play-space base and every recentre.
+const FACE_ORIGIN: Vec3 = Vec3::new(0.0, -panel::HEIGHT, panel::DISTANCE);
 
 struct Display {
     item: GalleryItem,
@@ -54,8 +58,6 @@ pub struct Gallery {
     displays: Vec<Display>,
     slots: Vec<Entity>,
     hovered: Option<GalleryItem>,
-    /// The XR origin in the gallery root's own space.
-    face_origin: Vec3,
 }
 
 /// Whether the gallery is standing in front of the player.
@@ -165,7 +167,6 @@ pub(crate) fn open(world: &mut World) {
     .cube;
 
     panel::stand(world, root);
-    let face_origin = initial_face_origin(world, root);
     super::block_ui::open(world, root);
     *world.resource_mut::<Gallery>() = Gallery {
         root: Some(root),
@@ -175,7 +176,6 @@ pub(crate) fn open(world: &mut World) {
         displays,
         slots,
         hovered: None,
-        face_origin,
     };
     log::debug!("gallery opened");
 }
@@ -367,7 +367,7 @@ fn refresh(world: &mut World) {
             })
             .map(|display| {
                 let at = info_position(display);
-                (at, facing_rotation(at, gallery.face_origin))
+                (at, facing_rotation(at, FACE_ORIGIN))
             });
         (gallery.info, gallery.info_panel, info_pose)
     };
@@ -397,17 +397,7 @@ fn refresh(world: &mut World) {
     }
 }
 
-fn initial_face_origin(world: &World, root: Entity) -> Vec3 {
-    let root_pose = world.get::<Transform>(root).copied().unwrap_or_default();
-    let origin = world
-        .get_resource::<RigRefs>()
-        .and_then(|refs| world.get::<GlobalTransform>(refs.origin))
-        .map(|origin| origin.matrix().to_scale_rotation_translation().2)
-        .unwrap_or(Vec3::ZERO);
-    root_pose.rotation.inverse() * (origin - root_pose.translation)
-}
-
-/// Yaw a panel at `at` so its front (+Z) faces the frozen XR origin.
+/// Yaw a panel at `at` so its front (+Z) faces the gallery's fixed origin.
 fn facing_rotation(at: Vec3, face_origin: Vec3) -> draclyn::Quat {
     let toward = face_origin - at;
     draclyn::Quat::from_rotation_y(toward.x.atan2(toward.z))
