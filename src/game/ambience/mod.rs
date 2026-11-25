@@ -11,7 +11,7 @@ use std::sync::Arc;
 use draclyn::ecs::prelude::{Component, Entity, Resource, World};
 use draclyn::{
     App, ChildOf, Color, EmissionShape3D, Mesh3D, ParticleProcessMaterial3D, Particles3D,
-    RenderEnvironment, RuntimeTile, Transform, Vec2, Vec3, Visibility, XrRuntime,
+    RenderEnvironment, RenderGroup, RuntimeTile, Transform, Vec2, Vec3, Visibility, XrRuntime,
 };
 
 use super::tuning::*;
@@ -51,7 +51,12 @@ pub fn spawn(app: &mut App, origin: Entity) -> Ambience {
         .spawn((
             Mesh3D::plane(Vec2::splat(CIRCUIT_FLOOR_SIZE), Color::WHITE)
                 .textured(texture)
+                // The room is scenery, never a depth occluder. Blending keeps
+                // the floor out of the depth buffer; its background group also
+                // puts it before every transparent item in the game's world.
+                .blended()
                 .unlit(),
+            RenderGroup::world(CIRCUIT_FLOOR_RENDER_ORDER),
             Transform::from_xyz(0.0, CIRCUIT_FLOOR_Y, 0.0),
             ChildOf(root),
         ))
@@ -92,11 +97,21 @@ pub fn spawn(app: &mut App, origin: Entity) -> Ambience {
     let sky_transform = Transform::from_xyz(0.0, STAR_SKY_CENTER_Y, 0.0);
     let sky_shell = app
         .world
-        .spawn((sky::shell(), sky_transform, ChildOf(root)))
+        .spawn((
+            sky::shell(),
+            RenderGroup::world(AMBIENCE_SKY_RENDER_ORDER),
+            sky_transform,
+            ChildOf(root),
+        ))
         .id();
     let stars = app
         .world
-        .spawn((sky::stars(), sky_transform, ChildOf(root)))
+        .spawn((
+            sky::stars(),
+            RenderGroup::world(AMBIENCE_SKY_RENDER_ORDER),
+            sky_transform,
+            ChildOf(root),
+        ))
         .id();
 
     Ambience {
@@ -234,6 +249,39 @@ mod tests {
         assert_eq!(environment.sky_top, Color::BLACK);
         assert_eq!(environment.sky_horizon, Color::BLACK);
         assert_eq!(environment.sky_bottom, Color::BLACK);
+    }
+
+    #[test]
+    fn the_floor_is_a_non_occluding_backdrop_below_the_world() {
+        let (world, room, _) = room_world();
+        let floor = world.get::<Mesh3D>(room.floor).expect("the floor");
+        assert_eq!(
+            floor.alpha_mode,
+            draclyn::AlphaMode3D::Blend,
+            "a blended floor writes no depth, so it cannot crop seated content"
+        );
+
+        let sky = world
+            .get::<RenderGroup>(room.sky_shell)
+            .expect("the sky group");
+        let floor = world
+            .get::<RenderGroup>(room.floor)
+            .expect("the floor group");
+        assert_eq!(sky.order, AMBIENCE_SKY_RENDER_ORDER);
+        assert_eq!(floor.order, CIRCUIT_FLOOR_RENDER_ORDER);
+        assert!(
+            sky.order < floor.order,
+            "the sky backs the floor instead of overpainting it"
+        );
+        assert!(
+            floor.order < RenderGroup::WORLD.order,
+            "the floor composes before the game and every transparent world item"
+        );
+        assert_eq!(
+            floor.depth,
+            draclyn::RenderGroupDepth::SharedWorld,
+            "the backdrop stays in the world's camera and depth composition"
+        );
     }
 
     #[test]

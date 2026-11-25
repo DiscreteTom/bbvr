@@ -306,6 +306,12 @@ the list of the runs it is measured by.
 - AR passthrough hides the whole room in one step. The real room supplies the
   floor and depth, while the physical environment remains unobstructed by
   fictional surfaces or decorative particles.
+- The room is a backdrop, never an occluder. The sky and stars render in a
+  background group, then the circuit floor renders in a blended group below
+  `WORLD` without writing depth. Game content, including transparent objects,
+  therefore always composes over the floor; in a seated pose the floor cannot
+  crop or cover the container and interface even if their positions fall below
+  its plane.
 
 ## What the player reads
 

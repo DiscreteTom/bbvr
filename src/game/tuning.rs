@@ -362,6 +362,14 @@ pub const VR_SKY_TOP: Color = Color::BLACK;
 pub const VR_SKY_HORIZON: Color = Color::BLACK;
 pub const VR_SKY_BOTTOM: Color = Color::BLACK;
 pub const VR_AMBIENT_ENERGY: f32 = 0.85;
+/// Composition order for the room's two backdrop layers.
+///
+/// Both sit below [`draclyn::RenderGroup::WORLD`], whose order is zero. The
+/// sky is the deepest layer; the floor follows it and is blended so it writes
+/// no depth. Game content therefore draws after and over the floor even when a
+/// seated player's eye places that content below the floor plane.
+pub const AMBIENCE_SKY_RENDER_ORDER: i32 = -2;
+pub const CIRCUIT_FLOOR_RENDER_ORDER: i32 = -1;
 pub const CIRCUIT_FLOOR_SIZE: f32 = 50.0;
 pub const CIRCUIT_FLOOR_Y: f32 = -0.012;
 pub const CIRCUIT_FLOOR_TEXTURE_PX: u32 = 1024;

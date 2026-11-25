@@ -284,7 +284,8 @@ Every block is the same material: what a block is, is its hit points.
 | VR environment | Pure black sky at the top, horizon and bottom, with ambient energy 0.85 |
 | Black sky shell | One unlit, black, front-culled 90 m sphere centred 1.6 m above the origin, visible from inside and enclosing the complete 50 m floor and 80 m star sphere |
 | Stars | 480 deterministic white quads in one unlit, two-sided mesh on an 80 m sphere centred 1.6 m above the origin; sizes vary from 45 to 250 mm, brightness from 55% to 100% |
-| Floor | One 50 × 50 m opaque, unlit plane 12 mm below the play-space floor, with a generated 1024 × 1024 circuit texture |
+| Floor | One 50 × 50 m unlit plane 12 mm below the play-space floor, with a generated 1024 × 1024 circuit texture. It is fully opaque in appearance but rendered blended, so it writes no depth |
+| Backdrop order | Sky shell and stars use background render group −2; the circuit floor uses group −1; the game's `WORLD` group is 0. The floor therefore composes after the sky but before the game and all of its transparent world objects |
 | Floor pattern | Deep blue processor field, fine 24-way grid, brighter eight-way major stripes, orthogonal traces, chip outlines and concentric scan rings, with no small circular trace pads |
 | Floating motes | 220 additive cyan billboards, 18 mm nominal size, emitted continuously through an 10 × 3.6 × 10 m box centred 1.8 m above the origin, with an 8 s life |
 | Mote motion | 25–90 mm/s initial speed in all directions, 6–22 mm/s² along velocity, 0.015–0.04/s damping, shrinking to 30% and fading to transparent |
