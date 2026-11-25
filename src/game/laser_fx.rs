@@ -17,6 +17,10 @@ use crate::sim::tuning::CUBE_SIDE;
 
 /// One laser firing, played back over a quarter of a second.
 struct Sweep {
+    /// The laser that fired, so same-frame firings share one sweep.
+    source: (i32, i32, i32),
+    /// The grid lines this laser fired along.
+    axes: u8,
     /// Where the laser stood, in the cube's own space.
     origin: Vec3,
     /// The cells it damaged, how far along the sweep each one sits, and whether
@@ -65,6 +69,19 @@ pub fn start(world: &mut World, at: (i32, i32, i32), shot: &LaserShot) {
     reached.sort_by(|a, b| a.1.total_cmp(&b.1));
 
     let mut lasers = world.resource_mut::<Lasers>();
+    // Every ball reaching the laser is a real firing and keeps its damage
+    // entries, but all firings from one source on one frame are one visual
+    // event. A shared sweep preserves every hit without multiplying beams,
+    // particle bursts and score flights by the magazine size.
+    if let Some(sweep) = lasers
+        .sweeps
+        .iter_mut()
+        .find(|sweep| sweep.source == at && sweep.axes == shot.axes && sweep.elapsed == 0.0)
+    {
+        sweep.reached.extend(reached);
+        sweep.reached.sort_by(|a, b| a.1.total_cmp(&b.1));
+        return;
+    }
     let mut beams = Vec::new();
     for axis in [AXIS_X, AXIS_Y, AXIS_Z] {
         if shot.axes & axis == 0 {
@@ -77,6 +94,8 @@ pub fn start(world: &mut World, at: (i32, i32, i32), shot: &LaserShot) {
         }
     }
     lasers.sweeps.push(Sweep {
+        source: at,
+        axes: shot.axes,
         origin,
         reached,
         elapsed: 0.0,
@@ -221,6 +240,56 @@ mod tests {
         let far = arrival_progress(origin, cell(crate::sim::tuning::GRID_N - 1), AXIS_X);
         assert!(near < far);
         assert!((0.0..=1.0).contains(&far));
+    }
+
+    #[test]
+    fn same_frame_firings_of_one_laser_share_a_sweep_and_every_hit() {
+        let mut world = test_support::world_with(11);
+        let marker = world.spawn(Transform::default()).id();
+        let beam = world
+            .spawn((
+                Mesh3D::cuboid(Vec3::ONE, LASER_BEAM_COLOR),
+                Transform::default(),
+            ))
+            .id();
+        world.insert_resource(refs(marker, beam));
+        let at = (4, 4, 4);
+        let near = (4, 4, 6);
+        let far = (4, 4, 8);
+
+        start(
+            &mut world,
+            at,
+            &LaserShot {
+                axes: AXIS_Z,
+                cells: vec![near],
+                destroyed_cells: Vec::new(),
+                destroyed: 0,
+            },
+        );
+        start(
+            &mut world,
+            at,
+            &LaserShot {
+                axes: AXIS_Z,
+                cells: vec![near, far],
+                destroyed_cells: Vec::new(),
+                destroyed: 0,
+            },
+        );
+
+        let lasers = world.resource::<Lasers>();
+        assert_eq!(lasers.sweeps.len(), 1, "the laser has one beam event");
+        assert_eq!(
+            lasers.sweeps[0].beams.len(),
+            2,
+            "the sweep uses one pair of beams, not one pair per ball"
+        );
+        assert_eq!(
+            lasers.sweeps[0].reached.len(),
+            3,
+            "both firings keep every hit they dealt"
+        );
     }
 
     #[test]

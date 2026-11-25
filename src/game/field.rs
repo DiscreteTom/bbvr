@@ -79,6 +79,11 @@ pub fn sync(world: &mut World) {
                     // straight from a laser to a block with no empty frame in
                     // between. That cell is rebuilt rather than kept.
                     (Some(_), Entry::Block(_), Entry::Block(_)) => {}
+                    // Triggering a device only changes when it leaves the
+                    // field. Its model, labels and continuous sparkle stay the
+                    // same, so preserving its entity avoids restarting them.
+                    (Some(_), Entry::Device(before), Entry::Device(after))
+                        if before.is_trigger_transition(after) => {}
                     (Some(e), _, new) => {
                         views.cells[at] = None;
                         ops.push(Op::Despawn(e));
@@ -235,7 +240,11 @@ fn spawn_device(world: &mut World, center: Vec3, device: Device) -> Entity {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use draclyn::ecs::prelude::QueryState;
+    use draclyn::Particles3D;
+
     use crate::game::effects::test_support::world_with;
+    use crate::sim::devices;
     use crate::sim::grid::{idx, Block};
     use crate::sim::{Device, Rng};
 
@@ -278,9 +287,6 @@ mod tests {
 
     #[test]
     fn readable_devices_wear_a_sparkle_in_their_own_colour() {
-        use draclyn::ecs::prelude::QueryState;
-        use draclyn::Particles3D;
-
         let mut world = world_with(1);
         for (device, expected) in [
             (
@@ -300,6 +306,58 @@ mod tests {
                 .expect("the readable device has a sparkle");
             assert_eq!(glow, expected, "{device:?} uses its own colour");
         }
+    }
+
+    #[test]
+    fn a_triggered_laser_keeps_its_sparkle_until_the_round_is_cleared() {
+        let mut world = world_with(1);
+        let at = (4, 4, 4);
+        put_cell(
+            &mut world,
+            at,
+            Entry::Device(Device::laser(&mut Rng::new(2))),
+        );
+        sync(&mut world);
+
+        let device = world.resource::<Views>().cells[idx(at.0, at.1, at.2)]
+            .expect("the laser stands in the container");
+        let sparkle = {
+            let mut emitters = QueryState::<(Entity, &Particles3D, &ChildOf)>::new(&mut world);
+            emitters
+                .iter(&world)
+                .find_map(|(entity, _, child)| (child.0 == device).then_some(entity))
+                .expect("the laser has a continuous sparkle")
+        };
+
+        {
+            let mut game = world.resource_mut::<Game>();
+            devices::trigger_laser(&mut game.0.field, at).expect("the laser fires");
+            game.0.field_dirty = true;
+        }
+        sync(&mut world);
+
+        assert_eq!(
+            world.resource::<Views>().cells[idx(at.0, at.1, at.2)],
+            Some(device),
+            "recording the trigger does not rebuild the device"
+        );
+        assert!(
+            world.get_entity(sparkle).is_ok(),
+            "the continuous sparkle keeps running instead of restarting"
+        );
+
+        {
+            let mut game = world.resource_mut::<Game>();
+            assert_eq!(devices::sweep_triggered(&mut game.0.field), 1);
+            game.0.field_dirty = true;
+        }
+        sync(&mut world);
+
+        assert!(world.get_entity(device).is_err(), "the spent laser leaves");
+        assert!(
+            world.get_entity(sparkle).is_err(),
+            "its sparkle leaves with it at the round boundary"
+        );
     }
 
     /// A block collides as the cube it is drawn as. The collider used to be a

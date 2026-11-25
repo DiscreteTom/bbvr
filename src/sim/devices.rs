@@ -153,6 +153,30 @@ impl Device {
             Device::Golden { .. } => DeviceKind::Golden,
         }
     }
+
+    /// Whether `after` is this same device carrying its trigger marker.
+    ///
+    /// `triggered` records what leaves the field at the end of the round; it
+    /// does not change the device's model, labels, bars or sparkle. The view
+    /// keeps the existing entity only for this bookkeeping transition. A
+    /// triggered device replaced by a newly scattered one is a new device.
+    pub fn is_trigger_transition(self, after: Self) -> bool {
+        match (self, after) {
+            (
+                Device::Laser {
+                    axes: a,
+                    triggered: false,
+                },
+                Device::Laser {
+                    axes: b,
+                    triggered: true,
+                },
+            ) => a == b,
+            (Device::Scrambler { triggered: false }, Device::Scrambler { triggered: true })
+            | (Device::Golden { triggered: false }, Device::Golden { triggered: true }) => true,
+            _ => false,
+        }
+    }
 }
 
 /// What one laser firing did, so the view can play it back.

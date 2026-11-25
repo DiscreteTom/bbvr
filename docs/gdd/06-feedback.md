@@ -121,6 +121,8 @@ around their sphere, coloured to match the device: white for the pickup,
 purple for the laser, and cyan for the scrambler. The sparkle uses the break
 burst's short reach and slow particles so it attracts attention without
 competing with a nearby block breaking.
+It begins when the device enters the field and ends only when the device leaves;
+marking the device as triggered must not restart the effect.
 
 ### Laser
 
@@ -130,6 +132,9 @@ A laser firing is the largest event in the game and should be staged like one.
   fires. A short pause is what makes the player look.
 - The beam sweeps its full line rather than appearing instantly. Target: 0.24
   seconds end to end.
+- Every firing from the same laser in one frame shares one beam sweep. Every
+  block hit those firings dealt remains in that sweep, so repeated balls cannot
+  multiply the beam sets, particle bursts and score flights by the magazine size.
 - Every block along the line gets the impact read as the beam passes it, in
   sequence: its surface flashes, a white flash pulses around its cell, and the
   impact sound plays. Each hit also starts its small block-coloured `+1` flying

@@ -122,6 +122,8 @@ the shot carries on afterwards along the line the player chose. Devices are
 drawn as spheres so they never read as blocks from a distance. A pickup, laser
 or scrambler also wears a small continuous sparkle in its own colour, so a
 readable device catches the eye without its label or behaviour saying it first.
+The sparkle belongs to the device's lifetime: triggering the device does not
+restart it, and it is removed only when the device itself leaves the field.
 
 Rules that hold for every device:
 
@@ -174,7 +176,10 @@ Targeting:
 Presentation:
 
 - When a laser fires, a beam sweeps along its lines so the player can see what
-  it hit.
+  it hit. All firings from one laser on the same frame share that sweep, while
+  every hit point the firings actually dealt remains in the sweep's sequence.
+- Repeated balls still fire the laser and deal their own damage; combining the
+  playback must not combine or discard damage, score flights or impact feedback.
 - Every block the beam reaches gets the same impact read as a ball hitting it:
   the block lights up, a white flash pulses around its cell, and it uses the
   same block-impact sound and starts its block-coloured `+1` flying to the
