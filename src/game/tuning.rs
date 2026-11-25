@@ -437,6 +437,11 @@ pub const MAGAZINE_TEXT_FONT: f32 = 52.0;
 pub const MAGAZINE_TEXT_OFFSET: Vec3 = Vec3::new(0.0, 0.055, -0.005);
 pub const MAGAZINE_TEXT_TILT: f32 = -0.6;
 pub const MAGAZINE_TEXT_COLOR: Color = Color::rgb(0.85, 0.97, 1.0);
+/// The muzzle readout is HUD text that must stay readable over the world.
+///
+/// It uses a cleared-depth overlay above container and world overlays but below
+/// the dedicated screen UI group.
+pub const MAGAZINE_TEXT_RENDER_ORDER: i32 = 90;
 /// The cube: the five closed faces are a blue-glass cage, the window is neon
 /// cyan.
 pub const CUBE_FRAME_COLOR: Color = Color::rgb(0.31, 0.67, 0.88);

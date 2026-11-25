@@ -303,6 +303,7 @@ Every block is the same material: what a block is, is its hit points.
 | Where it is | Above the barrel, 5.5 cm off the gun's axis and centred 0.5 cm beyond the muzzle |
 | How it is turned | Tipped 0.6 rad up toward the eye looking along the gun |
 | Panel | 900 × 96 logical pixels over 0.36 × 0.0384 m, 52 px count in the ball's own pale blue; the longer refusal line uses the same panel at 38 px |
+| Draw order | Cleared-depth overlay group 90: above all world geometry and the container panels at group 50, below screen UI at group 100, so blocks cannot crop the ammunition count |
 
 ## The mark a shot leaves
 

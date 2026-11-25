@@ -11,7 +11,9 @@
 //! the reason, worn in the refused red at the same muzzle position.
 
 use draclyn::ecs::prelude::{ChildOf, Entity, Resource, World};
-use draclyn::{I18nKey, LabelBuilder, Quat, TextAlign, Transform, UiNode, UiPresenter, UiText};
+use draclyn::{
+    I18nKey, LabelBuilder, Quat, RenderGroup, TextAlign, Transform, UiNode, UiPresenter, UiText,
+};
 
 use crate::game::components::Game;
 use crate::game::i18n::{self, Key};
@@ -45,7 +47,8 @@ struct Notice {
 pub fn spawn(world: &mut World, gun: Entity) -> Magazine {
     let root = world
         .spawn((
-            UiPresenter::panel(MAGAZINE_TEXT_CANVAS, MAGAZINE_TEXT_METERS),
+            UiPresenter::panel(MAGAZINE_TEXT_CANVAS, MAGAZINE_TEXT_METERS)
+                .render_group(RenderGroup::overlay(MAGAZINE_TEXT_RENDER_ORDER)),
             Transform::default(),
         ))
         .id();
@@ -228,7 +231,7 @@ mod tests {
     use super::*;
     use crate::sim::options::Language;
     use crate::sim::Sim;
-    use draclyn::Vec3;
+    use draclyn::{RenderGroupDepth, Vec3};
 
     fn world_with_counter() -> (World, Entity, Entity) {
         let mut world = World::new();
@@ -267,6 +270,28 @@ mod tests {
         let face = transform.rotation * Vec3::Z;
         let want = Quat::from_rotation_x(MAGAZINE_TEXT_TILT) * Vec3::Z;
         assert!((face - want).length() < 1e-5, "it looks up the gun");
+    }
+
+    #[test]
+    fn the_muzzle_readout_draws_above_world_geometry() {
+        let (world, root, _) = world_with_counter();
+        let presenter = world
+            .get::<UiPresenter>(root)
+            .expect("the readout presenter");
+
+        assert_eq!(
+            presenter.group,
+            RenderGroup::overlay(MAGAZINE_TEXT_RENDER_ORDER)
+        );
+        assert_eq!(presenter.group.depth, RenderGroupDepth::Clear);
+        assert!(
+            presenter.group.order > CONTAINER_PANEL_RENDER_ORDER,
+            "the ammunition text stays visible over world and container interfaces"
+        );
+        assert!(
+            presenter.group.order < RenderGroup::SCREEN_UI.order,
+            "screen menus and notices still draw over the muzzle readout"
+        );
     }
 
     #[test]

@@ -342,7 +342,9 @@ the list of the runs it is measured by.
   curve is about. A pickup raises the total only on the frame it reaches the
   gun, together with its catch feedback, showing the temporary `+1` before it
   joins the next round's magazine. The remaining side counts down one ball at a
-  time as the stream leaves and back up as each ball is caught.
+  time as the stream leaves and back up as each ball is caught. It uses a
+  cleared-depth overlay above the world and container panels, so blocks can
+  never hide the number the player needs while aiming.
 - One run panel above the cube carries the round, timer, score, smashed-block
   count and container fill. A second operation panel below the cube carries the
   controls. The player's hands carry no UI, so that interface stays with the

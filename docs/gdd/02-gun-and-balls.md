@@ -300,6 +300,9 @@ device design should make all of them available.
 - The gun carries one text readout, worn above the barrel and tipped up toward
   the eye: `remaining/total`, such as `0/10`. Everything else about the gun is
   body.
+- The readout is HUD text rather than a physical label that can disappear into
+  the field: it draws in a cleared-depth overlay group above world geometry and
+  the container panels, while screen menus and notices remain in front.
 - The readout is present in every scene. A run shows its round's magazine; a
   menu or helper screen uses a one-ball interface magazine, so the gun reads
   `1/1` while ready, `0/1` while the menu ball is out, and `1/1` again when that
