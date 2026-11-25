@@ -11,15 +11,18 @@ fn main() -> draclyn::AppExit {
     let _ = env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info"))
         .try_init();
 
-    // PC XR presents through OpenXR. The desktop window mirrors the left XR
-    // eye; the OpenXR runtime still supplies the head and hands.
-    let mut app = draclyn::AppBuilder::new()
-        .game_config(bbvr::game_config())
-        .build_xr_with(|app| {
-            #[cfg(feature = "steam-runtime")]
-            bbvr::install_steam(app);
-            bbvr::build_game(app);
-        });
+    // PC XR presents through OpenXR. Steam PC VR uses the desktop window as a
+    // left-eye preview; Steam Frame is a standalone headset and must not create
+    // a window at all. The OpenXR runtime supplies the head and hands either
+    // way.
+    let builder = draclyn::AppBuilder::new().game_config(bbvr::game_config());
+    #[cfg(feature = "steam-frame")]
+    let builder = builder.without_window();
+    let mut app = builder.build_xr_with(|app| {
+        #[cfg(feature = "steam-runtime")]
+        bbvr::install_steam(app);
+        bbvr::build_game(app);
+    });
     app.run()
 }
 

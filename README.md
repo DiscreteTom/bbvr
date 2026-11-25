@@ -133,6 +133,9 @@ the engine's ALSA and gamepad backends also needs an ARM64 Linux sysroot with
 `libasound` and `libudev` plus pkg-config metadata (`PKG_CONFIG_PATH`,
 `PKG_CONFIG_ALLOW_CROSS=1`).
 
+The standalone build uses `AppBuilder::without_window()`: the headset is its
+only presentation output and it does not create a desktop preview window.
+
 Build the Steam Frame depot artifact with:
 
 ```powershell

@@ -93,7 +93,8 @@ Out:
 - The game ships to standalone Pico / Quest, Steam PC VR on 64-bit Windows,
   and Steam Frame on ARM64 Linux. Steam Frame uses its own `steam-frame` build
   feature and the Steamworks `linuxarm64` runtime library; gameplay and tuning
-  do not fork by platform.
+  do not fork by platform. Steam PC VR keeps its windowed left-eye preview;
+  Steam Frame is a standalone headset build with no desktop window.
 - No win condition is ever added. Arcade ends when the container is full, and that is
   its only ending. Endless has no loss phase and stops adding content at 900
   occupied cells.
