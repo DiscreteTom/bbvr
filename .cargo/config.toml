@@ -1,0 +1,5 @@
+# Written by `draclyn init`/`new`: lld was available when this project was set
+# up. Remove this file to use the platform linker instead.
+
+[target.x86_64-pc-windows-msvc]
+linker = "rust-lld.exe"

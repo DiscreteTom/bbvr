@@ -11,6 +11,10 @@ crate-type = ["cdylib", "rlib"]
 
 [features]
 default = []
+# The development umbrella enabled by `draclyn run` and non-release
+# `draclyn build`: the engine is linked as a shared library and exposes the
+# opt-in runtime debug server.
+draclyn-dev = ["draclyn/dylib", "draclyn/debug-server"]
 # Shared Steamworks lifecycle (init, callback pump and shutdown).
 steam-runtime = ["draclyn/steam"]
 # SteamVR on Windows and desktop Linux.
@@ -49,4 +53,15 @@ path = "src/main.rs"
 
 [profile.release]
 opt-level = 3
+codegen-units = 1
 lto = "thin"
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+# Keep this game its own workspace root so its profiles and target directory
+# apply even when it is checked out below another workspace.
+[workspace]

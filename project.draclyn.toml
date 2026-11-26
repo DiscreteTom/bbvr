@@ -1,0 +1,6 @@
+format = 1
+
+[project]
+title = "BBVR"
+assets_dir = "assets"
+generated_assets_dir = "src/assets"

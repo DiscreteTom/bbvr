@@ -34,20 +34,19 @@ pub fn install_steam(app: &mut draclyn::App) {
 }
 
 /// The game's engine configuration, shared by the PC and device entries so
-/// presentation settings cannot drift between them.
+/// presentation settings cannot drift between them. Name, title and version
+/// come from the Draclyn project build; only XR policy belongs to this game.
 pub fn game_config() -> draclyn::GameConfig {
-    draclyn::game_config!()
-        .with_title("BBVR")
-        .with_xr(draclyn::XrConfig {
-            // The gun's laser is the entire aiming read. Drawing a second dot
-            // on the surface it reaches only obscures the selected target.
-            pointer_cursor: false,
-            // Pico's standalone runtime recommends a smaller eye buffer than
-            // its panels. 1.20x is the default; the saved player setting
-            // overrides it before the first XR session is created.
-            render_scale_percent: 120,
-            ..Default::default()
-        })
+    draclyn::GameConfig::default().with_xr(draclyn::XrConfig {
+        // The gun's laser is the entire aiming read. Drawing a second dot
+        // on the surface it reaches only obscures the selected target.
+        pointer_cursor: false,
+        // Pico's standalone runtime recommends a smaller eye buffer than
+        // its panels. 1.20x is the default; the saved player setting
+        // overrides it before the first XR session is created.
+        render_scale_percent: 120,
+        ..Default::default()
+    })
 }
 
 // The device entry point (Pico / Quest). The engine declares the `android_main`
@@ -88,5 +87,13 @@ mod tests {
             xr.render_scale_percent, 120,
             "Pico defaults to 1.20x the runtime's recommended eye size"
         );
+    }
+
+    #[test]
+    fn project_metadata_is_not_duplicated() {
+        let project = include_str!("../project.draclyn.toml");
+        assert!(project.contains("title = \"BBVR\""));
+        assert!(!project.contains("name ="));
+        assert!(!project.contains("version ="));
     }
 }

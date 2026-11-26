@@ -34,7 +34,7 @@ try {
     $zip = Join-Path 'target\dist' "bbvr-steam-pcvr-$version.zip"
 
     Invoke-Checked draclyn assets
-    Invoke-Checked cargo build --release --bin bbvr-desktop --features steam-pcvr
+    Invoke-Checked draclyn build --release --bin bbvr-desktop --features steam-pcvr
     Invoke-Checked draclyn steam-sdk --release
 
     $runtime = Join-Path $env:SystemRoot 'System32\vcruntime140.dll'

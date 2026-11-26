@@ -24,6 +24,25 @@ function Invoke-Checked {
     }
 }
 
+function Set-DraclynProjectEnvironment {
+    param(
+        [Parameter(Mandatory)]
+        [string] $Name,
+
+        [Parameter(Mandatory)]
+        [string] $Title,
+
+        [Parameter(Mandatory)]
+        [string] $Version
+    )
+
+    # `draclyn build` performs this automatically. The Windows cross-build has
+    # to call cargo-zigbuild directly, so pass the same build-time identity.
+    $env:DRACLYN_PROJECT_NAME = $Name
+    $env:DRACLYN_PROJECT_TITLE = $Title
+    $env:DRACLYN_PROJECT_VERSION = $Version
+}
+
 function Assert-Arm64Elf {
     param(
         [Parameter(Mandatory)]
@@ -92,6 +111,17 @@ try {
         throw 'Cargo.toml has no package version'
     }
     $version = $versionMatch.Groups[1].Value
+    $nameMatch = [regex]::Match($manifest, '(?m)^name\s*=\s*"([^"]+)"\s*$')
+    if (-not $nameMatch.Success) {
+        throw 'Cargo.toml has no package name'
+    }
+    $name = $nameMatch.Groups[1].Value
+    $project = Get-Content -LiteralPath 'project.draclyn.toml' -Raw
+    $titleMatch = [regex]::Match($project, '(?m)^title\s*=\s*"([^"]+)"\s*$')
+    if (-not $titleMatch.Success) {
+        throw 'project.draclyn.toml has no project title'
+    }
+    $title = $titleMatch.Groups[1].Value
     $stamp = Get-Date -Format 'yyyyMMddHHmmssfff'
     $stageName = "steam-frame-$version-$stamp"
     $stage = Join-Path 'target\dist' $stageName
@@ -104,9 +134,10 @@ try {
         [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq
         [System.Runtime.InteropServices.Architecture]::Arm64
     if ($isArm64Linux -and -not (Get-Command cargo-zigbuild -ErrorAction SilentlyContinue)) {
-        Invoke-Checked cargo build --release --bin bbvr-desktop `
+        Invoke-Checked draclyn build --release --bin bbvr-desktop `
             --target $Target --features steam-frame
     } elseif (Get-Command cargo-zigbuild -ErrorAction SilentlyContinue) {
+        Set-DraclynProjectEnvironment -Name $name -Title $title -Version $version
         Invoke-Checked cargo zigbuild --release --bin bbvr-desktop `
             --target "$Target.$GlibcVersion" --features steam-frame
     } else {
