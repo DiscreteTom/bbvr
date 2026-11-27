@@ -5,3 +5,53 @@ title = "BBVR"
 assets_dir = "assets"
 generated_assets_dir = "src/assets"
 icon = "icon.png"
+default_preset = "windows"
+
+[presets.windows]
+kind = "desktop"
+
+[presets.windows.cargo]
+package = "bbvr"
+bin = "bbvr-desktop"
+
+[presets.steam-pcvr]
+kind = "desktop"
+extends = "windows"
+
+[presets.steam-pcvr.cargo]
+features = ["steam-pcvr"]
+
+[presets.steam-frame]
+kind = "desktop"
+extends = "windows"
+
+[presets.steam-frame.cargo]
+target = "aarch64-unknown-linux-gnu"
+features = ["steam-frame"]
+
+[presets.quest]
+kind = "android-xr"
+
+[presets.quest.cargo]
+package = "bbvr"
+
+[presets.quest.android]
+vendor = "quest"
+application-id = "com.discretetom.bbvr"
+label = "BBVR"
+abi = "arm64-v8a"
+ndk-api = 26
+min-sdk = 26
+target-sdk = 34
+version-code = 1
+hand-tracking = true
+
+[presets.quest.android.signing]
+mode = "debug"
+
+[presets.pico]
+kind = "android-xr"
+extends = "quest"
+
+[presets.pico.android]
+vendor = "pico"

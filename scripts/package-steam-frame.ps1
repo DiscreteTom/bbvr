@@ -39,7 +39,8 @@ function Set-DraclynProjectEnvironment {
     # `draclyn build` performs this automatically. The Windows cross-build has
     # to call cargo-zigbuild directly, so generate the icon and pass the same
     # build-time identity ourselves.
-    Invoke-Checked draclyn icon --out 'target\draclyn\icons\window-256.png'
+    Invoke-Checked draclyn icon --preset steam-frame `
+        --out 'target\draclyn\icons\window-256.png'
     $env:DRACLYN_PROJECT_NAME = $Name
     $env:DRACLYN_PROJECT_TITLE = $Title
     $env:DRACLYN_PROJECT_VERSION = $Version
@@ -139,8 +140,7 @@ try {
         [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq
         [System.Runtime.InteropServices.Architecture]::Arm64
     if ($isArm64Linux -and -not (Get-Command cargo-zigbuild -ErrorAction SilentlyContinue)) {
-        Invoke-Checked draclyn build --release --bin bbvr-desktop `
-            --target $Target --features steam-frame
+        Invoke-Checked draclyn build --preset steam-frame --release
     } elseif (Get-Command cargo-zigbuild -ErrorAction SilentlyContinue) {
         Set-DraclynProjectEnvironment -Name $name -Title $title -Version $version
         Invoke-Checked cargo zigbuild --release --bin bbvr-desktop `

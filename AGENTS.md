@@ -26,10 +26,10 @@ If implementation changes a design decision, update the affected file in `docs/g
 
 ## 6. Package the APK when a change is done
 
-When a change is finished, package the APK with `draclyn build-xr`. If `adb devices` lists a connected headset — a Pico, a Quest, or anything else the tooling can install to — install the APK to it as well, so the device runs the change rather than the last build:
+When a change is finished, package the APK with `draclyn build --preset pico --release`. If `adb devices` lists a connected headset — a Pico, a Quest, or anything else the tooling can install to — install the APK to it as well, so the device runs the change rather than the last build:
 
 ```sh
-draclyn build-xr
+draclyn build --preset pico --release
 adb install -r target/xr-apk/com.discretetom.bbvr.apk
 ```
 
