@@ -37,10 +37,15 @@ function Set-DraclynProjectEnvironment {
     )
 
     # `draclyn build` performs this automatically. The Windows cross-build has
-    # to call cargo-zigbuild directly, so pass the same build-time identity.
+    # to call cargo-zigbuild directly, so generate the icon and pass the same
+    # build-time identity ourselves.
+    Invoke-Checked draclyn icon --out 'target\draclyn\icons\window-256.png'
     $env:DRACLYN_PROJECT_NAME = $Name
     $env:DRACLYN_PROJECT_TITLE = $Title
     $env:DRACLYN_PROJECT_VERSION = $Version
+    $env:DRACLYN_PROJECT_ICON_PNG = (
+        Resolve-Path -LiteralPath 'target\draclyn\icons\window-256.png'
+    ).Path
 }
 
 function Assert-Arm64Elf {
