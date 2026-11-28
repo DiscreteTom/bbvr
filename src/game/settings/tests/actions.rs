@@ -18,7 +18,7 @@ fn the_actions_share_one_clear_row_with_the_way_out() {
 
     assert!(x.windows(2).all(|pair| pair[1] - pair[0] >= 360.0));
     assert!(
-        y.iter().all(|at| (*at - 1250.0).abs() < 0.01),
+        y.iter().all(|at| (*at - ACTIONS_Y).abs() < 0.01),
         "action row y: {y:?}"
     );
 }
@@ -94,6 +94,7 @@ fn resetting_settings_requires_a_confirmation_and_keeps_progress_and_language() 
     let options = Options {
         haptics: 0.2,
         render_scale: RenderScale::Pct150,
+        foveation: Foveation::Disabled,
         music: 0.3,
         effects: 0.4,
         language: Language::Zh,

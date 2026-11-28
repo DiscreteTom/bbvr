@@ -141,11 +141,13 @@ as LT and RT on the same hand. The raw bumper inputs remain distinct in
 Draclyn, so another game can bind them to extra actions or omit the trigger
 alias.
 
-The `steam-frame` feature also enables Draclyn's eye-tracked foveated rendering
-at the medium level. On Vulkan the runtime supplies a fragment-density map and the
-engine moves its clear region with the player's gaze. Other targets leave
-foveation disabled; a runtime without the complete OpenXR/Vulkan foveation chain
-logs a warning and continues unfoveated.
+The `steam-frame` feature also exposes Draclyn's eye-tracked foveated rendering.
+It starts disabled; the settings panel offers disabled, low, medium and high,
+and the saved choice applies live without recreating the XR session. On Vulkan
+the runtime supplies a fragment-density map and the engine moves its clear
+region with the player's gaze. Other targets leave foveation disabled; a runtime
+without the complete OpenXR/Vulkan foveation chain logs a warning and continues
+unfoveated.
 
 Build the Steam Frame depot artifact with:
 
@@ -200,9 +202,10 @@ contains exactly:
 
 The game opens on the main menu with the left controller's menu button. It is
 where a run is started or continued, and where the help panel
-(every headset operation), the settings panel (the language, render scale, controller
-vibration and the rest), the leaderboard of the machine's best runs, and the
-credits live. Moving between the menu, its mode screens and those panels fades
+(every headset operation), the settings panel (the language, render scale,
+Steam Frame foveation, controller vibration and the rest), the leaderboard of
+the machine's best runs, and the credits live. Moving between the menu, its
+mode screens and those panels fades
 the outgoing screen out and the new one in. Opening the menu over a run pauses
 the run: its clock and the container both stop, and the container with its two
 run panels steps out of view so only the pause menu remains. A pause mid-volley

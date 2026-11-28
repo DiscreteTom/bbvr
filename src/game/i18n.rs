@@ -23,7 +23,7 @@ use std::borrow::Cow;
 use draclyn::ecs::prelude::World;
 use draclyn::{I18n, I18nKey};
 
-use crate::sim::options::Language;
+use crate::sim::options::{Foveation, Language};
 use crate::sim::GalleryItem;
 
 /// The language the interface is speaking: the resource the engine keeps, or the
@@ -156,6 +156,7 @@ pub enum Key {
     EffectsRow,
     LanguageRow,
     RenderScaleRow,
+    FoveationRow,
     ClearSave,
     ConfirmClearSave,
     ResetSettings,
@@ -166,6 +167,7 @@ pub enum Key {
     /// a player looking for their language looks for these words, whichever
     /// language the game is currently speaking.
     Language(Language),
+    Foveation(Foveation),
 
     RoundsAndBest {
         rounds: u32,
@@ -715,6 +717,10 @@ impl I18nKey<Language> for Key {
                 En => Cow::Borrowed("RENDER SCALE"),
                 Zh => Cow::Borrowed("渲染缩放"),
             },
+            Key::FoveationRow => match locale {
+                En => Cow::Borrowed("FOVEATED RENDERING"),
+                Zh => Cow::Borrowed("注视点渲染"),
+            },
             Key::ClearSave => match locale {
                 En => Cow::Borrowed("CLEAR SAVE"),
                 Zh => Cow::Borrowed("清空存档"),
@@ -742,6 +748,24 @@ impl I18nKey<Language> for Key {
             Key::Language(value) => match value {
                 Language::En => Cow::Borrowed("ENGLISH"),
                 Language::Zh => Cow::Borrowed("中文"),
+            },
+            Key::Foveation(value) => match value {
+                Foveation::Disabled => match locale {
+                    En => Cow::Borrowed("DISABLED"),
+                    Zh => Cow::Borrowed("禁用"),
+                },
+                Foveation::Low => match locale {
+                    En => Cow::Borrowed("LOW"),
+                    Zh => Cow::Borrowed("低"),
+                },
+                Foveation::Medium => match locale {
+                    En => Cow::Borrowed("MEDIUM"),
+                    Zh => Cow::Borrowed("中"),
+                },
+                Foveation::High => match locale {
+                    En => Cow::Borrowed("HIGH"),
+                    Zh => Cow::Borrowed("高"),
+                },
             },
 
             Key::RoundsAndBest { rounds, best } => match locale {
@@ -772,7 +796,7 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 106] = [
+    const ALL: [Key; 111] = [
         Key::Controls,
         Key::ContainerFill,
         Key::Readout { round: 3, secs: 83 },
@@ -882,6 +906,7 @@ mod tests {
         Key::EffectsRow,
         Key::LanguageRow,
         Key::RenderScaleRow,
+        Key::FoveationRow,
         Key::ClearSave,
         Key::ConfirmClearSave,
         Key::ResetSettings,
@@ -890,6 +915,10 @@ mod tests {
         Key::SettingsReset,
         Key::Language(Language::En),
         Key::Language(Language::Zh),
+        Key::Foveation(Foveation::Disabled),
+        Key::Foveation(Foveation::Low),
+        Key::Foveation(Foveation::Medium),
+        Key::Foveation(Foveation::High),
         Key::RoundsAndBest {
             rounds: 12,
             best: 31,

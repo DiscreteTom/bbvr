@@ -79,6 +79,50 @@ impl RenderScale {
     }
 }
 
+/// Steam Frame's runtime foveation strength.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum Foveation {
+    #[default]
+    Disabled,
+    Low,
+    Medium,
+    High,
+}
+
+impl Foveation {
+    pub const ALL: [Foveation; 4] = [
+        Foveation::Disabled,
+        Foveation::Low,
+        Foveation::Medium,
+        Foveation::High,
+    ];
+
+    pub const fn enabled(self) -> bool {
+        !matches!(self, Foveation::Disabled)
+    }
+
+    /// The name the profile saves this choice under.
+    pub const fn name(self) -> &'static str {
+        match self {
+            Foveation::Disabled => "off",
+            Foveation::Low => "low",
+            Foveation::Medium => "medium",
+            Foveation::High => "high",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        match text {
+            "off" | "disabled" => Some(Foveation::Disabled),
+            "low" => Some(Foveation::Low),
+            // `on` is the value written by the first runtime-toggle build.
+            "on" | "medium" => Some(Foveation::Medium),
+            "high" => Some(Foveation::High),
+            _ => None,
+        }
+    }
+}
+
 /// Everything the player can adjust about the presentation.
 ///
 /// The three levels — the controllers' buzz, the music and the effects — are
@@ -91,6 +135,9 @@ pub struct Options {
     pub haptics: f32,
     /// The eye-buffer scale the player wants the headset renderer to use.
     pub render_scale: RenderScale,
+    /// The Steam Frame eye-tracked foveation level.
+    /// Other targets keep the setting hidden and leave foveation disabled.
+    pub foveation: Foveation,
     /// How loud the background music plays.
     pub music: f32,
     /// How loud the sound effects play.
@@ -106,6 +153,7 @@ impl Default for Options {
         Self {
             haptics: 1.0,
             render_scale: RenderScale::default(),
+            foveation: Foveation::default(),
             music: 1.0,
             effects: 1.0,
             language: Language::default(),
@@ -126,9 +174,10 @@ impl Options {
     /// The profile lines for these options.
     pub fn to_text(&self) -> String {
         format!(
-            "haptics={:.2}\nrender_scale={}\nmusic={:.2}\neffects={:.2}\nlanguage={}\n",
+            "haptics={:.2}\nrender_scale={}\nfoveation={}\nmusic={:.2}\neffects={:.2}\nlanguage={}\n",
             self.haptics,
             self.render_scale.percent(),
+            self.foveation.name(),
             self.music,
             self.effects,
             self.language.name(),
@@ -142,6 +191,9 @@ impl Options {
             "haptics" => self.haptics = level(value).unwrap_or(self.haptics),
             "render_scale" => {
                 self.render_scale = RenderScale::parse(value).unwrap_or(self.render_scale)
+            }
+            "foveation" => {
+                self.foveation = Foveation::parse(value).unwrap_or(self.foveation);
             }
             "music" => self.music = level(value).unwrap_or(self.music),
             "effects" => self.effects = level(value).unwrap_or(self.effects),
@@ -173,6 +225,7 @@ mod tests {
         let options = Options::default();
         assert_eq!(options.haptics, 1.0);
         assert_eq!(options.render_scale, RenderScale::Pct120);
+        assert_eq!(options.foveation, Foveation::Disabled);
         assert_eq!(options.music, 1.0);
         assert_eq!(options.effects, 1.0);
         assert_eq!(options.language, Language::En);
@@ -183,6 +236,7 @@ mod tests {
         let options = Options {
             haptics: 0.35,
             render_scale: RenderScale::Pct140,
+            foveation: Foveation::High,
             music: 0.0,
             effects: 0.6,
             language: Language::Zh,
@@ -203,6 +257,7 @@ mod tests {
         options.read("laser_sweep", "quick");
         options.read("music", "loud");
         options.read("render_scale", "123");
+        options.read("foveation", "sometimes");
         options.read("nonsense", "1");
         assert_eq!(options, Options::default());
     }
@@ -227,6 +282,29 @@ mod tests {
         let mut options = Options::default();
         options.read("render_scale", "125");
         assert_eq!(options.render_scale, RenderScale::Pct120);
+    }
+
+    #[test]
+    fn an_old_profile_without_foveation_stays_disabled() {
+        let mut options = Options::default();
+        options.read("render_scale", "130");
+        assert_eq!(options.foveation, Foveation::Disabled);
+    }
+
+    #[test]
+    fn the_previous_on_switch_migrates_to_medium() {
+        let mut options = Options::default();
+        options.read("foveation", "on");
+        assert_eq!(options.foveation, Foveation::Medium);
+    }
+
+    #[test]
+    fn every_foveation_level_round_trips() {
+        for level in Foveation::ALL {
+            let mut options = Options::default();
+            options.read("foveation", level.name());
+            assert_eq!(options.foveation, level);
+        }
     }
 
     /// The levels were switches before they were sliders, and a player who
@@ -254,6 +332,7 @@ mod tests {
         let options = Options {
             haptics: 0.2,
             render_scale: RenderScale::Pct150,
+            foveation: Foveation::High,
             music: 0.3,
             effects: 0.4,
             language: Language::Zh,

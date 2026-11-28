@@ -113,6 +113,8 @@ pub fn build_game(app: &mut App) {
             log::warn!("could not apply saved render scale {percent}%: {error}");
         }
     }
+    #[cfg(feature = "steam-frame")]
+    settings::apply_live_foveation(&mut app.world, profile.options.foveation);
     let (origin, camera) = spawn::spawn_xr_rig(app);
     let off_hand = spawn::spawn_off_hand(app, origin);
     let ambience = ambience::spawn(app, origin);

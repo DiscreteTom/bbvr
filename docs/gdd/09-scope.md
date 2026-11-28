@@ -69,8 +69,8 @@ In:
   the player.
 - Either hand can aim the gun, and either hand can hold the cube.
 - A settings panel for the language, the render-scale tier and the levels the
-  game plays at — the controllers' buzz, the music and the effects. It is opened
-  from the main menu.
+  game plays at — the controllers' buzz, the music and the effects. Steam Frame
+  adds four live foveated-rendering levels. It is opened from the main menu.
 - One material for every block, with one impact and one shatter voice, strayed
   per hit, and a look of its own for every ball type.
 

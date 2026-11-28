@@ -2,6 +2,11 @@
 //! the choices stick.
 
 mod actions;
+#[cfg(feature = "steam-frame")]
+mod foveation;
+mod support;
+
+use support::*;
 
 use super::*;
 use crate::game::i18n::{self, Key};
@@ -9,7 +14,9 @@ use crate::game::meta::Meta;
 
 use crate::sim::options::Language;
 use draclyn::ecs::prelude::World;
-use draclyn::{App, Camera, Fs, I18n, I18nModule, InputModule, SceneModule, UiModule, Vec3};
+use draclyn::{
+    App, Camera, Fs, I18n, I18nModule, InputModule, SceneModule, UiModule, UiNode, Vec3,
+};
 
 fn settings_app() -> App {
     let mut app = App::new_frame_loop();
@@ -72,113 +79,6 @@ fn back_starts_the_screen_fade_before_closing_the_settings() {
         1.0,
         "the shared panel layer returns to full opacity after the swap"
     );
-}
-
-fn button_for(app: &App, wanted: Language) -> Entity {
-    app.world
-        .resource::<SettingsPanel>()
-        .buttons
-        .iter()
-        .find(|(_, _, language)| *language == wanted)
-        .map(|(button, _, _)| *button)
-        .expect("the panel offers this language")
-}
-
-/// The label on a language cube.
-fn language_label(app: &App, wanted: Language) -> Entity {
-    app.world
-        .resource::<SettingsPanel>()
-        .buttons
-        .iter()
-        .find(|(_, _, language)| *language == wanted)
-        .map(|(_, label, _)| *label)
-        .expect("the panel offers this language")
-}
-
-fn scale_button(app: &App, wanted: RenderScale) -> (Entity, Entity) {
-    app.world
-        .resource::<SettingsPanel>()
-        .scales
-        .iter()
-        .find(|(_, _, scale)| *scale == wanted)
-        .map(|(button, label, _)| (*button, *label))
-        .expect("the panel offers this render scale")
-}
-
-fn scale_color(app: &App, wanted: RenderScale) -> Color {
-    let (cube, _) = scale_button(app, wanted);
-    app.world
-        .get::<draclyn::Mesh3D>(cube)
-        .expect("the render-scale cube")
-        .color
-}
-
-/// The controls of one level row.
-fn level_controls(app: &App, wanted: Level) -> LevelControl {
-    app.world
-        .resource::<SettingsPanel>()
-        .levels
-        .iter()
-        .find(|control| control.level == wanted)
-        .copied()
-        .expect("the panel offers this level")
-}
-
-/// What a control's label reads.
-fn label_of(world: &World, entity: Entity) -> String {
-    world
-        .get::<UiText>(entity)
-        .expect("the control has a label")
-        .content
-        .clone()
-}
-
-fn is_visible(world: &World, button: crate::game::block_ui::Button) -> bool {
-    world
-        .get::<crate::game::block_ui::BlockButton>(button.cube)
-        .is_some()
-}
-
-fn is_entity_visible(world: &World, entity: Entity) -> bool {
-    !matches!(world.get::<Visibility>(entity), Some(Visibility::Hidden))
-}
-
-fn clear_save_button(app: &App) -> crate::game::block_ui::Button {
-    app.world
-        .resource::<SettingsPanel>()
-        .actions
-        .clear
-        .expect("the panel offers clear save")
-}
-
-fn reset_settings_button(app: &App) -> crate::game::block_ui::Button {
-    app.world
-        .resource::<SettingsPanel>()
-        .actions
-        .reset
-        .expect("the panel offers reset settings")
-}
-
-fn pixel_x(world: &World, entity: Entity) -> f32 {
-    let at = world
-        .get::<Transform>(entity)
-        .expect("the block is placed")
-        .translation
-        .x;
-    (at / METERS.x + 0.5) * CANVAS.x
-}
-
-fn pixel_y(world: &World, entity: Entity) -> f32 {
-    let at = world
-        .get::<Transform>(entity)
-        .expect("the block is placed")
-        .translation
-        .y;
-    (0.5 - at / METERS.y) * CANVAS.y
-}
-
-fn node_center(node: &UiNode) -> Vec2 {
-    (node.offset_min + node.offset_max) * 0.5
 }
 
 #[test]
