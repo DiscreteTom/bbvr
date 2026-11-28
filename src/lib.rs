@@ -33,6 +33,19 @@ pub fn install_steam(app: &mut draclyn::App) {
     app.add_module(draclyn::SteamModule);
 }
 
+/// Extend BBVR's project-local editor.
+///
+/// The game's runtime entities are built procedurally from simulation state, so
+/// there are no gameplay components to serialize into authored scenes yet. The
+/// hook keeps the editor target tied to the game's shared library and gives
+/// future editor-only adapters one stable place to register.
+#[cfg(feature = "draclyn-editor")]
+pub fn register_editor_components(
+    editor: draclyn::editor::EditorApp,
+) -> draclyn::editor::EditorApp {
+    editor
+}
+
 /// The game's engine configuration, shared by the PC and device entries so
 /// presentation settings cannot drift between them. Name, title and version
 /// come from the Draclyn project build; only XR policy belongs to this game.
