@@ -122,8 +122,8 @@ try {
         throw 'Cargo.toml has no package name'
     }
     $name = $nameMatch.Groups[1].Value
-    $project = Get-Content -LiteralPath 'project.draclyn.toml' -Raw
-    $titleMatch = [regex]::Match($project, '(?m)^title\s*=\s*"([^"]+)"\s*$')
+    $projectToml = Get-Content -LiteralPath 'project.draclyn.toml' -Raw
+    $titleMatch = [regex]::Match($projectToml, '(?m)^title\s*=\s*"([^"]+)"\s*$')
     if (-not $titleMatch.Success) {
         throw 'project.draclyn.toml has no project title'
     }

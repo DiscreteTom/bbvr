@@ -7,6 +7,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Constant | Value |
 | --- | --- |
 | Eye-buffer scale | Player choice: 100%, 110%, 120%, 130%, 140% or 150% of the OpenXR runtime's recommended per-eye size. The default is 120%; on Pico 4 that renders at 1728 × 1901. A live change rebuilds the session's composition swapchain and XR render targets without restarting the OpenXR session |
+| Steam Frame foveation | Eye-tracked, medium level, fixed rather than dynamically reduced. The runtime supplies a Vulkan fragment-density map and Draclyn shifts it to the gaze centre each frame. Other targets keep foveation disabled |
 | Pico 4 performance evidence | At 72 Hz, the measured complex scene held 72 FPS at 100% with about 10.5–12.2 ms GPU frame time, 74–88% GPU use and 60°C. 125% produced 46–65 FPS at 14.8–17.5 ms; 140% produced 38–64 FPS at 15.5–20.5 ms; 150% produced 41–66 FPS at 15.3–24.5 ms. The setting therefore exposes sharpness as a player-controlled performance tradeoff |
 | Scale limit | The result is clamped independently on each axis to the runtime's `max_image_rect_width` / `max_image_rect_height` |
 | Anti-aliasing | Off. The extra eye-buffer resolution is the first sharpness improvement; scene MSAA remains `MsaaQuality::Off` |

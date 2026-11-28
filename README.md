@@ -141,6 +141,12 @@ as LT and RT on the same hand. The raw bumper inputs remain distinct in
 Draclyn, so another game can bind them to extra actions or omit the trigger
 alias.
 
+The `steam-frame` feature also enables Draclyn's eye-tracked foveated rendering
+at the medium level. On Vulkan the runtime supplies a fragment-density map and the
+engine moves its clear region with the player's gaze. Other targets leave
+foveation disabled; a runtime without the complete OpenXR/Vulkan foveation chain
+logs a warning and continues unfoveated.
+
 Build the Steam Frame depot artifact with:
 
 ```powershell

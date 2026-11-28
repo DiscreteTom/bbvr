@@ -45,6 +45,18 @@ pub fn game_config() -> draclyn::GameConfig {
         // its panels. 1.20x is the default; the saved player setting
         // overrides it before the first XR session is created.
         render_scale_percent: 120,
+        // Steam Frame exposes eye-tracked foveation through SteamVR/OpenXR.
+        // Keep it target-specific: the Pico/Quest APK and desktop preview keep
+        // their existing full-resolution rendering.
+        foveation: if cfg!(feature = "steam-frame") {
+            Some(draclyn::XrFoveationConfig {
+                level: draclyn::XrFoveationLevel::Medium,
+                tracking: draclyn::XrFoveationTracking::EyeTracked,
+                dynamic: false,
+            })
+        } else {
+            None
+        },
         ..Default::default()
     })
 }
@@ -87,6 +99,22 @@ mod tests {
             xr.render_scale_percent, 120,
             "Pico defaults to 1.20x the runtime's recommended eye size"
         );
+        if cfg!(feature = "steam-frame") {
+            let foveation = xr
+                .foveation
+                .expect("the Steam Frame target enables foveated rendering");
+            assert_eq!(foveation.level, draclyn::XrFoveationLevel::Medium);
+            assert_eq!(
+                foveation.tracking,
+                draclyn::XrFoveationTracking::EyeTracked
+            );
+            assert!(!foveation.dynamic);
+        } else {
+            assert_eq!(
+                xr.foveation, None,
+                "only the Steam Frame target enables foveated rendering"
+            );
+        }
     }
 
     #[test]
