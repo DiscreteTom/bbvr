@@ -139,8 +139,10 @@ try {
     $isArm64Linux = $IsLinux -and
         [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq
         [System.Runtime.InteropServices.Architecture]::Arm64
+    $stagedByDraclyn = $false
     if ($isArm64Linux -and -not (Get-Command cargo-zigbuild -ErrorAction SilentlyContinue)) {
-        Invoke-Checked draclyn build --preset steam-frame --release
+        Invoke-Checked draclyn build --preset steam-frame --release --out-dir $stage
+        $stagedByDraclyn = $true
     } elseif (Get-Command cargo-zigbuild -ErrorAction SilentlyContinue) {
         Set-DraclynProjectEnvironment -Name $name -Title $title -Version $version
         Invoke-Checked cargo zigbuild --release --bin bbvr-desktop `
@@ -149,20 +151,32 @@ try {
         throw "Cross-building $Target needs cargo-zigbuild and Zig (cargo install cargo-zigbuild)"
     }
 
-    New-Item -ItemType Directory -Path $stage | Out-Null
-    Copy-Item -LiteralPath (Join-Path $profileDir 'bbvr-desktop') `
-        -Destination (Join-Path $stage 'bbvr')
+    if ($stagedByDraclyn) {
+        $builtExecutable = Join-Path $stage 'bbvr-desktop'
+        $steamLibrary = Join-Path $stage 'libsteam_api.so'
+        if (-not (Test-Path -LiteralPath $builtExecutable -PathType Leaf)) {
+            throw "draclyn build did not stage $builtExecutable"
+        }
+        if (-not (Test-Path -LiteralPath $steamLibrary -PathType Leaf)) {
+            throw "draclyn build did not stage $steamLibrary"
+        }
+        Move-Item -LiteralPath $builtExecutable -Destination (Join-Path $stage 'bbvr')
+    } else {
+        New-Item -ItemType Directory -Path $stage | Out-Null
+        Copy-Item -LiteralPath (Join-Path $profileDir 'bbvr-desktop') `
+            -Destination (Join-Path $stage 'bbvr')
 
-    $steamArgs = @(
-        'steam-sdk',
-        '--release',
-        '--target', $Target,
-        '--out', (Resolve-Path -LiteralPath $stage)
-    )
-    if ($Project) {
-        $steamArgs += @('--project', (Resolve-Path -LiteralPath $Project))
+        $steamArgs = @(
+            'steam-sdk',
+            '--release',
+            '--target', $Target,
+            '--out', (Resolve-Path -LiteralPath $stage)
+        )
+        if ($Project) {
+            $steamArgs += @('--project', (Resolve-Path -LiteralPath $Project))
+        }
+        Invoke-Checked draclyn @steamArgs
     }
-    Invoke-Checked draclyn @steamArgs
 
     Assert-Arm64Elf (Join-Path $stage 'bbvr')
     Assert-Arm64Elf (Join-Path $stage 'libsteam_api.so')

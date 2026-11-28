@@ -4,6 +4,7 @@ format = 1
 title = "BBVR"
 assets_dir = "assets"
 generated_assets_dir = "src/assets"
+public_dir = "public"
 icon = "icon.png"
 default_preset = "windows"
 

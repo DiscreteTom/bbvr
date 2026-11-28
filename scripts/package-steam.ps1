@@ -34,18 +34,22 @@ try {
     $zip = Join-Path 'target\dist' "bbvr-steam-pcvr-$version.zip"
 
     Invoke-Checked draclyn assets
-    Invoke-Checked draclyn build --preset steam-pcvr --release
-    Invoke-Checked draclyn steam-sdk --release
+    Invoke-Checked draclyn build --preset steam-pcvr --release --out-dir $stage
 
     $runtime = Join-Path $env:SystemRoot 'System32\vcruntime140.dll'
     if (-not (Test-Path -LiteralPath $runtime -PathType Leaf)) {
         throw "Visual C++ runtime DLL not found at $runtime"
     }
 
-    New-Item -ItemType Directory -Path $stage | Out-Null
-    Copy-Item -LiteralPath 'target\release\bbvr-desktop.exe' `
-        -Destination (Join-Path $stage 'bbvr.exe')
-    Copy-Item -LiteralPath 'target\release\steam_api64.dll' -Destination $stage
+    $builtExecutable = Join-Path $stage 'bbvr-desktop.exe'
+    $steamLibrary = Join-Path $stage 'steam_api64.dll'
+    if (-not (Test-Path -LiteralPath $builtExecutable -PathType Leaf)) {
+        throw "draclyn build did not stage $builtExecutable"
+    }
+    if (-not (Test-Path -LiteralPath $steamLibrary -PathType Leaf)) {
+        throw "draclyn build did not stage $steamLibrary"
+    }
+    Move-Item -LiteralPath $builtExecutable -Destination (Join-Path $stage 'bbvr.exe')
     Copy-Item -LiteralPath $runtime -Destination (Join-Path $stage 'VCRUNTIME140.dll')
     Compress-Archive -LiteralPath (Get-ChildItem -File -LiteralPath $stage).FullName `
         -DestinationPath $zip -CompressionLevel Optimal -Force

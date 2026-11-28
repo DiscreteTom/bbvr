@@ -84,12 +84,12 @@ For the Steam PC VR build, use the `steam-pcvr` preset:
 
 ```sh
 draclyn build --preset steam-pcvr --release
-draclyn steam-sdk --release
 ```
 
-This builds `target/release/bbvr-desktop.exe` with Steamworks lifecycle
-management and pins App ID `4280590` in `STEAM_APP_ID`. `draclyn steam-sdk` puts
-the required `steam_api64.dll` next to the executable.
+This builds a self-contained bundle under
+`target/draclyn/dist/<version>/steam-pcvr/release/<target>/` with Steamworks
+lifecycle management, `bbvr-desktop.exe` and the required `steam_api64.dll`.
+The build pins App ID `4280590` in `STEAM_APP_ID`.
 
 ### Steam PC VR package
 
@@ -99,9 +99,9 @@ Build the Windows depot artifact with:
 pwsh -File scripts/package-steam.ps1
 ```
 
-The script regenerates the baked assets, builds the `bbvr-desktop` executable
-with the `steam-pcvr` feature, renames it to `bbvr.exe`, stages the Steamworks
-and Visual C++ runtime DLLs, and writes
+The script regenerates the baked assets, asks `draclyn build` for a complete
+`steam-pcvr` bundle, renames its executable to `bbvr.exe`, adds the Visual C++
+runtime DLL, and writes
 `target/dist/bbvr-steam-pcvr-<version>.zip`. The ZIP root contains exactly:
 
 - `bbvr.exe`
@@ -120,13 +120,12 @@ feature so the Windows and Steam Frame builds cannot be confused:
 ```sh
 rustup target add aarch64-unknown-linux-gnu
 draclyn build --preset steam-frame --release
-draclyn steam-sdk --release --target aarch64-unknown-linux-gnu
 ```
 
-The engine's `steam-sdk` command selects Steamworks'
-`redistributable_bin/linuxarm64/libsteam_api.so` for this target. The game links
-with `$ORIGIN` RUNPATH, so that `.so` beside `bbvr` is found at launch. On a
-Windows development host, install `cargo-zigbuild` and Zig, then use
+The bundle includes Steamworks' ARM64 `libsteam_api.so` from the target's build
+output. The game links with `$ORIGIN` RUNPATH, so that `.so` beside `bbvr` is
+found at launch. On a Windows development host, install `cargo-zigbuild` and
+Zig, then use
 `cargo zigbuild --target aarch64-unknown-linux-gnu.2.31` in place of
 `draclyn build`; a native ARM64 Linux host can use the command above directly.
 The packaging script forwards BBVR's project identity when it has to call
@@ -311,10 +310,15 @@ stay in the binary and a shipped game should not carry its internals, but a
 crash log read off a sideloaded headset wants the report to name the system that
 failed. It costs ~92 KB; see `draclyn::guide::crash`.
 
-The APK lands in `target/xr-apk/com.discretetom.bbvr.apk`. Install it with:
+The APK lands in
+`target/draclyn/dist/<version>/pico/release/android-arm64-v8a/com.discretetom.bbvr.apk`.
+Install it with:
 
 ```sh
-adb install -r target/xr-apk/com.discretetom.bbvr.apk
+$apk = Get-ChildItem 'target/draclyn/dist/*/pico/release/android-arm64-v8a/com.discretetom.bbvr.apk' |
+    Sort-Object LastWriteTime |
+    Select-Object -Last 1
+adb install -r $apk.FullName
 ```
 
 The headset draws the container panels and the menus through the engine's shared
