@@ -66,6 +66,7 @@ Balls are never scarce; the only thing that runs out is space.
 | [12-music.md](./12-music.md) | The background music: the intro, the loop, and when it plays |
 | [13-gallery-and-content.md](./13-gallery-and-content.md) | Unlockable balls, the 3 × 3 gallery, and the golden mystery ball |
 | [14-tutorial.md](./14-tutorial.md) | The first-entry tutorial, its fixed lessons, pass conditions and return to the title |
+| [15-editor-scenes.md](./15-editor-scenes.md) | Project-local scene editor feature, authored scene skeletons and runtime-owned state |
 
 ## Writing rules
 

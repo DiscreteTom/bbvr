@@ -1,0 +1,139 @@
+# Editor-only scene skeleton for the ball gallery.
+format = 1
+name = "gallery"
+editor_only = true
+
+[[nodes]]
+id = "root"
+name = "Ball Gallery"
+
+[[nodes]]
+id = "play_space"
+name = "XR Play Space"
+parent = "root"
+
+[[nodes.components]]
+kind = "bbvr::PlayerRig"
+eye_height = 1.6
+yaw_degrees = 20.0
+
+[[nodes]]
+id = "room"
+name = "VR Room"
+parent = "play_space"
+
+[[nodes.components]]
+kind = "bbvr::Room"
+visible_in_vr = true
+passthrough_hides = true
+
+[[nodes]]
+id = "gallery"
+name = "Gallery Grid"
+parent = "play_space"
+transform = { translation = [0.0, 1.25, -1.5], rotation = [0.0, 0.171, 0.0, 0.985], scale = [1.0, 1.0, 1.0] }
+
+[[nodes]]
+id = "slot_1"
+name = "Gallery Slot 1"
+parent = "gallery"
+transform = { translation = [-0.48, 0.18, -0.45], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "sphere"
+size = [0.16, 0.16, 0.16]
+color = "#ff7043"
+
+[[nodes.components]]
+kind = "bbvr::WorldLabel"
+text = "STANDARD"
+width = 0.42
+height = 0.07
+font_size = 38.0
+color = "#ffffff"
+
+[[nodes]]
+id = "slot_2"
+name = "Gallery Slot 2"
+parent = "gallery"
+transform = { translation = [-0.16, 0.18, -0.45], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "sphere"
+size = [0.16, 0.16, 0.16]
+color = "#ffd54f"
+
+[[nodes.components]]
+kind = "bbvr::WorldLabel"
+text = "BOUNCE"
+width = 0.42
+height = 0.07
+font_size = 38.0
+color = "#ffffff"
+
+[[nodes]]
+id = "slot_3"
+name = "Gallery Slot 3"
+parent = "gallery"
+transform = { translation = [0.16, 0.18, -0.45], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "sphere"
+size = [0.16, 0.16, 0.16]
+color = "#4fc3f7"
+
+[[nodes.components]]
+kind = "bbvr::WorldLabel"
+text = "PIERCE"
+width = 0.42
+height = 0.07
+font_size = 38.0
+color = "#ffffff"
+
+[[nodes]]
+id = "slot_4"
+name = "Gallery Slot 4"
+parent = "gallery"
+transform = { translation = [0.48, 0.18, -0.45], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "sphere"
+size = [0.16, 0.16, 0.16]
+color = "#81c784"
+
+[[nodes.components]]
+kind = "bbvr::WorldLabel"
+text = "HEAVY"
+width = 0.42
+height = 0.07
+font_size = 38.0
+color = "#ffffff"
+
+[[nodes]]
+id = "back"
+name = "Back Entry"
+parent = "gallery"
+transform = { translation = [0.0, -0.32, -0.45], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::MenuEntry"
+label = "BACK"
+action = "back"
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "cuboid"
+size = [0.2, 0.2, 0.2]
+color = "#90a4ae"
+
+[[nodes.components]]
+kind = "bbvr::WorldLabel"
+text = "BACK"
+width = 0.42
+height = 0.07
+font_size = 42.0
+color = "#ffffff"

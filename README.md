@@ -277,6 +277,20 @@ about:
   `--nocapture` to print the per-round balance.
 - `generated_clips_are_valid_wavs` checks the synthesised sound effects.
 
+## Scene editor
+
+The `draclyn-editor` feature builds BBVR's own `editor` binary without enabling
+the `draclyn-dev` runtime/debug feature set:
+
+```sh
+draclyn editor
+```
+
+Its asset browser scans `assets/` and opens `.scene.toml` files without running
+the game. The authored scenes cover the stable game, menu and gallery skeleton;
+dynamic balls, generated blocks and transient effects stay runtime state. See
+[Project-local editor scenes](./docs/gdd/15-editor-scenes.md).
+
 ## Pico / Quest
 
 One command cross-compiles the `cdylib` and wraps it into a signed APK. It needs

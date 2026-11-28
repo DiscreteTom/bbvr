@@ -1,0 +1,244 @@
+# Editor-only scene skeleton for the title and mode-selection level.
+format = 1
+name = "menu"
+editor_only = true
+
+[[nodes]]
+id = "root"
+name = "Main Menu"
+
+[[nodes]]
+id = "play_space"
+name = "XR Play Space"
+parent = "root"
+
+[[nodes.components]]
+kind = "bbvr::PlayerRig"
+eye_height = 1.6
+yaw_degrees = 20.0
+
+[[nodes]]
+id = "room"
+name = "VR Room"
+parent = "play_space"
+
+[[nodes.components]]
+kind = "bbvr::Room"
+visible_in_vr = true
+passthrough_hides = true
+
+[[nodes]]
+id = "menu"
+name = "Menu Panel"
+parent = "play_space"
+transform = { translation = [0.0, 1.35, -1.35], rotation = [0.0, 0.171, 0.0, 0.985], scale = [1.0, 1.0, 1.0] }
+
+[[nodes]]
+id = "title_b"
+name = "Title B"
+parent = "menu"
+transform = { translation = [-0.45, 0.38, -0.45], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::TitleBlock"
+glyph = "B"
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "cuboid"
+size = [0.12, 0.12, 0.12]
+color = "#89c7ff"
+
+[[nodes.components]]
+kind = "bbvr::WorldLabel"
+text = "B"
+width = 0.3
+height = 0.08
+font_size = 48.0
+color = "#ffffff"
+
+[[nodes]]
+id = "title_b2"
+name = "Title B 2"
+parent = "menu"
+transform = { translation = [-0.27, 0.38, -0.45], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::TitleBlock"
+glyph = "B"
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "cuboid"
+size = [0.12, 0.12, 0.12]
+color = "#89c7ff"
+
+[[nodes.components]]
+kind = "bbvr::WorldLabel"
+text = "B"
+width = 0.3
+height = 0.08
+font_size = 48.0
+color = "#ffffff"
+
+[[nodes]]
+id = "title_v"
+name = "Title V"
+parent = "menu"
+transform = { translation = [-0.09, 0.38, -0.45], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::TitleBlock"
+glyph = "V"
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "cuboid"
+size = [0.12, 0.12, 0.12]
+color = "#89c7ff"
+
+[[nodes.components]]
+kind = "bbvr::WorldLabel"
+text = "V"
+width = 0.3
+height = 0.08
+font_size = 48.0
+color = "#ffffff"
+
+[[nodes]]
+id = "title_r"
+name = "Title R"
+parent = "menu"
+transform = { translation = [0.09, 0.38, -0.45], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::TitleBlock"
+glyph = "R"
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "cuboid"
+size = [0.12, 0.12, 0.12]
+color = "#89c7ff"
+
+[[nodes.components]]
+kind = "bbvr::WorldLabel"
+text = "R"
+width = 0.3
+height = 0.08
+font_size = 48.0
+color = "#ffffff"
+
+[[nodes]]
+id = "entry_endless"
+name = "Endless Entry"
+parent = "menu"
+transform = { translation = [-0.24, -0.08, -0.45], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::MenuEntry"
+label = "ENDLESS"
+action = "endless"
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "cuboid"
+size = [0.2, 0.2, 0.2]
+color = "#ff7043"
+
+[[nodes.components]]
+kind = "bbvr::WorldLabel"
+text = "ENDLESS"
+width = 0.46
+height = 0.08
+font_size = 44.0
+color = "#ffffff"
+
+[[nodes]]
+id = "entry_practice"
+name = "Practice Entry"
+parent = "menu"
+transform = { translation = [0.24, -0.08, -0.45], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::MenuEntry"
+label = "PRACTICE"
+action = "practice"
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "cuboid"
+size = [0.2, 0.2, 0.2]
+color = "#ffd54f"
+
+[[nodes.components]]
+kind = "bbvr::WorldLabel"
+text = "PRACTICE"
+width = 0.46
+height = 0.08
+font_size = 44.0
+color = "#ffffff"
+
+[[nodes]]
+id = "entry_gallery"
+name = "Gallery Entry"
+parent = "menu"
+transform = { translation = [-0.24, -0.38, -0.45], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::MenuEntry"
+label = "GALLERY"
+action = "gallery"
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "cuboid"
+size = [0.2, 0.2, 0.2]
+color = "#4fc3f7"
+
+[[nodes.components]]
+kind = "bbvr::WorldLabel"
+text = "GALLERY"
+width = 0.46
+height = 0.08
+font_size = 44.0
+color = "#ffffff"
+
+[[nodes]]
+id = "entry_settings"
+name = "Settings Entry"
+parent = "menu"
+transform = { translation = [0.24, -0.38, -0.45], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::MenuEntry"
+label = "SETTINGS"
+action = "settings"
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "cuboid"
+size = [0.2, 0.2, 0.2]
+color = "#81c784"
+
+[[nodes.components]]
+kind = "bbvr::WorldLabel"
+text = "SETTINGS"
+width = 0.46
+height = 0.08
+font_size = 44.0
+color = "#ffffff"
+
+[[nodes]]
+id = "hint"
+name = "Trigger Hint"
+parent = "menu"
+transform = { translation = [0.0, -0.68, -0.43], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::WorldLabel"
+text = "SHOOT A CUBE TO CHOOSE"
+width = 0.64
+height = 0.071
+font_size = 40.0
+color = "#d9efff"

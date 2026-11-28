@@ -5,6 +5,7 @@ edition = "2021"
 rust-version = "1.97"
 license = "MIT OR Apache-2.0"
 description = "A VR brick game for Pico / Quest, built on the Draclyn engine."
+default-run = "bbvr-desktop"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
@@ -15,6 +16,9 @@ default = []
 # `draclyn build`: the engine is linked as a shared library and exposes the
 # opt-in runtime debug server.
 draclyn-dev = ["draclyn/dylib", "draclyn/debug-server"]
+# Project-local scene editor. This has its own feature set and does not enable
+# the shared-library or runtime-debug features from `draclyn-dev`.
+draclyn-editor = ["draclyn/editor"]
 # Shared Steamworks lifecycle (init, callback pump and shutdown).
 steam-runtime = ["draclyn/steam"]
 # SteamVR on Windows and desktop Linux.
@@ -43,6 +47,7 @@ draclyn = { path = "../draclyn/crates/draclyn", features = [
 # the engine re-exports as `draclyn::Vec3`.
 glam = "0.33"
 log = "0.4"
+serde = { version = "1", features = ["derive"] }
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 env_logger = "0.11"
@@ -50,6 +55,11 @@ env_logger = "0.11"
 [[bin]]
 name = "bbvr-desktop"
 path = "src/main.rs"
+
+[[bin]]
+name = "editor"
+path = "src/editor.rs"
+required-features = ["draclyn-editor"]
 
 [profile.release]
 opt-level = 3

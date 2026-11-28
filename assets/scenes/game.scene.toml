@@ -1,0 +1,255 @@
+# Editor-only scene skeleton. Runtime balls, generated blocks and transient
+# effects remain simulation state and are intentionally not authored here.
+format = 1
+name = "game"
+editor_only = true
+
+[[nodes]]
+id = "root"
+name = "BBVR Game"
+
+[[nodes]]
+id = "player"
+name = "XR Play Space"
+parent = "root"
+transform = { translation = [0.0, 0.0, 0.0], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::PlayerRig"
+eye_height = 1.6
+yaw_degrees = 20.0
+
+[[nodes]]
+id = "head"
+name = "Tracked Head"
+parent = "player"
+transform = { translation = [0.0, 1.6, 0.0], rotation = [-0.218, 0.0, 0.0, 0.976], scale = [1.0, 1.0, 1.0] }
+
+[[nodes]]
+id = "room"
+name = "VR Room"
+parent = "player"
+
+[[nodes.components]]
+kind = "bbvr::Room"
+visible_in_vr = true
+passthrough_hides = true
+
+[[nodes]]
+id = "floor"
+name = "Circuit Floor"
+parent = "room"
+transform = { translation = [0.0, -0.012, 0.0], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "plane"
+size = [50.0, 1.0, 50.0]
+color = "#203850"
+blended = true
+unlit = true
+
+[[nodes]]
+id = "starfield"
+name = "Star Field"
+parent = "room"
+transform = { translation = [0.0, 2.0, 0.0], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "sphere"
+size = [12.0, 12.0, 12.0]
+color = "#10182c"
+blended = true
+unlit = true
+
+[[nodes]]
+id = "motes"
+name = "Floating Motes"
+parent = "room"
+transform = { translation = [0.0, 1.8, 0.0], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "sphere"
+size = [0.08, 0.08, 0.08]
+color = "#85d6ff"
+blended = true
+unlit = true
+
+[[nodes]]
+id = "cube"
+name = "Cube Container"
+parent = "player"
+transform = { translation = [0.0, 1.37, -1.35], rotation = [0.0, 0.171, 0.0, 0.985], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::Container"
+side = 0.7
+window_face = 0
+
+[[nodes]]
+id = "field"
+name = "Playable Field"
+parent = "cube"
+
+[[nodes.components]]
+kind = "bbvr::GameplayField"
+columns = 10
+rows = 10
+depth = 10
+
+[[nodes]]
+id = "face_pos_z"
+name = "Window Face +Z"
+parent = "cube"
+transform = { translation = [0.0, 0.0, 0.35], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "quad"
+size = [0.7, 0.7, 1.0]
+color = "#b8e8ff"
+blended = true
+unlit = true
+
+[[nodes]]
+id = "face_neg_z"
+name = "Wall -Z"
+parent = "cube"
+transform = { translation = [0.0, 0.0, -0.35], rotation = [0.0, 1.0, 0.0, 0.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "quad"
+size = [0.7, 0.7, 1.0]
+color = "#315d73"
+blended = true
+unlit = true
+
+[[nodes]]
+id = "face_pos_x"
+name = "Wall +X"
+parent = "cube"
+transform = { translation = [0.35, 0.0, 0.0], rotation = [0.0, 0.707, 0.0, 0.707], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "quad"
+size = [0.7, 0.7, 1.0]
+color = "#315d73"
+blended = true
+unlit = true
+
+[[nodes]]
+id = "face_neg_x"
+name = "Wall -X"
+parent = "cube"
+transform = { translation = [-0.35, 0.0, 0.0], rotation = [0.0, -0.707, 0.0, 0.707], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "quad"
+size = [0.7, 0.7, 1.0]
+color = "#315d73"
+blended = true
+unlit = true
+
+[[nodes]]
+id = "face_pos_y"
+name = "Wall +Y"
+parent = "cube"
+transform = { translation = [0.0, 0.35, 0.0], rotation = [-0.707, 0.0, 0.0, 0.707], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "quad"
+size = [0.7, 0.7, 1.0]
+color = "#315d73"
+blended = true
+unlit = true
+
+[[nodes]]
+id = "face_neg_y"
+name = "Wall -Y"
+parent = "cube"
+transform = { translation = [0.0, -0.35, 0.0], rotation = [0.707, 0.0, 0.0, 0.707], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "quad"
+size = [0.7, 0.7, 1.0]
+color = "#315d73"
+blended = true
+unlit = true
+
+[[nodes]]
+id = "field_sample_1"
+name = "Block Cluster A"
+parent = "field"
+transform = { translation = [-0.14, 0.0, -0.14], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "cuboid"
+size = [0.0672, 0.0672, 0.0672]
+color = "#ff7043"
+
+[[nodes]]
+id = "field_sample_2"
+name = "Block Cluster B"
+parent = "field"
+transform = { translation = [0.0, 0.0, -0.14], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "cuboid"
+size = [0.0672, 0.0672, 0.0672]
+color = "#ffd54f"
+
+[[nodes]]
+id = "field_sample_3"
+name = "Block Cluster C"
+parent = "field"
+transform = { translation = [0.14, 0.0, -0.14], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "cuboid"
+size = [0.0672, 0.0672, 0.0672]
+color = "#4fc3f7"
+
+[[nodes]]
+id = "gun"
+name = "Gun Anchor"
+parent = "player"
+transform = { translation = [0.24, 1.28, -0.55], rotation = [-0.218, 0.0, 0.0, 0.976], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "bbvr::GunAnchor"
+preferred_hand = 1
+
+[[nodes]]
+id = "gun_body"
+name = "Gun Body"
+parent = "gun"
+
+[[nodes.components]]
+kind = "bbvr::Visual"
+shape = "cuboid"
+size = [0.08, 0.1, 0.19]
+color = "#7a8b99"
+
+[[nodes]]
+id = "key_light"
+name = "Key Light"
+parent = "player"
+transform = { translation = [1.0, 2.7, 1.2], rotation = [0.0, 0.0, 0.0, 1.0], scale = [1.0, 1.0, 1.0] }
+
+[[nodes.components]]
+kind = "light3d"
+light_type = "directional"
+color = "#fff7e8"
+energy = 1.25
+range = 10.0
+shadow_enabled = true

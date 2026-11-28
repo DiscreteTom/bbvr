@@ -12,11 +12,20 @@
 // this module (the clips the music plays live here). It is generated, not
 // committed — run `draclyn assets` before a build from a fresh checkout.
 mod assets;
+#[cfg(feature = "draclyn-editor")]
+pub mod editor_scene;
 pub mod game;
 pub mod sim;
 
 pub use game::build_game;
 pub use sim::Sim;
+
+#[cfg(feature = "draclyn-editor")]
+pub fn editor_app() -> draclyn::editor::EditorApp {
+    editor_scene::configure(
+        draclyn::editor::EditorApp::new().project_root(env!("CARGO_MANIFEST_DIR")),
+    )
+}
 
 /// The App ID the Steam PC VR and Steam Frame builds pass to Steamworks.
 #[cfg(feature = "steam-runtime")]
