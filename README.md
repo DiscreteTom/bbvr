@@ -149,6 +149,12 @@ region with the player's gaze. Other targets leave foveation disabled; a runtime
 without the complete OpenXR/Vulkan foveation chain logs a warning and continues
 unfoveated.
 
+Steam Frame builds also enable Draclyn's foveation diagnostics. While a level is
+active, the eye buffer shows each eye's runtime-reported gaze centre and
+configurable 5°, 10°, 15° and 20° angular guide rings. They use cyan for a valid
+eye-tracked centre, orange for a fixed centre, and magenta when tracking data is
+invalid; disabling foveation hides them.
+
 Build the Steam Frame depot artifact with:
 
 ```powershell
