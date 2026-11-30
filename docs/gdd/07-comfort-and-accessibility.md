@@ -107,6 +107,7 @@ is the lowest demand a VR action game can have while still being about the body.
 | --- | --- |
 | Left or right handed | The gun starts in the right hand, and the other hand's trigger takes it; the cube can be held by either |
 | One-handed | One hand can move the cube with its squeeze and turn it with its stick in turn, while the other fires the gun, with no loss |
+| Bare-hand tracking | Either active hand is drawn in the play space and turns red when the thumb and index fingertips pinch together; other fingers do not matter. Wrist yaw/pitch turns the container one-to-one like both thumbstick axes without an accumulation limit; releasing the pinch leaves it there. Controllers remain available for grab, gun and sticks |
 | Steam Frame controllers | LT/RT retain the normal trigger actions. LB/RB are bound by BBVR's XR input map to the same per-hand action as LT/RT, so either switch fires or takes the gun. The raw bumper remains a separate input for other games and future rebinding |
 | Seated | Fully supported: the cube is held, not reached for on a floor |
 | Vibration | A level from silent to full, picked in the settings panel and saved with the profile. A level of zero drops every pulse before it reaches a controller |

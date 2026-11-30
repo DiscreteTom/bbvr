@@ -161,14 +161,19 @@ pub fn update_off_hand(world: &mut World) {
         return;
     };
     let free = other_hand(preferred_hand(world));
-    let pose = world
-        .get_resource::<XrRuntime>()
+    let runtime = world.get_resource::<XrRuntime>();
+    let hand_tracked = runtime
+        .and_then(|runtime| runtime.frame())
+        .is_some_and(|frame| frame.hand(free).is_some());
+    let pose = runtime
         .and_then(|runtime| runtime.frame())
         .and_then(|frame| frame.controller_poses.get(&XrTracker::Hand(free)).copied());
     let Some(mut transform) = world.get_mut::<Transform>(marker) else {
         return;
     };
-    if let Some(pose) = pose {
+    if hand_tracked {
+        transform.scale = Vec3::ZERO;
+    } else if let Some(pose) = pose {
         transform.translation = pose.translation;
         transform.rotation = pose.rotation;
         transform.scale = Vec3::ONE;
@@ -256,7 +261,9 @@ mod tests {
     use crate::game::components::{Grab, OffHandMarker};
     use crate::game::controller_map::XrActions;
     use crate::game::flow::Run;
-    use draclyn::{XrControllerInput, XrFrame, XrPose, XrSessionState};
+    use draclyn::{
+        XrControllerInput, XrFrame, XrHandJointPose, XrHandPose, XrPose, XrSessionState,
+    };
 
     /// A frame in which `hand` pulled its trigger.
     fn triggering(hand: XrHand) -> XrRuntime {
@@ -446,6 +453,16 @@ mod tests {
         assert_eq!(
             placed.rotation, right.rotation,
             "the marker moves with the gun to the other hand"
+        );
+
+        let mut frame = XrFrame::default();
+        frame.hands[1] = Some(XrHandPose::from_joints([XrHandJointPose::default(); 26]));
+        world.get_resource_mut::<XrRuntime>().unwrap().frame = Some(frame);
+        update_off_hand(&mut world);
+        assert_eq!(
+            world.get::<Transform>(marker).expect("the marker").scale,
+            Vec3::ZERO,
+            "a tracked virtual hand replaces the marker cube"
         );
 
         world

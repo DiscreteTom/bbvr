@@ -21,6 +21,9 @@ pub fn drive_world(world: &mut World) {
     // The window is a monoscopic mirror of the headset's left eye. Keep its
     // preview FOV fixed while following that eye's tracked 6DoF pose.
     super::preview::sync(world);
+    // Bare-hand tracking draws the player's hands and turns the container with
+    // a fist's wrist yaw before the frame places the container's rig.
+    super::hand_tracking::update(world);
     // The cube first: where it is decides which face the shot will enter by.
     super::cube::update(world);
     // A recentred headset moved the play space under the container, so anything

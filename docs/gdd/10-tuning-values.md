@@ -11,6 +11,27 @@ Every tunable number in these documents, in one place. Change the value here and
 | Scale limit | The result is clamped independently on each axis to the runtime's `max_image_rect_width` / `max_image_rect_height` |
 | Anti-aliasing | Off. The extra eye-buffer resolution is the first sharpness improvement; scene MSAA remains `MsaaQuality::Off` |
 
+## Hand tracking
+
+See [15-hand-tracking.md](./15-hand-tracking.md). The engine owns the joint
+sampling. BBVR detects a pinch from only the thumb tip and index fingertip, and
+owns the visual blocks and the container-turn gesture.
+
+| Constant | Value |
+| --- | --- |
+| Virtual hand | Two, one per active tracked hand; each has a palm block and fifteen finger blocks |
+| Palm block width | 40 mm |
+| Finger block width | 11 mm |
+| Hand colours | Open: dark-cyan palm and pale-cyan fingers; pinch: every block red; all unlit |
+| Pinch trigger | Thumb tip and index fingertip within 32% of the palm-to-middle-knuckle span, with a 12 mm minimum and 1.15× combined tip-radius allowance |
+| Ignored fingers | Middle, ring and little finger poses never affect pinch recognition |
+| Container-turn input | Either hand pinching plus wrist yaw and pitch during a run |
+| Container-turn gain | 1:1; per-frame wrist yaw and pitch deltas are multiplied onto the container's current rotation |
+| Container-turn accumulation | Unbounded across frames; no remembered start-angle clamp |
+| Turn combination | Incremental, so a pinch turn and a simultaneous stick turn add without overwriting each other |
+| Release | Separating the fingertips or losing tracking keeps the container at its last rotation |
+| Wrist-jitter deadzone | 0.005 radians combined yaw/pitch before a frame turns the container |
+
 ## The cube
 
 | Constant | Value |

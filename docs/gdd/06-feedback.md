@@ -312,6 +312,12 @@ the list of the runs it is measured by.
 - The room belongs to the player's play-space origin, not to the container. It
   therefore keeps the same place under the player when the container is turned,
   carried or recentred, and through the game's own change from a menu to a run.
+- Tracked bare hands are drawn as cyan block hands and can turn the container:
+  touch the thumb and index fingertips together, then rotate the wrist.
+  Releasing the pinch leaves the container at the angle reached. A recognised
+  pinch turns the whole block hand red, including while it is pitching the
+  container up or down. See
+  [15-hand-tracking.md](./15-hand-tracking.md).
 - It is outside the run/panel fade. The menu, briefing, pause, failure and
   summary never fade, remove or rebuild the sky shell, stars, floor and motes.
 - AR passthrough hides the whole room in one step. The real room supplies the

@@ -393,6 +393,23 @@ pub const STAR_SIZE_MIN: f32 = 0.045;
 pub const STAR_SIZE_MAX: f32 = 0.25;
 pub const STAR_DIM: f32 = 0.55;
 
+/// The block hand shown for each actively tracked bare hand. The palm and
+/// finger dimensions are the full width of their cuboids in metres.
+pub const HAND_PALM_WIDTH: f32 = 0.040;
+pub const HAND_FINGER_WIDTH: f32 = 0.011;
+pub const HAND_PALM_COLOR: Color = Color::rgb(0.30, 0.66, 0.90);
+pub const HAND_FINGER_COLOR: Color = Color::rgb(0.62, 0.91, 1.0);
+/// A pinch is unmistakable and reaches for the container; the whole block hand
+/// changes to this colour while the gesture is recognised.
+pub const HAND_PINCH_COLOR: Color = Color::rgb(1.0, 0.10, 0.08);
+/// Pinch range relative to the palm-to-middle-knuckle span. Only the thumb tip
+/// and index fingertip decide the gesture; the other fingers are ignored.
+pub const HAND_PINCH_DISTANCE_RATIO: f32 = 0.32;
+/// A floor for small hands and runtimes that report very small or zero joint radii.
+pub const HAND_PINCH_MIN_DISTANCE: f32 = 0.012;
+/// Ignore sub-degree wrist jitter while still allowing slow, precise turns.
+pub const HAND_TURN_DEADZONE: f32 = 0.005;
+
 /// The hit-point number a block wears on each of its faces: how tall the quad
 /// is drawn, how far off the block's own surface it floats, and the colour its
 /// ink is tinted with.

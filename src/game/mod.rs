@@ -28,6 +28,7 @@ pub mod flow;
 pub mod gallery;
 pub mod ghost;
 pub mod growth;
+pub mod hand_tracking;
 pub mod haptics;
 pub mod help;
 pub mod highlight;
@@ -116,6 +117,7 @@ pub fn build_game(app: &mut App) {
     let (origin, camera) = spawn::spawn_xr_rig(app);
     let off_hand = spawn::spawn_off_hand(app, origin);
     let ambience = ambience::spawn(app, origin);
+    let virtual_hands = hand_tracking::spawn(app, origin);
     let light = spawn::spawn_lighting(app, origin);
     let pose = CubePose::default();
     let sim = Sim::with_ball(input::fresh_seed(), profile.selected_ball);
@@ -151,6 +153,7 @@ pub fn build_game(app: &mut App) {
     });
     app.world.insert_resource(pose);
     app.world.insert_resource(ambience);
+    app.world.insert_resource(virtual_hands);
     app.world.insert_resource(ContainerMotion::default());
     // Each mode's run is loaded independently, so continuing one never
     // overwrites the other.

@@ -271,6 +271,7 @@ draclyn run -- --headless --frames 600
 | Squeeze a hand on the cube | Take hold of the cube: it follows the hand's position while its rotation stays locked |
 | Squeeze, then open | Put the cube down where it is |
 | Left or right thumbstick | Turn the container about its own middle, its near face going the way you push: right swings it right, up tips it up. Either stick turns it, including while squeezing; the squeeze is the only way to move it |
+| Thumb and index fingertips pinched, then wrist rotation | Turn the container left/right and up/down like the thumbstick axes. Other fingers do not affect the gesture. The hand turns red, rotation accumulates without a 180° limit, and it combines with a simultaneous stick turn |
 | A / B / X / Y (tap) | Swap between the VR view and AR passthrough on every screen |
 | A / B / X / Y (hold 0.6 s) | Call every ball of the volley home: a round the container has closed on comes back to the gun |
 | System button (long press) | Recenter the play space and put the container and any open panel back in front of you |
