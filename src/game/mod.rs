@@ -11,6 +11,7 @@ pub mod block_ui;
 pub mod blocks;
 pub mod break_fx;
 pub mod clips;
+mod cloud;
 pub mod components;
 pub mod container_score;
 pub mod controller_map;
@@ -106,6 +107,7 @@ pub fn build_game(app: &mut App) {
     // space that is the cube's own.
     physics::install(app);
 
+    cloud::reconcile(&app.world);
     let profile = meta::load(&app.world);
     if let Some(mut xr) = app.world.get_resource_mut::<draclyn::XrRuntime>() {
         let percent = profile.options.render_scale.percent();

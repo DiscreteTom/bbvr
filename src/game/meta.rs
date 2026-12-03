@@ -8,7 +8,7 @@ use crate::sim::profile::PROFILE_KEY;
 use crate::sim::save::{run_key, RunSave, LEGACY_RUN_KEY};
 use crate::sim::{GameMode, Profile};
 
-use super::locale;
+use super::{cloud, locale};
 
 /// The save: the profile that outlives every run, and the run itself, if there
 /// is one to pick back up.
@@ -76,12 +76,16 @@ pub fn save(world: &World, profile: &Profile) {
         log::warn!("could not create the user data directory: {err}");
         return;
     }
-    match fs.write_user(PROFILE_KEY, profile.to_text()) {
-        Ok(()) => log::debug!(
-            "profile saved: best score {}, best round {} damage",
-            profile.best_score,
-            profile.best_round_damage
-        ),
+    let text = profile.to_text();
+    match fs.write_user(PROFILE_KEY, &text) {
+        Ok(()) => {
+            cloud::store(world, PROFILE_KEY, text.as_bytes());
+            log::debug!(
+                "profile saved: best score {}, best round {} damage",
+                profile.best_score,
+                profile.best_round_damage
+            );
+        }
         Err(err) => log::warn!("could not save the profile: {err}"),
     }
 }
@@ -214,24 +218,36 @@ fn write_run(world: &World, mode: GameMode, run: Option<&RunSave>) {
     }
     match run {
         Some(run) => {
-            if let Err(err) = fs.write_user(run_key(mode), run.to_text()) {
-                log::warn!("could not save the run: {err}");
+            let text = run.to_text();
+            match fs.write_user(run_key(mode), &text) {
+                Ok(()) => cloud::store(world, run_key(mode), text.as_bytes()),
+                Err(err) => log::warn!("could not save the run: {err}"),
             }
         }
         // A save that is not there is already "nothing to continue", so a file
         // that has to go and is not there is not an error.
-        None => match std::fs::remove_file(fs.user(run_key(mode))) {
-            Ok(()) => {}
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
-            Err(err) => log::warn!("could not take the saved run down: {err}"),
-        },
+        None => {
+            let removed = match std::fs::remove_file(fs.user(run_key(mode))) {
+                Ok(()) => true,
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => true,
+                Err(err) => {
+                    log::warn!("could not take the saved run down: {err}");
+                    false
+                }
+            };
+            if removed {
+                cloud::remove(world, run_key(mode));
+            }
+        }
     }
     // Once arcade has its own slot, the pre-mode file must not come back as a
     // second, stale save on the next launch.
     if mode == GameMode::Arcade {
         match std::fs::remove_file(fs.user(LEGACY_RUN_KEY)) {
-            Ok(()) => {}
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+            Ok(()) => cloud::remove(world, LEGACY_RUN_KEY),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                cloud::remove(world, LEGACY_RUN_KEY);
+            }
             Err(err) => log::warn!("could not remove the legacy run save: {err}"),
         }
     }

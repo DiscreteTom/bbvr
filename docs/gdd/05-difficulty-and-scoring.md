@@ -131,7 +131,7 @@ as long as their volley keeps clearing what the rounds scatter.
   container then fades out before the summary fades in. The final scatter does
   not leave a growth animation running: no next field will follow it.
 - The summary leads with the score, then the rounds played and the biggest
-  single-round damage, and sets the run against the machine's leaderboard. The
+  single-round damage, and sets the run against the player's leaderboard. The
   player should leave with a measurement, not a verdict. The first arcade
   results screen unlocks the Drift ball.
 - Time from loss to the start of a new run: under six seconds, including the
@@ -188,10 +188,11 @@ numbers without resetting the scale more often than the display can show.
 
 ## The arcade leaderboard
 
-The game keeps a leaderboard of the player's own runs: the best finished scores
-on this machine, high to low. It is not a network board — nothing leaves the
-headset — but the profile's score history, saved with the settings so it
-survives a restart.
+The game keeps a leaderboard of the player's own runs: the best finished scores,
+high to low. It is not a shared network board. The score history is saved with
+the profile, so it survives a restart; Steam builds also carry their own profile
+between the player's Windows and Linux installations, while Pico and Quest keep
+it local.
 
 - It keeps the best 10 scores. Every finished run joins the board in place, and
   the board trims back to 10: a run that does not reach the top 10 falls off, and

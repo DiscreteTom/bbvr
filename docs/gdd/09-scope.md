@@ -43,7 +43,7 @@ In:
 - Background music: one shipped track in two parts, played as an intro and then
   a loop across the session, held with the pause.
 - Score, the end-of-run summary, and a restart in under three seconds.
-- A leaderboard of the machine's own best runs, kept with the profile: shown on
+- A leaderboard of the player's own best runs, kept with the profile: shown on
   the end-of-run summary and opened from the arcade mode screen.
 - A main menu the app opens on — a first-entry tutorial, mode selection plus
   gallery, settings, credits and quit, selected by shooting them with the
@@ -95,6 +95,10 @@ Out:
   feature and the Steamworks `linuxarm64` runtime library; gameplay and tuning
   do not fork by platform. Steam PC VR keeps its windowed left-eye preview;
   Steam Frame is a standalone headset build with no desktop window.
+- Steam PC VR and Steam Frame mirror the profile and both mode saves through
+  Steam Remote Storage. Each file keeps the newer of the local and cloud copy
+  at launch, local saves not yet in Steam are uploaded, and later writes and
+  deletions are mirrored. Pico and Quest remain local-only.
 - No win condition is ever added. Arcade ends when the container is full, and that is
   its only ending. Endless has no loss phase and stops adding content at 900
   occupied cells.

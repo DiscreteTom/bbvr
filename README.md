@@ -108,6 +108,13 @@ This builds a self-contained bundle under
 lifecycle management, `bbvr-desktop.exe` and the required `steam_api64.dll`.
 The build pins App ID `4280590` in `STEAM_APP_ID`.
 
+Steam builds mirror the profile and both run slots through Steam Remote Storage.
+On launch, each file keeps whichever copy is newer; a local save that has never
+reached Steam is uploaded, and saves or deletions made during play are mirrored
+immediately. Steam PC VR and Steam Frame use the same file names and both sync
+platforms, so a run can move between them. Steam Cloud must be enabled for App
+ID `4280590` in Steamworks; without Steam, the game keeps using the local save.
+
 ### Steam PC VR package
 
 Build the Windows depot artifact with:
@@ -211,7 +218,7 @@ contains exactly:
 The game opens on the main menu with the left controller's menu button. It is
 where a run is started or continued, and where the help panel
 (every headset operation), the settings panel (the language, render scale, controller
-vibration and the rest), the leaderboard of the machine's best runs, and the
+vibration and the rest), the leaderboard of the player's best runs, and the
 credits live. Moving between the menu, its mode screens and those panels fades
 the outgoing screen out and the new one in. Opening the menu over a run pauses
 the run: its clock and the container both stop, and the container with its two

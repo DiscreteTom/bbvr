@@ -91,7 +91,7 @@ Balls are never scarce; the only thing that runs out is space.
 | Cell | One position on the container's 12 × 12 × 12 grid |
 | Round | One volley: aim, fire, flight, home |
 | Magazine | The balls one trigger pull fires. It starts at 1 and grows with every ball pickup |
-| Leaderboard | The machine's own best finished runs, high to low, kept with the profile. No network |
+| Leaderboard | The player's own best finished runs, high to low, kept with the profile. No shared online board |
 | Save | The run in progress, written down at the end of every round: the field cell by cell, the magazine and the numbers. *Continue* picks it back up |
 | Ball pickup | The guaranteed white `+1` device while below the 99-ball maximum: worth one more ball, live from the next round |
 | Block | A destructible grid object with hit points |

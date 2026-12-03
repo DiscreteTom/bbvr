@@ -103,8 +103,8 @@ and the way out.
   outlive the session that played it. A run the player is in the middle of is the
   pause menu's business, and *continue* there gives it back exactly where it
   stopped (see [The pause menu](#the-pause-menu)).
-- The **leaderboard** is the machine's own board, not a network one: the best
-  runs finished on this headset, kept with the profile so they survive a
+- The **leaderboard** is the player's own board, not a shared network one: the best
+  runs they have finished, kept with the profile so they survive a
   restart. Only arcade runs finish and join it. It is opened from the arcade
   screen, never the top-level mode screen (see
   [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)).
@@ -300,9 +300,9 @@ and the way out.
   with the container in front of the player, like any other run about to be played.
 - A finished arcade run leaves no arcade save behind: the container is full, the run
   is over, and there is nothing to continue. The endless save remains separate.
-- There is **one save per mode**, both the machine's own, like the profile's
-  records. Playing or finishing one mode never overwrites the other mode's
-  save.
+- There is **one save per mode**, both synced with the profile's records on
+  Steam builds. Playing or finishing one mode never overwrites the other
+  mode's save.
 
 ## Pausing holds the run, not just the input
 

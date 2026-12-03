@@ -493,7 +493,8 @@ hidden, leaving the pause menu's two choices as the interface.
 ## The save
 
 One run per mode, written down at the end of every round and taken down when an
-arcade run ends. The slots are machine-local and independent.
+arcade run ends. The slots are independent. Steam builds mirror the profile and
+both slots through Steam Cloud; Pico and Quest keep them local.
 
 | Constant | Value |
 | --- | --- |
@@ -503,13 +504,15 @@ arcade run ends. The slots are machine-local and independent.
 | When it is taken down | The moment an arcade run ends: a full container leaves nothing to continue in that slot. The endless save remains |
 | What it is not | Not the player: where the container was held, how it was turned and where the gun was are not in it, so a run picked back up opens with the container in front of the player |
 | Where it lives | The user data directory, beside the profile: `run-arcade.txt` and `run-endless.txt`. A pre-mode `run.txt` is read as an arcade save |
+| Steam Cloud | `profile.txt`, both mode slots and a pre-mode `run.txt` use the same names in Steam Remote Storage on Windows and Linux. Launch keeps the newer copy per file, uploads local-only saves, downloads cloud-only saves, and compares contents when timestamps tie. Every later save or deletion is mirrored |
 | Text that is not a save | Turned away rather than half-read: *continue* offers nothing rather than a run that cannot be trusted |
 
 ## The leaderboard
 
-The machine's own board: the best runs finished on this headset, no network
-behind it. It is the run's score history, kept with the profile, so it survives
-an app restart. Both places that show it read the same list.
+The player's own board: the best runs they have finished, not a shared online
+leaderboard. It is the run's score history, kept with the profile, so it survives
+an app restart and follows the same Steam Cloud sync as settings and runs. Both
+places that show it read the same list.
 
 | Constant | Value |
 | --- | --- |
