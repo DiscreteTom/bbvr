@@ -115,6 +115,13 @@ immediately. Steam PC VR and Steam Frame use the same file names and both sync
 platforms, so a run can move between them. Steam Cloud must be enabled for App
 ID `4280590` in Steamworks; without Steam, the game keeps using the local save.
 
+The arcade leaderboard also submits each finished score to the descending
+numeric Steam leaderboard `BBVR_ArcadeScore` with keep-best semantics. Its panel
+shows the local top ten on the left and the Steam global top ten with player
+names on the right; the Steam column exists only in `steam-pcvr` and
+`steam-frame` builds. Missing or unavailable Steam data is shown inside that
+column without hiding the local board.
+
 ### Steam PC VR package
 
 Build the Windows depot artifact with:

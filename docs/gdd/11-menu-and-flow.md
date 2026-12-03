@@ -91,7 +91,7 @@ and the way out.
 | --- | --- |
 | Continue | Picks this mode's saved run back up. The first entry, and only there when there is one |
 | Start new game | Begins a fresh run, throwing away whatever run there was. Arcade starts with its objective panel; endless starts directly |
-| Leaderboard | Opens the arcade machine's best finished runs; arcade only |
+| Leaderboard | Opens the player's local best runs and, on Steam, the Steam global top ten; arcade only |
 | Back | Returns to mode selection |
 
 - **Continue** is the menu's first cube and its only conditional one. It is
@@ -103,10 +103,11 @@ and the way out.
   outlive the session that played it. A run the player is in the middle of is the
   pause menu's business, and *continue* there gives it back exactly where it
   stopped (see [The pause menu](#the-pause-menu)).
-- The **leaderboard** is the player's own board, not a shared network one: the best
-  runs they have finished, kept with the profile so they survive a
-  restart. Only arcade runs finish and join it. It is opened from the arcade
-  screen, never the top-level mode screen (see
+- The **leaderboard** always includes the player's own board: the best local
+  runs, kept with the profile so they survive a restart. Steam builds add the
+  global top ten from `BBVR_ArcadeScore` in a second column, including each
+  player's Steam persona name. Only arcade runs join either board. It is opened
+  from the arcade screen, never the top-level mode screen (see
   [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)).
 - The **credits** are the game's record of itself: who made it, the background
   music and the AI model that generated it (see
@@ -456,7 +457,7 @@ stand is the phase's own word:
 - Resetting before the summary exists means the panel is placed directly in the
   player's interface frame and cannot inherit the container's final gameplay
   rotation.
-- The summary is two columns: the run's numbers on the left and the machine's
+- The summary is two columns: the run's numbers on the left and the local
   leaderboard on the right, so the run that just finished is read against the
   ones before it. The run is banked onto the board before the panel is drawn.
 - The save goes with it: the run ended when the container became full, so there

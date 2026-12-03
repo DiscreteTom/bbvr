@@ -189,10 +189,15 @@ numbers without resetting the scale more often than the display can show.
 ## The arcade leaderboard
 
 The game keeps a leaderboard of the player's own runs: the best finished scores,
-high to low. It is not a shared network board. The score history is saved with
-the profile, so it survives a restart; Steam builds also carry their own profile
-between the player's Windows and Linux installations, while Pico and Quest keep
-it local.
+high to low. The score history is saved with the profile, so it survives a
+restart; Steam builds also carry their own profile between the player's Windows
+and Linux installations, while Pico and Quest keep it local.
+
+Steam builds additionally submit finished arcade scores to the global
+`BBVR_ArcadeScore` leaderboard and show its top ten beside the local board. The
+Steam board is descending, numeric and keep-best per player. Its rows carry the
+Steam persona name and score; the local board remains available if Steam is
+offline or unavailable.
 
 - It keeps the best 10 scores. Every finished run joins the board in place, and
   the board trims back to 10: a run that does not reach the top 10 falls off, and

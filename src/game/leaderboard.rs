@@ -1,11 +1,9 @@
-//! The leaderboard: the machine's best finished runs.
+//! The leaderboard: the player's local best runs, plus Steam's global top ten.
 //!
-//! One panel listing the player's best runs, high to low. It is not a network
-//! board — there is no other machine in it — but the profile's own score
-//! history, saved with the rest of it and read back when the game starts. The
-//! main menu opens it; the end-of-run summary shows the same list beside the run
-//! that has just finished (see [`super::summary`]), so a run is read against the
-//! ones before it rather than on its own.
+//! The left column is the profile's own score history, saved with the rest of
+//! it and read back when the game starts. Steam builds add the right column:
+//! the global `BBVR_ArcadeScore` board fetched from Steamworks. The end-of-run
+//! summary separately shows the local list beside the run that just finished.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{Color, PanelBuilder, Transform, UiNode, Vec2};
@@ -17,15 +15,19 @@ use crate::game::panel::{self, CANVAS, METERS};
 
 const SCORE_X: f32 = 70.0;
 const SCORE_WIDTH: f32 = 680.0;
-const ROW_TOP: f32 = 250.0;
-const ROW_STEP: f32 = 50.0;
-const BACK_AT: Vec2 = Vec2::new(1460.0, 780.0);
+#[cfg(feature = "steam-runtime")]
+const STEAM_X: f32 = 850.0;
+const COLUMN_HEADING_TOP: f32 = 202.0;
+const ROW_TOP: f32 = 258.0;
+const ROW_STEP: f32 = 44.0;
+const BACK_AT: Vec2 = Vec2::new(1460.0, 800.0);
 
 /// The leaderboard panel and its way out.
 #[derive(Resource, Default)]
 pub struct Leaderboard {
     root: Option<Entity>,
     back: Option<Entity>,
+    steam_rows: Vec<Entity>,
 }
 
 /// Whether the leaderboard is standing in front of the player.
@@ -60,13 +62,30 @@ pub(crate) fn open(world: &mut World) {
         64.0,
         Color::WHITE,
     );
+    let note = if cfg!(feature = "steam-runtime") {
+        Key::LeaderboardNoteSteam
+    } else {
+        Key::LeaderboardNote
+    };
     panel::translated_label(
         world,
         root,
-        Key::LeaderboardNote,
-        UiNode::bar(Vec2::new(CANVAS.x, 30.0), 168.0),
+        note,
+        UiNode::bar(Vec2::new(CANVAS.x, 30.0), 142.0),
         24.0,
         Color::rgb(0.55, 0.60, 0.72),
+    );
+
+    panel::translated_label(
+        world,
+        root,
+        Key::LeaderboardLocalHeading,
+        UiNode::at(
+            Vec2::new(SCORE_X, COLUMN_HEADING_TOP),
+            Vec2::new(SCORE_WIDTH, 34.0),
+        ),
+        26.0,
+        Color::rgb(0.55, 0.92, 1.0),
     );
 
     // One line per entry, high to low. The top of the board wears the readout's
@@ -97,14 +116,15 @@ pub(crate) fn open(world: &mut World) {
                 },
                 UiNode::at(
                     Vec2::new(SCORE_X, ROW_TOP + slot as f32 * ROW_STEP),
-                    Vec2::new(SCORE_WIDTH, 40.0),
+                    Vec2::new(SCORE_WIDTH, 36.0),
                 ),
-                30.0,
+                28.0,
                 color,
             );
         }
     }
 
+    let steam_rows = add_steam_column(world, root);
     let tile = super::block_ui::number_tile();
     let back = super::block_ui::compact_button(
         world,
@@ -122,6 +142,9 @@ pub(crate) fn open(world: &mut World) {
     let mut panel = world.resource_mut::<Leaderboard>();
     panel.root = Some(root);
     panel.back = Some(back);
+    panel.steam_rows = steam_rows;
+    drop(panel);
+    refresh_steam_text(world);
     log::debug!("leaderboard opened");
 }
 
@@ -133,6 +156,7 @@ pub(crate) fn close(world: &mut World) {
         super::fade::dismiss(world, root);
     }
     world.resource_mut::<Leaderboard>().back = None;
+    world.resource_mut::<Leaderboard>().steam_rows.clear();
     log::debug!("leaderboard closed");
 }
 
@@ -141,6 +165,7 @@ pub fn update(world: &mut World) {
     if world.resource::<Leaderboard>().root.is_none() {
         return;
     }
+    refresh_steam_text(world);
     let back = world.resource::<Leaderboard>().back;
     if let Some(pressed) = super::block_ui::take_pressed(world) {
         if Some(pressed) == back {
@@ -167,6 +192,95 @@ pub(crate) fn replace_in_front(world: &mut World) {
 /// Open the leaderboard straight away, for iterating on its layout.
 pub fn debug_open(app: &mut draclyn::App) {
     open(&mut app.world);
+}
+
+#[cfg(feature = "steam-runtime")]
+fn add_steam_column(world: &mut World, root: Entity) -> Vec<Entity> {
+    use crate::game::steam_leaderboard;
+
+    panel::translated_label(
+        world,
+        root,
+        Key::LeaderboardSteamHeading,
+        UiNode::at(
+            Vec2::new(STEAM_X, COLUMN_HEADING_TOP),
+            Vec2::new(SCORE_WIDTH, 34.0),
+        ),
+        26.0,
+        Color::rgb(0.55, 0.92, 1.0),
+    );
+    let rows = (0..steam_leaderboard::ENTRIES)
+        .map(|slot| {
+            panel::label(
+                world,
+                root,
+                "",
+                UiNode::at(
+                    Vec2::new(STEAM_X, ROW_TOP + slot as f32 * ROW_STEP),
+                    Vec2::new(SCORE_WIDTH, 36.0),
+                ),
+                25.0,
+                Color::rgb(0.86, 0.90, 0.98),
+            )
+        })
+        .collect();
+    steam_leaderboard::refresh(world);
+    rows
+}
+
+#[cfg(not(feature = "steam-runtime"))]
+fn add_steam_column(_world: &mut World, _root: Entity) -> Vec<Entity> {
+    Vec::new()
+}
+
+#[cfg(feature = "steam-runtime")]
+fn refresh_steam_text(world: &mut World) {
+    use crate::game::steam_leaderboard::{self, Status};
+
+    let view = steam_leaderboard::view(world);
+    let rows = world.resource::<Leaderboard>().steam_rows.clone();
+    let mut lines = vec![String::new(); rows.len()];
+    match view.status {
+        Status::Ready if !view.entries.is_empty() => {
+            for (slot, entry) in view.entries.into_iter().take(rows.len()).enumerate() {
+                lines[slot] = steam_line(&entry);
+            }
+        }
+        Status::Empty | Status::Ready => {
+            if let Some(line) = lines.first_mut() {
+                *line = super::i18n::tr(world, Key::LeaderboardSteamEmpty);
+            }
+        }
+        Status::Loading => {
+            if let Some(line) = lines.first_mut() {
+                *line = super::i18n::tr(world, Key::LeaderboardSteamLoading);
+            }
+        }
+        Status::Failed | Status::Unavailable => {
+            if let Some(line) = lines.first_mut() {
+                *line = super::i18n::tr(world, Key::LeaderboardSteamUnavailable);
+            }
+        }
+    }
+    for (entity, line) in rows.into_iter().zip(lines) {
+        if let Some(mut text) = world.get_mut::<draclyn::UiText>(entity) {
+            if text.content != line {
+                text.content = line;
+            }
+        }
+    }
+}
+
+#[cfg(not(feature = "steam-runtime"))]
+fn refresh_steam_text(_world: &mut World) {}
+
+#[cfg(feature = "steam-runtime")]
+fn steam_line(entry: &crate::game::steam_leaderboard::Entry) -> String {
+    let mut name: String = entry.name.chars().take(24).collect();
+    if entry.name.chars().count() > 24 {
+        name.push('…');
+    }
+    format!("{}.  {name}    {}", entry.rank.max(1), entry.score)
 }
 
 #[cfg(test)]

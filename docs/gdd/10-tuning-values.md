@@ -509,19 +509,21 @@ both slots through Steam Cloud; Pico and Quest keep them local.
 
 ## The leaderboard
 
-The player's own board: the best runs they have finished, not a shared online
-leaderboard. It is the run's score history, kept with the profile, so it survives
-an app restart and follows the same Steam Cloud sync as settings and runs. Both
-places that show it read the same list.
+The panel has two sources. The left column is the player's own board: the best
+runs they have finished, kept with the profile, so it survives an app restart
+and follows the same Steam Cloud sync as settings and runs. Steam builds put the
+global `BBVR_ArcadeScore` top ten beside it. The end-of-run summary continues to
+show the local list.
 
 | Constant | Value |
 | --- | --- |
 | Entries kept | The best 10 finished-run scores, high to low. A run that does not reach the top 10 is not kept |
 | What a line is | One run's total score, out of the design's scoring (see [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)). It is not the round count or the single-round damage |
 | Held | In the profile, saved with the settings: the scores are the game's own record, not a leaderboard the player edits |
-| The panel | Opened from the arcade action screen's *leaderboard* cube, on the same 1600 × 900 canvas as the settings, holding the menu's place in the world. The scores occupy a 680-pixel column at the left edge; rank 1 wears the readout's accent colour and the rest are plain. A compact *back* cube sits in the bottom-right corner |
+| The panel | Opened from the arcade action screen's *leaderboard* cube, on the same 1600 × 900 canvas as the settings, holding the menu's place in the world. The local scores occupy a 680-pixel column at the left edge. Steam builds add a matching Steam global column at x = 850; rank 1 in each column wears the readout's accent colour and the rest are plain. A compact *back* cube sits in the bottom-right corner |
 | The summary | The end-of-run panel's right column: the same list beside the run's numbers, banked before the panel is drawn so the run reads against the ones before it |
 | Empty | A board with no finished runs says so rather than showing a blank column |
+| Steam global | Steam builds show the top ten entries from `BBVR_ArcadeScore`, sorted descending, with rank, Steam persona name and score. Finished arcade scores upload with keep-best semantics. Loading, empty and unavailable states are written in the same right column |
 
 ## Player options
 

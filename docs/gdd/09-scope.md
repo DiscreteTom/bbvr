@@ -99,6 +99,9 @@ Out:
   Steam Remote Storage. Each file keeps the newer of the local and cloud copy
   at launch, local saves not yet in Steam are uploaded, and later writes and
   deletions are mirrored. Pico and Quest remain local-only.
+- Steam builds submit finished arcade scores to the descending numeric
+  `BBVR_ArcadeScore` leaderboard and display its global top ten beside the local
+  board. Other targets show only the local board.
 - No win condition is ever added. Arcade ends when the container is full, and that is
   its only ending. Endless has no loss phase and stops adding content at 900
   occupied cells.
