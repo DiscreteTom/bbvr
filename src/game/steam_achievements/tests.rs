@@ -1,4 +1,5 @@
 use super::*;
+use crate::game::meta::Meta;
 
 #[test]
 fn steamworks_ids_match_the_published_names() {
@@ -9,24 +10,22 @@ fn steamworks_ids_match_the_published_names() {
 }
 
 #[test]
-fn a_profile_grants_each_already_earned_achievement() {
-    let mut profile = Profile::default();
-    profile.complete_tutorial();
-    profile.unlock_title_content();
-    profile.reach_arcade_round(ARCADE_ROUND);
-    profile.reach_endless_round(ENDLESS_ROUND);
-    profile.unlock_draclyn_credits();
+fn installing_the_mirror_does_not_grant_loaded_progress() {
+    let mut world = World::new();
+    let mut meta = Meta::default();
+    meta.profile.complete_tutorial();
+    meta.profile.unlock_title_content();
+    meta.profile.reach_arcade_round(ARCADE_ROUND);
+    meta.profile.reach_endless_round(ENDLESS_ROUND);
+    meta.profile.unlock_draclyn_credits();
+    world.insert_resource(meta);
 
-    assert_eq!(earned_by(&profile), Achievement::ALL);
-}
+    install(&mut world);
 
-#[test]
-fn progress_below_a_milestone_does_not_grant_its_achievement() {
-    let mut profile = Profile::default();
-    profile.reach_arcade_round(ARCADE_ROUND - 1);
-    profile.reach_endless_round(ENDLESS_ROUND - 1);
-
-    assert!(earned_by(&profile).is_empty());
+    assert!(
+        world.resource::<SteamAchievements>().committed.is_empty(),
+        "loading milestones must not unlock achievements for this session"
+    );
 }
 
 #[test]

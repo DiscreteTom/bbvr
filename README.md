@@ -131,8 +131,8 @@ Steam builds also mirror these five milestones into Steam achievements:
 - `draclyn`: unlock the Draclyn ball from the credits.
 
 The IDs and conditions are defined in `steam_achievements.rs`. On launch the
-game grants achievements already proven by the local profile, so progress made
-before this integration is not lost.
+game does not grant achievements from the loaded profile. Every achievement
+must be earned again by reaching its milestone during a session.
 
 ### Steam PC VR package
 

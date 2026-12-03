@@ -2,15 +2,15 @@
 //! profile.
 //!
 //! The local profile remains authoritative for gameplay unlocks. This module
-//! mirrors those milestones into Steamworks, grants achievements that an older
-//! profile has already earned at launch, and commits each Steam change
-//! immediately so its overlay notification can appear.
+//! mirrors milestones reached during play into Steamworks and commits each
+//! Steam change immediately so its overlay notification can appear. Loading a
+//! profile never retroactively grants achievements.
 
 use std::collections::HashSet;
 
 use draclyn::ecs::prelude::{Resource, World};
 
-use crate::sim::{BallType, GameMode, Profile};
+use crate::sim::GameMode;
 
 pub const ARCADE_ROUND: u32 = 50;
 pub const ENDLESS_ROUND: u32 = 99;
@@ -50,12 +50,11 @@ struct SteamAchievements {
     committed: HashSet<Achievement>,
 }
 
-/// Install the achievement mirror for a loaded profile.
-pub(crate) fn install(world: &mut World, profile: &Profile) {
+/// Install the achievement mirror for this session.
+pub(crate) fn install(world: &mut World) {
     if world.get_resource::<SteamAchievements>().is_none() {
         world.insert_resource(SteamAchievements::default());
     }
-    sync_profile(world, profile);
 }
 
 /// Unlock one achievement and commit the resulting stats immediately.
@@ -91,13 +90,6 @@ pub(crate) fn unlock(world: &mut World, achievement: Achievement) {
     log::info!("Steam achievement unlocked: {}", achievement.id());
 }
 
-/// Grant every achievement whose condition is already recorded in a profile.
-pub(crate) fn sync_profile(world: &mut World, profile: &Profile) {
-    for achievement in earned_by(profile) {
-        unlock(world, achievement);
-    }
-}
-
 /// The achievement reached by completing `round` in `mode`, if any.
 pub(crate) fn for_round(mode: GameMode, round: u32) -> Option<Achievement> {
     match mode {
@@ -105,19 +97,6 @@ pub(crate) fn for_round(mode: GameMode, round: u32) -> Option<Achievement> {
         GameMode::Endless if round >= ENDLESS_ROUND => Some(Achievement::Endless99),
         GameMode::Arcade | GameMode::Endless => None,
     }
-}
-
-fn earned_by(profile: &Profile) -> Vec<Achievement> {
-    Achievement::ALL
-        .into_iter()
-        .filter(|achievement| match achievement {
-            Achievement::Tutorial => profile.tutorial_completed,
-            Achievement::Bb => profile.title_cleared,
-            Achievement::Arcade50 => profile.best_arcade_round >= ARCADE_ROUND,
-            Achievement::Endless99 => profile.best_endless_round >= ENDLESS_ROUND,
-            Achievement::Draclyn => profile.ball_unlocked(BallType::Draclyn),
-        })
-        .collect()
 }
 
 #[cfg(test)]
