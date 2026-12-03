@@ -338,6 +338,9 @@ and the way out.
   out of the player's view.
 - The menu and its helper screens stand in the world. Every selectable control
   on every screen is hit directly by the gun's one menu ball.
+- The empty hand's trigger switches the gun hand on every menu screen. Its pull
+  is spent on the handover rather than firing the menu ball; the next pull from
+  the new gun hand operates the interface.
 - The cube menu is summoned in front of the player and then holds its place: it
   has all six degrees of freedom, and looking around never carries it along. It
   is something the player can look away from and look back to, not a label glued

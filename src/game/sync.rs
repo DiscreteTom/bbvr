@@ -70,9 +70,9 @@ pub fn drive_world(world: &mut World) {
     // The menu first: it owns the button that pauses, and it takes the pointer
     // for the frame when a screen of its own is opened.
     super::menu::toggle(world);
-    super::block_ui::update(world, dt);
+    super::block_ui::update_after_handover(world, dt, took_gun);
     super::gallery::update(world);
-    super::menu::update(world);
+    super::menu::update_after_handover(world, took_gun);
     super::highlight::update(world, dt);
     // The menu's ball and the run's balls both move before the frame is drawn.
     // Pause freezes their paths as well as their bodies; the menu's own shot

@@ -163,6 +163,14 @@ pub fn pause_for_runtime_menu(world: &mut World) {
 
 /// Keep the menu in step with the flow and drive its shot and laser.
 pub fn update(world: &mut World) {
+    update_after_handover(world, false);
+}
+
+/// Update the menu after this frame's gun handover was resolved.
+///
+/// A pull that changed hands has already done its job and must not also fire
+/// the menu ball.
+pub(crate) fn update_after_handover(world: &mut World, took_gun: bool) {
     let dt = world
         .get_resource::<draclyn::Time>()
         .map(|time| time.delta_secs)
@@ -222,7 +230,7 @@ pub fn update(world: &mut World) {
         .unwrap_or(origin + direction * scene::LASER_REACH);
     world.resource_mut::<MainMenu>().laser_end = Some(laser_end);
     if !quit_pending(world) {
-        shot::fire(world, root, origin, direction);
+        shot::fire(world, root, origin, direction, took_gun);
     }
 }
 
