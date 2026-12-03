@@ -5,7 +5,7 @@ use draclyn::{I18nKey, SpriteTexture, UiText};
 
 use crate::game::i18n::{self, Key};
 use crate::game::meta::{self, flush, Meta};
-use crate::sim::{BallType, EnabledDevices, GunType};
+use crate::sim::{BallType, GunType};
 
 /// A destructive action waiting for its second press.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -92,7 +92,6 @@ fn clear_save(world: &mut World) {
     meta::clear_progress(world);
     if let Some(mut game) = world.get_resource_mut::<crate::game::components::Game>() {
         game.0.select_ball(BallType::Standard);
-        game.0.devices = EnabledDevices::ALL;
     }
     super::super::balls::equip_live(world, BallType::Standard);
     super::super::spawn::apply_gun_type(world, GunType::Standard);

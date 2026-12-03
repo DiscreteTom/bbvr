@@ -503,8 +503,8 @@ both slots through Steam Cloud; Pico and Quest keep them local.
 | What a save is | A round about to start: nothing is in flight, and the window is chosen again when the next shot is fired |
 | When it is taken down | The moment an arcade run ends: a full container leaves nothing to continue in that slot. The endless save remains |
 | What it is not | Not the player: where the container was held, how it was turned and where the gun was are not in it, so a run picked back up opens with the container in front of the player |
-| Where it lives | The user data directory, beside the profile: `run-arcade.txt` and `run-endless.txt`. A pre-mode `run.txt` is read as an arcade save |
-| Steam Cloud | `profile.txt`, both mode slots and a pre-mode `run.txt` use the same names in Steam Remote Storage on Windows and Linux. Launch keeps the newer copy per file, uploads local-only saves, downloads cloud-only saves, and compares contents when timestamps tie. Every later save or deletion is mirrored |
+| Where it lives | The user data directory, beside the profile: `run-arcade.txt` and `run-endless.txt` |
+| Steam Cloud | `profile.txt` and both mode slots use the same names in Steam Remote Storage on Windows and Linux. Launch keeps the newer copy per file, uploads local-only saves, downloads cloud-only saves, and compares contents when timestamps tie. Every later save or deletion is mirrored |
 | Text that is not a save | Turned away rather than half-read: *continue* offers nothing rather than a run that cannot be trusted |
 
 ## The leaderboard
@@ -527,9 +527,8 @@ show the local list.
 
 ## Steam achievements
 
-Steam achievements mirror milestones the local profile already records. They
-unlock immediately when their event happens, and a launch grants any milestone
-an older profile has already completed.
+Steam achievements unlock immediately when their milestone event happens during
+play. Loading a profile does not retroactively grant any achievement.
 
 | Steam API name | Current condition |
 | --- | --- |

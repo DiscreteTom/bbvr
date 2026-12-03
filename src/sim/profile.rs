@@ -18,9 +18,6 @@ pub const LEADERBOARD_ENTRIES: usize = 10;
 
 /// The endless-mode round that unlocks the Dart ball.
 pub const DART_ENDLESS_ROUNDS: u32 = 50;
-/// Before this change Dart unlocked at arcade round 30. Old saves at or past
-/// that round keep the ball they already earned.
-const LEGACY_DART_ARCADE_ROUNDS: u32 = 30;
 /// The hidden engine mark opens after this many strikes in the credits.
 pub const DRACLYN_CREDITS_CLICKS: u8 = 3;
 
@@ -36,8 +33,6 @@ pub struct Profile {
     /// no network — and it is what the end-of-run summary and the leaderboard
     /// panel both read.
     pub leaderboard: Vec<u64>,
-    /// Finished arcade runs. It drives content unlocks.
-    pub arcade_finishes: u32,
     /// Whether the player has entered an arcade results screen. This is the
     /// Drift ball's unlock moment.
     pub arcade_summary_seen: bool,
@@ -63,7 +58,6 @@ impl Default for Profile {
             best_score: 0,
             best_round_damage: 0,
             leaderboard: Vec::new(),
-            arcade_finishes: 0,
             arcade_summary_seen: false,
             best_arcade_round: 0,
             best_endless_round: 0,
@@ -91,7 +85,6 @@ impl Profile {
         self.best_score = self.best_score.max(score);
         self.best_round_damage = self.best_round_damage.max(best_round_damage);
         self.record(score);
-        self.arcade_finishes = self.arcade_finishes.saturating_add(1);
         self.newly_unlocked(before)
     }
 
@@ -212,10 +205,9 @@ impl Profile {
 
     pub fn to_text(&self) -> String {
         let mut text = format!(
-            "best_score={}\nbest_round_damage={}\narcade_finishes={}\narcade_summary_seen={}\nbest_arcade_round={}\nbest_endless_round={}\ntutorial_completed={}\ntitle_cleared={}\ndraclyn_clicks={}\nselected_ball={}\nselected_gun={}\n",
+            "best_score={}\nbest_round_damage={}\narcade_summary_seen={}\nbest_arcade_round={}\nbest_endless_round={}\ntutorial_completed={}\ntitle_cleared={}\ndraclyn_clicks={}\nselected_ball={}\nselected_gun={}\n",
             self.best_score,
             self.best_round_damage,
-            self.arcade_finishes,
             self.arcade_summary_seen as u8,
             self.best_arcade_round,
             self.best_endless_round,
@@ -232,13 +224,10 @@ impl Profile {
         text
     }
 
-    /// Parse a saved profile. Unknown lines are ignored, so an old save still
-    /// loads after the game changes.
+    /// Parse a saved profile. Unknown lines are ignored, so a partial or
+    /// hand-edited file can still be read.
     pub fn from_text(text: &str) -> Self {
         let mut profile = Profile::new();
-        let mut finishes_seen = false;
-        let mut arcade_summary_seen = false;
-        let mut endless_round_seen = false;
         for line in text.lines() {
             let Some((key, value)) = line.split_once('=') else {
                 continue;
@@ -247,21 +236,11 @@ impl Profile {
             match key.trim() {
                 "best_score" => profile.best_score = value.parse().unwrap_or(0),
                 "best_round_damage" => profile.best_round_damage = value.parse().unwrap_or(0),
-                "arcade_finishes" => {
-                    finishes_seen = true;
-                    profile.arcade_finishes = value.parse().unwrap_or(0);
-                }
-                "arcade_summary_seen" => {
-                    arcade_summary_seen = true;
-                    profile.arcade_summary_seen = value != "0";
-                }
+                "arcade_summary_seen" => profile.arcade_summary_seen = value != "0",
                 "best_arcade_round" => {
                     profile.best_arcade_round = value.parse().unwrap_or(0);
                 }
-                "best_endless_round" => {
-                    endless_round_seen = true;
-                    profile.best_endless_round = value.parse().unwrap_or(0);
-                }
+                "best_endless_round" => profile.best_endless_round = value.parse().unwrap_or(0),
                 "tutorial_completed" => profile.tutorial_completed = value != "0",
                 "title_cleared" => profile.title_cleared = value != "0",
                 "draclyn_clicks" => {
@@ -288,20 +267,6 @@ impl Profile {
             }
         }
         profile.settle();
-        if !finishes_seen {
-            // A profile from before unlock tracking has one recorded finish per
-            // board entry.
-            profile.arcade_finishes = profile.leaderboard.len() as u32;
-        }
-        if !arcade_summary_seen && profile.arcade_finishes > 0 {
-            // Every arcade finish in older saves reached the results screen.
-            profile.arcade_summary_seen = true;
-        }
-        if !endless_round_seen && profile.best_arcade_round >= LEGACY_DART_ARCADE_ROUNDS {
-            // Dart was previously earned at arcade round 30. Keep the unlock for
-            // profiles written before endless-round tracking existed.
-            profile.best_endless_round = DART_ENDLESS_ROUNDS;
-        }
         // A hand-edit can leave the best-run line under the board's own top: the
         // records never read lower than the leaderboard's first entry.
         profile.best_score = profile
@@ -340,16 +305,6 @@ mod tests {
             profile.bank(score, 1);
         }
         assert_eq!(profile.leaderboard, vec![3300, 1400, 1100, 900, 200]);
-    }
-
-    #[test]
-    fn legacy_device_switch_lines_are_ignored() {
-        let restored = Profile::from_text("laser_enabled=0\nscrambler_enabled=0\n");
-        assert_eq!(
-            restored,
-            Profile::new(),
-            "removed device switches cannot disable default content"
-        );
     }
 
     #[test]
@@ -408,7 +363,6 @@ mod tests {
 
         assert_eq!(profile.best_score, 0);
         assert!(profile.leaderboard.is_empty());
-        assert_eq!(profile.arcade_finishes, 0);
         assert!(!profile.ball_unlocked(BallType::Pebble));
         assert_eq!(profile.selected_ball, BallType::Standard);
         assert_eq!(profile.options.music, 0.3);
@@ -416,42 +370,6 @@ mod tests {
             profile.options.language,
             super::super::options::Language::Zh
         );
-    }
-
-    #[test]
-    fn a_profile_from_before_unlocks_uses_its_finished_runs() {
-        let profile = Profile::from_text("leaderboard=2400\nleaderboard=1800\nlaser_enabled=0\n");
-
-        assert_eq!(profile.arcade_finishes, 2);
-        assert!(
-            profile.arcade_summary_seen,
-            "an older finished arcade run reached a results screen"
-        );
-        assert!(profile.ball_unlocked(BallType::Drift));
-        assert!(
-            !profile.ball_unlocked(BallType::Pebble),
-            "an arcade finish is not a tutorial completion"
-        );
-    }
-
-    #[test]
-    fn a_legacy_arcade_dart_unlock_survives_but_new_arcade_progress_does_not() {
-        let legacy =
-            Profile::from_text("best_arcade_round=30\nselected_ball=DART\nlaser_enabled=0\n");
-        assert_eq!(legacy.best_endless_round, DART_ENDLESS_ROUNDS);
-        assert!(
-            legacy.ball_unlocked(BallType::Dart),
-            "a Dart earned at the old arcade milestone stays earned"
-        );
-        assert_eq!(legacy.selected_ball, BallType::Dart);
-
-        let current =
-            Profile::from_text("best_arcade_round=50\nbest_endless_round=0\nselected_ball=DART\n");
-        assert!(
-            !current.ball_unlocked(BallType::Dart),
-            "an explicit endless record means arcade rounds no longer count"
-        );
-        assert_eq!(current.selected_ball, BallType::Standard);
     }
 
     /// A hand-edited board can arrive out of order or longer than the game

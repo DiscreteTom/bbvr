@@ -15,16 +15,14 @@ use draclyn::ecs::prelude::World;
 use draclyn::Fs;
 
 use crate::sim::profile::PROFILE_KEY;
-use crate::sim::save::{run_key, LEGACY_RUN_KEY};
+use crate::sim::save::run_key;
 use crate::sim::GameMode;
 
-/// Every file that makes up a player's saved state. The legacy run is included
-/// so a save from before mode selection can migrate through Cloud as well.
-pub(crate) const CLOUD_KEYS: [&str; 4] = [
+/// Every file that makes up a player's saved state.
+pub(crate) const CLOUD_KEYS: [&str; 3] = [
     PROFILE_KEY,
     run_key(GameMode::Arcade),
     run_key(GameMode::Endless),
-    LEGACY_RUN_KEY,
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
