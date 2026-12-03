@@ -71,6 +71,8 @@ pub fn on_run_lost(world: &mut World) {
         newly
     };
     flush(world);
+    #[cfg(feature = "steam-runtime")]
+    super::steam_leaderboard::submit(world, score);
     super::notice::announce_unlocks(world, &newly);
     // The run is over: there is nothing left to play until the next one, so the
     // menu's *continue* has nothing to offer from here on — and the save a

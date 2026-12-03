@@ -209,6 +209,8 @@ fn complete_tutorial(world: &mut World) {
         super::meta::flush(world);
         log::info!("tutorial complete: {newly:?} unlocked");
     }
+    #[cfg(feature = "steam-runtime")]
+    super::steam_achievements::unlock(world, super::steam_achievements::Achievement::Tutorial);
 }
 
 /// Advance instructions, pickup flights and the final return on every frame.

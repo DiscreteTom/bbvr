@@ -11,6 +11,7 @@ pub mod block_ui;
 pub mod blocks;
 pub mod break_fx;
 pub mod clips;
+mod cloud;
 pub mod components;
 pub mod container_score;
 pub mod controller_map;
@@ -61,6 +62,10 @@ pub mod score_popup;
 pub mod scrambler_text;
 pub mod settings;
 pub mod spawn;
+#[cfg(feature = "steam-runtime")]
+pub mod steam_achievements;
+#[cfg(feature = "steam-runtime")]
+pub mod steam_leaderboard;
 pub mod summary;
 pub mod sync;
 pub mod touches;
@@ -107,7 +112,12 @@ pub fn build_game(app: &mut App) {
     // space that is the cube's own.
     physics::install(app);
 
+    cloud::reconcile(&app.world);
+    #[cfg(feature = "steam-runtime")]
+    steam_leaderboard::install(&mut app.world);
     let profile = meta::load(&app.world);
+    #[cfg(feature = "steam-runtime")]
+    steam_achievements::install(&mut app.world, &profile);
     if let Some(mut xr) = app.world.get_resource_mut::<draclyn::XrRuntime>() {
         let percent = profile.options.render_scale.percent();
         if let Err(error) = xr.set_render_scale_percent(percent) {

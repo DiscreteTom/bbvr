@@ -108,6 +108,32 @@ This builds a self-contained bundle under
 lifecycle management, `bbvr-desktop.exe` and the required `steam_api64.dll`.
 The build pins App ID `4280590` in `STEAM_APP_ID`.
 
+Steam builds mirror the profile and both run slots through Steam Remote Storage.
+On launch, each file keeps whichever copy is newer; a local save that has never
+reached Steam is uploaded, and saves or deletions made during play are mirrored
+immediately. Steam PC VR and Steam Frame use the same file names and both sync
+platforms, so a run can move between them. Steam Cloud must be enabled for App
+ID `4280590` in Steamworks; without Steam, the game keeps using the local save.
+
+The arcade leaderboard also submits each finished score to the descending
+numeric Steam leaderboard `BBVR_ArcadeScore` with keep-best semantics. Its panel
+shows the local top ten on the left and the Steam global top ten with player
+names on the right; the Steam column exists only in `steam-pcvr` and
+`steam-frame` builds. Missing or unavailable Steam data is shown inside that
+column without hiding the local board.
+
+Steam builds also mirror these five milestones into Steam achievements:
+
+- `tutorial`: complete the tutorial.
+- `bb`: break every block in the title's `BBVR`.
+- `50`: reach round 50 in arcade mode.
+- `99`: reach round 99 in endless mode.
+- `draclyn`: unlock the Draclyn ball from the credits.
+
+The IDs and conditions are defined in `steam_achievements.rs`. On launch the
+game grants achievements already proven by the local profile, so progress made
+before this integration is not lost.
+
 ### Steam PC VR package
 
 Build the Windows depot artifact with:
@@ -211,7 +237,7 @@ contains exactly:
 The game opens on the main menu with the left controller's menu button. It is
 where a run is started or continued, and where the help panel
 (every headset operation), the settings panel (the language, render scale, controller
-vibration and the rest), the leaderboard of the machine's best runs, and the
+vibration and the rest), the leaderboard of the player's best runs, and the
 credits live. Moving between the menu, its mode screens and those panels fades
 the outgoing screen out and the new one in. Opening the menu over a run pauses
 the run: its clock and the container both stop, and the container with its two
