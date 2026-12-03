@@ -122,6 +122,18 @@ names on the right; the Steam column exists only in `steam-pcvr` and
 `steam-frame` builds. Missing or unavailable Steam data is shown inside that
 column without hiding the local board.
 
+Steam builds also mirror these five milestones into Steam achievements:
+
+- `tutorial`: complete the tutorial.
+- `bb`: break every block in the title's `BBVR`.
+- `50`: reach round 50 in arcade mode.
+- `99`: reach round 99 in endless mode.
+- `draclyn`: unlock the Draclyn ball from the credits.
+
+The IDs and conditions are defined in `steam_achievements.rs`. On launch the
+game grants achievements already proven by the local profile, so progress made
+before this integration is not lost.
+
 ### Steam PC VR package
 
 Build the Windows depot artifact with:

@@ -506,6 +506,8 @@ pub(super) fn break_title_block(world: &mut World, entity: Entity) {
             super::notice::announce_unlocks(world, &newly);
             log::info!("the BBVR title broke apart: BB ball and Draclyn gun unlocked");
         }
+        #[cfg(feature = "steam-runtime")]
+        super::steam_achievements::unlock(world, super::steam_achievements::Achievement::Bb);
     }
 }
 

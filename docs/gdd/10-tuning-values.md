@@ -525,6 +525,23 @@ show the local list.
 | Empty | A board with no finished runs says so rather than showing a blank column |
 | Steam global | Steam builds show the top ten entries from `BBVR_ArcadeScore`, sorted descending, with rank, Steam persona name and score. Finished arcade scores upload with keep-best semantics. Loading, empty and unavailable states are written in the same right column |
 
+## Steam achievements
+
+Steam achievements mirror milestones the local profile already records. They
+unlock immediately when their event happens, and a launch grants any milestone
+an older profile has already completed.
+
+| Steam API name | Current condition |
+| --- | --- |
+| `tutorial` | Complete the final tutorial lesson |
+| `bb` | Break the last block in the title's `BBVR` |
+| `50` | Reach round 50 in arcade mode |
+| `99` | Reach round 99 in endless mode |
+| `draclyn` | Unlock the Draclyn ball with the credits' three strikes |
+
+Clearing local progress does not revoke a Steam achievement. Pico and Quest do
+not call the achievement API.
+
 ## Player options
 
 Set from the settings panel, which is opened from the main menu's *settings*

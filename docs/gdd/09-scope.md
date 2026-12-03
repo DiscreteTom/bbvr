@@ -102,6 +102,10 @@ Out:
 - Steam builds submit finished arcade scores to the descending numeric
   `BBVR_ArcadeScore` leaderboard and display its global top ten beside the local
   board. Other targets show only the local board.
+- Steam builds mirror tutorial completion, the broken `BBVR` title, arcade round
+  50, endless round 99 and the Draclyn-ball unlock into the Steam achievements
+  named `tutorial`, `bb`, `50`, `99` and `draclyn`. Other targets keep only the
+  equivalent local profile unlocks.
 - No win condition is ever added. Arcade ends when the container is full, and that is
   its only ending. Endless has no loss phase and stops adding content at 900
   occupied cells.

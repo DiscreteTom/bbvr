@@ -62,6 +62,8 @@ pub mod scrambler_text;
 pub mod settings;
 pub mod spawn;
 #[cfg(feature = "steam-runtime")]
+pub mod steam_achievements;
+#[cfg(feature = "steam-runtime")]
 pub mod steam_leaderboard;
 pub mod summary;
 pub mod sync;
@@ -113,6 +115,8 @@ pub fn build_game(app: &mut App) {
     #[cfg(feature = "steam-runtime")]
     steam_leaderboard::install(&mut app.world);
     let profile = meta::load(&app.world);
+    #[cfg(feature = "steam-runtime")]
+    steam_achievements::install(&mut app.world, &profile);
     if let Some(mut xr) = app.world.get_resource_mut::<draclyn::XrRuntime>() {
         let percent = profile.options.render_scale.percent();
         if let Err(error) = xr.set_render_scale_percent(percent) {

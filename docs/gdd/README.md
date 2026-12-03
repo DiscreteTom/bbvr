@@ -92,6 +92,7 @@ Balls are never scarce; the only thing that runs out is space.
 | Round | One volley: aim, fire, flight, home |
 | Magazine | The balls one trigger pull fires. It starts at 1 and grows with every ball pickup |
 | Leaderboard | The player's own best finished runs, high to low, kept with the profile. Steam builds also show the global top ten from `BBVR_ArcadeScore` |
+| Steam achievements | Five profile-backed milestones mirrored through Steamworks: `tutorial`, `bb`, `50`, `99` and `draclyn` |
 | Save | The run in progress, written down at the end of every round: the field cell by cell, the magazine and the numbers. *Continue* picks it back up |
 | Ball pickup | The guaranteed white `+1` device while below the 99-ball maximum: worth one more ball, live from the next round |
 | Block | A destructible grid object with hit points |
