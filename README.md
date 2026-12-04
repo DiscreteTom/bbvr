@@ -183,13 +183,13 @@ as LT and RT on the same hand. The raw bumper inputs remain distinct in
 Draclyn, so another game can bind them to extra actions or omit the trigger
 alias.
 
-The `steam-frame` feature also exposes Draclyn's eye-tracked foveated rendering.
-It starts disabled; the settings panel offers disabled, low, medium and high,
-and the saved choice applies live without recreating the XR session. On Vulkan
-the runtime supplies a fragment-density map and the engine moves its clear
-region with the player's gaze. Other targets leave foveation disabled; a runtime
-without the complete OpenXR/Vulkan foveation chain logs a warning and continues
-unfoveated.
+The `steam-frame` feature requests eye tracking and exposes Draclyn's
+eye-tracked foveated rendering. Foveation starts disabled; the settings panel
+offers disabled, low, medium and high, and the saved choice applies live without
+recreating the XR session. On Vulkan the runtime supplies a fragment-density map
+and the engine moves its clear region with the player's gaze. Other targets
+leave eye tracking and foveation disabled; a runtime without the complete
+OpenXR/Vulkan foveation chain logs a warning and continues unfoveated.
 
 Steam Frame builds also enable Draclyn's foveation diagnostics. While a level is
 active, the eye buffer shows each eye's runtime-reported gaze centre and

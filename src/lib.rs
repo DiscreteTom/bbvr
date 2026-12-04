@@ -62,6 +62,10 @@ pub fn game_config() -> draclyn::GameConfig {
         // Low/Medium/High setting and applies the player's choice after the
         // profile loads, before the XR session is created.
         foveation: None,
+        // Eye gaze is a separate OpenXR capability. Steam Frame's saved
+        // foveation choice can enable it after startup, so the extension must
+        // be requested when the session is created.
+        eye_tracking: cfg!(feature = "steam-frame"),
         ..Default::default()
     })
 }
@@ -107,6 +111,11 @@ mod tests {
         assert_eq!(
             xr.foveation, None,
             "players enable foveation from the Steam Frame settings"
+        );
+        assert_eq!(
+            xr.eye_tracking,
+            cfg!(feature = "steam-frame"),
+            "Steam Frame requests gaze for its runtime-selected foveation profile"
         );
     }
 
