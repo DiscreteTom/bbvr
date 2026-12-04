@@ -35,14 +35,9 @@ fn clearing_the_save_requires_a_confirmation_and_keeps_settings() {
     app.world.resource_mut::<Settings>().0 = options;
     app.world
         .insert_resource(crate::game::components::Game(crate::sim::Sim::new(1)));
-    app.world
-        .resource_mut::<crate::game::components::Game>()
-        .0
-        .devices = crate::sim::EnabledDevices::NONE;
     {
         let mut meta = app.world.resource_mut::<Meta>();
         meta.profile.best_score = 900;
-        meta.profile.arcade_finishes = 2;
         meta.profile.tutorial_completed = true;
         meta.profile.options = options;
     }
@@ -66,18 +61,9 @@ fn clearing_the_save_requires_a_confirmation_and_keeps_settings() {
 
     let meta = app.world.resource::<Meta>();
     assert_eq!(meta.profile.best_score, 0);
-    assert_eq!(meta.profile.arcade_finishes, 0);
     assert!(!meta.profile.tutorial_completed);
     assert_eq!(meta.profile.selected_ball, crate::sim::BallType::Standard);
     assert_eq!(meta.profile.options, options);
-    assert_eq!(
-        app.world
-            .resource::<crate::game::components::Game>()
-            .0
-            .devices,
-        crate::sim::EnabledDevices::ALL,
-        "clearing progress cannot remove default device content"
-    );
     assert_eq!(label_of(&app.world, clear.label), "CLEAR SAVE");
     assert_eq!(
         app.world
@@ -103,7 +89,6 @@ fn resetting_settings_requires_a_confirmation_and_keeps_progress_and_language() 
     {
         let mut meta = app.world.resource_mut::<Meta>();
         meta.profile.best_score = 900;
-        meta.profile.arcade_finishes = 2;
         meta.profile.options = options;
     }
     open(&mut app.world);
@@ -126,7 +111,6 @@ fn resetting_settings_requires_a_confirmation_and_keeps_progress_and_language() 
     assert_eq!(app.world.resource::<Settings>().0, expected);
     assert_eq!(app.world.resource::<Meta>().profile.options, expected);
     assert_eq!(app.world.resource::<Meta>().profile.best_score, 900);
-    assert_eq!(app.world.resource::<Meta>().profile.arcade_finishes, 2);
     assert_eq!(
         app.world
             .get::<ProgressBar>(level_controls(&app, Level::Haptics).progress)

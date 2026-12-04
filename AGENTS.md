@@ -30,7 +30,10 @@ When a change is finished, package the APK with `draclyn build --preset pico --r
 
 ```sh
 draclyn build --preset pico --release
-adb install -r target/xr-apk/com.discretetom.bbvr.apk
+$apk = Get-ChildItem 'target/draclyn/dist/*/pico/release/android-arm64-v8a/com.discretetom.bbvr.apk' |
+    Sort-Object LastWriteTime |
+    Select-Object -Last 1
+adb install -r $apk.FullName
 ```
 
 The APK only needs repackaging when the build could have changed; a change to the docs alone needs no rebuild. Report the APK path and whether it was installed.

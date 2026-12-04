@@ -3,7 +3,7 @@ use crate::game::fade::Fade;
 use crate::game::i18n;
 use crate::sim::{Block, Entry};
 use draclyn::ecs::prelude::QueryState;
-use draclyn::{AudioStreamPlayer, UiNode, UiText, Visibility};
+use draclyn::{AudioStreamPlayer, UiNode, UiText, Vec3, Visibility};
 
 fn app() -> draclyn::App {
     let mut app = draclyn::App::new_frame_loop();
@@ -330,6 +330,13 @@ fn passing_the_last_lesson_shows_the_completion_hud_and_returns_to_title() {
 
     on_events(
         &mut app.world,
+        &[Event::Scrambled {
+            pos: Vec3::ZERO,
+            spawned_at: None,
+        }],
+    );
+    on_events(
+        &mut app.world,
         &[Event::RoundEnded {
             round: 1,
             dealt_damage: true,
@@ -355,6 +362,39 @@ fn passing_the_last_lesson_shows_the_completion_hud_and_returns_to_title() {
         flow::get(&app.world),
         Run::ReturningToTitle,
         "the final HUD hands the finished tutorial back to the title"
+    );
+}
+
+#[test]
+fn the_last_lesson_fails_when_the_scrambler_was_not_reached() {
+    let mut app = app();
+    install_stage(&mut app.world, TutorialStage::Scrambler);
+    {
+        let mut tutorial = app.world.resource_mut::<Tutorial>();
+        tutorial.active = true;
+        tutorial.stage = TutorialStage::Scrambler;
+        tutorial.phase = Phase::Playing;
+    }
+
+    on_events(
+        &mut app.world,
+        &[Event::RoundEnded {
+            round: 1,
+            dealt_damage: true,
+        }],
+    );
+
+    assert_eq!(
+        app.world.resource::<Tutorial>().phase,
+        Phase::Failure,
+        "a round that missed the scrambler must retry the lesson"
+    );
+    assert!(
+        !app.world
+            .resource::<crate::game::meta::Meta>()
+            .profile
+            .tutorial_completed,
+        "missing the scrambler must not complete the tutorial"
     );
 }
 

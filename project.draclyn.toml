@@ -4,8 +4,12 @@ format = 1
 title = "BBVR"
 assets_dir = "assets"
 generated_assets_dir = "src/assets"
+public_dir = "public"
 icon = "icon.png"
 default_preset = "windows"
+# XR + physics3d + editor exceeds the Windows PE export-table limit as one Rust
+# dylib, so the lighter editor profile links the engine statically instead.
+editor_dylib = false
 
 [presets.windows]
 kind = "desktop"

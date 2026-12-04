@@ -17,6 +17,8 @@ pub fn drive_world(world: &mut World) {
         .get_resource::<draclyn::Time>()
         .map(|time| time.delta_secs)
         .unwrap_or(0.0);
+    #[cfg(feature = "steam-runtime")]
+    super::steam_leaderboard::poll(world);
 
     // The window is a monoscopic mirror of the headset's left eye. Keep its
     // preview FOV fixed while following that eye's tracked 6DoF pose.
@@ -68,9 +70,9 @@ pub fn drive_world(world: &mut World) {
     // The menu first: it owns the button that pauses, and it takes the pointer
     // for the frame when a screen of its own is opened.
     super::menu::toggle(world);
-    super::block_ui::update(world, dt);
+    super::block_ui::update_after_handover(world, dt, took_gun);
     super::gallery::update(world);
-    super::menu::update(world);
+    super::menu::update_after_handover(world, took_gun);
     super::highlight::update(world, dt);
     // The menu's ball and the run's balls both move before the frame is drawn.
     // Pause freezes their paths as well as their bodies; the menu's own shot
@@ -357,6 +359,10 @@ fn note_mode_progress(world: &mut World) {
     };
     if changed {
         super::meta::flush(world);
+    }
+    #[cfg(feature = "steam-runtime")]
+    if let Some(achievement) = super::steam_achievements::for_round(mode, reached) {
+        super::steam_achievements::unlock(world, achievement);
     }
     if !newly.is_empty() {
         super::notice::announce_unlocks(world, &newly);

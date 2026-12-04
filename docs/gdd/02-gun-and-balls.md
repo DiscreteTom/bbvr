@@ -18,6 +18,10 @@
 - The other hand's trigger takes the gun. That pull is spent on the handover and
   does not fire; the next pull from the hand now holding the gun does. There is
   no separate hand-swap button.
+- Handover works in every phase. On the title, pause, settings and every other
+  menu screen, the empty hand's trigger still takes the gun; that pull is spent
+  on the handover and does not select or confirm anything. The next pull from
+  the new gun hand operates the interface.
 - The hand not holding the gun carries one small pale cube at its controller's
   grip pose, so its position stays legible beside the gun. The cube is a visual
   marker with no collider and cannot be hit by a ball, laser or menu ray.

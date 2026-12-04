@@ -174,3 +174,40 @@ fn back_closes_the_leaderboard() {
 
     assert!(!is_open(&app.world), "the board is gone");
 }
+
+#[cfg(feature = "steam-runtime")]
+#[test]
+fn steam_builds_add_a_second_column_for_the_global_board() {
+    let mut app = leaderboard_app(vec![4137]);
+
+    open(&mut app.world);
+
+    let worn = panel_text(&mut app.world);
+    for key in [
+        Key::LeaderboardNoteSteam,
+        Key::LeaderboardLocalHeading,
+        Key::LeaderboardSteamHeading,
+        Key::LeaderboardSteamUnavailable,
+    ] {
+        let text = key.tr(Language::En);
+        assert!(
+            worn.iter().any(|worn| worn == &text),
+            "the Steam build shows {text}: {worn:?}"
+        );
+    }
+}
+
+#[cfg(feature = "steam-runtime")]
+#[test]
+fn a_long_steam_name_is_shortened_to_fit_the_right_column() {
+    let entry = crate::game::steam_leaderboard::Entry {
+        rank: 7,
+        name: "A very long Steam persona name that cannot fit".to_string(),
+        score: 12_345,
+    };
+
+    let line = steam_line(&entry);
+
+    assert!(line.starts_with("7.  A very long Steam person…"), "{line}");
+    assert!(line.ends_with("12345"), "{line}");
+}

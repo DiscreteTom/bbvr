@@ -31,6 +31,8 @@ pub struct Tutorial {
     stage: TutorialStage,
     installed: Option<TutorialStage>,
     phase: Phase,
+    /// Whether this lesson reached its own scrambler.
+    scrambler_triggered: bool,
     root: Option<Entity>,
     shown_for: f32,
 }
@@ -42,6 +44,7 @@ impl Default for Tutorial {
             stage: TutorialStage::BreakBlock,
             installed: None,
             phase: Phase::Instruction,
+            scrambler_triggered: false,
             root: None,
             shown_for: 0.0,
         }
@@ -96,6 +99,7 @@ pub(crate) fn begin(world: &mut World, stage: TutorialStage) {
         stage,
         installed: Some(stage),
         phase: Phase::Instruction,
+        scrambler_triggered: false,
         root: None,
         shown_for: 0.0,
     };
@@ -166,7 +170,23 @@ pub(crate) fn on_events(world: &mut World, events: &[Event]) {
     else {
         return;
     };
-    if !active || phase != Phase::Playing {
+    if !active {
+        return;
+    }
+    if phase == Phase::Playing
+        && events.iter().any(|event| {
+            matches!(
+                event,
+                Event::Scrambled {
+                    spawned_at: None,
+                    ..
+                }
+            )
+        })
+    {
+        world.resource_mut::<Tutorial>().scrambler_triggered = true;
+    }
+    if phase != Phase::Playing {
         return;
     }
     if !events
@@ -183,7 +203,7 @@ pub(crate) fn on_events(world: &mut World, events: &[Event]) {
             // block the extra ball is for.
             world.resource_mut::<Tutorial>().phase = Phase::WaitingForPickup;
         }
-        TutorialStage::Scrambler => {
+        TutorialStage::Scrambler if world.resource::<Tutorial>().scrambler_triggered => {
             complete_tutorial(world);
             super::audio::play_tutorial_success(world);
             show_complete(world);
@@ -209,6 +229,8 @@ fn complete_tutorial(world: &mut World) {
         super::meta::flush(world);
         log::info!("tutorial complete: {newly:?} unlocked");
     }
+    #[cfg(feature = "steam-runtime")]
+    super::steam_achievements::unlock(world, super::steam_achievements::Achievement::Tutorial);
 }
 
 /// Advance instructions, pickup flights and the final return on every frame.
@@ -310,7 +332,7 @@ fn passed(world: &World, stage: TutorialStage) -> bool {
         | TutorialStage::ExtraBallBlock
         | TutorialStage::Bounce
         | TutorialStage::Laser => sim.field.count_blocks() == 0,
-        TutorialStage::Scrambler => true,
+        TutorialStage::Scrambler => false,
     }
 }
 
@@ -327,6 +349,7 @@ fn show_next(world: &mut World, stage: TutorialStage) {
     if let Some(mut tutorial) = world.get_resource_mut::<Tutorial>() {
         tutorial.stage = next;
         tutorial.phase = Phase::Instruction;
+        tutorial.scrambler_triggered = false;
         tutorial.root = None;
     }
     flow::set(world, Run::Briefing);

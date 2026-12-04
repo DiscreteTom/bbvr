@@ -7,10 +7,9 @@
 //! run has made so far.
 //!
 //! The format is the profile's own: `key=value` lines, one per thing, that a
-//! person can read and an older build can walk past. Text that does not name
-//! the format's version is not a save at all — an empty file, or one a hand has
-//! broken — so there is nothing to continue rather than a run that cannot be
-//! trusted.
+//! person can read. Text that does not name this build's format version and mode
+//! is not a save at all — an empty file, or one a hand has broken — so there is
+//! nothing to continue rather than a run that cannot be trusted.
 //!
 //! What is *not* here is the player: where they were holding the container,
 //! where the gun was, and how the container was turned. A save is a round about
@@ -22,9 +21,6 @@ use super::grid::{cell_of, in_bounds, Block, Entry};
 use super::rng::Rng;
 use super::tuning::{BLOCK_HP_MAX, MAGAZINE_MAX, MAGAZINE_START};
 use super::{GameMode, Sim, State};
-
-/// The key an arcade run in progress was stored under by builds before modes.
-pub const LEGACY_RUN_KEY: &str = "run.txt";
 
 /// The save file for one mode. Each mode has its own slot.
 pub const fn run_key(mode: GameMode) -> &'static str {
@@ -127,7 +123,7 @@ impl RunSave {
     }
 
     /// Read a save back, or `None` when the text is not one: no version line,
-    /// or a version this build does not write.
+    /// another version, or no mode.
     ///
     /// A line that makes no sense is dropped rather than thrown at the player:
     /// a save with a broken line in it still opens, a cell short of what it
@@ -135,6 +131,7 @@ impl RunSave {
     pub fn from_text(text: &str) -> Option<Self> {
         let mut save = Self::opening();
         let mut version = None;
+        let mut mode = None;
         for line in text.lines() {
             let Some((key, value)) = line.split_once('=') else {
                 continue;
@@ -142,7 +139,7 @@ impl RunSave {
             let value = value.trim();
             match key.trim() {
                 "run" => version = value.parse().ok(),
-                "mode" => save.mode = GameMode::from_name(value).unwrap_or(save.mode),
+                "mode" => mode = GameMode::from_name(value),
                 "round" => save.round = value.parse().unwrap_or(save.round),
                 "score" => save.score = value.parse().unwrap_or(save.score),
                 "blocks_smashed" => {
@@ -182,8 +179,11 @@ impl RunSave {
                 _ => {}
             }
         }
-        // Versions 1 and 2 predate the golden mystery device.
-        matches!(version, Some(1 | 2 | RUN_VERSION)).then_some(save)
+        if !matches!(version, Some(RUN_VERSION)) {
+            return None;
+        }
+        save.mode = mode?;
+        Some(save)
     }
 }
 
@@ -302,6 +302,10 @@ impl Sim {
 mod tests {
     use super::*;
 
+    fn current_save(body: &str) -> String {
+        format!("run={RUN_VERSION}\nmode=arcade\n{body}")
+    }
+
     /// A run a few rounds in, with blocks of different vintages and all three
     /// devices standing in its container.
     fn run_in_progress() -> Sim {
@@ -383,7 +387,19 @@ mod tests {
             "a file that names no version is not a save"
         );
         assert!(
-            RunSave::from_text("run=4\nround=3\n").is_none(),
+            RunSave::from_text("run=1\nmode=arcade\nround=3\n").is_none(),
+            "an older version is not migrated"
+        );
+        assert!(
+            RunSave::from_text("run=2\nmode=arcade\nround=3\n").is_none(),
+            "no historical version is accepted"
+        );
+        assert!(
+            RunSave::from_text(&format!("run={RUN_VERSION}\nround=3\n")).is_none(),
+            "a current save must name its mode"
+        );
+        assert!(
+            RunSave::from_text("run=4\nmode=arcade\nround=3\n").is_none(),
             "and neither is one from a version this build does not write"
         );
     }
@@ -403,22 +419,14 @@ mod tests {
     }
 
     #[test]
-    fn a_pre_mode_save_opens_as_an_arcade_run() {
-        let save = RunSave::from_text("run=1\nround=4\nscore=500\n").expect("the save opens");
-        assert_eq!(save.mode, GameMode::Arcade);
-        assert_eq!(
-            Sim::restore(&save, BallType::Standard).mode,
-            GameMode::Arcade
-        );
-    }
-
-    #[test]
     fn a_broken_line_is_dropped_rather_than_taking_the_run_with_it() {
-        let text = "run=1\nround=4\nscore=banana\nmagazine=3\n\
-                    block=4,4,4,9\nblock=4,4,4,zero\nblock=99,0,0,4\nblock=1,2,3,0\n\
-                    device=6,6,6,pickup\ndevice=7,7,7,teleporter\ndevice=8,8,8,laser,0\n\
-                    device=9,9,9,laser,3\ndevice=10,10,10,golden\nwhat even is this\n";
-        let save = RunSave::from_text(text).expect("the save still opens");
+        let text = current_save(
+            "round=4\nscore=banana\nmagazine=3\n\
+             block=4,4,4,9\nblock=4,4,4,zero\nblock=99,0,0,4\nblock=1,2,3,0\n\
+             device=6,6,6,pickup\ndevice=7,7,7,teleporter\ndevice=8,8,8,laser,0\n\
+             device=9,9,9,laser,3\ndevice=10,10,10,golden\nwhat even is this\n",
+        );
+        let save = RunSave::from_text(&text).expect("the save still opens");
 
         assert_eq!(save.round, 4);
         assert_eq!(save.score, 0, "a number that cannot be read is left alone");
@@ -449,7 +457,8 @@ mod tests {
     /// with the one ball a run can always fire.
     #[test]
     fn a_run_comes_back_with_a_ball_however_the_magazine_was_saved() {
-        let save = RunSave::from_text("run=1\nround=2\nmagazine=0\n").expect("the save opens");
+        let save =
+            RunSave::from_text(&current_save("round=2\nmagazine=0\n")).expect("the save opens");
         let restored = Sim::restore(&save, BallType::Standard);
         assert_eq!(restored.magazine, MAGAZINE_START);
         assert_eq!(restored.state, State::Ready);
@@ -457,7 +466,7 @@ mod tests {
 
     #[test]
     fn a_save_cannot_lift_the_magazine_or_a_block_past_their_maxima() {
-        let save = RunSave::from_text("run=1\nround=2\nmagazine=200\nblock=4,4,4,200\n")
+        let save = RunSave::from_text(&current_save("round=2\nmagazine=200\nblock=4,4,4,200\n"))
             .expect("the save opens");
         assert_eq!(
             save.cells[0].1.block().map(|block| block.hp),

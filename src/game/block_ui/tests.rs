@@ -1,5 +1,5 @@
 use super::*;
-use crate::game::components::{Aim, Game};
+use crate::game::components::{Aim, Game, PreferredHand};
 use crate::game::controller_map::XrActions;
 use crate::game::i18n::Key;
 use crate::game::tuning::block_size;
@@ -133,6 +133,43 @@ fn the_trigger_fires_one_ball_and_a_hit_selects_the_control() {
 
     update(&mut world, MENU_RETURN_SECS + 0.01);
     assert!(!shot_in_flight(&world), "the ball comes home after the hit");
+}
+
+#[test]
+fn taking_the_gun_does_not_fire_the_helper_screen_ball() {
+    let mut world = World::new();
+    let root = world.spawn(Transform::default()).id();
+    open(&mut world, root);
+    world.insert_resource(Aim::default());
+    world.insert_resource(CubePose {
+        translation: Vec3::ZERO,
+        rotation: Quat::IDENTITY,
+        home: Vec3::ZERO,
+        grab: None,
+    });
+    world.insert_resource(PreferredHand::default());
+    world.insert_resource(XrActions::default());
+
+    let mut input = XrControllerInput::default();
+    input.trigger = 1.0;
+    let mut frame = XrFrame::default();
+    frame
+        .controller_input
+        .insert(XrTracker::Hand(XrHand::Left), input);
+    let mut runtime = XrRuntime::default();
+    runtime.state = XrSessionState::Focused;
+    runtime.frame = Some(frame);
+    world.insert_resource(runtime);
+
+    let took_gun = crate::game::aim::take_gun(&mut world);
+    update_after_handover(&mut world, 0.01, took_gun);
+
+    assert!(took_gun, "the helper screen can hand the gun over");
+    assert_eq!(world.resource::<PreferredHand>().0, XrHand::Left);
+    assert!(
+        !shot_in_flight(&world),
+        "the handover pull does not also fire at a helper control"
+    );
 }
 
 #[test]

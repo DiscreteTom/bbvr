@@ -5,10 +5,10 @@ use draclyn::ecs::prelude::{Resource, World};
 use draclyn::Fs;
 
 use crate::sim::profile::PROFILE_KEY;
-use crate::sim::save::{run_key, RunSave, LEGACY_RUN_KEY};
+use crate::sim::save::{run_key, RunSave};
 use crate::sim::{GameMode, Profile};
 
-use super::locale;
+use super::{cloud, locale};
 
 /// The save: the profile that outlives every run, and the run itself, if there
 /// is one to pick back up.
@@ -76,12 +76,16 @@ pub fn save(world: &World, profile: &Profile) {
         log::warn!("could not create the user data directory: {err}");
         return;
     }
-    match fs.write_user(PROFILE_KEY, profile.to_text()) {
-        Ok(()) => log::debug!(
-            "profile saved: best score {}, best round {} damage",
-            profile.best_score,
-            profile.best_round_damage
-        ),
+    let text = profile.to_text();
+    match fs.write_user(PROFILE_KEY, &text) {
+        Ok(()) => {
+            cloud::store(world, PROFILE_KEY, text.as_bytes());
+            log::debug!(
+                "profile saved: best score {}, best round {} damage",
+                profile.best_score,
+                profile.best_round_damage
+            );
+        }
         Err(err) => log::warn!("could not save the profile: {err}"),
     }
 }
@@ -124,15 +128,7 @@ pub fn clear_progress(world: &mut World) {
 
 /// Read both mode saves once, when the game is built.
 pub fn load_runs(world: &World) -> [Option<RunSave>; 2] {
-    std::array::from_fn(|index| {
-        let mode = GameMode::ALL[index];
-        load_run(world, mode).or_else(|| {
-            // Builds before mode selection kept exactly one arcade save.
-            (mode == GameMode::Arcade)
-                .then(|| load_key(world, mode, LEGACY_RUN_KEY))
-                .flatten()
-        })
-    })
+    GameMode::ALL.map(|mode| load_run(world, mode))
 }
 
 /// Read one mode's saved run.
@@ -214,25 +210,26 @@ fn write_run(world: &World, mode: GameMode, run: Option<&RunSave>) {
     }
     match run {
         Some(run) => {
-            if let Err(err) = fs.write_user(run_key(mode), run.to_text()) {
-                log::warn!("could not save the run: {err}");
+            let text = run.to_text();
+            match fs.write_user(run_key(mode), &text) {
+                Ok(()) => cloud::store(world, run_key(mode), text.as_bytes()),
+                Err(err) => log::warn!("could not save the run: {err}"),
             }
         }
         // A save that is not there is already "nothing to continue", so a file
         // that has to go and is not there is not an error.
-        None => match std::fs::remove_file(fs.user(run_key(mode))) {
-            Ok(()) => {}
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
-            Err(err) => log::warn!("could not take the saved run down: {err}"),
-        },
-    }
-    // Once arcade has its own slot, the pre-mode file must not come back as a
-    // second, stale save on the next launch.
-    if mode == GameMode::Arcade {
-        match std::fs::remove_file(fs.user(LEGACY_RUN_KEY)) {
-            Ok(()) => {}
-            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
-            Err(err) => log::warn!("could not remove the legacy run save: {err}"),
+        None => {
+            let removed = match std::fs::remove_file(fs.user(run_key(mode))) {
+                Ok(()) => true,
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => true,
+                Err(err) => {
+                    log::warn!("could not take the saved run down: {err}");
+                    false
+                }
+            };
+            if removed {
+                cloud::remove(world, run_key(mode));
+            }
         }
     }
 }
@@ -356,38 +353,6 @@ mod tests {
     }
 
     #[test]
-    fn a_pre_mode_save_is_read_as_arcade_and_migrates_on_the_next_write() {
-        let (mut world, user) = world_with_data_dir("legacy-run");
-        std::fs::create_dir_all(&user).unwrap();
-        std::fs::write(
-            user.join(LEGACY_RUN_KEY),
-            "run=1\nround=4\nscore=500\nmagazine=2\n",
-        )
-        .unwrap();
-        world.insert_resource(Meta::default());
-
-        let loaded = load_runs(&world);
-        assert_eq!(
-            loaded[GameMode::Arcade.index()]
-                .as_ref()
-                .map(|save| save.score),
-            Some(500)
-        );
-        assert!(loaded[GameMode::Endless.index()].is_none());
-
-        let mut sim = Sim::new(9);
-        sim.score = 700;
-        store_run(&mut world, sim.save());
-
-        assert!(user.join(run_key(GameMode::Arcade)).exists());
-        assert!(
-            !user.join(LEGACY_RUN_KEY).exists(),
-            "the legacy file cannot return as a stale save"
-        );
-        std::fs::remove_dir_all(user.parent().unwrap()).ok();
-    }
-
-    #[test]
     fn a_run_that_is_over_leaves_no_save_behind() {
         let (mut world, user) = world_with_data_dir("discard");
         world.insert_resource(Meta::default());
@@ -457,7 +422,6 @@ mod tests {
 
         let meta = world.resource::<Meta>();
         assert_eq!(meta.profile.best_score, 0);
-        assert_eq!(meta.profile.arcade_finishes, 0);
         assert!(!meta.profile.tutorial_completed);
         assert_eq!(meta.profile.options.music, 0.3);
         assert_eq!(meta.profile.options.language, Language::Zh);

@@ -365,7 +365,7 @@ Every block is the same material: what a block is, is its hit points.
 | Fire | The gun hand's trigger, and nothing else: the face buttons are the game's other verbs |
 | A helper screen's control | Every button on the gallery, the leaderboard, the settings, the credits, the pause menu and the summary is a 1-HP cube. The gun fires the same single equipped-ball model as the title; the first cube it crosses activates that control |
 | The gun's hand | The right hand at the start of a run |
-| Take the gun | The empty hand's trigger. The pull that takes it does not fire; the next pull from the new holding hand does. There is no dedicated swap button |
+| Take the gun | The empty hand's trigger in every phase, including menus. The pull that takes it does not fire or activate a menu control; the next pull from the new holding hand does. There is no dedicated swap button |
 | Empty-hand marker | One 4.5 cm pale-blue cube at the grip pose of the hand not holding the gun. It changes hands with the gun, hides when that controller is untracked, and has no collider |
 | Swap the view | Tapping `A`, `B`, `X` or `Y` on a controller. It works in every phase: a run, the title and its screens, the pause menu and the end-of-run summary. Face buttons only switch the view; the trigger alone confirms a panel control. VR is the app's own view, and AR passthrough shows the physical environment through it; a device that cannot composite the two refuses the swap and keeps the view it had |
 | Hold to call the volley home | Holding `A`, `B`, `X` or `Y` for 0.60 s. Every ball still out, and every ball the magazine has not fired, goes home at once, and the round is over when the last one is caught and every block-hit score cube has reached the run panel. Releasing a press that recalled the volley does not also swap the view |
@@ -494,7 +494,8 @@ hidden, leaving the pause menu's two choices as the interface.
 ## The save
 
 One run per mode, written down at the end of every round and taken down when an
-arcade run ends. The slots are machine-local and independent.
+arcade run ends. The slots are independent. Steam builds mirror the profile and
+both slots through Steam Cloud; Pico and Quest keep them local.
 
 | Constant | Value |
 | --- | --- |
@@ -503,23 +504,43 @@ arcade run ends. The slots are machine-local and independent.
 | What a save is | A round about to start: nothing is in flight, and the window is chosen again when the next shot is fired |
 | When it is taken down | The moment an arcade run ends: a full container leaves nothing to continue in that slot. The endless save remains |
 | What it is not | Not the player: where the container was held, how it was turned and where the gun was are not in it, so a run picked back up opens with the container in front of the player |
-| Where it lives | The user data directory, beside the profile: `run-arcade.txt` and `run-endless.txt`. A pre-mode `run.txt` is read as an arcade save |
+| Where it lives | The user data directory, beside the profile: `run-arcade.txt` and `run-endless.txt` |
+| Steam Cloud | `profile.txt` and both mode slots use the same names in Steam Remote Storage on Windows and Linux. Launch keeps the newer copy per file, uploads local-only saves, downloads cloud-only saves, and compares contents when timestamps tie. Every later save or deletion is mirrored |
 | Text that is not a save | Turned away rather than half-read: *continue* offers nothing rather than a run that cannot be trusted |
 
 ## The leaderboard
 
-The machine's own board: the best runs finished on this headset, no network
-behind it. It is the run's score history, kept with the profile, so it survives
-an app restart. Both places that show it read the same list.
+The panel has two sources. The left column is the player's own board: the best
+runs they have finished, kept with the profile, so it survives an app restart
+and follows the same Steam Cloud sync as settings and runs. Steam builds put the
+global `BBVR_ArcadeScore` top ten beside it. The end-of-run summary continues to
+show the local list.
 
 | Constant | Value |
 | --- | --- |
 | Entries kept | The best 10 finished-run scores, high to low. A run that does not reach the top 10 is not kept |
 | What a line is | One run's total score, out of the design's scoring (see [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)). It is not the round count or the single-round damage |
 | Held | In the profile, saved with the settings: the scores are the game's own record, not a leaderboard the player edits |
-| The panel | Opened from the arcade action screen's *leaderboard* cube, on the same 1600 × 900 canvas as the settings, holding the menu's place in the world. The scores occupy a 680-pixel column at the left edge; rank 1 wears the readout's accent colour and the rest are plain. A compact *back* cube sits in the bottom-right corner |
+| The panel | Opened from the arcade action screen's *leaderboard* cube, on the same 1600 × 900 canvas as the settings, holding the menu's place in the world. The local scores occupy a 680-pixel column at the left edge. Steam builds add a matching Steam global column at x = 850; rank 1 in each column wears the readout's accent colour and the rest are plain. A compact *back* cube sits in the bottom-right corner |
 | The summary | The end-of-run panel's right column: the same list beside the run's numbers, banked before the panel is drawn so the run reads against the ones before it |
 | Empty | A board with no finished runs says so rather than showing a blank column |
+| Steam global | Steam builds show the top ten entries from `BBVR_ArcadeScore`, sorted descending, with rank, Steam persona name and score. Finished arcade scores upload with keep-best semantics. Loading, empty and unavailable states are written in the same right column |
+
+## Steam achievements
+
+Steam achievements unlock immediately when their milestone event happens during
+play. Loading a profile does not retroactively grant any achievement.
+
+| Steam API name | Current condition |
+| --- | --- |
+| `tutorial` | Complete the final tutorial lesson |
+| `bb` | Break the last block in the title's `BBVR` |
+| `50` | Reach round 50 in arcade mode |
+| `99` | Reach round 99 in endless mode |
+| `draclyn` | Unlock the Draclyn ball with the credits' three strikes |
+
+Clearing local progress does not revoke a Steam achievement. Pico and Quest do
+not call the achievement API.
 
 ## Player options
 

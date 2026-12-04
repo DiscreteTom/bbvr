@@ -67,12 +67,7 @@ impl RenderScale {
     }
 
     pub fn parse(text: &str) -> Option<Self> {
-        let percent = match text {
-            // 125% was the old default. Keep a profile from that build on the
-            // nearest current tier rather than resetting it to the default.
-            "125" => 120,
-            other => other.parse::<u16>().ok()?,
-        };
+        let percent = text.parse::<u16>().ok()?;
         Self::ALL
             .into_iter()
             .find(|scale| scale.percent() == percent)
@@ -184,8 +179,7 @@ impl Options {
         )
     }
 
-    /// Read one saved line into these options. Unknown values are left alone,
-    /// so a save from an older build still loads.
+    /// Read one saved line into these options. Unknown values are left alone.
     pub fn read(&mut self, key: &str, value: &str) {
         match key {
             "haptics" => self.haptics = level(value).unwrap_or(self.haptics),
@@ -205,15 +199,9 @@ impl Options {
 
 /// One saved level, clamped to `0.0`..=`1.0`.
 ///
-/// A save from before the levels were sliders has `on` / `off` here: those are
-/// read as full and silent, so a player who turned a thing off keeps it off.
-/// Anything else that is not a number leaves the option where it was.
+/// A value that is not a number leaves the option where it was.
 fn level(text: &str) -> Option<f32> {
-    match text {
-        "on" => Some(1.0),
-        "off" => Some(0.0),
-        _ => text.parse::<f32>().ok().map(|value| value.clamp(0.0, 1.0)),
-    }
+    text.parse::<f32>().ok().map(|value| value.clamp(0.0, 1.0))
 }
 
 #[cfg(test)]
@@ -249,8 +237,8 @@ mod tests {
         assert_eq!(restored, options);
     }
 
-    /// A key the game no longer has — an older save's `laser_sweep`, say — is
-    /// left alone rather than read into something else.
+    /// A key the game does not have is left alone rather than read into
+    /// something else.
     #[test]
     fn an_unknown_value_leaves_the_option_where_it_was() {
         let mut options = Options::default();
@@ -278,10 +266,14 @@ mod tests {
     }
 
     #[test]
-    fn the_old_125_percent_default_lands_on_120() {
+    fn removed_legacy_encodings_are_not_interpreted() {
         let mut options = Options::default();
         options.read("render_scale", "125");
+        options.read("haptics", "off");
+        options.read("music", "on");
         assert_eq!(options.render_scale, RenderScale::Pct120);
+        assert_eq!(options.haptics, 1.0);
+        assert_eq!(options.music, 1.0);
     }
 
     #[test]
@@ -305,17 +297,6 @@ mod tests {
             options.read("foveation", level.name());
             assert_eq!(options.foveation, level);
         }
-    }
-
-    /// The levels were switches before they were sliders, and a player who
-    /// turned one off should not have it come back on when the game updates.
-    #[test]
-    fn an_old_switch_reads_as_a_level() {
-        let mut options = Options::default();
-        options.read("haptics", "off");
-        options.read("music", "on");
-        assert_eq!(options.haptics, 0.0);
-        assert_eq!(options.music, 1.0);
     }
 
     #[test]

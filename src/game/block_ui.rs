@@ -160,6 +160,14 @@ pub fn set_control_hits(world: &mut World, button: Button, hits: u8, tile: &Spri
 
 /// Move the interface ball, select a cube, and fire when the trigger goes down.
 pub fn update(world: &mut World, dt: f32) {
+    update_after_handover(world, dt, false);
+}
+
+/// Update shootable controls after this frame's gun handover was resolved.
+///
+/// The empty hand's pull belongs to the handover, not to the ball that would
+/// otherwise hit a control.
+pub(crate) fn update_after_handover(world: &mut World, dt: f32, took_gun: bool) {
     if world.get_resource::<BlockUi>().is_none() {
         world.insert_resource(BlockUi::default());
     }
@@ -238,6 +246,9 @@ pub fn update(world: &mut World, dt: f32) {
         return;
     }
     if super::fade::switching(world) {
+        return;
+    }
+    if took_gun {
         return;
     }
     let Some((origin, direction)) = super::menu::aim_ray(world) else {

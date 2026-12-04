@@ -148,6 +148,12 @@ pub enum Key {
         rank: u32,
         score: u64,
     },
+    LeaderboardNoteSteam,
+    LeaderboardLocalHeading,
+    LeaderboardSteamHeading,
+    LeaderboardSteamEmpty,
+    LeaderboardSteamLoading,
+    LeaderboardSteamUnavailable,
 
     /// The settings panel, and every row in it.
     Settings,
@@ -692,6 +698,30 @@ impl I18nKey<Language> for Key {
                 En => Cow::Owned(format!("{rank}.    SCORE {score}")),
                 Zh => Cow::Owned(format!("{rank}.    得分 {score}")),
             },
+            Key::LeaderboardNoteSteam => match locale {
+                En => Cow::Borrowed("LOCAL BEST RUNS AND THE STEAM GLOBAL TOP 10"),
+                Zh => Cow::Borrowed("本机最佳成绩与 STEAM 全球前十"),
+            },
+            Key::LeaderboardLocalHeading => match locale {
+                En => Cow::Borrowed("LOCAL"),
+                Zh => Cow::Borrowed("本机"),
+            },
+            Key::LeaderboardSteamHeading => match locale {
+                En => Cow::Borrowed("STEAM GLOBAL"),
+                Zh => Cow::Borrowed("STEAM 全球"),
+            },
+            Key::LeaderboardSteamEmpty => match locale {
+                En => Cow::Borrowed("NO STEAM SCORES YET"),
+                Zh => Cow::Borrowed("STEAM 暂无成绩"),
+            },
+            Key::LeaderboardSteamLoading => match locale {
+                En => Cow::Borrowed("LOADING STEAM LEADERBOARD"),
+                Zh => Cow::Borrowed("正在加载 STEAM 排行榜"),
+            },
+            Key::LeaderboardSteamUnavailable => match locale {
+                En => Cow::Borrowed("STEAM LEADERBOARD UNAVAILABLE"),
+                Zh => Cow::Borrowed("STEAM 排行榜不可用"),
+            },
 
             Key::Settings => match locale {
                 En => Cow::Borrowed("SETTINGS"),
@@ -796,7 +826,7 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 111] = [
+    const ALL: [Key; 117] = [
         Key::Controls,
         Key::ContainerFill,
         Key::Readout { round: 3, secs: 83 },
@@ -900,6 +930,12 @@ mod tests {
             rank: 1,
             score: 2400,
         },
+        Key::LeaderboardNoteSteam,
+        Key::LeaderboardLocalHeading,
+        Key::LeaderboardSteamHeading,
+        Key::LeaderboardSteamEmpty,
+        Key::LeaderboardSteamLoading,
+        Key::LeaderboardSteamUnavailable,
         Key::Settings,
         Key::HapticsRow,
         Key::MusicRow,

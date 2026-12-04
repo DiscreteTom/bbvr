@@ -201,6 +201,8 @@ fn strike_engine(
         super::meta::flush(world);
         super::notice::announce_unlocks(world, &newly);
     }
+    #[cfg(feature = "steam-runtime")]
+    super::steam_achievements::unlock(world, super::steam_achievements::Achievement::Draclyn);
 }
 
 /// Put the open credits back in front of the player.

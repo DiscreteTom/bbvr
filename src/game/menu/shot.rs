@@ -58,7 +58,16 @@ impl MenuShot {
 }
 
 /// Fire the one ball when the gun's trigger goes down.
-pub(super) fn fire(world: &mut World, _root: Entity, origin: Vec3, direction: Vec3) {
+pub(super) fn fire(
+    world: &mut World,
+    _root: Entity,
+    origin: Vec3,
+    direction: Vec3,
+    took_gun: bool,
+) {
+    if took_gun {
+        return;
+    }
     let hand = super::super::aim::preferred_hand(world);
     let trigger = super::super::input::fire_pressed(world, hand);
     if !trigger {

@@ -1,7 +1,9 @@
 //! The floating-cube menu's options, shot selection and saved-run affordance.
 
 use super::*;
-use crate::game::components::{ContainerMotion, CubePose, Game, PanelRoot, RigRefs, Views};
+use crate::game::components::{
+    ContainerMotion, CubePose, Game, PanelRoot, PreferredHand, RigRefs, Views,
+};
 use crate::game::controller_map::XrActions;
 use crate::game::fade::{self, Fade};
 use crate::game::flow::get;
@@ -332,13 +334,11 @@ fn aim_at(app: &mut App, item: Item) {
     aim.armed = true;
 }
 
-fn press_trigger(app: &mut App) {
+fn press_trigger_on(app: &mut App, hand: XrHand) {
     let mut input = XrControllerInput::default();
     input.trigger = 1.0;
     let mut frame = XrFrame::default();
-    frame
-        .controller_input
-        .insert(XrTracker::Hand(XrHand::Right), input);
+    frame.controller_input.insert(XrTracker::Hand(hand), input);
     if let Some(mut runtime) = app.world.get_resource_mut::<XrRuntime>() {
         runtime.state = XrSessionState::Focused;
         runtime.frame = Some(frame);
@@ -348,6 +348,10 @@ fn press_trigger(app: &mut App) {
         runtime.frame = Some(frame);
         app.world.insert_resource(runtime);
     }
+}
+
+fn press_trigger(app: &mut App) {
+    press_trigger_on(app, XrHand::Right);
 }
 
 fn release_trigger(app: &mut App) {
@@ -1331,6 +1335,38 @@ fn the_trigger_fires_one_ball_and_a_hit_selects_the_option() {
     assert!(
         !app.world.resource::<MenuShot>().in_flight(),
         "and reaches the muzzle before another ball can be fired"
+    );
+}
+
+#[test]
+fn the_empty_hands_trigger_switches_hands_without_firing_the_menu() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    install_headset(&mut app);
+
+    press_trigger_on(&mut app, XrHand::Left);
+    let took_gun = crate::game::aim::take_gun(&mut app.world);
+    update_after_handover(&mut app.world, took_gun);
+
+    assert!(took_gun, "the empty hand takes the gun at the title");
+    assert_eq!(
+        app.world.resource::<PreferredHand>().0,
+        XrHand::Left,
+        "the menu hands the gun to the hand that pulled"
+    );
+    assert!(
+        !app.world.resource::<MenuShot>().in_flight(),
+        "the handover pull is not also a menu click"
+    );
+
+    release_trigger(&mut app);
+    press_trigger_on(&mut app, XrHand::Left);
+    let took_gun = crate::game::aim::take_gun(&mut app.world);
+    update_after_handover(&mut app.world, took_gun);
+    assert!(!took_gun);
+    assert!(
+        app.world.resource::<MenuShot>().in_flight(),
+        "the next pull from the new gun hand fires the menu ball"
     );
 }
 

@@ -89,7 +89,7 @@ fn the_opening_state_uses_the_saved_ball() {
     std::fs::create_dir_all(&user).unwrap();
     std::fs::write(
         user.join(crate::sim::profile::PROFILE_KEY),
-        "arcade_finishes=2\nselected_ball=DRIFT\n",
+        "arcade_summary_seen=1\nselected_ball=DRIFT\n",
     )
     .unwrap();
 

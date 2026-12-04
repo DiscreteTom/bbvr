@@ -73,13 +73,11 @@ pub fn other_hand(hand: XrHand) -> XrHand {
 ///
 /// Returns whether this frame's pull took the gun. The pull that takes it is
 /// only a handover: it does not also fire, so the next pull from the newly
-/// holding hand is the shot. A held hand's trigger is left for
-/// [`super::input::update_fire`], and a trigger outside a live run belongs to
-/// the interface instead.
+/// holding hand is the shot. This works in every phase, including menus: the
+/// interface must spend a handover pull on the handover rather than use it as a
+/// menu click. A held hand's trigger is left for [`super::input::update_fire`]
+/// or the interface's own ball.
 pub fn take_gun(world: &mut World) -> bool {
-    if !super::flow::playing(world) {
-        return false;
-    }
     let held = preferred_hand(world);
     // If both triggers arrive together, the gun already in hand keeps its shot
     // rather than yielding to the empty hand.
@@ -334,20 +332,20 @@ mod tests {
         assert_eq!(preferred_hand(&world), XrHand::Right);
     }
 
-    /// A trigger over a menu is the menu's click. It does not take the gun while
-    /// the run is not being played.
+    /// The empty hand's trigger takes the gun outside a live run too. The menu
+    /// spends that pull on the handover instead of also firing at an option.
     #[test]
-    fn a_menu_trigger_does_not_take_the_gun() {
+    fn a_menu_trigger_takes_the_gun() {
         let mut world = World::new();
         world.insert_resource(PreferredHand::default());
         world.insert_resource(XrActions::default());
         world.insert_resource(triggering(XrHand::Left));
 
-        assert!(!take_gun(&mut world));
+        assert!(take_gun(&mut world));
         assert_eq!(
             preferred_hand(&world),
-            XrHand::Right,
-            "the menu keeps the trigger for itself"
+            XrHand::Left,
+            "the menu can hand the gun to the other hand"
         );
     }
 

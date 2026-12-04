@@ -26,7 +26,6 @@ fn each_known_ball_waits_for_its_own_milestone() {
         Vec::<BallType>::new(),
         "a finished arcade run does not unlock the Drift until its results screen opens"
     );
-    assert_eq!(profile.arcade_finishes, 1);
     assert!(!profile.ball_unlocked(BallType::Drift));
     assert_eq!(
         profile.enter_arcade_summary(),
