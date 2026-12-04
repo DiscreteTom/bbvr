@@ -111,6 +111,7 @@ is the lowest demand a VR action game can have while still being about the body.
 | Seated | Fully supported: the cube is held, not reached for on a floor |
 | Vibration | A level from silent to full, picked in the settings panel and saved with the profile. A level of zero drops every pulse before it reaches a controller |
 | Render scale | 100%, 110%, 120%, 130%, 140% or 150% eye-buffer scale, picked in the settings panel and saved with the profile. The current choice's cube is green so it is readable at a glance. Higher values sharpen the image at a higher GPU cost; the default is 120%, and the change applies live |
+| Anti-aliasing | Pico and Steam Frame offer Off, MSAA 2x, MSAA 4x, MSAA 8x, FXAA, SMAA and TAA from Draclyn's scene renderer. The current choice's cube is green, the choice is saved with the profile, and a change applies live without restarting the OpenXR session; the default is Off |
 | Language | English or Chinese, picked in the settings panel and saved with the profile. A launch with no profile to read opens in the language the system itself is set to |
 | Clear save | A confirmed destructive action that resets progress and run saves while keeping the presentation options; a centred HUD says the save was cleared |
 | Reset settings | A confirmed action that restores the presentation defaults while keeping the chosen language and progress; a centred HUD says the settings were reset |

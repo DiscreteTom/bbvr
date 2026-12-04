@@ -117,6 +117,8 @@ pub fn build_game(app: &mut App) {
     let profile = meta::load(&app.world);
     #[cfg(feature = "steam-runtime")]
     steam_achievements::install(&mut app.world);
+    #[cfg(any(feature = "pico", feature = "steam-frame"))]
+    settings::apply_saved_antialiasing(&mut app.world, profile.options.anti_aliasing);
     if let Some(mut xr) = app.world.get_resource_mut::<draclyn::XrRuntime>() {
         let percent = profile.options.render_scale.percent();
         if let Err(error) = xr.set_render_scale_percent(percent) {

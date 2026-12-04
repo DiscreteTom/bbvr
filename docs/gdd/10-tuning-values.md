@@ -9,7 +9,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Eye-buffer scale | Player choice: 100%, 110%, 120%, 130%, 140% or 150% of the OpenXR runtime's recommended per-eye size. The default is 120%; on Pico 4 that renders at 1728 × 1901. A live change rebuilds the session's composition swapchain and XR render targets without restarting the OpenXR session |
 | Pico 4 performance evidence | At 72 Hz, the measured complex scene held 72 FPS at 100% with about 10.5–12.2 ms GPU frame time, 74–88% GPU use and 60°C. 125% produced 46–65 FPS at 14.8–17.5 ms; 140% produced 38–64 FPS at 15.5–20.5 ms; 150% produced 41–66 FPS at 15.3–24.5 ms. The setting therefore exposes sharpness as a player-controlled performance tradeoff |
 | Scale limit | The result is clamped independently on each axis to the runtime's `max_image_rect_width` / `max_image_rect_height` |
-| Anti-aliasing | Off. The extra eye-buffer resolution is the first sharpness improvement; scene MSAA remains `MsaaQuality::Off` |
+| Anti-aliasing | Off by default. The Pico and Steam Frame settings offer Draclyn's Off, MSAA 2x, MSAA 4x, MSAA 8x, FXAA, SMAA and TAA modes; a live change rebuilds the XR anti-aliasing targets and pipelines without recreating the OpenXR session |
 
 ## The cube
 
@@ -548,8 +548,8 @@ entry, and saved with the profile. None of them changes a rule.
 
 | Layout | Value |
 | --- | --- |
-| Panel distance and size | 1.45 m in front of the player, compared with the shared interface's 1.10 m. The settings canvas is 1600 × 1400 pixels over 1.6 × 1.4 m, so all six rows fit after the spacing increase. Closing the settings does not move the menu's remembered place |
-| Rows | The `SETTINGS` title occupies 60 pixels starting at y = 40. Five option rows start at y = 160, leaving a 60-pixel gap under the title, and step by 238 pixels: exactly 10 cm more than the previous 138-pixel spacing |
+| Panel distance and size | 1.45 m in front of the player, compared with the shared interface's 1.10 m. The settings canvas is 1600 × 1400 pixels over 1.6 × 1.4 m. Closing the settings does not move the menu's remembered place |
+| Rows | The `SETTINGS` title occupies 60 pixels starting at y = 40. Option rows start at y = 160, leaving a 60-pixel gap under the title. Quest retains five rows at 238-pixel steps; Pico and Steam Frame add the anti-aliasing row and compact six option rows to 190-pixel steps so the action row stays at y = 1250 |
 | Choices | Language and render-scale cubes are distributed across the control region from 520 to 1540 canvas pixels, with a 52-pixel gap between their slots |
 | Level controls | One row reads left cube, `-`, progress bar, `+`, right cube, all centred at the same height. The cubes are at 560 and 1440 canvas pixels; the signs are at 680 and 1320; the progress bar spans 760–1240 pixels at 28 pixels high. The cubes carry no text below them |
 | Level progress | The bar runs from 0% to 100% in ten-percent steps, uses the engine theme's default blue `(0.35, 0.55, 0.85, 0.90)` without a game override, and draws its exact percentage inside the bar |
@@ -561,11 +561,12 @@ entry, and saved with the profile. None of them changes a rule.
 | --- | --- |
 | Vibration | Minus and plus cubes step from silent to full in 10% increments, scaling every haptic pulse |
 | Render scale | Six cubes choose 100%, 110%, 120%, 130%, 140% or 150% of the runtime-recommended eye buffer. The active scale's cube is green; the other five are amber. The change is saved and applied live by rebuilding the XR swapchain; the default is 120% |
+| Anti-aliasing | Pico and Steam Frame: seven cubes choose Off, MSAA 2x, MSAA 4x, MSAA 8x, FXAA, SMAA or TAA. The active cube is green and the others amber. The choice is saved in the shared profile and applied live to Draclyn's XR renderer; the default is Off |
 | Music | Minus and plus cubes step from silent to the music's own −10 dB in 10% increments |
 | Effects | Minus and plus cubes step from silent to the level the effects were mixed at in 10% increments |
 | Language | English or Chinese (中文), each in its own name; saved as `en` / `zh`. The default is the system's own: a first launch with no profile opens in the system's language — Chinese on a system set to Chinese, English on any other |
 | Clear save | Resets scores, the leaderboard, unlocks, loadout and both mode saves. It leaves every player option, including language, unchanged |
-| Reset settings | Restores vibration, music and effects to 100%, and render scale to 120%. It keeps the chosen language and all game progress |
+| Reset settings | Restores vibration, music and effects to 100%, render scale to 120% and anti-aliasing to Off. It keeps the chosen language and all game progress |
 
 Each level is a square on the amplitude, so half way up its range is half as
 loud rather than half the signal. What is *not* an option is part of the

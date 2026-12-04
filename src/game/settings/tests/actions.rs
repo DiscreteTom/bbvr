@@ -80,6 +80,7 @@ fn resetting_settings_requires_a_confirmation_and_keeps_progress_and_language() 
     let options = Options {
         haptics: 0.2,
         render_scale: RenderScale::Pct150,
+        anti_aliasing: crate::sim::options::AntiAliasingMode::Taa,
         music: 0.3,
         effects: 0.4,
         language: Language::Zh,

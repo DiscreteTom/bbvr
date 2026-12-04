@@ -109,6 +109,8 @@ fn reset_settings(world: &mut World) {
     }
     flush(world);
     super::apply_live_scale(world, options.render_scale);
+    #[cfg(any(feature = "pico", feature = "steam-frame"))]
+    super::antialiasing::apply(world, options.anti_aliasing);
     super::super::notice::announce_settings_reset(world);
     log::info!("settings: presentation settings reset; language kept");
 }

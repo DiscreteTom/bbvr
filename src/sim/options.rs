@@ -74,6 +74,62 @@ impl RenderScale {
     }
 }
 
+/// Draclyn's scene anti-aliasing modes, exposed in the Pico and Steam Frame
+/// builds so the player can compare their quality and cost in the game itself.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+pub enum AntiAliasingMode {
+    #[default]
+    Off,
+    Msaa2,
+    Msaa4,
+    Msaa8,
+    Fxaa,
+    Smaa,
+    Taa,
+}
+
+impl AntiAliasingMode {
+    pub const ALL: [AntiAliasingMode; 7] = [
+        AntiAliasingMode::Off,
+        AntiAliasingMode::Msaa2,
+        AntiAliasingMode::Msaa4,
+        AntiAliasingMode::Msaa8,
+        AntiAliasingMode::Fxaa,
+        AntiAliasingMode::Smaa,
+        AntiAliasingMode::Taa,
+    ];
+
+    /// The profile value saved for this mode.
+    pub fn name(self) -> &'static str {
+        match self {
+            AntiAliasingMode::Off => "off",
+            AntiAliasingMode::Msaa2 => "msaa2",
+            AntiAliasingMode::Msaa4 => "msaa4",
+            AntiAliasingMode::Msaa8 => "msaa8",
+            AntiAliasingMode::Fxaa => "fxaa",
+            AntiAliasingMode::Smaa => "smaa",
+            AntiAliasingMode::Taa => "taa",
+        }
+    }
+
+    /// The compact label under the settings cube.
+    pub fn label(self) -> &'static str {
+        match self {
+            AntiAliasingMode::Off => "OFF",
+            AntiAliasingMode::Msaa2 => "2X",
+            AntiAliasingMode::Msaa4 => "4X",
+            AntiAliasingMode::Msaa8 => "8X",
+            AntiAliasingMode::Fxaa => "FXAA",
+            AntiAliasingMode::Smaa => "SMAA",
+            AntiAliasingMode::Taa => "TAA",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|mode| mode.name() == text)
+    }
+}
+
 /// Everything the player can adjust about the presentation.
 ///
 /// The three levels — the controllers' buzz, the music and the effects — are
@@ -86,6 +142,9 @@ pub struct Options {
     pub haptics: f32,
     /// The eye-buffer scale the player wants the headset renderer to use.
     pub render_scale: RenderScale,
+    /// The Draclyn scene anti-aliasing mode. The Pico and Steam Frame panels
+    /// expose it; the other builds still keep it in the shared profile.
+    pub anti_aliasing: AntiAliasingMode,
     /// How loud the background music plays.
     pub music: f32,
     /// How loud the sound effects play.
@@ -101,6 +160,7 @@ impl Default for Options {
         Self {
             haptics: 1.0,
             render_scale: RenderScale::default(),
+            anti_aliasing: AntiAliasingMode::default(),
             music: 1.0,
             effects: 1.0,
             language: Language::default(),
@@ -121,9 +181,10 @@ impl Options {
     /// The profile lines for these options.
     pub fn to_text(&self) -> String {
         format!(
-            "haptics={:.2}\nrender_scale={}\nmusic={:.2}\neffects={:.2}\nlanguage={}\n",
+            "haptics={:.2}\nrender_scale={}\nanti_aliasing={}\nmusic={:.2}\neffects={:.2}\nlanguage={}\n",
             self.haptics,
             self.render_scale.percent(),
+            self.anti_aliasing.name(),
             self.music,
             self.effects,
             self.language.name(),
@@ -136,6 +197,9 @@ impl Options {
             "haptics" => self.haptics = level(value).unwrap_or(self.haptics),
             "render_scale" => {
                 self.render_scale = RenderScale::parse(value).unwrap_or(self.render_scale)
+            }
+            "anti_aliasing" => {
+                self.anti_aliasing = AntiAliasingMode::parse(value).unwrap_or(self.anti_aliasing)
             }
             "music" => self.music = level(value).unwrap_or(self.music),
             "effects" => self.effects = level(value).unwrap_or(self.effects),
@@ -161,6 +225,7 @@ mod tests {
         let options = Options::default();
         assert_eq!(options.haptics, 1.0);
         assert_eq!(options.render_scale, RenderScale::Pct120);
+        assert_eq!(options.anti_aliasing, AntiAliasingMode::Off);
         assert_eq!(options.music, 1.0);
         assert_eq!(options.effects, 1.0);
         assert_eq!(options.language, Language::En);
@@ -171,6 +236,7 @@ mod tests {
         let options = Options {
             haptics: 0.35,
             render_scale: RenderScale::Pct140,
+            anti_aliasing: AntiAliasingMode::Smaa,
             music: 0.0,
             effects: 0.6,
             language: Language::Zh,
@@ -191,6 +257,7 @@ mod tests {
         options.read("laser_sweep", "quick");
         options.read("music", "loud");
         options.read("render_scale", "123");
+        options.read("anti_aliasing", "dlss");
         options.read("nonsense", "1");
         assert_eq!(options, Options::default());
     }
@@ -222,6 +289,19 @@ mod tests {
     }
 
     #[test]
+    fn anti_aliasing_only_accepts_the_offered_engine_modes() {
+        let mut options = Options::default();
+        options.read("anti_aliasing", "taa");
+        assert_eq!(options.anti_aliasing, AntiAliasingMode::Taa);
+        options.read("anti_aliasing", "msaa16");
+        assert_eq!(
+            options.anti_aliasing,
+            AntiAliasingMode::Taa,
+            "an unknown mode leaves the last valid choice alone"
+        );
+    }
+
+    #[test]
     fn a_level_out_of_range_is_clamped() {
         let mut options = Options::default();
         options.read("effects", "9");
@@ -235,6 +315,7 @@ mod tests {
         let options = Options {
             haptics: 0.2,
             render_scale: RenderScale::Pct150,
+            anti_aliasing: AntiAliasingMode::Taa,
             music: 0.3,
             effects: 0.4,
             language: Language::Zh,

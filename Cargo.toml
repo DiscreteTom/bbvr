@@ -26,6 +26,8 @@ steam-pcvr = ["steam-runtime"]
 # Steam Frame: SteamVR on ARM64 Linux, with the SDK's linuxarm64
 # libsteam_api.so selected by the Cargo target.
 steam-frame = ["steam-runtime"]
+# Pico standalone APK, with the runtime anti-aliasing comparison controls.
+pico = []
 
 [dependencies]
 # The engine is referenced by local path. Its default features stay on; the

@@ -8,23 +8,21 @@
 //! choices are saved with the profile.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{
-    Color, I18n, I18nKey, PanelBuilder, ProgressBar, ProgressBarBuilder, Transform, UiNode, UiText,
-    Vec2, Visibility,
-};
+use draclyn::{Color, I18n, I18nKey, PanelBuilder, Transform, UiNode, UiText, Vec2};
 
 use crate::game::components::PanelRoot;
 use crate::game::i18n::{self, Key};
 use crate::game::meta::{flush, Meta};
 use crate::game::panel;
-use crate::game::tuning::{UI_CONFIGURE_COLOR, UI_NEGATIVE_COLOR, UI_POSITIVE_COLOR};
+use crate::game::tuning::{UI_CONFIGURE_COLOR, UI_POSITIVE_COLOR};
 use crate::sim::options::{Language, RenderScale};
 use crate::sim::Options;
 
 mod actions;
+mod antialiasing;
 mod level;
 
-use level::{percent, Level, LEVEL_STEP};
+use level::{percent, Control as LevelControl, Level, LEVEL_STEP};
 
 /// The current settings, as the view reads them.
 #[derive(Resource, Clone, Copy, Default)]
@@ -42,19 +40,13 @@ const METERS: Vec2 = Vec2::new(1.6, 1.4);
 const TITLE_TOP: f32 = 40.0;
 const TITLE_HEIGHT: f32 = 60.0;
 const ROW_TOP: f32 = 160.0;
+#[cfg(any(feature = "pico", feature = "steam-frame"))]
+const ROW_STEP: f32 = 190.0;
+#[cfg(not(any(feature = "pico", feature = "steam-frame")))]
 const ROW_STEP: f32 = 238.0;
 const CONTROL_LEFT: f32 = 520.0;
 const CONTROL_RIGHT: f32 = 1540.0;
 const CHOICE_GAP: f32 = 52.0;
-/// A level row: block, sign, progress bar, sign, block.
-const LEVEL_MINUS_X: f32 = 560.0;
-const LEVEL_MINUS_LABEL_X: f32 = 680.0;
-const LEVEL_PROGRESS_X: f32 = 760.0;
-const LEVEL_PROGRESS_WIDTH: f32 = 480.0;
-const LEVEL_PROGRESS_HEIGHT: f32 = 28.0;
-const LEVEL_PLUS_LABEL_X: f32 = 1320.0;
-const LEVEL_PLUS_X: f32 = 1440.0;
-const LEVEL_SIGN_SIZE: Vec2 = Vec2::new(40.0, 40.0);
 fn choice_center_x(slot: usize, count: usize) -> f32 {
     let count = count.max(1) as f32;
     let width = (CONTROL_RIGHT - CONTROL_LEFT - CHOICE_GAP * (count - 1.0)) / count;
@@ -67,6 +59,9 @@ enum Row {
     Choices(Key, Vec<Language>),
     /// The eye-buffer scale buttons.
     RenderScale(Key),
+    /// The Draclyn anti-aliasing mode buttons.
+    #[cfg(any(feature = "pico", feature = "steam-frame"))]
+    AntiAliasing(Key),
     /// A minus/plus pair.
     Level(Key, Level),
 }
@@ -77,6 +72,8 @@ impl Row {
         match self {
             Row::Choices(key, _) => *key,
             Row::RenderScale(key) => *key,
+            #[cfg(any(feature = "pico", feature = "steam-frame"))]
+            Row::AntiAliasing(key) => *key,
             Row::Level(key, _) => *key,
         }
     }
@@ -90,20 +87,12 @@ pub struct SettingsPanel {
     buttons: Vec<(Entity, Entity, Language)>,
     /// Every render-scale cube, its label, and the scale hitting it picks.
     scales: Vec<(Entity, Entity, RenderScale)>,
+    /// Every anti-aliasing cube, its label, and the mode hitting it picks.
+    antialiasing: Vec<antialiasing::Control>,
     /// Every level's controls and the progress bar they change.
     levels: Vec<LevelControl>,
     close: Option<Entity>,
     actions: actions::Actions,
-}
-
-#[derive(Clone, Copy)]
-struct LevelControl {
-    minus: super::block_ui::Button,
-    plus: super::block_ui::Button,
-    minus_label: Entity,
-    plus_label: Entity,
-    level: Level,
-    progress: Entity,
 }
 
 impl SettingsPanel {
@@ -155,17 +144,22 @@ pub(crate) fn open(world: &mut World) {
     let settings = *world.resource::<Settings>();
     let mut buttons = Vec::new();
     let mut scales = Vec::new();
+    #[cfg_attr(not(any(feature = "pico", feature = "steam-frame")), allow(unused_mut))]
+    let mut antialiasing = Vec::new();
     let mut levels = Vec::new();
     let tile = super::block_ui::number_tile();
     // The rows, top to bottom. The language comes first: it is the one setting a
     // player who cannot read the rest of the panel is looking for.
-    let rows = [
+    #[cfg_attr(not(any(feature = "pico", feature = "steam-frame")), allow(unused_mut))]
+    let mut rows = vec![
         Row::Choices(Key::LanguageRow, Language::ALL.to_vec()),
         Row::RenderScale(Key::RenderScaleRow),
         Row::Level(Key::HapticsRow, Level::Haptics),
         Row::Level(Key::MusicRow, Level::Music),
         Row::Level(Key::EffectsRow, Level::Effects),
     ];
+    #[cfg(any(feature = "pico", feature = "steam-frame"))]
+    rows.insert(2, antialiasing::row());
     for (index, row) in rows.iter().enumerate() {
         let y = ROW_TOP + index as f32 * ROW_STEP;
         panel::translated_label(
@@ -215,71 +209,10 @@ pub(crate) fn open(world: &mut World) {
                     scales.push((button.cube, button.label, *scale));
                 }
             }
+            #[cfg(any(feature = "pico", feature = "steam-frame"))]
+            Row::AntiAliasing(_) => antialiasing = antialiasing::spawn(world, root, y, &tile),
             Row::Level(_, level) => {
-                let value = level.of(&settings.0);
-                let minus = super::block_ui::button_with_text(
-                    world,
-                    root,
-                    super::block_ui::local(
-                        CANVAS,
-                        METERS,
-                        Vec2::new(LEVEL_MINUS_X, y + 24.0),
-                        0.08,
-                    ),
-                    &tile,
-                    "",
-                    UI_NEGATIVE_COLOR,
-                );
-                let plus = super::block_ui::button_with_text(
-                    world,
-                    root,
-                    super::block_ui::local(CANVAS, METERS, Vec2::new(LEVEL_PLUS_X, y + 24.0), 0.08),
-                    &tile,
-                    "",
-                    UI_POSITIVE_COLOR,
-                );
-                let minus_label = panel::label(
-                    world,
-                    root,
-                    "-",
-                    UiNode::at(
-                        Vec2::new(LEVEL_MINUS_LABEL_X - LEVEL_SIGN_SIZE.x * 0.5, y + 4.0),
-                        LEVEL_SIGN_SIZE,
-                    ),
-                    36.0,
-                    UI_NEGATIVE_COLOR,
-                );
-                let progress = ProgressBarBuilder::new(value, 1.0)
-                    .show_percentage()
-                    .background(Color::rgba(0.10, 0.14, 0.20, 0.96))
-                    .corner_radius(10.0)
-                    .spawn(
-                        world,
-                        UiNode::at(
-                            Vec2::new(LEVEL_PROGRESS_X, y + 10.0),
-                            Vec2::new(LEVEL_PROGRESS_WIDTH, LEVEL_PROGRESS_HEIGHT),
-                        ),
-                        Some(root),
-                    );
-                let plus_label = panel::label(
-                    world,
-                    root,
-                    "+",
-                    UiNode::at(
-                        Vec2::new(LEVEL_PLUS_LABEL_X - LEVEL_SIGN_SIZE.x * 0.5, y + 4.0),
-                        LEVEL_SIGN_SIZE,
-                    ),
-                    36.0,
-                    UI_POSITIVE_COLOR,
-                );
-                levels.push(LevelControl {
-                    minus,
-                    plus,
-                    minus_label,
-                    plus_label,
-                    level: *level,
-                    progress,
-                });
+                levels.push(level::spawn(world, root, y, &tile, &settings.0, *level));
             }
         }
     }
@@ -296,6 +229,7 @@ pub(crate) fn open(world: &mut World) {
         panel.root = Some(root);
         panel.buttons = buttons;
         panel.scales = scales;
+        panel.antialiasing = antialiasing;
         panel.levels = levels;
         panel.close = Some(close_button);
         panel.actions = action_controls;
@@ -314,6 +248,7 @@ pub(crate) fn close(world: &mut World) {
     let mut panel = world.resource_mut::<SettingsPanel>();
     panel.buttons.clear();
     panel.scales.clear();
+    panel.antialiasing.clear();
     panel.levels.clear();
     panel.close = None;
     panel.actions = actions::Actions::default();
@@ -330,11 +265,12 @@ pub fn update(world: &mut World) {
     if !is_open(world) {
         return;
     }
-    let (buttons, scales, levels, close_button, mut action_controls) = {
+    let (buttons, scales, antialiasing, levels, close_button, mut action_controls) = {
         let panel = world.resource::<SettingsPanel>();
         (
             panel.buttons.clone(),
             panel.scales.clone(),
+            panel.antialiasing.clone(),
             panel.levels.clone(),
             panel.close,
             panel.actions,
@@ -361,6 +297,10 @@ pub fn update(world: &mut World) {
                 changed = true;
                 apply_live_scale(world, *scale);
                 log::debug!("settings: render scale -> {}%", scale.percent());
+            }
+        } else if let Some(mode) = antialiasing::pressed(&antialiasing, pressed) {
+            if antialiasing::choose(world, mode) {
+                changed = true;
             }
         } else if let Some(control) = levels
             .iter()
@@ -437,6 +377,15 @@ pub(super) fn apply_live_scale(world: &mut World, scale: RenderScale) {
     }
 }
 
+/// Apply the anti-aliasing mode selected in a supported headset profile.
+#[cfg(any(feature = "pico", feature = "steam-frame"))]
+pub(crate) fn apply_saved_antialiasing(
+    world: &mut World,
+    mode: crate::sim::options::AntiAliasingMode,
+) {
+    antialiasing::apply(world, mode);
+}
+
 /// Label every control, marking the language that is in force and reading every
 /// level back.
 fn refresh(world: &mut World, options: &Options) {
@@ -469,16 +418,7 @@ fn refresh(world: &mut World, options: &Options) {
         }));
         (writes, panel.levels.clone())
     };
-    for control in levels {
-        let value = control.level.of(options);
-        if let Some(mut progress) = world.get_mut::<ProgressBar>(control.progress) {
-            progress.value = value;
-        }
-        super::block_ui::set_button_visible(world, control.minus, value > 0.0);
-        super::block_ui::set_button_visible(world, control.plus, value < 1.0);
-        set_label_visible(world, control.minus_label, value > 0.0);
-        set_label_visible(world, control.plus_label, value < 1.0);
-    }
+    level::refresh(world, &levels, options);
     for (entity, content) in writes {
         if let Some(mut text) = world.get_mut::<UiText>(entity) {
             if text.content != content {
@@ -497,17 +437,9 @@ fn refresh(world: &mut World, options: &Options) {
             mesh.color = color;
         }
     }
+    antialiasing::refresh(world, options);
     let actions = world.resource::<SettingsPanel>().actions;
     actions::refresh(world, actions);
-}
-
-fn set_label_visible(world: &mut World, entity: Entity, visible: bool) {
-    let mut entity = world.entity_mut(entity);
-    if visible {
-        entity.remove::<Visibility>();
-    } else {
-        entity.insert(Visibility::Hidden);
-    }
 }
 
 #[cfg(test)]

@@ -162,6 +162,7 @@ pub enum Key {
     EffectsRow,
     LanguageRow,
     RenderScaleRow,
+    AntiAliasingRow,
     ClearSave,
     ConfirmClearSave,
     ResetSettings,
@@ -745,6 +746,10 @@ impl I18nKey<Language> for Key {
                 En => Cow::Borrowed("RENDER SCALE"),
                 Zh => Cow::Borrowed("渲染缩放"),
             },
+            Key::AntiAliasingRow => match locale {
+                En => Cow::Borrowed("ANTI-ALIASING"),
+                Zh => Cow::Borrowed("抗锯齿"),
+            },
             Key::ClearSave => match locale {
                 En => Cow::Borrowed("CLEAR SAVE"),
                 Zh => Cow::Borrowed("清空存档"),
@@ -802,7 +807,7 @@ mod tests {
 
     /// Every key, so the table can be walked: a key added without a line here
     /// fails to compile in its `tr` match long before it fails in this list.
-    const ALL: [Key; 112] = [
+    const ALL: [Key; 113] = [
         Key::Controls,
         Key::ContainerFill,
         Key::Readout { round: 3, secs: 83 },
@@ -918,6 +923,7 @@ mod tests {
         Key::EffectsRow,
         Key::LanguageRow,
         Key::RenderScaleRow,
+        Key::AntiAliasingRow,
         Key::ClearSave,
         Key::ConfirmClearSave,
         Key::ResetSettings,
