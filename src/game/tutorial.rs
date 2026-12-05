@@ -31,6 +31,10 @@ pub struct Tutorial {
     stage: TutorialStage,
     installed: Option<TutorialStage>,
     phase: Phase,
+    /// The instruction the container's top panel is still wearing.
+    hint: Key,
+    /// The next instruction, held until its centred HUD starts appearing.
+    pending_hint: Option<Key>,
     /// Whether this lesson reached its own scrambler.
     scrambler_triggered: bool,
     root: Option<Entity>,
@@ -44,6 +48,8 @@ impl Default for Tutorial {
             stage: TutorialStage::BreakBlock,
             installed: None,
             phase: Phase::Instruction,
+            hint: Key::TutorialFire,
+            pending_hint: None,
             scrambler_triggered: false,
             root: None,
             shown_for: 0.0,
@@ -76,13 +82,11 @@ pub(crate) fn container_hint(world: &World) -> Option<Key> {
     if !tutorial.active {
         return None;
     }
-    Some(match tutorial.phase {
-        Phase::Failure => Key::TutorialRetry,
-        Phase::Complete | Phase::Leaving => Key::TutorialComplete,
-        Phase::Instruction | Phase::Playing | Phase::WaitingForPickup => {
-            instruction_key(tutorial.stage)
-        }
-    })
+    if tutorial.pending_hint.is_some() && super::fade::panel_alpha(world) > 0.0 {
+        tutorial.pending_hint
+    } else {
+        Some(tutorial.hint)
+    }
 }
 
 /// Whether the tutorial is holding fire while the pickup's reward ball lands.
@@ -99,6 +103,8 @@ pub(crate) fn begin(world: &mut World, stage: TutorialStage) {
         stage,
         installed: Some(stage),
         phase: Phase::Instruction,
+        hint: instruction_key(stage),
+        pending_hint: None,
         scrambler_triggered: false,
         root: None,
         shown_for: 0.0,
@@ -235,6 +241,13 @@ fn complete_tutorial(world: &mut World) {
 
 /// Advance instructions, pickup flights and the final return on every frame.
 pub fn update(world: &mut World, dt: f32) {
+    if super::fade::panel_alpha(world) > 0.0 {
+        if let Some(mut tutorial) = world.get_resource_mut::<Tutorial>() {
+            if let Some(hint) = tutorial.pending_hint.take() {
+                tutorial.hint = hint;
+            }
+        }
+    }
     let Some((active, phase, stage)) = world
         .get_resource::<Tutorial>()
         .map(|tutorial| (tutorial.active, tutorial.phase, tutorial.stage))
@@ -254,6 +267,8 @@ pub fn update(world: &mut World, dt: f32) {
                     tutorial.stage = TutorialStage::ExtraBallBlock;
                     tutorial.installed = Some(TutorialStage::ExtraBallBlock);
                     tutorial.phase = Phase::Playing;
+                    tutorial.hint = instruction_key(TutorialStage::ExtraBallBlock);
+                    tutorial.pending_hint = None;
                 }
                 log::debug!("the pickup returned; the two-hit-point block follows");
             }
@@ -307,6 +322,8 @@ pub fn update(world: &mut World, dt: f32) {
                     install_stage(world, stage);
                     if let Some(mut tutorial) = world.get_resource_mut::<Tutorial>() {
                         tutorial.installed = Some(stage);
+                        tutorial.hint = instruction_key(stage);
+                        tutorial.pending_hint = None;
                     }
                     flow::set(world, Run::Playing);
                     super::container_score::set_controls_visible(world, stage.shows_controls());
@@ -349,6 +366,7 @@ fn show_next(world: &mut World, stage: TutorialStage) {
     if let Some(mut tutorial) = world.get_resource_mut::<Tutorial>() {
         tutorial.stage = next;
         tutorial.phase = Phase::Instruction;
+        tutorial.pending_hint = Some(instruction_key(next));
         tutorial.scrambler_triggered = false;
         tutorial.root = None;
     }
@@ -359,6 +377,7 @@ fn show_next(world: &mut World, stage: TutorialStage) {
 fn show_complete(world: &mut World) {
     if let Some(mut tutorial) = world.get_resource_mut::<Tutorial>() {
         tutorial.phase = Phase::Complete;
+        tutorial.pending_hint = Some(Key::TutorialComplete);
         tutorial.root = None;
         tutorial.shown_for = 0.0;
     }
@@ -370,6 +389,7 @@ fn fail_stage(world: &mut World, stage: TutorialStage) {
     super::audio::play_tutorial_failure(world);
     if let Some(mut tutorial) = world.get_resource_mut::<Tutorial>() {
         tutorial.phase = Phase::Failure;
+        tutorial.pending_hint = Some(Key::TutorialRetry);
         tutorial.root = None;
         tutorial.shown_for = 0.0;
     }

@@ -5,6 +5,8 @@ use crate::sim::{Block, Entry};
 use draclyn::ecs::prelude::QueryState;
 use draclyn::{AudioStreamPlayer, UiNode, UiText, Vec3, Visibility};
 
+mod transitions;
+
 fn app() -> draclyn::App {
     let mut app = draclyn::App::new_frame_loop();
     crate::game::build_game(&mut app);
@@ -49,6 +51,7 @@ fn the_container_hud_shows_only_the_current_tutorial_step() {
         tutorial.active = true;
         tutorial.stage = TutorialStage::Laser;
         tutorial.phase = Phase::Playing;
+        tutorial.hint = instruction_key(TutorialStage::Laser);
     }
 
     crate::game::container_score::update(&mut app.world, 0.0);

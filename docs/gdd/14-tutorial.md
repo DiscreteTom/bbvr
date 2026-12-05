@@ -17,6 +17,10 @@ top panel no longer carries the mode, round, timer, score, smashed count or
 container fill during the tutorial: those values are hidden and the current
 lesson text fills the panel instead, remaining readable throughout the step.
 The operation panel still appears only for the lessons that use it.
+When a lesson ends, the container keeps that lesson's text for its whole
+fade-out. The next lesson, retry, or completion text reaches the top panel only
+after the container is hidden and the replacing centred HUD starts fading in,
+so the outgoing container never previews the next instruction.
 
 The tutorial uses the ball equipped in the gallery. Each lesson supplies its own
 magazine and devices, so gallery device settings do not change the lesson.
