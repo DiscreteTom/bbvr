@@ -94,7 +94,9 @@ Out:
   and Steam Frame on ARM64 Linux. Steam Frame uses its own `steam-frame` build
   feature and the Steamworks `linuxarm64` runtime library; gameplay and tuning
   do not fork by platform. Steam PC VR keeps its windowed left-eye preview;
-  Steam Frame is a standalone headset build with no desktop window.
+  Steam Frame is a standalone headset build with no desktop window. Shipped
+  Steam Frame builds use eye-tracked foveation without Draclyn's
+  `xr-foveation-debug` overlay or angular guide rings.
 - Steam PC VR and Steam Frame mirror the profile and both mode saves through
   Steam Remote Storage. Each file keeps the newer of the local and cloud copy
   at launch, local saves not yet in Steam are uploaded, and later writes and

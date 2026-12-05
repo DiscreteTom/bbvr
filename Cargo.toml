@@ -24,10 +24,8 @@ steam-runtime = ["draclyn/steam"]
 # SteamVR on Windows and desktop Linux.
 steam-pcvr = ["steam-runtime"]
 # Steam Frame: SteamVR on ARM64 Linux, with the SDK's linuxarm64
-# libsteam_api.so selected by the Cargo target. The foveation overlay makes the
-# runtime-reported gaze centre and angular range visible for on-device
-# diagnostics.
-steam-frame = ["steam-runtime", "draclyn/xr-foveation-debug"]
+# libsteam_api.so selected by the Cargo target.
+steam-frame = ["steam-runtime"]
 
 [dependencies]
 # The engine is referenced by local path. Its default features stay on; the
