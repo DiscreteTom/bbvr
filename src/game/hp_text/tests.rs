@@ -262,6 +262,10 @@ fn a_block_wears_a_number_on_every_axis() {
         AlphaMode3D::Blend,
         "and blended, where it crosses the container's glass"
     );
+    assert_eq!(
+        mesh.samplers.base_color.max_mip_level, 0,
+        "the authored number stays crisp instead of sampling a blurred mip"
+    );
 
     let numbers = worn(&mut world);
     assert_eq!(numbers.len(), 3, "one number per axis");

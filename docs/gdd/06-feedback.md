@@ -306,9 +306,14 @@ the list of the runs it is measured by.
 
 - VR has a room around the game rather than an empty void: a geometric black
   sky shell, small white stars of varied size and brightness on the inside of
-  that shell, a large dark-blue circuit floor under the player, and sparse cyan
-  light motes floating through the play space. They are atmosphere, not
-  gameplay objects, and nothing in the field or rules depends on them.
+  that shell, a tiled circuit floor under the player, and sparse cyan light
+  motes floating through the play space. The floor uses one transparent square
+  circuit tile, repeated by geometry across the room; it therefore reads as
+  consistent small-scale circuitry rather than one enormous board. Its traced
+  tile dims and fades to transparent with distance from the player, leaving the
+  black room at the horizon instead of an aliased line field. They are
+  atmosphere, not gameplay objects, and nothing in the field or rules depends
+  on them.
 - The room belongs to the player's play-space origin, not to the container. It
   therefore keeps the same place under the player when the container is turned,
   carried or recentred, and through the game's own change from a menu to a run.
@@ -322,7 +327,9 @@ the list of the runs it is measured by.
   `WORLD` without writing depth. Game content, including transparent objects,
   therefore always composes over the floor; in a seated pose the floor cannot
   crop or cover the container and interface even if their positions fall below
-  its plane.
+  its plane. The tile's transparent background and the floor's per-vertex alpha
+  both multiply in the same blended material; neither the room nor the XR
+  renderer needs a separate mask texture or a second overlay.
 
 ## What the player reads
 

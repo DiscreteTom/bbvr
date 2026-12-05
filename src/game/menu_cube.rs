@@ -172,6 +172,10 @@ fn spawn_label(
 fn spawn_hp(world: &mut World, root: Entity, tile: draclyn::SpriteTexture, size: Vec2) -> Entity {
     let mut mesh = Mesh3D::quad(size, HP_NUMBER_COLOR)
         .textured(tile)
+        .sampler(
+            draclyn::PbrMap::BaseColor,
+            crate::game::digits::texture_sampler(),
+        )
         .blended()
         .single_sided()
         .unlit();

@@ -118,7 +118,7 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Number height | 38 mm of a 67 mm face |
 | Number digits | Seven-segment, one cell wide enough for three marks though the field caps at two digits. Two digits are spaced so their ink never touches: the gap between them is a quarter of a digit's own width |
 | Number lift off the face | 1.2 mm |
-| Number look | White seven-segment digits with a dark edge, unlit, so they read on any material |
+| Number look | White seven-segment digits with a dark edge, unlit, so they read on any material. The page is pinned to mip level 0: its strokes are already antialiased at the authored resolution, and mip filtering a small oblique face makes the number look soft |
 | Number upright | Rolled about its own face's normal until its up is the player's up, whatever the container is turned to |
 | Faces left without a number | A face the player is looking along (they are exactly on the axis: a face seen along is a line), and a face with a block in the cell against it: a number floats 1.2 mm off its own block, inside the 2.8 mm slot two touching blocks leave, and nothing can see into that |
 
@@ -286,9 +286,11 @@ Every block is the same material: what a block is, is its hit points.
 | VR environment | Pure black sky at the top, horizon and bottom, with ambient energy 0.85 |
 | Black sky shell | One unlit, black, front-culled 90 m sphere centred 1.6 m above the origin, visible from inside and enclosing the complete 50 m floor and 80 m star sphere |
 | Stars | 480 deterministic white quads in one unlit, two-sided mesh on an 80 m sphere centred 1.6 m above the origin; sizes vary from 45 to 250 mm, brightness from 55% to 100% |
-| Floor | One 50 × 50 m unlit plane 12 mm below the play-space floor, with a generated 1024 × 1024 circuit texture. It is fully opaque in appearance but rendered blended, so it writes no depth |
+| Floor | One mesh covering 50 × 50 m, 12 mm below the play-space floor. It is 16 × 16 square cells, each sampling the same generated 512 × 512 transparent circuit tile with `0..1` UVs. The mesh is unlit and blended, so it writes no depth |
 | Backdrop order | Sky shell and stars use background render group −2; the circuit floor uses group −1; the game's `WORLD` group is 0. The floor therefore composes after the sky but before the game and all of its transparent world objects |
-| Floor pattern | Deep blue processor field, fine 24-way grid, brighter eight-way major stripes, orthogonal traces, chip outlines and concentric scan rings, with no small circular trace pads |
+| Floor pattern | One transparent circuit cell: fine eight-way grid, brighter quarter divisions, orthogonal traces, pads and four chip outlines. Each cell is 3.125 m across. The tile edge is drawn faintly so adjacent cells read as one continuous board |
+| Floor fade | Fully bright through 3 m from the play-space origin, then darkens and fades with a radial curve until fully transparent at 20 m. Far vertices keep 18% of their RGB while their alpha reaches zero, so the pattern recedes toward black rather than forming a visible edge |
+| Floor texture filtering | Material colour pages carry a full alpha-aware mip chain on desktop and all XR backends, so minified diagonal traces blur instead of sparkling |
 | Floating motes | 220 additive cyan billboards, 18 mm nominal size, emitted continuously through an 10 × 3.6 × 10 m box centred 1.8 m above the origin, with an 8 s life |
 | Mote motion | 25–90 mm/s initial speed in all directions, 6–22 mm/s² along velocity, 0.015–0.04/s damping, shrinking to 30% and fading to transparent |
 | Ownership | The shell, stars, floor and motes are all children of the XR origin; the motes use local-coordinate simulation, so play-space transforms keep the room fixed relative to the player |
