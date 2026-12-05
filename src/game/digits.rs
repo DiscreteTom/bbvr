@@ -14,7 +14,7 @@
 
 use std::sync::{Arc, OnceLock};
 
-use draclyn::{RuntimeImage, RuntimeTile, SpriteTexture, Vec2};
+use draclyn::{RuntimeImage, RuntimeTile, SpriteTexture, TextureSampler, Vec2};
 
 use crate::game::tuning::HP_NUMBER_CEILING;
 
@@ -119,6 +119,13 @@ static MENU_PAGE: OnceLock<NumberPage> = OnceLock::new();
 /// The shared `1` tile used by floating controls.
 pub fn menu_tile() -> SpriteTexture {
     MENU_PAGE.get_or_init(|| NumberPage::up_to(1)).tile(1)
+}
+
+/// The sampler every authored number page uses: level 0 only. The page already
+/// anti-aliases its strokes; mip filtering a small oblique quad turns that clean
+/// edge into softness.
+pub fn texture_sampler() -> TextureSampler {
+    TextureSampler::REPEAT_LINEAR.with_max_mip_level(0)
 }
 
 /// A number page's width over height. The page's geometry is independent of
@@ -569,5 +576,10 @@ mod tests {
             "opening another menu must not paint its own number page"
         );
         assert_eq!(tile_aspect(), NumberPage::build().aspect());
+    }
+
+    #[test]
+    fn authored_numbers_do_not_fall_to_a_blurred_mip() {
+        assert_eq!(texture_sampler().max_mip_level, 0);
     }
 }

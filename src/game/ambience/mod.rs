@@ -10,13 +10,14 @@ use std::sync::Arc;
 
 use draclyn::ecs::prelude::{Component, Entity, Resource, World};
 use draclyn::{
-    App, ChildOf, Color, EmissionShape3D, Mesh3D, ParticleProcessMaterial3D, Particles3D,
-    RenderEnvironment, RenderGroup, RuntimeTile, Transform, Vec2, Vec3, Visibility, XrRuntime,
+    App, ChildOf, EmissionShape3D, ParticleProcessMaterial3D, Particles3D, RenderEnvironment,
+    RenderGroup, Transform, Vec2, Vec3, Visibility, XrRuntime,
 };
 
 use super::tuning::*;
 
 mod circuit;
+mod floor;
 mod sky;
 
 /// Marks the subtree that owns the VR room.
@@ -42,15 +43,11 @@ pub fn spawn(app: &mut App, origin: Entity) -> Ambience {
         .spawn((AmbienceRoot, Transform::default(), ChildOf(origin)))
         .id();
 
-    let texture = RuntimeTile {
-        image: Arc::new(circuit::texture(CIRCUIT_FLOOR_TEXTURE_PX)),
-        rect: (0, 0, CIRCUIT_FLOOR_TEXTURE_PX, CIRCUIT_FLOOR_TEXTURE_PX),
-    };
+    let tile = Arc::new(circuit::texture(CIRCUIT_FLOOR_TEXTURE_PX));
     let floor = app
         .world
         .spawn((
-            Mesh3D::plane(Vec2::splat(CIRCUIT_FLOOR_SIZE), Color::WHITE)
-                .textured(texture)
+            floor::mesh(tile)
                 // The room is scenery, never a depth occluder. Blending keeps
                 // the floor out of the depth buffer; its background group also
                 // puts it before every transparent item in the game's world.
@@ -160,6 +157,7 @@ fn apply_environment(world: &mut World) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use draclyn::{Color, Mesh3D};
 
     fn room_world() -> (World, Ambience, Entity) {
         let mut app = App::new_frame_loop();
@@ -242,6 +240,14 @@ mod tests {
         assert!((width.1 - width.0 - CIRCUIT_FLOOR_SIZE).abs() < 1e-4);
         assert!((depth.1 - depth.0 - CIRCUIT_FLOOR_SIZE).abs() < 1e-4);
         assert_eq!(CIRCUIT_FLOOR_SIZE, 50.0);
+        assert_eq!(
+            floor.vertices.len(),
+            CIRCUIT_FLOOR_TILES_PER_EDGE * CIRCUIT_FLOOR_TILES_PER_EDGE * 4
+        );
+        assert_eq!(
+            floor.indices.len(),
+            CIRCUIT_FLOOR_TILES_PER_EDGE * CIRCUIT_FLOOR_TILES_PER_EDGE * 6
+        );
 
         let environment = world
             .get_resource::<RenderEnvironment>()
@@ -282,6 +288,40 @@ mod tests {
             draclyn::RenderGroupDepth::SharedWorld,
             "the backdrop stays in the world's camera and depth composition"
         );
+    }
+
+    #[test]
+    fn the_floor_repeats_one_square_tile_and_fades_away_from_the_player() {
+        let (world, room, _) = room_world();
+        let floor = world.get::<Mesh3D>(room.floor).expect("the floor");
+        let first = &floor.vertices[..4];
+        assert_eq!(
+            first.iter().map(|vertex| vertex.uv).collect::<Vec<_>>(),
+            vec![[0.0, 0.0], [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]],
+            "each cell samples the whole square page, without a wrap-mode dependency"
+        );
+        assert!(
+            floor.vertices.chunks_exact(4).all(|cell| cell
+                .iter()
+                .map(|vertex| vertex.uv)
+                .eq(first.iter().map(|vertex| vertex.uv))),
+            "every floor cell is the same tile"
+        );
+
+        let nearest = floor
+            .vertices
+            .iter()
+            .map(|vertex| (Vec3::from_array(vertex.position).length(), vertex.color[3]))
+            .min_by(|a, b| a.0.total_cmp(&b.0))
+            .expect("the floor has vertices");
+        let farthest = floor
+            .vertices
+            .iter()
+            .map(|vertex| (Vec3::from_array(vertex.position).length(), vertex.color[3]))
+            .max_by(|a, b| a.0.total_cmp(&b.0))
+            .expect("the floor has vertices");
+        assert!(nearest.1 > 0.9, "the tile under the player stays legible");
+        assert_eq!(farthest.1, 0.0, "the outer floor dissolves into the room");
     }
 
     #[test]

@@ -35,7 +35,7 @@
 //! which blocks are there and what each is worth.
 
 use draclyn::ecs::prelude::{Component, Entity, QueryState, Resource, With, World};
-use draclyn::{ChildOf, Color, Mesh3D, MeshVertex, Quat, Transform, Vec2, Vec3};
+use draclyn::{ChildOf, Color, Mesh3D, MeshVertex, PbrMap, Quat, Transform, Vec2, Vec3};
 use glam::Mat3;
 
 use crate::sim::face::Face;
@@ -85,6 +85,11 @@ pub fn spawn(world: &mut World, container: Entity) -> Entity {
             Numbers,
             Mesh3D::new(Vec::new(), Vec::new(), HP_NUMBER_COLOR)
                 .textured(page)
+                // The seven-segment page is already antialiased at its authored
+                // resolution. Letting a small, often oblique number fall to a
+                // coarser mip makes it look soft, so this readout stays on level
+                // zero while the floor keeps its full mip chain.
+                .sampler(PbrMap::BaseColor, super::digits::texture_sampler())
                 // A number is a readout, not a surface: it is drawn on the side
                 // it is read from, lit by nothing, and blended where it crosses
                 // the container's glass.
