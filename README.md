@@ -325,9 +325,16 @@ python -m http.server 8765 --directory web
 ```
 
 Then open `http://localhost:8765/` in a WebXR-capable browser. The page renders
-the menu immediately as a monoscopic preview. **Enter VR** requests an
-`immersive-vr` session and uses the headset browser's `XRWebGLLayer`; the button
-must be clicked by the player because WebXR requires user activation.
+the menu immediately as a monoscopic preview. **Enter VR** and **Enter AR**
+request the matching `immersive-vr` or `immersive-ar` session and use the
+headset browser's `XRWebGLLayer`; a button must be clicked by the player because
+WebXR requires user activation. The engine only shows entry buttons for modes
+the browser reports as supported. AR uses an alpha-blended layer and BBVR
+automatically drops its opaque sky and floor so the physical room shows through.
+
+WebXR fixes the session mode at entry: leave the session with its **Exit VR** /
+**Exit AR** button before choosing the other mode. Unlike the OpenXR builds, the
+controller face-button live toggle cannot replace a running browser session.
 
 The wasm build needs `wasm-pack` and the `wasm32-unknown-unknown` target.
 Progress and settings are stored in browser `localStorage`. Music and effects
