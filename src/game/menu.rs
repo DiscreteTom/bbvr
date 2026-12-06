@@ -416,7 +416,7 @@ fn standing(world: &World) -> Vec<Item> {
 }
 
 pub(super) fn open(world: &mut World) {
-    let started = std::time::Instant::now();
+    let started = web_time::Instant::now();
     let show_title = matches!(navigation::screen(world), Screen::Modes);
     let labels: Vec<(Item, String)> = navigation::offered(world)
         .into_iter()
@@ -451,7 +451,7 @@ pub(super) fn open(world: &mut World) {
 }
 
 pub(super) fn close(world: &mut World) {
-    let started = std::time::Instant::now();
+    let started = web_time::Instant::now();
     let (root, labels, numbers) = {
         let mut menu = world.resource_mut::<MainMenu>();
         let labels = menu

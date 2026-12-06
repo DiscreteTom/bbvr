@@ -153,8 +153,8 @@ fn bot_shot(world: &World) -> Option<(draclyn::Vec3, draclyn::Vec3)> {
 
 /// A new run every time, but reproducible when the caller wants it.
 pub fn fresh_seed() -> u64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
+    web_time::SystemTime::now()
+        .duration_since(web_time::UNIX_EPOCH)
         .map(|d| d.as_nanos() as u64)
         .unwrap_or(0x5EED)
 }

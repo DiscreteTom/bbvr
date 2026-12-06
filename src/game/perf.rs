@@ -12,7 +12,8 @@
 //! `bbvr::perf` at `debug`, so it is available when per-frame diagnostics are
 //! explicitly enabled without making every session carry a line every second.
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
+use web_time::Instant;
 
 use draclyn::ecs::prelude::{QueryState, Resource, World};
 use draclyn::{InheritedVisibility, Mesh3D, PhysicsWorld3D};

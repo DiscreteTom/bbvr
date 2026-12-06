@@ -219,7 +219,7 @@ fn write_run(world: &World, mode: GameMode, run: Option<&RunSave>) {
         // A save that is not there is already "nothing to continue", so a file
         // that has to go and is not there is not an error.
         None => {
-            let removed = match std::fs::remove_file(fs.user(run_key(mode))) {
+            let removed = match fs.remove_user(run_key(mode)) {
                 Ok(()) => true,
                 Err(err) if err.kind() == std::io::ErrorKind::NotFound => true,
                 Err(err) => {

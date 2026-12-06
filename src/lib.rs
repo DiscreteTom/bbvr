@@ -18,6 +18,19 @@ pub mod sim;
 pub use game::build_game;
 pub use sim::Sim;
 
+/// Browser entry point used by `wasm-pack`/`wasm-bindgen`.
+///
+/// The desktop binary keeps its normal `main`; a wasm library has no process
+/// entry, so this starts the same XR app after the module has loaded.
+#[cfg(target_arch = "wasm32")]
+#[wasm_bindgen::prelude::wasm_bindgen(start)]
+pub fn start_web() {
+    console_error_panic_hook::set_once();
+    let builder = draclyn::AppBuilder::new().game_config(game_config());
+    let mut app = builder.build_xr_with(build_game);
+    let _ = app.run();
+}
+
 /// The App ID the Steam PC VR and Steam Frame builds pass to Steamworks.
 #[cfg(feature = "steam-runtime")]
 pub const STEAM_APP_ID: u32 = 4_280_590;

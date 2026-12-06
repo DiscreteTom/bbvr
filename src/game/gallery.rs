@@ -181,7 +181,7 @@ pub(crate) fn open(world: &mut World) {
 }
 
 pub(crate) fn close(world: &mut World) {
-    let started = std::time::Instant::now();
+    let started = web_time::Instant::now();
     let root = world.resource_mut::<Gallery>().root.take();
     if let Some(root) = root {
         super::block_ui::close(world, root);

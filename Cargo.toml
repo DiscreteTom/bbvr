@@ -47,9 +47,14 @@ draclyn = { path = "../draclyn/crates/draclyn", features = [
 # the engine re-exports as `draclyn::Vec3`.
 glam = "0.33"
 log = "0.4"
+web-time = "1.1"
 
 [target.'cfg(not(target_os = "android"))'.dependencies]
 env_logger = "0.11"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+console_error_panic_hook = "0.1"
+wasm-bindgen = "0.2.130"
 
 [[bin]]
 name = "bbvr-desktop"

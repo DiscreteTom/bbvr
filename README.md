@@ -315,6 +315,28 @@ draclyn run -- --headless --frames 600
 | System button (long press) | Recenter the play space and put the container and any open panel back in front of you |
 | Menu (left hand) | Open the main menu. Over a screen opened from it, closes back to the menu |
 
+## WebXR
+
+Build the browser package with:
+
+```powershell
+pwsh -File scripts/build-web.ps1
+python -m http.server 8765 --directory web
+```
+
+Then open `http://localhost:8765/` in a WebXR-capable browser. The page renders
+the menu immediately as a monoscopic preview. **Enter VR** requests an
+`immersive-vr` session and uses the headset browser's `XRWebGLLayer`; the button
+must be clicked by the player because WebXR requires user activation.
+
+The wasm build needs `wasm-pack` and the `wasm32-unknown-unknown` target.
+Progress and settings are stored in browser `localStorage`. Music and effects
+use Web Audio; browsers may keep audio suspended until the first click, key or
+touch, and then resume it automatically. Hand tracking is not exposed by the
+WebXR backend, and the direct layer path does not run MSAA, post-processing,
+bloom or foveation. Controller poses, standard gamepad buttons/axes and browser
+haptics are mapped to BBVR's existing XR input APIs.
+
 ## Tests
 
 ```sh
