@@ -25,6 +25,9 @@ extends = "windows"
 [presets.steam-pcvr.cargo]
 features = ["steam-pcvr"]
 
+[presets.steam-pcvr.bundle]
+include-steam-runtime = true
+
 [presets.steam-frame]
 kind = "desktop"
 extends = "windows"
@@ -32,6 +35,9 @@ extends = "windows"
 [presets.steam-frame.cargo]
 target = "aarch64-unknown-linux-gnu"
 features = ["steam-frame"]
+
+[presets.steam-frame.bundle]
+include-steam-runtime = true
 
 [presets.quest]
 kind = "android-xr"
