@@ -30,7 +30,7 @@ pub enum Run {
     /// A run is in progress and the player is playing it.
     Playing,
     /// A new arcade run is about to start. The container and run panels are
-    /// hidden while the objective panel explains the loss condition.
+    /// hidden while the objective HUD explains the loss condition.
     Briefing,
     /// A run is in progress and the pause menu is up in its place (see
     /// [`super::pause`]). The run and its clock wait unchanged, while the

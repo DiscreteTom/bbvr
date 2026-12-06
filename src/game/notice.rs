@@ -143,7 +143,7 @@ pub fn update(world: &mut World, dt: f32) {
     let Some(notice) = world.resource_mut::<NoticeHud>().queued.pop_front() else {
         return;
     };
-    let root = super::arcade_intro::message_panel(world, notice.key());
+    let root = super::arcade_intro::message_hud(world, notice.key());
     // The announcement floats over whichever screen unlocked it. It is not a
     // replacement panel: the fade must never hide it, and the underlying screen
     // remains interactive while it is read.

@@ -38,7 +38,7 @@ player wants before it offers that mode's saved run.
   [07-comfort-and-accessibility.md](./07-comfort-and-accessibility.md)).
 - **Playing** is the game with no menu up. This is the only phase a run
   advances in.
-- A new **arcade** game first shows the objective on a centred world-space panel
+- A new **arcade** game first shows the objective on a centred stereo HUD
   that follows the head at a fixed distance: it fades in, stays fully readable
   for 3 s, then fades out before the container and run panels fade in. Nothing
   in the run advances while the panel is up.
@@ -90,7 +90,7 @@ and the way out.
 | Entry | What it does |
 | --- | --- |
 | Continue | Picks this mode's saved run back up. The first entry, and only there when there is one |
-| Start new game | Begins a fresh run, throwing away whatever run there was. Arcade starts with its objective panel; endless starts directly |
+| Start new game | Begins a fresh run, throwing away whatever run there was. Arcade starts with its objective HUD; endless starts directly |
 | Leaderboard | Opens the player's local best runs and, on Steam, the Steam global top ten; arcade only |
 | Back | Returns to mode selection |
 

@@ -438,7 +438,7 @@ screens keep the instruction above their compact grid without the title.
 | Shared menu digits | Every opening control reuses one process-wide prebuilt `1` page and a constant tile aspect; opening a helper screen or returning from the gallery never repaints the digit atlas |
 | The pause | The separate pause panel in place of a running game. The run's clock does not tick, the physical world does not step, and the container is not worked or drawn: balls keep their pose and velocity while the container and its run panels are hidden, until the run resumes |
 | The end of an arcade run | The final board holds for 1 s while a 0.9 s failure sound plays, then fades out before the summary fades in. The summary has two columns — the run's numbers and the leaderboard — and two 1-HP cubes, *play again* and *main menu*, side by side in one horizontal row on the panel's left. Their paired labels are 32 cm logical canvases over 21 cm, so the two words stay clear of each other. Endless has no summary/loss phase |
-| Fade | 0.16 s for one layer to fade out, or in. A switch moves one layer at a time. A panel taking the run's place or giving it back — starting a run, pausing, continuing, leaving one for the title, or reaching the summary — takes two legs, the outgoing layer first: 0.32 s end to end. A new arcade run first fades its title screen out, fades the centred objective panel in for a 3 s hold, then fades it out before bringing the container and run panels in. A change between interface screens also takes two legs: the outgoing screen fades out, the replacement is built at the fully transparent seam, then it fades in. So two views are never drawn together, and the middle of a switch holds one going and not yet the next. It is the views' own opacity, never a veil over them, because a black veil is visible in passthrough AR |
+| Fade | 0.16 s for one layer to fade out, or in. A switch moves one layer at a time. A panel taking the run's place or giving it back — starting a run, pausing, continuing, leaving one for the title, or reaching the summary — takes two legs, the outgoing layer first: 0.32 s end to end. A new arcade run first fades its title screen out, fades the centred objective HUD in for a 3 s hold, then fades it out before bringing the container and run panels in. A change between interface screens also takes two legs: the outgoing screen fades out, the replacement is built at the fully transparent seam, then it fades in. So two views are never drawn together, and the middle of a switch holds one going and not yet the next. It is the views' own opacity, never a veil over them, because a black veil is visible in passthrough AR |
 
 ## The arcade objective
 
@@ -449,17 +449,17 @@ container.
 | --- | --- |
 | Text | `DON'T LET THE BLOCKS FILL THE CONTAINER!` / `不要让方块填满容器！` |
 | Type | 44 canvas pixels, centred in a 1120 × 106-pixel text box |
-| Panel | A head-following world-space panel, 1200 × 180 logical pixels over 0.84 × 0.126 m. Its dark slate is 1200 × 180 pixels with an 18-pixel corner and a steel border |
-| Following | Locked with no smoothing at 1.2 m in front of the camera and 18 cm below eye level. The panel and its text box are geometrically centred; the downward offset compensates for the headset's slightly high visual centre. The real stereo depth keeps the eye's focus and convergence together |
-| Sequence | The panel fades in through the interface seam, stays fully visible for 3 s, then fades out before the container and both run panels fade in |
+| HUD | A typed stereo HUD, 1200 × 180 logical pixels over 0.84 × 0.126 m. Its dark slate is 1200 × 180 pixels with an 18-pixel corner and a steel border |
+| Following | `UiPresenter::hud` locks it with no smoothing at 1.2 m in front of the camera and 18 cm below eye level. The HUD and its text box are geometrically centred; the downward offset compensates for the headset's slightly high visual centre. The engine projects the same world plane through both eyes so focus and convergence stay together |
+| Sequence | The HUD fades in through the interface seam, stays fully visible for 3 s, then fades out before the container and both run panels fade in |
 | Input | None: the built run is held in `Briefing`, with its clock, physics and trigger inactive |
-| Gun | The equipped gun model remains visible in every phase, including the objective panel |
+| Gun | The equipped gun model remains visible in every phase, including the objective HUD |
 | Other starts | Continuing a run skips the objective. Endless new games also skip it because they have no loss condition |
 
 ## The tutorial
 
 The tutorial is the first mode-selection entry and is not a saved mode. Every
-instruction uses the arcade objective's 1200 × 180 HUD panel, 1.2 m in front of
+instruction uses the arcade objective's 1200 × 180 stereo HUD, 1.2 m in front of
 the eye and 18 cm below eye level with no smoothing, and holds fully visible for
 3 s before the container returns. Tutorial rounds do not scatter or save, and
 the anti-loop scrambler is off so only the lesson's own device introduces a

@@ -1,11 +1,11 @@
-//! The centred objective panel shown before a new arcade run begins.
+//! The centred objective HUD shown before a new arcade run begins.
 //!
-//! The container and run panels stay hidden until this panel has faded in,
+//! The container and run panels stay hidden until this HUD has faded in,
 //! stayed long enough to read, and faded back out. The run itself is already
 //! built and saved, but its clock and input remain stopped in `Briefing`.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{Color, PanelBuilder, Transform, UiNode, UiPanelFollow, UiPresenter, Vec2};
+use draclyn::{Color, PanelBuilder, UiNode, UiPresenter, Vec2};
 
 use crate::game::components::PanelRoot;
 use crate::game::flow::{self, Run};
@@ -13,13 +13,13 @@ use crate::game::i18n::Key;
 use crate::game::{panel, tuning};
 
 const CANVAS: Vec2 = Vec2::new(1200.0, 180.0);
-const PANEL_METERS: Vec2 = Vec2::new(0.84, 0.126);
+const HUD_METERS: Vec2 = Vec2::new(0.84, 0.126);
 const HUD_PANEL: Vec2 = Vec2::new(1200.0, 180.0);
 const HUD_TEXT: Vec2 = Vec2::new(1120.0, 160.0);
-const FOLLOW_DISTANCE: f32 = 1.2;
+const HUD_DISTANCE: f32 = 1.2;
 const TEXT_FONT: f32 = 44.0;
 
-/// The panel currently on screen and how long it has been fully visible.
+/// The HUD currently on screen and how long it has been fully visible.
 #[derive(Resource, Default)]
 pub struct ArcadeIntro {
     root: Option<Entity>,
@@ -33,34 +33,30 @@ impl ArcadeIntro {
     }
 }
 
-/// Build the objective panel at the transparent interface seam.
+/// Build the objective HUD at the transparent interface seam.
 pub(crate) fn open(world: &mut World) {
     if world.get_resource::<ArcadeIntro>().is_none() {
         world.insert_resource(ArcadeIntro::default());
     }
-    let root = message_panel(world, Key::ArcadeObjective);
+    let root = message_hud(world, Key::ArcadeObjective);
     *world.resource_mut::<ArcadeIntro>() = ArcadeIntro {
         root: Some(root),
         shown_for: 0.0,
     };
-    log::debug!("arcade objective panel up");
+    log::debug!("arcade objective HUD up");
 }
 
-/// Spawn the shared, head-following HUD panel used by one-line instructions.
+/// Spawn the shared, head-following HUD used by one-line instructions.
 ///
-/// The arcade objective and every tutorial instruction wear the same panel, so
+/// The arcade objective and every tutorial instruction wear the same HUD, so
 /// the two kinds of briefing cannot drift into different sizes or focus
 /// distances.
-pub(crate) fn message_panel(world: &mut World, key: Key) -> Entity {
+pub(crate) fn message_hud(world: &mut World, key: Key) -> Entity {
     let root = world
         .spawn((
-            UiPresenter::panel(CANVAS, PANEL_METERS),
-            Transform::default(),
-            UiPanelFollow {
-                distance: FOLLOW_DISTANCE,
-                height_offset: tuning::MESSAGE_HUD_HEIGHT_OFFSET,
-                responsiveness: 0.0,
-            },
+            UiPresenter::hud(CANVAS, HUD_METERS)
+                .hud_distance(HUD_DISTANCE)
+                .hud_offset(Vec2::new(0.0, tuning::MESSAGE_HUD_HEIGHT_OFFSET)),
             PanelRoot,
         ))
         .id();
@@ -81,7 +77,7 @@ pub(crate) fn message_panel(world: &mut World, key: Key) -> Entity {
     root
 }
 
-/// Hold the panel after it is fully visible, then hand the frame to the run.
+/// Hold the HUD after it is fully visible, then hand the frame to the run.
 pub fn update(world: &mut World, dt: f32) {
     if flow::get(world) != Run::Briefing {
         return;
@@ -116,14 +112,14 @@ fn close(world: &mut World) {
     if let Some(mut intro) = world.get_resource_mut::<ArcadeIntro>() {
         intro.shown_for = 0.0;
     }
-    log::debug!("arcade objective panel down");
+    log::debug!("arcade objective HUD down");
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use draclyn::ecs::prelude::QueryState;
-    use draclyn::{Children, I18nKey, TextValign, UiPanelFollow, UiPresenter, UiTarget, UiText};
+    use draclyn::{Children, I18nKey, TextValign, UiPresenter, UiTarget, UiText};
 
     #[test]
     fn the_objective_is_shown_before_the_arcade_run_starts() {
@@ -141,7 +137,7 @@ mod tests {
         let mut texts = QueryState::<&UiText>::new(&mut app.world);
         assert!(
             texts.iter(&app.world).any(|text| text.content == expected),
-            "the objective panel says why the arcade run ends"
+            "the objective HUD says why the arcade run ends"
         );
         assert!(
             app.world.resource::<ArcadeIntro>().is_open(),
@@ -152,24 +148,19 @@ mod tests {
             .resource::<ArcadeIntro>()
             .root
             .expect("the objective root");
-        assert_eq!(
-            app.world
-                .get::<UiPresenter>(root)
-                .expect("the objective presenter")
-                .target,
-            UiTarget::panel(CANVAS, PANEL_METERS),
-            "the objective is a compact head-following world panel"
-        );
-        assert_eq!(
-            *app.world
-                .get::<UiPanelFollow>(root)
-                .expect("the follow target"),
-            UiPanelFollow {
-                distance: FOLLOW_DISTANCE,
-                height_offset: tuning::MESSAGE_HUD_HEIGHT_OFFSET,
-                responsiveness: 0.0,
-            },
-            "the HUD keeps its focus distance and device-centre correction"
+        let presenter = *app
+            .world
+            .get::<UiPresenter>(root)
+            .expect("the objective presenter");
+        assert!(
+            matches!(
+                presenter.target,
+                UiTarget::Hud { logical, distance, offset, .. }
+                    if logical == CANVAS
+                        && distance == HUD_DISTANCE
+                        && offset == Vec2::new(0.0, tuning::MESSAGE_HUD_HEIGHT_OFFSET)
+            ),
+            "the objective is a compact head-following stereo HUD"
         );
         let children: Vec<_> = app
             .world

@@ -137,7 +137,7 @@ pub(crate) fn open_instruction(world: &mut World) {
         Phase::Instruction => instruction_key(stage),
         Phase::Playing | Phase::WaitingForPickup | Phase::Leaving => return,
     };
-    let root = super::arcade_intro::message_panel(world, key);
+    let root = super::arcade_intro::message_hud(world, key);
     let mut tutorial = world.resource_mut::<Tutorial>();
     tutorial.root = Some(root);
     tutorial.shown_for = 0.0;

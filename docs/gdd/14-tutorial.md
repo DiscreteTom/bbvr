@@ -6,12 +6,12 @@ run. It has no saved progress and never uses either scored run slot.
 
 ## Presentation
 
-Every instruction is a text HUD using the same centred world panel and 3 s hold
+Every instruction is a text HUD using the same centred stereo HUD and 3 s hold
 as the arcade objective. While an instruction is up, the container and its
 panels step aside through the normal interface fade; the equipped gun remains
-in hand. The panel is locked 1.2 m ahead and 18 cm below eye level so its centre
+in hand. The HUD is locked 1.2 m ahead and 18 cm below eye level so its centre
 matches the headset's perceived screen centre; the text remains geometrically
-centred within the panel. When the instruction finishes, the authored field
+centred within the HUD. When the instruction finishes, the authored field
 fades back in. Its
 top panel no longer carries the mode, round, timer, score, smashed count or
 container fill during the tutorial: those values are hidden and the current
