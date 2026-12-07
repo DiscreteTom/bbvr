@@ -34,6 +34,9 @@ and it is not a recording.
   model that made it, under the game's own author.
 - The source clips ship in `assets/bgm/` as *Shanghai Nights part 1.ogg* and
   *Shanghai Nights part 2.ogg*.
+- BBVR dedicates its project-owned music edits to CC0 1.0, subject to the
+  provider and third-party terms recorded in
+  [`ASSET_LICENSES.md`](../../ASSET_LICENSES.md).
 - The sound effects stay the game's own: only the music is generated.
 
 ## When it plays

@@ -365,6 +365,19 @@ WebXR backend, and the direct layer path does not run MSAA, post-processing,
 bloom or foveation. Controller poses, standard gamepad buttons/axes and browser
 haptics are mapped to BBVR's existing XR input APIs.
 
+## Licensing
+
+BBVR's source code is licensed under the
+[GNU Affero General Public License v3.0 only](LICENSE). If you distribute a
+modified build or make a modified version available to users over a network,
+you must provide its corresponding source under the AGPL.
+
+Original BBVR artwork, icons, music edits, sound effects and other non-code
+media are dedicated to the public domain under
+[CC0 1.0 Universal](LICENSES/CC0-1.0.txt). You may reuse, modify and sell them
+without attribution. The exact scope and third-party exceptions are recorded in
+[ASSET_LICENSES.md](ASSET_LICENSES.md).
+
 ## Tests
 
 ```sh
