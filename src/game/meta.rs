@@ -253,6 +253,7 @@ mod tests {
         world.insert_resource(Fs {
             public: base.join("public"),
             user: user.clone(),
+            web_public_url: None,
         });
         (world, user)
     }

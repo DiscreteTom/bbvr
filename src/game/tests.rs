@@ -98,6 +98,7 @@ fn the_opening_state_uses_the_saved_ball() {
     app.world.insert_resource(Fs {
         public: base.join("public"),
         user: user.clone(),
+        web_public_url: None,
     });
     super::build_game(&mut app);
 
@@ -134,6 +135,7 @@ fn a_run_picked_back_up_is_drawn_as_the_run_it_was_saved_as() {
     let fs = Fs {
         public: base.join("public"),
         user: base.join("user"),
+        web_public_url: None,
     };
     let pickup_at = (5, 4, 4);
     let block_at = (4, 4, 4);

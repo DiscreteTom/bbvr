@@ -39,6 +39,14 @@ features = ["steam-frame"]
 [presets.steam-frame.bundle]
 include-steam-runtime = true
 
+[presets.web]
+kind = "web"
+
+[presets.web.web]
+# The wasm build uses the WebXR runner, which looks up this canvas id.
+canvas-id = "draclyn-webxr-canvas"
+html-template = "web/index.html"
+
 [presets.quest]
 kind = "android-xr"
 

@@ -81,6 +81,7 @@ fn fs_for(name: &str) -> Fs {
     Fs {
         public: base.join("public"),
         user: base.join("userdata"),
+        web_public_url: None,
     }
 }
 

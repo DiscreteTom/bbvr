@@ -1,6 +1,7 @@
 # BBVR
 
-A VR brick game for Pico and Quest, built on the [Draclyn](../draclyn) engine.
+A WebXR and VR brick game for browsers, Pico, Quest, Steam PC VR and Steam
+Frame, built on the [Draclyn](../draclyn) engine.
 
 You hold a cube-shaped container in one hand and a gun in the other. The
 container is a closed box of gravity-free space with one open face: the face
@@ -317,26 +318,46 @@ draclyn run -- --headless --frames 600
 
 ## WebXR
 
-Build the browser package with:
+The `web` preset packages BBVR's WebXR `cdylib` with `wasm-pack` and builds the
+browser entry page from [`web/index.html`](./web/index.html):
 
 ```powershell
-pwsh -File scripts/build-web.ps1
-python -m http.server 8765 --directory web
+draclyn build --preset web --release
 ```
 
-Then open `http://localhost:8765/` in a WebXR-capable browser. The page renders
-the menu immediately as a monoscopic preview. **Enter VR** and **Enter AR**
-request the matching `immersive-vr` or `immersive-ar` session and use the
-headset browser's `XRWebGLLayer`; a button must be clicked by the player because
-WebXR requires user activation. The engine only shows entry buttons for modes
-the browser reports as supported. AR uses an alpha-blended layer and BBVR
+The package is written to
+`target/draclyn/dist/<version>/web/release/wasm32-unknown-unknown/`. Serve that
+directory over localhost or HTTPS:
+
+```powershell
+$web = Get-ChildItem 'target/draclyn/dist/*/web/release/wasm32-unknown-unknown' `
+    -Directory | Sort-Object LastWriteTime | Select-Object -Last 1
+python -m http.server 8765 --directory $web.FullName
+```
+
+Then open `http://localhost:8765/` in a WebXR-capable browser. The preset names
+the generated canvas `draclyn-webxr-canvas`, matching the WebXR runner. The
+page renders the menu immediately as a monoscopic preview. **Enter VR** and
+**Enter AR** request the matching `immersive-vr` or `immersive-ar` session and
+use the headset browser's `XRWebGLLayer`; a button must be clicked by the player
+because WebXR requires user activation. The engine only shows entry buttons for
+modes the browser reports as supported. AR uses an alpha-blended layer and BBVR
 automatically drops its opaque sky and floor so the physical room shows through.
+
+The HTML page is a project-owned template. The CLI replaces `{{title}}`,
+`{{module}}` and `{{canvas_id}}` when writing the final `index.html`, so the
+loading presentation and page chrome can be customized without changing the
+game or engine. If the template is removed, Draclyn falls back to its built-in
+minimal page.
 
 WebXR fixes the session mode at entry: leave the session with its **Exit VR** /
 **Exit AR** button before choosing the other mode. Unlike the OpenXR builds, the
 controller face-button live toggle cannot replace a running browser session.
 
-The wasm build needs `wasm-pack` and the `wasm32-unknown-unknown` target.
+The web build needs `wasm-pack` and the `wasm32-unknown-unknown` target. The
+project manifest defines this target as the `web` preset, so
+`draclyn build --preset web` is the canonical packaging command;
+`scripts/build-web.ps1` is a thin convenience wrapper around it.
 Progress and settings are stored in browser `localStorage`. Music and effects
 use Web Audio; browsers may keep audio suspended until the first click, key or
 touch, and then resume it automatically. Hand tracking is not exposed by the

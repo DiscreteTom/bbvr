@@ -90,17 +90,19 @@ Out:
 
 ## Constraints that apply to every phase
 
-- The game ships to standalone Pico / Quest, Steam PC VR on 64-bit Windows,
-  and Steam Frame on ARM64 Linux. Steam Frame uses its own `steam-frame` build
-  feature and the Steamworks `linuxarm64` runtime library; gameplay and tuning
-  do not fork by platform. Steam PC VR keeps its windowed left-eye preview;
-  Steam Frame is a standalone headset build with no desktop window. Shipped
-  Steam Frame builds use eye-tracked foveation without Draclyn's
-  `xr-foveation-debug` overlay or angular guide rings.
+- The game ships to WebXR browsers, standalone Pico / Quest, Steam PC VR on
+  64-bit Windows, and Steam Frame on ARM64 Linux. The browser target is packaged
+  by the `web` preset and retains the same VR/AR gameplay through
+  `XRWebGLLayer`. Steam Frame uses its own `steam-frame` build feature and the
+  Steamworks `linuxarm64` runtime library; gameplay and tuning do not fork by
+  platform. Steam PC VR keeps its windowed left-eye preview; Steam Frame is a
+  standalone headset build with no desktop window. Shipped Steam Frame builds
+  use eye-tracked foveation without Draclyn's `xr-foveation-debug` overlay or
+  angular guide rings.
 - Steam PC VR and Steam Frame mirror the profile and both mode saves through
   Steam Remote Storage. Each file keeps the newer of the local and cloud copy
   at launch, local saves not yet in Steam are uploaded, and later writes and
-  deletions are mirrored. Pico and Quest remain local-only.
+  deletions are mirrored. Pico, Quest and WebXR remain local-only.
 - Steam builds submit finished arcade scores to the descending numeric
   `BBVR_ArcadeScore` leaderboard and display its global top ten beside the local
   board. Other targets show only the local board.

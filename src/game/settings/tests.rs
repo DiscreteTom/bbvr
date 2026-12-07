@@ -340,6 +340,7 @@ fn a_level_set_by_blocks_is_saved_with_the_profile() {
     app.world.insert_resource(Fs {
         public: dir.clone(),
         user: dir.clone(),
+        web_public_url: None,
     });
     open(&mut app.world);
     let vibration = level_controls(&app, Level::Haptics);
@@ -368,6 +369,7 @@ fn choosing_a_language_switches_the_interface_and_saves_it() {
     app.world.insert_resource(Fs {
         public: dir.clone(),
         user: dir.clone(),
+        web_public_url: None,
     });
     open(&mut app.world);
     assert_eq!(

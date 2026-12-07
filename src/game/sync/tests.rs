@@ -659,6 +659,7 @@ fn the_container_a_run_is_picked_back_up_in_draws_the_devices_in_it() {
     let fs = Fs {
         public: base.join("public"),
         user: base.join("user"),
+        web_public_url: None,
     };
     let block_at = (4, 4, 4);
     let pickup_at = (5, 4, 4);
