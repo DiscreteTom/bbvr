@@ -1,7 +1,14 @@
 # BBVR
 
+This repository contains the source code for
+[BBVR on Steam](https://store.steampowered.com/app/4280590/BBVR/). Prebuilt
+versions, including Steam PC VR, Steam Frame, standalone desktop, Pico APK and
+Web, are available from
+[GitHub Releases](https://github.com/DiscreteTom/bbvr/releases).
+
 A WebXR and VR brick game for browsers, Pico, Quest, Steam PC VR and Steam
-Frame, built on the [Draclyn](../draclyn) engine.
+Frame. It is the example project for the Draclyn engine. Draclyn is not yet
+open source, and its source code is not included in this repository.
 
 You hold a cube-shaped container in one hand and a gun in the other. The
 container is a closed box of gravity-free space with one open face: the face
@@ -399,10 +406,11 @@ about:
 
 One command cross-compiles the `cdylib` and wraps it into a signed APK. It needs
 the `aarch64-linux-android` target, `cargo-ndk`, the Android SDK, a JDK 17+, and
-the engine's `draclyn` CLI, installed once from the engine checkout:
+the `draclyn` CLI. Draclyn and its CLI are not included in this repository;
+development builds require access to the engine separately. Once `draclyn` is
+installed and on `PATH`, run:
 
 ```sh
-cargo install --path ../draclyn/crates/draclyn-app
 draclyn build --preset pico --release
 ```
 
