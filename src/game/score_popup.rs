@@ -7,15 +7,18 @@
 //! arrival releases the point the scoreboard held back when the hit happened.
 
 use draclyn::ecs::prelude::{ChildOf, Entity, Resource, World};
-use draclyn::{Color, Mesh3D, Quat, Transform, Vec3};
+use draclyn::{Color, Mesh3D, Quat, Transform, Vec3, Visibility};
 
 use crate::game::components::CubePose;
 use crate::game::tuning::*;
 use crate::sim::grid::cell_center;
 
 struct Popup {
-    entity: Entity,
     start: Vec3,
+    at: Vec3,
+    rotation: Quat,
+    scale: f32,
+    alpha: f32,
     elapsed: f32,
     color: Color,
     spin: Vec3,
@@ -26,11 +29,15 @@ struct Popup {
 #[derive(Resource)]
 pub struct ScorePopups {
     active: Vec<Popup>,
+    batch: Option<Entity>,
 }
 
 impl ScorePopups {
     pub fn new() -> Self {
-        Self { active: Vec::new() }
+        Self {
+            active: Vec::new(),
+            batch: None,
+        }
     }
 
     /// Whether a block-hit point is still flying to the run panel.
@@ -41,6 +48,11 @@ impl ScorePopups {
     #[cfg(test)]
     pub(crate) fn active_len(&self) -> usize {
         self.active.len()
+    }
+
+    #[cfg(test)]
+    fn batch(&self) -> Option<Entity> {
+        self.batch
     }
 }
 
@@ -65,7 +77,6 @@ pub fn update(world: &mut World, dt: f32) {
         popup.elapsed = (popup.elapsed + dt).min(CONTAINER_SCORE_POPUP_SECS);
         let progress = (popup.elapsed / CONTAINER_SCORE_POPUP_SECS).clamp(0.0, 1.0);
         if progress >= 1.0 {
-            world.despawn(popup.entity);
             super::container_score::credit_score(world, popup.destroyed);
             continue;
         }
@@ -87,17 +98,14 @@ pub fn update(world: &mut World, dt: f32) {
         } else {
             1.0
         };
-        if let Some(mut transform) = world.get_mut::<Transform>(popup.entity) {
-            transform.translation = at;
-            transform.rotation = rotation;
-            transform.scale = Vec3::splat(scale);
-        }
-        if let Some(mut mesh) = world.get_mut::<Mesh3D>(popup.entity) {
-            mesh.color = Color::rgba(popup.color.r, popup.color.g, popup.color.b, alpha);
-        }
+        popup.at = at;
+        popup.rotation = rotation;
+        popup.scale = scale;
+        popup.alpha = alpha;
         live.push(popup);
     }
     world.resource_mut::<ScorePopups>().active = live;
+    sync_batch(world);
 }
 
 /// Remove every popup and release any held-back score for a new run.
@@ -106,9 +114,8 @@ pub(crate) fn clear(world: &mut World) {
         .get_resource_mut::<ScorePopups>()
         .map(|mut popups| std::mem::take(&mut popups.active))
         .unwrap_or_default();
-    for popup in active {
-        world.despawn(popup.entity);
-    }
+    drop(active);
+    sync_batch(world);
     super::container_score::reset_pending(world);
 }
 
@@ -149,28 +156,94 @@ pub(crate) fn spawn_for_block_hit(
             Quat::IDENTITY,
         ));
     let start = center + offset;
-    let mesh = Mesh3D::cube(CONTAINER_SCORE_POPUP_CUBE_SIZE, color)
+    ensure_batch(world, container);
+    {
+        let mut popups = world.resource_mut::<ScorePopups>();
+        popups.active.push(Popup {
+            start,
+            at: start,
+            rotation: Quat::IDENTITY,
+            scale: 1.0,
+            alpha: 1.0,
+            elapsed: 0.0,
+            color,
+            spin: spin_for(cell),
+            destroyed,
+        });
+    }
+    super::container_score::begin_score(world, destroyed);
+}
+
+fn ensure_batch(world: &mut World, container: Entity) {
+    if world
+        .get_resource::<ScorePopups>()
+        .is_some_and(|popups| popups.batch.is_some())
+    {
+        return;
+    }
+    let entity = world
+        .spawn((empty_batch(), Transform::default(), ChildOf(container)))
+        .id();
+    world.resource_mut::<ScorePopups>().batch = Some(entity);
+}
+
+/// Rebuild the one mesh every live score shard is drawn from.
+fn sync_batch(world: &mut World) {
+    let Some(entity) = world
+        .get_resource::<ScorePopups>()
+        .and_then(|popups| popups.batch)
+    else {
+        return;
+    };
+    let mesh = world
+        .get_resource::<ScorePopups>()
+        .map(|popups| batch_mesh(&popups.active))
+        .unwrap_or_else(empty_batch);
+    let visible = world
+        .get_resource::<ScorePopups>()
+        .is_some_and(|popups| !popups.active.is_empty());
+    world.entity_mut(entity).insert(mesh);
+    if visible {
+        world.entity_mut(entity).remove::<Visibility>();
+    } else {
+        world.entity_mut(entity).insert(Visibility::Hidden);
+    }
+}
+
+fn empty_batch() -> Mesh3D {
+    Mesh3D::new(Vec::new(), Vec::new(), Color::WHITE)
+        .blended()
+        .single_sided()
+}
+
+fn batch_mesh(active: &[Popup]) -> Mesh3D {
+    if active.is_empty() {
+        return empty_batch();
+    }
+    let base = Mesh3D::cube(CONTAINER_SCORE_POPUP_CUBE_SIZE, Color::WHITE)
         .blended()
         .single_sided();
-    let entity = world
-        .spawn((
-            mesh,
-            Transform {
-                translation: start,
-                ..Default::default()
-            },
-            ChildOf(container),
-        ))
-        .id();
-    world.resource_mut::<ScorePopups>().active.push(Popup {
-        entity,
-        start,
-        elapsed: 0.0,
-        color,
-        spin: spin_for(cell),
-        destroyed,
-    });
-    super::container_score::begin_score(world, destroyed);
+    let mut vertices = Vec::with_capacity(base.vertices.len() * active.len());
+    let mut indices = Vec::with_capacity(base.indices.len() * active.len());
+    for popup in active {
+        let base_vertex = vertices.len() as u32;
+        for source in &base.vertices {
+            let mut vertex = *source;
+            vertex.position = (popup.at
+                + popup.rotation * (Vec3::from_array(source.position) * popup.scale))
+                .to_array();
+            vertex.normal = (popup.rotation * Vec3::from_array(source.normal)).to_array();
+            let tangent = popup.rotation
+                * Vec3::from_array([source.tangent[0], source.tangent[1], source.tangent[2]]);
+            vertex.tangent = [tangent.x, tangent.y, tangent.z, source.tangent[3]];
+            vertex.color = [popup.color.r, popup.color.g, popup.color.b, popup.alpha];
+            vertices.push(vertex);
+        }
+        indices.extend(base.indices.iter().map(|index| index + base_vertex));
+    }
+    Mesh3D::new(vertices, indices, Color::WHITE)
+        .blended()
+        .single_sided()
 }
 
 /// A deterministic tumble for a shard from `cell`, so a row of hits does not

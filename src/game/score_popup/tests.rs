@@ -106,29 +106,27 @@ fn the_popup_grows_then_shrinks_while_flying_to_the_run_panel() {
     world.resource_mut::<Game>().0.score = 11;
     world.resource_mut::<Game>().0.state = State::Resolving;
     spawn_for_block_hit(&mut world, (4, 4, 4), block_color(4), false);
-    let popup = world.resource::<ScorePopups>().active[0].entity;
     let start = world.resource::<ScorePopups>().active[0].start;
 
     update(&mut world, CONTAINER_SCORE_POPUP_SECS * 0.24);
-    let grown = *world.get::<Transform>(popup).expect("the popup");
-    assert!(
-        grown.scale.x > 1.4,
-        "the popup enlarges first: {:?}",
-        grown.scale
-    );
+    let grown = world.resource::<ScorePopups>().active[0].scale;
+    assert!(grown > 1.4, "the popup enlarges first: {:?}", grown);
     let target = super::super::container_score::anchor(&world).expect("the score anchor");
     assert!(
-        grown.translation.distance(target) < start.distance(target),
+        world.resource::<ScorePopups>().active[0]
+            .at
+            .distance(target)
+            < start.distance(target),
         "and it flies toward the run panel"
     );
 
     update(&mut world, CONTAINER_SCORE_POPUP_SECS * 0.45);
-    let shrunk = *world.get::<Transform>(popup).expect("the popup");
+    let shrunk = world.resource::<ScorePopups>().active[0].scale;
     assert!(
-        shrunk.scale.x < grown.scale.x,
+        shrunk < grown,
         "then it shrinks: {:?} after {:?}",
-        shrunk.scale,
-        grown.scale
+        shrunk,
+        grown
     );
     assert_eq!(
         shown_stats(&mut world),
@@ -354,16 +352,24 @@ fn a_hit_popup_is_a_small_cube_in_the_struck_blocks_colour() {
     let color = block_color(13);
 
     spawn_for_block_hit(&mut world, (4, 4, 4), color, false);
+    update(&mut world, 0.0);
 
-    let popup = world.resource::<ScorePopups>().active[0].entity;
-    let mesh = world.get::<Mesh3D>(popup).expect("the popup mesh");
+    let batch = world
+        .resource::<ScorePopups>()
+        .batch()
+        .expect("the popup batch");
+    let mesh = world.get::<Mesh3D>(batch).expect("the popup mesh");
     assert!(
         mesh.texture.is_none(),
         "the popup is geometry, not a +1 bitmap"
     );
     assert_eq!(
-        (mesh.color.r, mesh.color.g, mesh.color.b, mesh.color.a),
-        (color.r, color.g, color.b, 1.0),
+        (
+            mesh.vertices[0].color[0],
+            mesh.vertices[0].color[1],
+            mesh.vertices[0].color[2]
+        ),
+        (color.r, color.g, color.b),
         "the shard keeps the colour of the block it came from"
     );
     assert_eq!(
@@ -374,4 +380,24 @@ fn a_hit_popup_is_a_small_cube_in_the_struck_blocks_colour() {
     assert!(!mesh.unlit, "the shard uses the field's lit PBR material");
     assert_eq!(mesh.metallic, 0.0);
     assert_eq!(mesh.roughness, 0.5);
+}
+
+#[test]
+fn many_hit_popups_stay_in_one_batched_mesh() {
+    let mut world = popup_world();
+    world.resource_mut::<Game>().0.state = State::Resolving;
+    for x in 0..32 {
+        spawn_for_block_hit(&mut world, (x, 4, 4), block_color(x), false);
+    }
+    update(&mut world, 0.0);
+
+    let popups = world.resource::<ScorePopups>();
+    assert_eq!(popups.active_len(), 32, "every hit still has its own shard");
+    let batch = popups.batch().expect("one shared batch");
+    let mesh = world.get::<Mesh3D>(batch).expect("the batched mesh");
+    assert_eq!(
+        mesh.vertices.len(),
+        24 * 32,
+        "all shards are merged into one draw-sized mesh"
+    );
 }
