@@ -86,7 +86,7 @@ pub const MENU_RETURN_SECS: f32 = 0.35;
 pub const INTERFACE_MAGAZINE_MAX: u32 = 1;
 /// The short luminous path each ball leaves behind it.
 ///
-/// The engine supplies a swept 3D tube but no live 3D trail component, so the
+/// The engine supplies swept 3D geometry but no live 3D trail component, so the
 /// game keeps a small rolling position buffer and rebuilds this tube from it.
 pub const TRAIL_LIFETIME: f32 = 0.18;
 pub const TRAIL_POINTS: usize = 16;

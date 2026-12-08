@@ -1,12 +1,13 @@
 //! The fading path behind every ball in flight.
 //!
 //! The engine has no dynamic `TrailRenderer3D`, so a ball records its recent
-//! positions and rebuilds a short crossed ribbon through them each frame. The
-//! ribbon tapers from the ball at the head to a fine point at the tail, and is
+//! positions and rebuilds a short tapered tube through them each frame. The
+//! tube tapers from the ball at the head to a fine point at the tail, and is
 //! drawn as a blended unlit child. Parenting the mesh to the ball lets the
 //! existing visibility and fade machinery carry the trail along for free.
 
 use std::collections::VecDeque;
+use std::f32::consts::TAU;
 
 use draclyn::ecs::prelude::{ChildOf, Component, Entity, QueryState, World};
 use draclyn::{Color, Mesh3D, MeshVertex, Transform, Vec3};
@@ -14,6 +15,8 @@ use draclyn::{Color, Mesh3D, MeshVertex, Transform, Vec3};
 use super::tuning::{
     TRAIL_LIFETIME, TRAIL_MIN_DISTANCE, TRAIL_POINTS, TRAIL_RADIUS, TRAIL_TAIL_SCALE,
 };
+
+const TRAIL_SIDES: usize = 4;
 
 #[derive(Clone, Copy)]
 struct Sample {
@@ -127,40 +130,37 @@ fn trail_mesh(path: &[Vec3], color: Color) -> Mesh3D {
         return empty_trail(color);
     }
     let points = frames.len();
-    let mut vertices = Vec::with_capacity(points * 4);
-    let mut indices = Vec::with_capacity((points - 1) * 12);
+    let mut vertices = Vec::with_capacity(points * TRAIL_SIDES);
+    let mut indices = Vec::with_capacity((points - 1) * TRAIL_SIDES * 6);
     let last = points - 1;
-    for strip in 0..2 {
-        let base = (vertices.len() / 2) as u32;
-        for (i, frame) in frames.iter().enumerate() {
-            let along = i as f32 / last as f32;
-            let half_width =
-                TRAIL_RADIUS * (TRAIL_TAIL_SCALE + (1.0 - TRAIL_TAIL_SCALE) * along.sqrt());
-            let axis = if strip == 0 {
-                frame.normal
-            } else {
-                frame.binormal
-            };
-            let normal = if strip == 0 {
-                frame.binormal
-            } else {
-                frame.normal
-            };
-            let alpha = color.a * (0.12 + along * 0.88);
-            for side in [-1.0, 1.0] {
-                let mut vertex = MeshVertex::new(
-                    (frame.position + axis * half_width * side).to_array(),
-                    normal.to_array(),
-                    [(side + 1.0) * 0.5, along],
-                    [frame.tangent.x, frame.tangent.y, frame.tangent.z, 1.0],
-                );
-                vertex.color = [1.0, 1.0, 1.0, alpha];
-                vertices.push(vertex);
-            }
+    for (i, frame) in frames.iter().enumerate() {
+        let along = i as f32 / last as f32;
+        let radius = TRAIL_RADIUS * (TRAIL_TAIL_SCALE + (1.0 - TRAIL_TAIL_SCALE) * along.sqrt());
+        let alpha = color.a * (0.12 + along * 0.88);
+        for side in 0..TRAIL_SIDES {
+            let angle = TAU * side as f32 / TRAIL_SIDES as f32;
+            let (sin, cos) = angle.sin_cos();
+            let normal = frame.normal * cos + frame.binormal * sin;
+            let mut vertex = MeshVertex::new(
+                (frame.position + normal * radius).to_array(),
+                normal.to_array(),
+                [side as f32 / TRAIL_SIDES as f32, along],
+                [frame.tangent.x, frame.tangent.y, frame.tangent.z, 1.0],
+            );
+            vertex.color = [1.0, 1.0, 1.0, alpha];
+            vertices.push(vertex);
         }
-        for i in 0..last as u32 {
-            let at = base + i * 2;
-            indices.extend_from_slice(&[at, at + 2, at + 1, at + 1, at + 2, at + 3]);
+    }
+    for i in 0..last {
+        let here = (i * TRAIL_SIDES) as u32;
+        let next = ((i + 1) * TRAIL_SIDES) as u32;
+        for side in 0..TRAIL_SIDES {
+            let after = (side + 1) % TRAIL_SIDES;
+            let a = here + side as u32;
+            let b = here + after as u32;
+            let c = next + side as u32;
+            let d = next + after as u32;
+            indices.extend_from_slice(&[a, c, b, b, c, d]);
         }
     }
     Mesh3D::new(vertices, indices, Color::rgb(color.r, color.g, color.b))
@@ -267,7 +267,7 @@ mod tests {
         assert_eq!(
             mesh.vertices.len(),
             16,
-            "two crossed strips span the four samples"
+            "one four-sided ring spans each of the four samples"
         );
         assert_eq!(mesh.alpha_mode, draclyn::AlphaMode3D::Blend);
         assert!(mesh.unlit);
@@ -277,13 +277,14 @@ mod tests {
     fn the_trail_is_wide_at_the_ball_and_tapers_to_its_tail() {
         let path = [Vec3::new(0.0, 0.0, -0.3), Vec3::ZERO];
         let mesh = trail_mesh(&path, Color::rgba(0.2, 0.8, 1.0, 0.4));
-        let width = |at: usize| {
-            let a = Vec3::from(mesh.vertices[at].position);
-            let b = Vec3::from(mesh.vertices[at + 1].position);
-            a.distance(b)
+        let width = |ring: usize| {
+            let base = ring * TRAIL_SIDES;
+            let opposite = base + TRAIL_SIDES / 2;
+            Vec3::from(mesh.vertices[base].position)
+                .distance(Vec3::from(mesh.vertices[opposite].position))
         };
         let tail = width(0);
-        let head = width(mesh.vertices.len() - 2);
+        let head = width(1);
         assert!(
             head > tail * 4.0,
             "the head is {head} m wide and the tail {tail} m wide"
@@ -291,6 +292,41 @@ mod tests {
         let tail_alpha = mesh.vertices[0].color[3];
         let head_alpha = mesh.vertices[mesh.vertices.len() - 1].color[3];
         assert!(head_alpha > tail_alpha, "the tail also fades out");
+    }
+
+    #[test]
+    fn a_bent_trail_is_one_connected_surface_not_two_strips() {
+        let path = [
+            Vec3::new(-0.2, 0.0, -0.2),
+            Vec3::new(0.0, 0.0, 0.0),
+            Vec3::new(0.2, 0.1, 0.0),
+            Vec3::new(0.3, 0.3, 0.1),
+        ];
+        let mesh = trail_mesh(&path, Color::rgba(0.2, 0.8, 1.0, 0.4));
+        let mut neighbours = vec![Vec::new(); mesh.vertices.len()];
+        for triangle in mesh.indices.chunks_exact(3) {
+            for edge in [
+                (triangle[0], triangle[1]),
+                (triangle[1], triangle[2]),
+                (triangle[2], triangle[0]),
+            ] {
+                neighbours[edge.0 as usize].push(edge.1 as usize);
+                neighbours[edge.1 as usize].push(edge.0 as usize);
+            }
+        }
+
+        let mut seen = vec![false; mesh.vertices.len()];
+        let mut stack = vec![0];
+        while let Some(vertex) = stack.pop() {
+            if std::mem::replace(&mut seen[vertex], true) {
+                continue;
+            }
+            stack.extend(neighbours[vertex].iter().copied());
+        }
+        assert!(
+            seen.into_iter().all(|reached| reached),
+            "the trail must form one tube instead of two disconnected strips"
+        );
     }
 
     #[test]
