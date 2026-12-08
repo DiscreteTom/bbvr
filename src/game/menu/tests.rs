@@ -1775,28 +1775,28 @@ fn the_menu_button_still_pauses_a_run_and_resumes_it() {
     assert_eq!(get(&app.world), Run::Playing);
 }
 
-#[cfg(feature = "steam-runtime")]
 #[test]
-fn steamvr_menu_focus_loss_pauses_the_run() {
-    let mut world = draclyn::ecs::prelude::World::new();
-    world.insert_resource(Run::Playing);
-    let mut runtime = XrRuntime::default();
-    runtime.prev_state = XrSessionState::Focused;
-    runtime.state = XrSessionState::Visible;
-    world.insert_resource(runtime);
+fn losing_headset_focus_pauses_the_run() {
+    for unfocused in [XrSessionState::Visible, XrSessionState::Synchronized] {
+        let mut world = draclyn::ecs::prelude::World::new();
+        world.insert_resource(Run::Playing);
+        let mut runtime = XrRuntime::default();
+        runtime.prev_state = XrSessionState::Focused;
+        runtime.state = unfocused;
+        world.insert_resource(runtime);
 
-    pause_for_runtime_menu(&mut world);
+        pause_when_focus_lost(&mut world);
 
-    assert_eq!(
-        get(&world),
-        Run::Paused,
-        "closing the SteamVR menu should reveal the game's pause menu"
-    );
+        assert_eq!(
+            get(&world),
+            Run::Paused,
+            "returning after {unfocused:?} should reveal the game's pause menu"
+        );
+    }
 }
 
-#[cfg(feature = "steam-runtime")]
 #[test]
-fn a_session_that_stays_focused_does_not_pause_for_steamvr() {
+fn a_session_that_stays_focused_does_not_pause() {
     let mut world = draclyn::ecs::prelude::World::new();
     world.insert_resource(Run::Playing);
     let mut runtime = XrRuntime::default();
@@ -1804,7 +1804,7 @@ fn a_session_that_stays_focused_does_not_pause_for_steamvr() {
     runtime.state = XrSessionState::Focused;
     world.insert_resource(runtime);
 
-    pause_for_runtime_menu(&mut world);
+    pause_when_focus_lost(&mut world);
 
     assert_eq!(get(&world), Run::Playing);
 }

@@ -143,21 +143,19 @@ fn pressed(world: &World) -> bool {
     })
 }
 
-/// Pause behind the SteamVR menu.
+/// Pause a live run when the headset loses focus.
 ///
-/// SteamVR reserves the controller's menu button for its own dashboard and
-/// does not deliver it through OpenXR. Opening that dashboard does move the
-/// session from `Focused` to `Visible`, so treat that focus loss as the menu
-/// request on a Steam build. The pause menu is then ready when the player
-/// closes SteamVR's menu.
-#[cfg(feature = "steam-runtime")]
-pub fn pause_for_runtime_menu(world: &mut World) {
-    let menu_took_focus = world.get_resource::<XrRuntime>().is_some_and(|runtime| {
-        runtime.just_unfocused() && runtime.state == draclyn::XrSessionState::Visible
-    });
-    if menu_took_focus && flow::get(world) == Run::Playing {
+/// Home/system menus, SteamVR's dashboard and taking the headset off can all
+/// take OpenXR focus without delivering a controller press. Treat any focus
+/// loss as the pause request so the run waits behind the game's pause menu when
+/// the player comes back.
+pub fn pause_when_focus_lost(world: &mut World) {
+    let focus_lost = world
+        .get_resource::<XrRuntime>()
+        .is_some_and(XrRuntime::just_unfocused);
+    if focus_lost && flow::get(world) == Run::Playing {
         flow::set(world, Run::Paused);
-        log::info!("the run is paused behind the SteamVR menu");
+        log::info!("the run is paused after losing headset focus");
     }
 }
 

@@ -162,9 +162,10 @@ is the lowest demand a VR action game can have while still being about the body.
   is comes down to how much material the player clears per round: they control
   it by how hard they make each shot.
 - There are no forced breaks, no timers and no interruptions between rounds.
-- The menu button pauses a run at any moment, mid-volley included, and puts the
-  pause menu in its place. The pause holds the run exactly where it was — the
-  clock and the container both stop — while the container and its run panels
-  step out of view. Leaving mid-run, or mid-bounce, costs nothing but the wait,
-  and the game returns where they left it when they come back. See
+- The menu button or a trip to the headset's Home/system menu pauses a run at
+  any moment, mid-volley included, and puts the pause menu in its place. The
+  pause holds the run exactly where it was — the clock and the container both
+  stop — while the container and its run panels step out of view. Leaving
+  mid-run, or mid-bounce, costs nothing but the wait, and the game returns where
+  they left it when they come back. See
   [11-menu-and-flow.md](./11-menu-and-flow.md).
