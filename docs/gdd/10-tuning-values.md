@@ -337,6 +337,7 @@ Every block is the same material: what a block is, is its hit points.
 | Face bars | 12 mm square |
 | Face ribs | 2 each way on a closed face; the window's stand aside |
 | Glass alpha | 0.30 on a closed face, 0.08 on the window |
+| Glass surface | The authored tint times vertex colour, modulated by a scan of `0.88 + 0.12 sin(world_y * 18 + uv_x * 6)`; alpha is unchanged. This is BBVR's build-time-compiled custom surface shader |
 | Window frame | Bright cyan, lit; closed faces dark steel |
 
 ## The container panels

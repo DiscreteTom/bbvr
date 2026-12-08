@@ -192,6 +192,11 @@ line follows into it.
   field inside is readable from any angle.
 - The window is drawn differently: its frame goes bright and its ribs stand
   aside, so which face is open is legible at a glance.
+- The glass uses the game's own build-time-compiled surface shader. It keeps
+  the authored tint and face alpha while adding a low-contrast vertical scan,
+  so the surface reads as a physical pane without competing with the field.
+  The shader is an asset; opening or closing a face still changes the mesh
+  colour and alpha exactly as before.
 - A closed face does not change when a ball strikes it. The bounce is carried
   by its impact sound, while the glass, frame and ribs keep their static look
   so no face-sized flash appears in the headset.

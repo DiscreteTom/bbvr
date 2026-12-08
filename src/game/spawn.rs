@@ -3,7 +3,8 @@
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
     App, AudioListener2D, Camera, ChildOf, Color, ComputedRect, DirectionalLight3D, Light3D,
-    Mesh3D, Quat, Transform, UiNode, Vec2, Vec3, Visibility, XrCamera3D, XrOrigin,
+    Mesh3D, Quat, ShaderMaterial3D, Transform, UiNode, Vec2, Vec3, Visibility, XrCamera3D,
+    XrOrigin,
 };
 
 use crate::sim::face::Face;
@@ -234,6 +235,7 @@ pub fn spawn_cube(app: &mut App) -> CubeParts {
                 Mesh3D::quad(Vec2::splat(CUBE_SIDE), CAGE_GLASS_COLOR)
                     .blended()
                     .unlit(),
+                ShaderMaterial3D::new(&crate::assets::shaders::CAGE_GLASS),
                 Transform::default(),
                 ChildOf(node),
             ))
@@ -575,6 +577,23 @@ mod tests {
             current = parent;
         }
         placed
+    }
+
+    #[test]
+    fn every_cage_face_uses_the_compiled_glass_surface_shader() {
+        let mut app = App::new_frame_loop();
+        let cube = spawn_cube(&mut app);
+        for face in cube.faces {
+            let material = app
+                .world
+                .get::<ShaderMaterial3D>(face.glass)
+                .expect("the glass carries its custom shader");
+            assert_eq!(
+                material.shader.key,
+                crate::assets::shaders::CAGE_GLASS.key,
+                "the generated shader is what the face draws with"
+            );
+        }
     }
 
     /// The key light is a lamp in the play space, not a part of the container:
