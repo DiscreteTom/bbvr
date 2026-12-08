@@ -272,8 +272,8 @@ fn apply(options: &mut Options, language: Language) -> bool {
 
 /// Pick an eye-buffer scale. Returns whether it changed anything.
 fn apply_scale(options: &mut Options, scale: RenderScale) -> bool {
-    let changed = options.render_scale != scale;
-    options.render_scale = scale;
+    let changed = options.xr_render_scale != scale;
+    options.xr_render_scale = scale;
     changed
 }
 
@@ -346,7 +346,7 @@ fn refresh(world: &mut World, options: &Options) {
             .collect();
         writes.extend(panel.scales.iter().map(|(_, label, scale)| {
             let value = format!("{}%", scale.percent());
-            let text = if options.render_scale == *scale {
+            let text = if options.xr_render_scale == *scale {
                 format!("- {value} -")
             } else {
                 value
@@ -387,7 +387,7 @@ fn refresh(world: &mut World, options: &Options) {
     }
     let scales = world.resource::<SettingsPanel>().scales.clone();
     for (cube, _, scale) in scales {
-        let color = if options.render_scale == scale {
+        let color = if options.xr_render_scale == scale {
             UI_POSITIVE_COLOR
         } else {
             UI_CONFIGURE_COLOR

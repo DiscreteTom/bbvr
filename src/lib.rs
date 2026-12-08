@@ -67,10 +67,9 @@ pub fn game_config() -> draclyn::GameConfig {
         // The gun's laser is the entire aiming read. Drawing a second dot
         // on the surface it reaches only obscures the selected target.
         pointer_cursor: false,
-        // Pico's standalone runtime recommends a smaller eye buffer than
-        // its panels. 1.20x is the default; the saved player setting
-        // overrides it before the first XR session is created.
-        render_scale_percent: 120,
+        // Device presets choose their own supersampling default. The saved
+        // player setting overrides it before the first XR session is created.
+        render_scale_percent: crate::sim::options::RenderScale::default().percent(),
         // Foveation starts off everywhere. Steam Frame exposes it as a saved
         // Low/Medium/High setting and applies the player's choice after the
         // profile loads, before the XR session is created.
@@ -118,8 +117,9 @@ mod tests {
         let xr = config.xr.expect("BBVR is an XR game");
         assert!(!xr.pointer_cursor, "the game's laser replaces the hit dot");
         assert_eq!(
-            xr.render_scale_percent, 120,
-            "Pico defaults to 1.20x the runtime's recommended eye size"
+            xr.render_scale_percent,
+            crate::sim::options::RenderScale::default().percent(),
+            "the build target chooses its default eye-buffer scale"
         );
         assert_eq!(
             xr.foveation, None,

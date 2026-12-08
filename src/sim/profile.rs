@@ -336,7 +336,7 @@ mod tests {
         profile.selected_gun = GunType::Draclyn;
         profile.options.haptics = 0.25;
         profile.options.music = 0.5;
-        profile.options.render_scale = super::super::options::RenderScale::Pct140;
+        profile.options.xr_render_scale = super::super::options::RenderScale::Pct140;
         profile.options.language = super::super::options::Language::Zh;
         let restored = Profile::from_text(&profile.to_text());
         assert_eq!(restored, profile);

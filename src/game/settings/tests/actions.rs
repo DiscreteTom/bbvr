@@ -79,7 +79,7 @@ fn resetting_settings_requires_a_confirmation_and_keeps_progress_and_language() 
     let mut app = settings_app();
     let options = Options {
         haptics: 0.2,
-        render_scale: RenderScale::Pct150,
+        xr_render_scale: RenderScale::Pct150,
         foveation: Foveation::Disabled,
         music: 0.3,
         effects: 0.4,

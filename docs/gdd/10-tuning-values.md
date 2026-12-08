@@ -6,7 +6,7 @@ Every tunable number in these documents, in one place. Change the value here and
 
 | Constant | Value |
 | --- | --- |
-| Eye-buffer scale | Player choice: 100%, 110%, 120%, 130%, 140% or 150% of the OpenXR runtime's recommended per-eye size. The default is 120%; on Pico 4 that renders at 1728 × 1901. A live change rebuilds the session's composition swapchain and XR render targets without restarting the OpenXR session |
+| Eye-buffer scale | Player choice: 100%, 110%, 120%, 130%, 140% or 150% of the OpenXR runtime's recommended per-eye size. Defaults are Pico 150%, Steam Frame 130%, and other targets 120%. It is saved under `xr_render_scale`; the older `render_scale` key is ignored. A live change rebuilds the session's composition swapchain and XR render targets without restarting the OpenXR session |
 | Steam Frame foveation | Player choice: disabled, low, medium or high. Disabled is the default. The enabled levels are eye-tracked and fixed rather than dynamically reduced. The runtime supplies a Vulkan fragment-density map and Draclyn shifts it to the gaze centre each frame. The choice applies live and is saved with the profile. Other targets keep foveation disabled |
 | Pico 4 performance evidence | At 72 Hz, the measured complex scene held 72 FPS at 100% with about 10.5–12.2 ms GPU frame time, 74–88% GPU use and 60°C. 125% produced 46–65 FPS at 14.8–17.5 ms; 140% produced 38–64 FPS at 15.5–20.5 ms; 150% produced 41–66 FPS at 15.3–24.5 ms. The setting therefore exposes sharpness as a player-controlled performance tradeoff |
 | Scale limit | The result is clamped independently on each axis to the runtime's `max_image_rect_width` / `max_image_rect_height` |
@@ -565,13 +565,13 @@ entry, and saved with the profile. None of them changes a rule.
 | Option | Values |
 | --- | --- |
 | Vibration | Minus and plus cubes step from silent to full in 10% increments, scaling every haptic pulse |
-| Render scale | Six cubes choose 100%, 110%, 120%, 130%, 140% or 150% of the runtime-recommended eye buffer. The active scale's cube is green; the other five are amber. The change is saved and applied live by rebuilding the XR swapchain; the default is 120% |
+| Render scale | Six cubes choose 100%, 110%, 120%, 130%, 140% or 150% of the runtime-recommended eye buffer. The active scale's cube is green; the other five are amber. The change is saved under `xr_render_scale` and applied live; defaults are Pico 150%, Steam Frame 130%, and other targets 120% |
 | Foveated rendering | Steam Frame only: `DISABLED` / `禁用`, `LOW` / `低`, `MEDIUM` / `中` and `HIGH` / `高` cubes. The active choice is green. Disabled is the default; every change is saved and applied live through the XR runtime |
 | Music | Minus and plus cubes step from silent to the music's own −10 dB in 10% increments |
 | Effects | Minus and plus cubes step from silent to the level the effects were mixed at in 10% increments |
 | Language | English or Chinese (中文), each in its own name; saved as `en` / `zh`. The default is the system's own: a first launch with no profile opens in the system's language — Chinese on a system set to Chinese, English on any other |
 | Clear save | Resets scores, the leaderboard, unlocks, loadout and both mode saves. It leaves every player option, including language, unchanged |
-| Reset settings | Restores vibration, music and effects to 100%, render scale to 120%, and Steam Frame foveation to disabled. It keeps the chosen language and all game progress |
+| Reset settings | Restores vibration, music and effects to 100%, render scale to the current build target's default, and Steam Frame foveation to disabled. It keeps the chosen language and all game progress |
 
 Each level is a square on the amplitude, so half way up its range is half as
 loud rather than half the signal. What is *not* an option is part of the

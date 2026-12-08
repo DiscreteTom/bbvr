@@ -108,7 +108,7 @@ fn reset_settings(world: &mut World) {
         meta.dirty = true;
     }
     flush(world);
-    super::apply_live_scale(world, options.render_scale);
+    super::apply_live_scale(world, options.xr_render_scale);
     #[cfg(feature = "steam-frame")]
     super::apply_live_foveation(world, options.foveation);
     super::super::notice::announce_settings_reset(world);

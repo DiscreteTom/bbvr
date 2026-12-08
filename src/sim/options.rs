@@ -34,15 +34,31 @@ impl Language {
 
 /// The per-eye rendering scale, as a percentage of the OpenXR runtime's
 /// recommendation.
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum RenderScale {
     Pct100,
     Pct110,
-    #[default]
     Pct120,
     Pct130,
     Pct140,
     Pct150,
+}
+
+impl Default for RenderScale {
+    fn default() -> Self {
+        #[cfg(feature = "steam-frame")]
+        {
+            return Self::Pct130;
+        }
+        #[cfg(all(feature = "pico-defaults", not(feature = "steam-frame")))]
+        {
+            return Self::Pct150;
+        }
+        #[cfg(not(any(feature = "pico-defaults", feature = "steam-frame")))]
+        {
+            Self::Pct120
+        }
+    }
 }
 
 impl RenderScale {
@@ -129,7 +145,7 @@ pub struct Options {
     /// a second code path.
     pub haptics: f32,
     /// The eye-buffer scale the player wants the headset renderer to use.
-    pub render_scale: RenderScale,
+    pub xr_render_scale: RenderScale,
     /// The Steam Frame eye-tracked foveation level.
     /// Other targets keep the setting hidden and leave foveation disabled.
     pub foveation: Foveation,
@@ -147,7 +163,7 @@ impl Default for Options {
     fn default() -> Self {
         Self {
             haptics: 1.0,
-            render_scale: RenderScale::default(),
+            xr_render_scale: RenderScale::default(),
             foveation: Foveation::default(),
             music: 1.0,
             effects: 1.0,
@@ -169,9 +185,9 @@ impl Options {
     /// The profile lines for these options.
     pub fn to_text(&self) -> String {
         format!(
-            "haptics={:.2}\nrender_scale={}\nfoveation={}\nmusic={:.2}\neffects={:.2}\nlanguage={}\n",
+            "haptics={:.2}\nxr_render_scale={}\nfoveation={}\nmusic={:.2}\neffects={:.2}\nlanguage={}\n",
             self.haptics,
-            self.render_scale.percent(),
+            self.xr_render_scale.percent(),
             self.foveation.name(),
             self.music,
             self.effects,
@@ -183,8 +199,8 @@ impl Options {
     pub fn read(&mut self, key: &str, value: &str) {
         match key {
             "haptics" => self.haptics = level(value).unwrap_or(self.haptics),
-            "render_scale" => {
-                self.render_scale = RenderScale::parse(value).unwrap_or(self.render_scale)
+            "xr_render_scale" => {
+                self.xr_render_scale = RenderScale::parse(value).unwrap_or(self.xr_render_scale)
             }
             "foveation" => {
                 self.foveation = Foveation::parse(value).unwrap_or(self.foveation);
@@ -212,18 +228,36 @@ mod tests {
     fn the_defaults_are_the_designs_defaults() {
         let options = Options::default();
         assert_eq!(options.haptics, 1.0);
-        assert_eq!(options.render_scale, RenderScale::Pct120);
+        assert_eq!(options.xr_render_scale, RenderScale::default());
         assert_eq!(options.foveation, Foveation::Disabled);
         assert_eq!(options.music, 1.0);
         assert_eq!(options.effects, 1.0);
         assert_eq!(options.language, Language::En);
     }
 
+    #[cfg(feature = "steam-frame")]
+    #[test]
+    fn steam_frame_defaults_to_130_percent() {
+        assert_eq!(RenderScale::default(), RenderScale::Pct130);
+    }
+
+    #[cfg(all(feature = "pico-defaults", not(feature = "steam-frame")))]
+    #[test]
+    fn pico_defaults_to_150_percent() {
+        assert_eq!(RenderScale::default(), RenderScale::Pct150);
+    }
+
+    #[cfg(not(any(feature = "pico-defaults", feature = "steam-frame")))]
+    #[test]
+    fn desktop_and_web_default_to_120_percent() {
+        assert_eq!(RenderScale::default(), RenderScale::Pct120);
+    }
+
     #[test]
     fn every_setting_survives_a_round_trip_through_text() {
         let options = Options {
             haptics: 0.35,
-            render_scale: RenderScale::Pct140,
+            xr_render_scale: RenderScale::Pct140,
             foveation: Foveation::High,
             music: 0.0,
             effects: 0.6,
@@ -244,22 +278,22 @@ mod tests {
         let mut options = Options::default();
         options.read("laser_sweep", "quick");
         options.read("music", "loud");
-        options.read("render_scale", "123");
+        options.read("xr_render_scale", "123");
         options.read("foveation", "sometimes");
         options.read("nonsense", "1");
         assert_eq!(options, Options::default());
     }
 
     #[test]
-    fn render_scale_only_accepts_the_offered_tiers() {
+    fn xr_render_scale_only_accepts_the_offered_tiers() {
         let mut options = Options::default();
-        options.read("render_scale", "140");
-        assert_eq!(options.render_scale, RenderScale::Pct140);
-        options.read("render_scale", "150");
-        assert_eq!(options.render_scale, RenderScale::Pct150);
-        options.read("render_scale", "151");
+        options.read("xr_render_scale", "140");
+        assert_eq!(options.xr_render_scale, RenderScale::Pct140);
+        options.read("xr_render_scale", "150");
+        assert_eq!(options.xr_render_scale, RenderScale::Pct150);
+        options.read("xr_render_scale", "151");
         assert_eq!(
-            options.render_scale,
+            options.xr_render_scale,
             RenderScale::Pct150,
             "an unknown tier leaves the last valid choice alone"
         );
@@ -268,10 +302,10 @@ mod tests {
     #[test]
     fn removed_legacy_encodings_are_not_interpreted() {
         let mut options = Options::default();
-        options.read("render_scale", "125");
+        options.read("render_scale", "150");
         options.read("haptics", "off");
         options.read("music", "on");
-        assert_eq!(options.render_scale, RenderScale::Pct120);
+        assert_eq!(options.xr_render_scale, RenderScale::default());
         assert_eq!(options.haptics, 1.0);
         assert_eq!(options.music, 1.0);
     }
@@ -279,7 +313,7 @@ mod tests {
     #[test]
     fn an_old_profile_without_foveation_stays_disabled() {
         let mut options = Options::default();
-        options.read("render_scale", "130");
+        options.read("xr_render_scale", "130");
         assert_eq!(options.foveation, Foveation::Disabled);
     }
 
@@ -312,7 +346,7 @@ mod tests {
     fn resetting_presentation_keeps_the_chosen_language() {
         let options = Options {
             haptics: 0.2,
-            render_scale: RenderScale::Pct150,
+            xr_render_scale: RenderScale::Pct150,
             foveation: Foveation::High,
             music: 0.3,
             effects: 0.4,

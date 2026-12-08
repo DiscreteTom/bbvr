@@ -125,6 +125,7 @@ fn each_foveation_level_applies_live_and_saves_it() {
     app.world.insert_resource(Fs {
         public: dir.clone(),
         user: dir.clone(),
+        web_public_url: None,
     });
     open(&mut app.world);
 

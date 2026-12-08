@@ -254,31 +254,37 @@ fn level_controls_disappear_at_their_limit() {
 fn choosing_a_render_scale_saves_and_marks_it() {
     let mut app = settings_app();
     open(&mut app.world);
+    let initial = RenderScale::default();
+    let chosen = if initial == RenderScale::Pct140 {
+        RenderScale::Pct130
+    } else {
+        RenderScale::Pct140
+    };
     assert_eq!(
-        scale_color(&app, RenderScale::Pct120),
+        scale_color(&app, initial),
         UI_POSITIVE_COLOR,
         "the current render scale wears the active green"
     );
     assert_eq!(
-        scale_color(&app, RenderScale::Pct140),
+        scale_color(&app, chosen),
         UI_CONFIGURE_COLOR,
         "other render scales keep the normal amber"
     );
-    let (button, label) = scale_button(&app, RenderScale::Pct140);
+    let (button, label) = scale_button(&app, chosen);
 
     click(&mut app.world, button);
 
+    assert_eq!(app.world.resource::<Settings>().0.xr_render_scale, chosen);
     assert_eq!(
-        app.world.resource::<Settings>().0.render_scale,
-        RenderScale::Pct140
+        app.world.resource::<Meta>().profile.options.xr_render_scale,
+        chosen
     );
     assert_eq!(
-        app.world.resource::<Meta>().profile.options.render_scale,
-        RenderScale::Pct140
+        label_of(&app.world, label),
+        format!("- {}% -", chosen.percent())
     );
-    assert_eq!(label_of(&app.world, label), "- 140% -");
-    assert_eq!(scale_color(&app, RenderScale::Pct140), UI_POSITIVE_COLOR);
-    assert_eq!(scale_color(&app, RenderScale::Pct120), UI_CONFIGURE_COLOR);
+    assert_eq!(scale_color(&app, chosen), UI_POSITIVE_COLOR);
+    assert_eq!(scale_color(&app, initial), UI_CONFIGURE_COLOR);
 }
 
 #[test]

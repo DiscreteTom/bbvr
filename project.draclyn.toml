@@ -71,5 +71,8 @@ mode = "debug"
 kind = "android-xr"
 extends = "quest"
 
+[presets.pico.cargo]
+features = ["pico-defaults"]
+
 [presets.pico.android]
 vendor = "pico"

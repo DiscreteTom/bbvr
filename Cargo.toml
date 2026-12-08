@@ -19,6 +19,8 @@ draclyn-dev = ["draclyn/dylib", "draclyn/debug-server"]
 # Windows PE export-table limit as a Rust dylib, so the editor links statically
 # with the lighter profile declared below.
 draclyn-editor = ["draclyn/editor"]
+# Pico's standalone profile defaults to a sharper eye buffer than other targets.
+pico-defaults = []
 # Shared Steamworks lifecycle (init, callback pump and shutdown).
 steam-runtime = ["draclyn/steam"]
 # SteamVR on Windows and desktop Linux.
