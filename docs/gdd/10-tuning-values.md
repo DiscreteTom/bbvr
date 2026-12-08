@@ -34,7 +34,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | --- | --- |
 | Starting magazine | 1 ball |
 | Ball pickup bonus | +1 ball, live from the next round |
-| Ball trail | One blended four-sided tube through up to 16 recent positions, sampled every 12 mm and expiring after 0.18 s. It is 21 mm across at the ball — the standard ball's full radius — tapers to 12% of that at the tail, and fades toward transparent. Run balls and the menu ball use the equipped ball's trail colour |
+| Ball trail | One blended four-sided tube through up to 16 recent positions, sampled every 12 mm and expiring after 0.18 s. It is 21 mm across at the ball — the standard ball's full radius — tapers to 12% of that at the tail, and fades toward transparent. Every active ball's tube is appended to one shared mesh, so a 99-ball volley costs one trail draw/upload instead of 99. Run balls and the menu ball use the equipped ball's trail colour |
 | Recalled ball colour | The ball's normal body, glow and trail are multiplied by 0.58 while it is returning to the gun. The menu ball uses the equipped model and the same dimmed value once its miss timer begins the return |
 | Ball pickups per round | 1 while the magazine plus pickups still waiting in the container is below 99 |
 | Maximum magazine | 99 balls: the opening ball plus 98 generated pickups |

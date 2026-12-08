@@ -1,15 +1,14 @@
 //! The fading path behind every ball in flight.
 //!
 //! The engine has no dynamic `TrailRenderer3D`, so a ball records its recent
-//! positions and rebuilds a short tapered tube through them each frame. The
-//! tube tapers from the ball at the head to a fine point at the tail, and is
-//! drawn as a blended unlit child. Parenting the mesh to the ball lets the
-//! existing visibility and fade machinery carry the trail along for free.
+//! positions. Every ball's tube is appended to one shared, blended mesh each
+//! frame: 99 balls still cost one geometry upload and one draw rather than 99.
+//! The tube tapers from the ball at the head to a fine point at the tail.
 
 use std::collections::VecDeque;
 use std::f32::consts::TAU;
 
-use draclyn::ecs::prelude::{ChildOf, Component, Entity, QueryState, World};
+use draclyn::ecs::prelude::{Component, Entity, QueryState, Resource, World};
 use draclyn::{Color, Mesh3D, MeshVertex, Transform, Vec3};
 
 use super::tuning::{
@@ -24,23 +23,30 @@ struct Sample {
     age: f32,
 }
 
-/// One ball's rolling trail and the mesh that draws it.
+/// The one mesh every ball's trail geometry is appended to.
+#[derive(Resource, Clone, Copy)]
+pub struct TrailBatch {
+    mesh: Entity,
+}
+
+/// One ball's rolling trail.
 #[derive(Component)]
 pub struct Trail3D {
-    mesh: Entity,
     color: Color,
     points: VecDeque<Sample>,
+}
+
+/// Create the shared trail mesh.
+pub fn install(world: &mut World) {
+    let mesh = world.spawn((empty_trail(), Transform::default())).id();
+    world.insert_resource(TrailBatch { mesh });
 }
 
 /// Add a trail to `ball`, whose transform is the ball's pose in its own scene
 /// space.
 pub fn attach(world: &mut World, ball: Entity, color: Color) {
     let color = Color::rgba(color.r, color.g, color.b, 0.42);
-    let mesh = world
-        .spawn((empty_trail(color), Transform::default(), ChildOf(ball)))
-        .id();
     world.entity_mut(ball).insert(Trail3D {
-        mesh,
         color,
         points: VecDeque::new(),
     });
@@ -72,9 +78,9 @@ pub fn transform_points(world: &mut World, ball: Entity, delta: Transform) {
 /// `dt` may be zero while a view is held still; the trail then keeps its shape
 /// instead of ageing away behind a paused ball.
 pub fn update(world: &mut World, dt: f32) {
-    let updates = {
+    let paths = {
         let mut trails = QueryState::<(Entity, &Transform, &mut Trail3D)>::new(world);
-        let mut updates = Vec::new();
+        let mut paths = Vec::new();
         for (_, transform, mut trail) in trails.iter_mut(world) {
             let here = transform.translation;
             if dt > 0.0 {
@@ -104,35 +110,62 @@ pub fn update(world: &mut World, dt: f32) {
                 trail.points.pop_back();
             }
 
-            // The mesh is a child of the ball, so its path is relative to the
-            // ball's current pose. The oldest sample is the tube's first point.
             let path: Vec<Vec3> = trail
                 .points
                 .iter()
                 .rev()
-                .map(|sample| sample.point - here)
+                .map(|sample| sample.point)
                 .collect();
-            updates.push((trail.mesh, trail_mesh(&path, trail.color)));
+            paths.push((path, trail.color));
         }
-        updates
+        paths
     };
-    for (entity, mesh) in updates {
-        world.entity_mut(entity).insert(mesh);
+    let Some(batch) = world.get_resource::<TrailBatch>().copied() else {
+        return;
+    };
+    let Some(mut mesh) = world.get_mut::<Mesh3D>(batch.mesh) else {
+        return;
+    };
+    let draclyn::Mesh3D {
+        vertices, indices, ..
+    } = &mut *mesh;
+    vertices.clear();
+    indices.clear();
+    for (path, color) in paths {
+        append_trail(&path, color, vertices, indices);
     }
 }
 
+#[cfg(test)]
 fn trail_mesh(path: &[Vec3], color: Color) -> Mesh3D {
+    let mut vertices = Vec::new();
+    let mut indices = Vec::new();
+    append_trail(path, color, &mut vertices, &mut indices);
+    Mesh3D::new(vertices, indices, Color::WHITE)
+        .unlit()
+        .blended()
+        .two_sided()
+}
+
+fn append_trail(
+    path: &[Vec3],
+    color: Color,
+    vertices: &mut Vec<MeshVertex>,
+    indices: &mut Vec<u32>,
+) {
     if path.len() < 2 {
-        return empty_trail(color);
+        return;
     }
     let frames = path_frames(path);
     if frames.len() < 2 {
-        return empty_trail(color);
+        return;
     }
     let points = frames.len();
-    let mut vertices = Vec::with_capacity(points * TRAIL_SIDES);
-    let mut indices = Vec::with_capacity((points - 1) * TRAIL_SIDES * 6);
+    let base = vertices.len() as u32;
+    vertices.reserve(points * TRAIL_SIDES);
+    indices.reserve((points - 1) * TRAIL_SIDES * 6);
     let last = points - 1;
+    let linear = color.srgb_to_linear();
     for (i, frame) in frames.iter().enumerate() {
         let along = i as f32 / last as f32;
         let radius = TRAIL_RADIUS * (TRAIL_TAIL_SCALE + (1.0 - TRAIL_TAIL_SCALE) * along.sqrt());
@@ -147,13 +180,13 @@ fn trail_mesh(path: &[Vec3], color: Color) -> Mesh3D {
                 [side as f32 / TRAIL_SIDES as f32, along],
                 [frame.tangent.x, frame.tangent.y, frame.tangent.z, 1.0],
             );
-            vertex.color = [1.0, 1.0, 1.0, alpha];
+            vertex.color = [linear.r, linear.g, linear.b, alpha];
             vertices.push(vertex);
         }
     }
     for i in 0..last {
-        let here = (i * TRAIL_SIDES) as u32;
-        let next = ((i + 1) * TRAIL_SIDES) as u32;
+        let here = base + (i * TRAIL_SIDES) as u32;
+        let next = base + ((i + 1) * TRAIL_SIDES) as u32;
         for side in 0..TRAIL_SIDES {
             let after = (side + 1) % TRAIL_SIDES;
             let a = here + side as u32;
@@ -163,14 +196,10 @@ fn trail_mesh(path: &[Vec3], color: Color) -> Mesh3D {
             indices.extend_from_slice(&[a, c, b, b, c, d]);
         }
     }
-    Mesh3D::new(vertices, indices, Color::rgb(color.r, color.g, color.b))
-        .unlit()
-        .blended()
-        .two_sided()
 }
 
-fn empty_trail(color: Color) -> Mesh3D {
-    Mesh3D::new(Vec::new(), Vec::new(), color)
+fn empty_trail() -> Mesh3D {
+    Mesh3D::new(Vec::new(), Vec::new(), Color::WHITE)
         .unlit()
         .blended()
         .two_sided()
@@ -245,8 +274,9 @@ mod tests {
     use draclyn::ecs::prelude::World;
 
     #[test]
-    fn a_ball_gets_a_child_trail_that_follows_its_recent_positions() {
+    fn a_ball_gets_a_trail_that_follows_its_recent_positions() {
         let mut world = World::new();
+        install(&mut world);
         let ball = world.spawn(Transform::from_translation(Vec3::ZERO)).id();
         attach(&mut world, ball, Color::CYAN);
 
@@ -258,12 +288,8 @@ mod tests {
 
         let trail = world.get::<Trail3D>(ball).expect("a trail");
         assert_eq!(trail.points.len(), 4);
-        assert_eq!(
-            world.get::<ChildOf>(trail.mesh).map(|child| child.0),
-            Some(ball),
-            "the trail is drawn with the ball it belongs to"
-        );
-        let mesh = world.get::<Mesh3D>(trail.mesh).expect("the ribbon mesh");
+        let batch = world.resource::<TrailBatch>().mesh;
+        let mesh = world.get::<Mesh3D>(batch).expect("the shared trail mesh");
         assert_eq!(
             mesh.vertices.len(),
             16,
@@ -332,6 +358,7 @@ mod tests {
     #[test]
     fn a_resting_paused_ball_keeps_its_trail() {
         let mut world = World::new();
+        install(&mut world);
         let ball = world.spawn(Transform::default()).id();
         attach(&mut world, ball, Color::CYAN);
         update(&mut world, 0.1);
@@ -345,5 +372,31 @@ mod tests {
             1,
             "zero-time updates do not expire the sample"
         );
+    }
+
+    #[test]
+    fn ninety_nine_balls_share_one_trail_mesh() {
+        let mut world = World::new();
+        install(&mut world);
+        let mut balls = Vec::new();
+        for id in 0..99 {
+            let ball = world
+                .spawn(Transform::from_translation(Vec3::X * id as f32))
+                .id();
+            attach(&mut world, ball, Color::CYAN);
+            balls.push(ball);
+        }
+        update(&mut world, 1.0 / 72.0);
+        for ball in &balls {
+            *world.get_mut::<Transform>(*ball).expect("the ball") =
+                Transform::from_translation(Vec3::Z);
+        }
+        update(&mut world, 1.0 / 72.0);
+
+        let batches = QueryState::<&Mesh3D>::new(&mut world).iter(&world).count();
+        assert_eq!(batches, 1, "99 trails use one draw and one upload");
+        let batch = world.resource::<TrailBatch>().mesh;
+        let mesh = world.get::<Mesh3D>(batch).expect("the shared trail mesh");
+        assert_eq!(mesh.vertices.len(), 99 * 2 * TRAIL_SIDES);
     }
 }

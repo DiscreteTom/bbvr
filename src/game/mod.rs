@@ -133,6 +133,7 @@ pub fn build_game(app: &mut App) {
     let sim = Sim::with_ball(input::fresh_seed(), profile.selected_ball);
     let cage = physics::spawn_container(app, sim.window);
     let cube = spawn::spawn_cube(app);
+    trails::install(&mut app.world);
     // The container's own root, kept out of the rig's hands: the field's drawing
     // hangs off it below, after the resources it reads are in the world.
     let container = cube.root;
