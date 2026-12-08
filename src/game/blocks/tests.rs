@@ -6,6 +6,9 @@ use crate::game::components::Views;
 use crate::sim::grid::Block;
 use crate::sim::Sim;
 
+const FACE_VERTICES: usize = 12;
+const FACE_INDICES: usize = 30;
+
 /// A world with the field's own mesh in it, and nothing else.
 fn world() -> World {
     let mut world = World::new();
@@ -66,16 +69,15 @@ fn the_whole_field_is_one_mesh() {
     sync(&mut world);
 
     let mesh = drawn(&mut world);
-    let cube = Mesh3D::cube(block_size(), Color::WHITE);
     assert_eq!(
         mesh.vertices.len(),
-        2 * cube.vertices.len() - 8,
-        "two blocks share one hidden face in the one mesh"
+        10 * FACE_VERTICES,
+        "two blocks share one hidden face, and every exposed face has a border"
     );
     assert_eq!(
         mesh.indices.len(),
-        2 * cube.indices.len() - 12,
-        "and the shared face's two triangles are omitted"
+        10 * FACE_INDICES,
+        "the shared face's triangles are omitted"
     );
     assert!(
         mesh.indices
@@ -122,7 +124,7 @@ fn a_block_nothing_can_see_is_left_out() {
     let mesh = drawn(&mut world);
     assert_eq!(
         mesh.vertices.len(),
-        54 * 4,
+        54 * FACE_VERTICES,
         "only the lump's outer faces remain"
     );
 
@@ -131,7 +133,7 @@ fn a_block_nothing_can_see_is_left_out() {
     sync(&mut world);
     let mesh = drawn(&mut world);
     assert!(
-        mesh.vertices.len() > 54 * 4,
+        mesh.vertices.len() > 54 * FACE_VERTICES,
         "the newly exposed inner faces appear through the hole"
     );
 }
@@ -145,15 +147,30 @@ fn a_struck_block_changes_colour_in_the_mesh() {
     set(&mut world, (4, 4, 4), 8);
     sync(&mut world);
 
-    let cube = Mesh3D::cube(block_size(), Color::WHITE);
     let before = drawn(&mut world);
+    let face_vertices: Vec<_> = before
+        .vertices
+        .iter()
+        .filter(|vertex| {
+            vertex.color == [block_color(8).r, block_color(8).g, block_color(8).b, 1.0]
+        })
+        .collect();
     assert_eq!(
-        before.vertices[..cube.vertices.len()]
-            .iter()
-            .map(|vertex| vertex.color)
-            .collect::<Vec<_>>(),
-        vec![[block_color(8).r, block_color(8).g, block_color(8).b, 1.0]; cube.vertices.len()],
-        "the cube is drawn in the colour of its hit points"
+        face_vertices.len(),
+        6 * 4,
+        "every face centre is drawn in the colour of its hit points"
+    );
+    assert!(
+        before.vertices.iter().any(|vertex| {
+            vertex.color
+                == [
+                    block_outline_color(8).r,
+                    block_outline_color(8).g,
+                    block_outline_color(8).b,
+                    block_outline_color(8).a,
+                ]
+        }),
+        "and a dark edge separates it from the next cell"
     );
 
     set(&mut world, (4, 4, 4), 2);
@@ -166,11 +183,14 @@ fn a_struck_block_changes_colour_in_the_mesh() {
         "a struck block is the same cube, so the mesh is the same size"
     );
     assert!(
-        after.vertices[..cube.vertices.len()]
+        after
+            .vertices
             .iter()
-            .all(|vertex| vertex.color
-                == [block_color(2).r, block_color(2).g, block_color(2).b, 1.0]),
-        "and it is drawn in the colour of what it has left"
+            .filter(|vertex| vertex.color
+                == [block_color(2).r, block_color(2).g, block_color(2).b, 1.0])
+            .count()
+            == 6 * 4,
+        "and every face centre is drawn in the colour of what it has left"
     );
     assert!(
         after
@@ -262,10 +282,9 @@ fn a_growing_neighbour_keeps_the_faces_it_has_not_closed_yet() {
     set(&mut world, first, 8);
     set(&mut world, second, 8);
     sync(&mut world);
-    let cube = Mesh3D::cube(block_size(), Color::WHITE);
     assert_eq!(
         drawn(&mut world).vertices.len(),
-        2 * cube.vertices.len() - 8,
+        10 * FACE_VERTICES,
         "two settled blocks omit their shared face"
     );
 
@@ -273,7 +292,7 @@ fn a_growing_neighbour_keeps_the_faces_it_has_not_closed_yet() {
     sync(&mut world);
     assert_eq!(
         drawn(&mut world).vertices.len(),
-        2 * cube.vertices.len(),
+        12 * FACE_VERTICES,
         "the gap shows both facing faces while the new block grows"
     );
 
@@ -281,7 +300,76 @@ fn a_growing_neighbour_keeps_the_faces_it_has_not_closed_yet() {
     sync(&mut world);
     assert_eq!(
         drawn(&mut world).vertices.len(),
-        2 * cube.vertices.len() - 8,
+        10 * FACE_VERTICES,
         "the shared face disappears once the blocks touch again"
     );
+}
+
+#[test]
+fn every_exposed_face_has_a_dark_border_ring() {
+    let mut world = world();
+    empty_container(&mut world);
+    set(&mut world, (4, 4, 4), 8);
+    sync(&mut world);
+
+    let mesh = drawn(&mut world);
+    assert_eq!(mesh.vertices.len(), 6 * FACE_VERTICES);
+    assert_eq!(mesh.indices.len(), 6 * FACE_INDICES);
+    let outline = block_outline_color(8);
+    let border_vertices = mesh
+        .vertices
+        .iter()
+        .filter(|vertex| vertex.color == [outline.r, outline.g, outline.b, outline.a])
+        .count();
+    assert_eq!(
+        border_vertices,
+        6 * 8,
+        "each face has an outer and an inner border ring"
+    );
+}
+
+#[test]
+fn the_border_follows_the_face_edges_instead_of_its_diagonals() {
+    let mut world = world();
+    empty_container(&mut world);
+    set(&mut world, (4, 4, 4), 8);
+    sync(&mut world);
+    let mesh = drawn(&mut world);
+
+    for face in 0..6 {
+        let vertex_base = face * FACE_VERTICES;
+        let index_base = face * FACE_INDICES;
+        let normal = Vec3::from_array(mesh.vertices[vertex_base].normal);
+        let tangent = if normal.x.abs() < 0.9 {
+            (Vec3::X - normal * normal.x).normalize()
+        } else {
+            (Vec3::Y - normal * normal.y).normalize()
+        };
+        let bitangent = normal.cross(tangent);
+        let face_center = mesh.vertices[vertex_base..vertex_base + 4]
+            .iter()
+            .map(|vertex| Vec3::from_array(vertex.position))
+            .sum::<Vec3>()
+            / 4.0;
+        let flat = |position: Vec3| {
+            let offset = position - face_center;
+            (offset.dot(tangent).abs(), offset.dot(bitangent).abs())
+        };
+
+        // The eight border triangles come first. Each is one half of a narrow
+        // edge strip, so one of its two in-plane extents stays within the
+        // 1.5 mm border width.
+        for triangle in 0..8 {
+            let start = index_base + triangle * 3;
+            let corners = &mesh.indices[start..start + 3];
+            let [a, b, c] = [corners[0], corners[1], corners[2]]
+                .map(|index| flat(Vec3::from_array(mesh.vertices[index as usize].position)));
+            let width = a.0.max(b.0).max(c.0) - a.0.min(b.0).min(c.0);
+            let height = a.1.max(b.1).max(c.1) - a.1.min(b.1).min(c.1);
+            assert!(
+                width.min(height) <= block_size() * 0.1,
+                "face {face} border triangle {triangle} cuts across the face: {width} x {height}"
+            );
+        }
+    }
 }

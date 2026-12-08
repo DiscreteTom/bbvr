@@ -20,6 +20,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Cells per edge | 12: the inner container's 10 plus one clear cell on each side |
 | Cell size | 7 cm |
 | Block size | Fixed at 100% of a cell, whatever state the block is in: damage is read by colour and by its number, never by size |
+| Block outline | A 1.5 mm darker perimeter inside every exposed face, with 16% of the block colour retained; it stays in the field's one merged mesh |
 | Cube edge | 84 cm |
 | Container | 12 × 12 × 12 = 1728 cells |
 | Inner container | 10 × 10 × 10 = 1000 cells, one cell in from every face of the container |
@@ -88,7 +89,7 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Ball material | Restitution 1, friction 0, no damping |
 | Block and wall material | Restitution 1, friction 0, so a bounce is a mirror |
 | Block collision | The cube the block is drawn as: 100% of its cell, so the visual face and the physical face agree and neighbouring blocks meet without a seam |
-| Block rendering | The whole field is one mesh. Each settled block contributes only faces not buried by a neighbour; growing blocks keep facing faces until they meet |
+| Block rendering | The whole field is one mesh. Each settled block contributes only faces not buried by a neighbour; each exposed face has a 1.5 mm darker perimeter. Growing blocks keep facing faces until they meet |
 | Wall collision | A slab 20 cm thick reaching outwards from each face. The window's own slab collides with nothing |
 | Device collision | None: a device is a cell the rules watch a ball cross into |
 | An impact | Any contact the ball makes with a block. Grazing a face, brushing a corner and rattling in a one-cell gap all count: the container is stacked against the player, so contacts are the player's friend |

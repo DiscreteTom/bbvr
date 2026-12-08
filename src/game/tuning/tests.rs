@@ -7,6 +7,8 @@ use super::*;
 #[test]
 fn blocks_fill_their_cells() {
     assert_eq!(block_size(), CELL);
+    assert!(BLOCK_OUTLINE_WIDTH > 0.0);
+    assert!(BLOCK_OUTLINE_WIDTH * 2.0 < CELL);
 }
 
 /// The plain colour a block with `hp` hit points left wears.

@@ -58,6 +58,10 @@ How the player reads hit points:
   it is still there — the ball bounces off it, the run counts it, and the
   container is as full as it looks. Growing blocks keep their facing faces
   until they meet.
+- **Every exposed face wears a dark edge.** A 1.5 mm darker-coloured perimeter
+  stays in the same merged mesh, so two touching blocks of the same colour still
+  read as two cells. It occupies the outer edge of the face rather than adding
+  a separate outline draw or changing the cube's size.
 - **A number never lies on its side.** The container is turned in the player's hands,
   so a number cannot simply be pasted into the container's own frame: it is set in
   the face it belongs to and rolled about that face's normal until its up is

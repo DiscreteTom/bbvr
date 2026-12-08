@@ -12,6 +12,10 @@ use crate::sim::tuning::{BLOCK_HP_MAX, CELL};
 /// Blocks fill their cells exactly so neighbouring faces meet at the cell
 /// boundary. The field can then omit both shared faces without exposing a seam.
 pub const BLOCK_FILL: f32 = 1.0;
+/// Width of the dark edge drawn around every exposed block face.
+pub const BLOCK_OUTLINE_WIDTH: f32 = 0.0015;
+/// How much of a block's colour remains in its outline.
+pub const BLOCK_OUTLINE_DIM: f32 = 0.16;
 /// Thickness of the container's collision slabs, in meters.
 ///
 /// Each face's slab reaches outwards from the face itself, so the surface a
@@ -540,6 +544,17 @@ pub const HP_NUMBER_CEILING: i32 = BLOCK_HP_MAX;
 /// The colour a block with `hp` hit points left wears.
 pub fn block_color(hp: i32) -> Color {
     ramp_color(hp)
+}
+
+/// The dark edge that separates one block face from the next.
+pub fn block_outline_color(hp: i32) -> Color {
+    let color = block_color(hp);
+    Color::rgba(
+        color.r * BLOCK_OUTLINE_DIM,
+        color.g * BLOCK_OUTLINE_DIM,
+        color.b * BLOCK_OUTLINE_DIM,
+        color.a,
+    )
 }
 
 /// Where `hp` falls on the ramp, mixed in the sRGB space the stops are
