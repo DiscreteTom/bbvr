@@ -3,6 +3,12 @@
 
 use super::*;
 
+/// A block fills its whole cell so neighbouring blocks meet without a seam.
+#[test]
+fn blocks_fill_their_cells() {
+    assert_eq!(block_size(), CELL);
+}
+
 /// The plain colour a block with `hp` hit points left wears.
 fn ramp(hp: i32) -> Color {
     block_color(hp)

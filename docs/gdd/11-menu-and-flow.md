@@ -185,8 +185,8 @@ and the way out.
 
 ## The floating cubes
 
-- Every entry is a solid cube the same size as a run block: 96% of a cell, or
-  6.72 cm. Its colour names its function: green tutorial, orange arcade, cyan endless, violet
+- Every entry is a solid cube the same size as a run block: one cell, or 7 cm.
+  Its colour names its function: green tutorial, orange arcade, cyan endless, violet
   gallery, blue start, amber settings, teal credits, gold leaderboard,
   slate navigation and red quit. It wears the same `1` hit-point readout on all
   three faces visible to the player, one per world axis. Each cube bobs and gets

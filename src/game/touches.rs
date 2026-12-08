@@ -20,7 +20,7 @@
 //! is built that way: rapier's own contact windows are shut where the world is
 //! installed (see [`super::physics::CONTACT_PREDICTION_DISTANCE`]). That is what
 //! makes a ball jamming in the material pay for what the player sees it do — a
-//! ball has 31 mm of clearance in a one-cell pocket, so an open window there swallows
+//! ball has 28 mm of clearance in a one-cell pocket, so an open window there swallows
 //! every bounce it makes and reports one unbroken contact instead.
 //!
 //! The transitions are read per physics step, in the fixed update, so the count

@@ -5,8 +5,8 @@
 //! was unaffordable for a full container: the frame rate halved while the game's
 //! own work stayed under a millisecond (see `perf`, which counts the draws).
 //! Every block is the same cube of the same size, so the field is one mesh
-//! instead: each block writes its own twenty-four vertices into it — placed in
-//! the container's own space, coloured by the hit points it has left — and the
+//! instead: each block writes only its exposed faces into it — placed in the
+//! container's own space and coloured by the hit points it has left — and the
 //! whole field costs one draw.
 //!
 //! The mesh is rebuilt when the field changes and only then. A block keeps its
@@ -14,10 +14,10 @@
 //! container, or walking around it, costs nothing here; what costs is a round
 //! arriving, a block breaking, or a hit landing on one.
 //!
-//! A block nothing can see writes nothing at all. A block with all six
-//! neighbours filled is walled in by blocks that touch it — the slot between two
-//! touching blocks is 2.8 mm of nothing — so not one of its faces is ever in
-//! view. In a container that has filled up, that is half of them.
+//! A face touching another settled block writes nothing. Blocks fill their
+//! cells, so two settled neighbours meet exactly at the cell boundary and the
+//! shared face is fully buried. Omitting it saves both the triangle and its
+//! depth-test work. Growing blocks keep their facing faces until they meet.
 
 use draclyn::ecs::prelude::{Component, Entity, QueryState, With, World};
 use draclyn::{ChildOf, Color, Mesh3D, MeshVertex, Transform};
@@ -38,19 +38,42 @@ pub struct Blocks {
 /// One block's own geometry, in the block's frame at the origin: what every
 /// block in the field copies, moved and coloured.
 struct Cube {
-    vertices: Vec<MeshVertex>,
-    indices: Vec<u32>,
+    faces: [Face; 6],
+}
+
+struct Face {
+    vertices: [MeshVertex; 4],
+    indices: [u32; 6],
 }
 
 impl Cube {
     fn new() -> Self {
         let cube = Mesh3D::cube(block_size(), Color::WHITE);
-        Self {
-            vertices: cube.vertices,
-            indices: cube.indices,
-        }
+        let faces = std::array::from_fn(|face| {
+            let vertex = face * 4;
+            let index = face * 6;
+            Face {
+                vertices: cube.vertices[vertex..vertex + 4]
+                    .try_into()
+                    .expect("a cube face has four vertices"),
+                indices: std::array::from_fn(|triangle| {
+                    cube.indices[index + triangle] - vertex as u32
+                }),
+            }
+        });
+        Self { faces }
     }
 }
+
+/// Neighbour direction for each face of `Mesh3D::cube`: +Z, -Z, +X, -X, +Y, -Y.
+const NEIGHBOURS: [(i32, i32, i32); 6] = [
+    (0, 0, 1),
+    (0, 0, -1),
+    (1, 0, 0),
+    (-1, 0, 0),
+    (0, 1, 0),
+    (0, -1, 0),
+];
 
 /// Spawn the field's own mesh, and fill it from the field as it stands.
 ///
@@ -119,25 +142,27 @@ fn rebuild(world: &mut World, entity: Entity) {
                 continue;
             };
             let (i, j, k) = cell_of(at);
-            if !seen(field, i, j, k) {
-                continue;
-            }
             let center = cell_center(i, j, k);
             let scale = super::growth::scale_for(world, (i, j, k));
             let color = block_color(block.hp);
-            let base = vertices.len() as u32;
-            for vertex in &cube.vertices {
-                vertices.push(MeshVertex {
-                    position: [
-                        vertex.position[0] * scale + center.x,
-                        vertex.position[1] * scale + center.y,
-                        vertex.position[2] * scale + center.z,
-                    ],
-                    color: [color.r, color.g, color.b, 1.0],
-                    ..*vertex
-                });
+            for (face, (di, dj, dk)) in cube.faces.iter().zip(NEIGHBOURS) {
+                if face_is_hidden(world, field, (i, j, k), (di, dj, dk), scale) {
+                    continue;
+                }
+                let base = vertices.len() as u32;
+                for vertex in &face.vertices {
+                    vertices.push(MeshVertex {
+                        position: [
+                            vertex.position[0] * scale + center.x,
+                            vertex.position[1] * scale + center.y,
+                            vertex.position[2] * scale + center.z,
+                        ],
+                        color: [color.r, color.g, color.b, 1.0],
+                        ..*vertex
+                    });
+                }
+                indices.extend(face.indices.iter().map(|index| index + base));
             }
-            indices.extend(cube.indices.iter().map(|index| index + base));
         }
     }
     if let Some(mut mesh) = world.get_mut::<Mesh3D>(entity) {
@@ -146,22 +171,20 @@ fn rebuild(world: &mut World, entity: Entity) {
     }
 }
 
-/// Whether any of this block's faces can be seen from outside the container: it is
-/// drawn unless all six of its neighbours are blocks.
-///
-/// The container's own outer layer is never grown into, so a block at the field's
-/// own edge always has the clear layer on one side and is always drawn.
-fn seen(field: &Field, i: i32, j: i32, k: i32) -> bool {
-    [
-        (1, 0, 0),
-        (-1, 0, 0),
-        (0, 1, 0),
-        (0, -1, 0),
-        (0, 0, 1),
-        (0, 0, -1),
-    ]
-    .iter()
-    .any(|(di, dj, dk)| !matches!(field.get(i + di, j + dj, k + dk), Entry::Block(_)))
+/// Whether this face is buried by a block that has already closed the gap.
+fn face_is_hidden(
+    world: &World,
+    field: &Field,
+    (i, j, k): (i32, i32, i32),
+    (di, dj, dk): (i32, i32, i32),
+    scale: f32,
+) -> bool {
+    let neighbour = (i + di, j + dj, k + dk);
+    matches!(
+        field.get(neighbour.0, neighbour.1, neighbour.2),
+        Entry::Block(_)
+    ) && scale >= 0.999
+        && super::growth::scale_for(world, neighbour) >= 0.999
 }
 
 #[cfg(test)]

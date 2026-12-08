@@ -8,7 +8,10 @@ use draclyn::{Color, Vec2, Vec3};
 use crate::sim::tuning::{BLOCK_HP_MAX, CELL};
 
 /// How much of its cell a block cube fills.
-pub const BLOCK_FILL: f32 = 0.96;
+///
+/// Blocks fill their cells exactly so neighbouring faces meet at the cell
+/// boundary. The field can then omit both shared faces without exposing a seam.
+pub const BLOCK_FILL: f32 = 1.0;
 /// Thickness of the container's collision slabs, in meters.
 ///
 /// Each face's slab reaches outwards from the face itself, so the surface a
@@ -368,9 +371,10 @@ pub const VR_AMBIENT_ENERGY: f32 = 0.85;
 /// Composition order for the room's two backdrop layers.
 ///
 /// Both sit below [`draclyn::RenderGroup::WORLD`], whose order is zero. The
-/// sky is the deepest layer; the floor follows it and is blended so it writes
-/// no depth. Game content therefore draws after and over the floor even when a
-/// seated player's eye places that content below the floor plane.
+/// stars are the deepest layer; the floor follows them and is blended so it
+/// writes no depth. Game content therefore draws after and over the floor even
+/// when a seated player's eye places that content below the floor plane. The
+/// eye's opaque black clear supplies the sky behind the stars.
 pub const AMBIENCE_SKY_RENDER_ORDER: i32 = -2;
 pub const CIRCUIT_FLOOR_RENDER_ORDER: i32 = -1;
 pub const CIRCUIT_FLOOR_SIZE: f32 = 50.0;
@@ -390,7 +394,6 @@ pub const FLOATING_MOTE_VELOCITY_MAX: f32 = 0.09;
 pub const FLOATING_MOTE_COLOR: Color = Color::rgba(0.52, 0.84, 1.0, 0.82);
 pub const FLOATING_MOTE_END_COLOR: Color = Color::rgba(0.26, 0.50, 1.0, 0.0);
 pub const STAR_SKY_RADIUS: f32 = 80.0;
-pub const STAR_SKY_SHELL_RADIUS: f32 = 90.0;
 pub const STAR_SKY_CENTER_Y: f32 = 1.6;
 pub const STAR_COUNT: usize = 480;
 pub const STAR_SIZE_MIN: f32 = 0.045;

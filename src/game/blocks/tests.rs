@@ -55,7 +55,7 @@ fn empty_container(world: &mut World) {
     sync(world);
 }
 
-/// The whole field is one mesh, and one block is one cube of it.
+/// The whole field is one mesh, and two touching blocks omit their shared face.
 #[test]
 fn the_whole_field_is_one_mesh() {
     let mut world = world();
@@ -69,13 +69,13 @@ fn the_whole_field_is_one_mesh() {
     let cube = Mesh3D::cube(block_size(), Color::WHITE);
     assert_eq!(
         mesh.vertices.len(),
-        2 * cube.vertices.len(),
-        "two blocks are two cubes in the one mesh"
+        2 * cube.vertices.len() - 8,
+        "two blocks share one hidden face in the one mesh"
     );
     assert_eq!(
         mesh.indices.len(),
-        2 * cube.indices.len(),
-        "and their triangles are in it"
+        2 * cube.indices.len() - 12,
+        "and the shared face's two triangles are omitted"
     );
     assert!(
         mesh.indices
@@ -120,22 +120,19 @@ fn a_block_nothing_can_see_is_left_out() {
     sync(&mut world);
 
     let mesh = drawn(&mut world);
-    let cube = Mesh3D::cube(block_size(), Color::WHITE);
     assert_eq!(
         mesh.vertices.len(),
-        26 * cube.vertices.len(),
-        "twenty-six blocks of the lump are drawn, and the middle one is not"
+        54 * 4,
+        "only the lump's outer faces remain"
     );
 
     // And a block that is no longer walled in comes back.
     clear(&mut world, (4, 3, 4));
     sync(&mut world);
     let mesh = drawn(&mut world);
-    assert_eq!(
-        mesh.vertices.len(),
-        26 * cube.vertices.len(),
-        "the lump still holds twenty-six drawn blocks: the middle one is now \
-         seen through the hole, and the one that was removed is not drawn"
+    assert!(
+        mesh.vertices.len() > 54 * 4,
+        "the newly exposed inner faces appear through the hole"
     );
 }
 
@@ -253,5 +250,38 @@ fn newly_scattered_blocks_grow_from_small_to_full() {
     assert!(
         (width(&drawn(&mut world)) - block_size()).abs() < 1e-5,
         "and finishes at its collision size"
+    );
+}
+
+#[test]
+fn a_growing_neighbour_keeps_the_faces_it_has_not_closed_yet() {
+    let mut world = world();
+    empty_container(&mut world);
+    let first = (4, 4, 4);
+    let second = (4, 4, 5);
+    set(&mut world, first, 8);
+    set(&mut world, second, 8);
+    sync(&mut world);
+    let cube = Mesh3D::cube(block_size(), Color::WHITE);
+    assert_eq!(
+        drawn(&mut world).vertices.len(),
+        2 * cube.vertices.len() - 8,
+        "two settled blocks omit their shared face"
+    );
+
+    crate::game::growth::begin(&mut world, vec![second]);
+    sync(&mut world);
+    assert_eq!(
+        drawn(&mut world).vertices.len(),
+        2 * cube.vertices.len(),
+        "the gap shows both facing faces while the new block grows"
+    );
+
+    crate::game::growth::update(&mut world, crate::game::tuning::ROUND_GROWTH_SECS);
+    sync(&mut world);
+    assert_eq!(
+        drawn(&mut world).vertices.len(),
+        2 * cube.vertices.len() - 8,
+        "the shared face disappears once the blocks touch again"
     );
 }

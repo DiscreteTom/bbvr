@@ -292,9 +292,8 @@ fn a_block_wears_a_number_on_every_axis() {
     }
 }
 
-/// Two blocks that touch leave a slot 2.8 mm wide between them, and a number is
-/// drawn inside it: the block next door walls that number off, so it is not
-/// drawn at all.
+/// A number floats just outside its block. When a block fills the next cell,
+/// that number is inside the neighbour and is not drawn at all.
 #[test]
 fn the_block_next_door_walls_a_number_off() {
     let mut world = world();

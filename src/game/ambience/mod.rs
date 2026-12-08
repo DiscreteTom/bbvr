@@ -31,7 +31,6 @@ pub struct Ambience {
     pub floor: Entity,
     pub motes: Entity,
     pub stars: Entity,
-    pub sky_shell: Entity,
 }
 
 /// Spawn the room under the player's play-space origin.
@@ -92,15 +91,6 @@ pub fn spawn(app: &mut App, origin: Entity) -> Ambience {
         .id();
 
     let sky_transform = Transform::from_xyz(0.0, STAR_SKY_CENTER_Y, 0.0);
-    let sky_shell = app
-        .world
-        .spawn((
-            sky::shell(),
-            RenderGroup::world(AMBIENCE_SKY_RENDER_ORDER),
-            sky_transform,
-            ChildOf(root),
-        ))
-        .id();
     let stars = app
         .world
         .spawn((
@@ -116,7 +106,6 @@ pub fn spawn(app: &mut App, origin: Entity) -> Ambience {
         floor,
         motes,
         stars,
-        sky_shell,
     }
 }
 
@@ -181,10 +170,6 @@ mod tests {
         );
         assert_eq!(
             world.get::<ChildOf>(room.stars).expect("a parent").0,
-            room.root
-        );
-        assert_eq!(
-            world.get::<ChildOf>(room.sky_shell).expect("a parent").0,
             room.root
         );
 
@@ -268,8 +253,8 @@ mod tests {
         );
 
         let sky = world
-            .get::<RenderGroup>(room.sky_shell)
-            .expect("the sky group");
+            .get::<RenderGroup>(room.stars)
+            .expect("the star field's group");
         let floor = world
             .get::<RenderGroup>(room.floor)
             .expect("the floor group");
@@ -325,11 +310,8 @@ mod tests {
     }
 
     #[test]
-    fn the_vr_sky_has_a_black_shell_and_a_single_star_mesh() {
+    fn the_black_clear_color_leaves_one_star_mesh_for_the_vr_sky() {
         let (world, room, _) = room_world();
-        let shell = world.get::<Mesh3D>(room.sky_shell).expect("the black sky");
-        assert_eq!(shell.color, Color::BLACK);
-        assert!(shell.unlit);
         let stars = world.get::<Mesh3D>(room.stars).expect("the star sky");
         assert_eq!(stars.vertices.len(), STAR_COUNT * 4);
         assert_eq!(stars.indices.len(), STAR_COUNT * 6);

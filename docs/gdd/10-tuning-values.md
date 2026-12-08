@@ -19,7 +19,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Layers | Two: the inner container the field fills, and a one-cell outer layer around it that the field never enters |
 | Cells per edge | 12: the inner container's 10 plus one clear cell on each side |
 | Cell size | 7 cm |
-| Block size | Fixed at 96% of a cell, whatever state the block is in: damage is read by colour and by its number, never by size |
+| Block size | Fixed at 100% of a cell, whatever state the block is in: damage is read by colour and by its number, never by size |
 | Cube edge | 84 cm |
 | Container | 12 × 12 × 12 = 1728 cells |
 | Inner container | 10 × 10 × 10 = 1000 cells, one cell in from every face of the container |
@@ -87,12 +87,13 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Ball body | A sphere of the ball's own diameter, CCD on, rotation locked. Drawn as the same sphere, fine enough that the mesh sits within a fraction of a millimetre of the collider that flies it |
 | Ball material | Restitution 1, friction 0, no damping |
 | Block and wall material | Restitution 1, friction 0, so a bounce is a mirror |
-| Block collision | The cube the block is drawn as: 96% of its cell, so a ball reflects off the face the player can see and never off empty space beside it |
+| Block collision | The cube the block is drawn as: 100% of its cell, so the visual face and the physical face agree and neighbouring blocks meet without a seam |
+| Block rendering | The whole field is one mesh. Each settled block contributes only faces not buried by a neighbour; growing blocks keep facing faces until they meet |
 | Wall collision | A slab 20 cm thick reaching outwards from each face. The window's own slab collides with nothing |
 | Device collision | None: a device is a cell the rules watch a ball cross into |
 | An impact | Any contact the ball makes with a block. Grazing a face, brushing a corner and rattling in a one-cell gap all count: the container is stacked against the player, so contacts are the player's friend |
 | Impact accounting | One hit point per **contact**, read from the engine's enter transition: a contact begins the step a ball and a block first touch and ends the step they part, and it is one hit point however many physics steps it lasts. A ball that leaves a block and comes back to it begins a new contact, so a rattle pays per bounce; a ball merely held against a face without separating pays once. The ball flies fast enough that the engine keeps a pair "still touching" for the two or three steps after it has already bounced away, and reading that state instead of the transition charged three hit points for one bounce — a straight shot from two balls broke a six-hit-point block |
-| Contact window | None: the world's own windows are shut. Rapier's defaults are measured for furniture — a contact for any pair within 2 cm of touching, and a pair's answer reused until it has drifted 5 cm — while this game is a 42 mm ball with 31 mm of clearance in a one-cell pocket. Left open, a ball jamming in the material never left either window: the solver threw it from face to face, which the player saw, while the world reported one unbroken contact, so not one of those bounces paid or was heard. Shut, a contact is the shapes touching, and a pair that parts is seen on the step it parts |
+| Contact window | None: the world's own windows are shut. Rapier's defaults are measured for furniture — a contact for any pair within 2 cm of touching, and a pair's answer reused until it has drifted 5 cm — while this game is a 42 mm ball with 28 mm of clearance in a one-cell pocket. Left open, a ball jamming in the material never left either window: the solver threw it from face to face, which the player saw, while the world reported one unbroken contact, so not one of those bounces paid or was heard. Shut, a contact is the shapes touching, and a pair that parts is seen on the step it parts |
 | Energy check | Twice a second, a ball whose speed has drifted more than 1% from its ball's own speed is put back to it. The engine's bounces are very nearly elastic, not exactly |
 
 ## Field
@@ -120,7 +121,7 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Number lift off the face | 1.2 mm |
 | Number look | White seven-segment digits with a dark edge, unlit, so they read on any material. The page is pinned to mip level 0: its strokes are already antialiased at the authored resolution, and mip filtering a small oblique face makes the number look soft |
 | Number upright | Rolled about its own face's normal until its up is the player's up, whatever the container is turned to |
-| Faces left without a number | A face the player is looking along (they are exactly on the axis: a face seen along is a line), and a face with a block in the cell against it: a number floats 1.2 mm off its own block, inside the 2.8 mm slot two touching blocks leave, and nothing can see into that |
+| Faces left without a number | A face the player is looking along (they are exactly on the axis: a face seen along is a line), and a face with a block in the cell against it: the neighbouring block fills the space where its number would float |
 
 ### The pickup's +1
 
@@ -284,7 +285,7 @@ Every block is the same material: what a block is, is its hit points.
 | Constant | Value |
 | --- | --- |
 | VR environment | Pure black sky at the top, horizon and bottom, with ambient energy 0.85 |
-| Black sky shell | One unlit, black, front-culled 90 m sphere centred 1.6 m above the origin, visible from inside and enclosing the complete 50 m floor and 80 m star sphere |
+| Black sky | The OpenXR eye pass clears to opaque black; no shell geometry is submitted behind the 80 m star sphere |
 | Stars | 480 deterministic white quads in one unlit, two-sided mesh on an 80 m sphere centred 1.6 m above the origin; sizes vary from 45 to 250 mm, brightness from 55% to 100% |
 | Floor | One mesh covering 50 × 50 m, 12 mm below the play-space floor. It is 16 × 16 square cells, each sampling the same generated 512 × 512 transparent circuit tile with `0..1` UVs. The mesh is unlit and blended, so it writes no depth |
 | Backdrop order | Sky shell and stars use background render group −2; the circuit floor uses group −1; the game's `WORLD` group is 0. The floor therefore composes after the sky but before the game and all of its transparent world objects |

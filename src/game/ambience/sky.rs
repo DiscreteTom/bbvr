@@ -1,26 +1,14 @@
-//! A deterministic star field inside a solid black sky shell.
+//! A deterministic star field over the renderer's black clear color.
 
-use draclyn::{Color, CullMode, Mesh3D, MeshVertex, Sphere3D, Vec3};
+#[cfg(test)]
+use draclyn::CullMode;
+use draclyn::{Color, Mesh3D, MeshVertex, Vec3};
 
-use crate::game::tuning::{
-    STAR_COUNT, STAR_DIM, STAR_SIZE_MAX, STAR_SIZE_MIN, STAR_SKY_RADIUS, STAR_SKY_SHELL_RADIUS,
-};
+use crate::game::tuning::{STAR_COUNT, STAR_DIM, STAR_SIZE_MAX, STAR_SIZE_MIN, STAR_SKY_RADIUS};
 
 const SALT_LONGITUDE: u32 = 0x68bc_21eb;
 const SALT_SIZE: u32 = 0x9e37_79b9;
 const SALT_BRIGHTNESS: u32 = 0x85eb_ca6b;
-
-/// An unlit black sphere seen from inside. This is not a lighting environment;
-/// it is a geometric backdrop that guarantees the eye sees black even if the
-/// renderer's sky/environment pass contributes a lifted background.
-pub(super) fn shell() -> Mesh3D {
-    Mesh3D::sphere_with(
-        Sphere3D::new(STAR_SKY_SHELL_RADIUS).segments(32, 16),
-        Color::BLACK,
-    )
-    .unlit()
-    .cull_mode(CullMode::Front)
-}
 
 /// One mesh holds every star as a tiny sphere-facing quad. The camera stands
 /// inside the mesh, so the quads read as dots at a wide range of sizes without
@@ -89,26 +77,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_shell_is_black_unlit_and_seen_from_inside() {
-        let shell = shell();
-        assert_eq!(shell.color, Color::BLACK);
-        assert!(shell.unlit);
-        assert_eq!(shell.cull_mode, CullMode::Front);
-        assert!(
-            shell
-                .vertices
-                .iter()
-                .all(
-                    |vertex| (Vec3::from_array(vertex.position).length() - STAR_SKY_SHELL_RADIUS)
-                        .abs()
-                        < 1e-4
-                ),
-            "the shell encloses every star without clipping the room"
-        );
-        assert!(STAR_SKY_SHELL_RADIUS > STAR_SKY_RADIUS);
-    }
-
-    #[test]
     fn every_star_is_a_small_quad_at_the_sky_radius() {
         let mesh = stars();
         assert_eq!(mesh.vertices.len(), STAR_COUNT * 4);
@@ -125,7 +93,7 @@ mod tests {
                 distances
                     .iter()
                     .all(|distance| (*distance - STAR_SKY_RADIUS).abs() <= STAR_SIZE_MAX * 2.0),
-                "a star left its sky shell: {distances:?}"
+                "a star left its sky radius: {distances:?}"
             );
             assert!(
                 star.iter().all(|vertex| vertex.color[0] == vertex.color[1]

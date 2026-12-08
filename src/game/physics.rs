@@ -58,7 +58,7 @@ pub fn solid_layer() -> LayerSet {
 /// and it holds a
 /// pair's contacts — even a pair that is not touching at all — until the pair's
 /// pose has drifted 5 cm, reusing what it worked out last time in between. A
-/// ball has 31 mm of clearance in a one-cell pocket, so a ball jamming in the
+/// ball has 28 mm of clearance in a one-cell pocket, so a ball jamming in the
 /// material never leaves either window: the solver keeps throwing it off one
 /// face and the next, which the player sees, while the world reports one
 /// unbroken contact — so the rules never learn of a single one of those bounces
@@ -190,7 +190,7 @@ mod tests {
     /// The windows a contact is judged by are the game's own: the world's
     /// defaults are set for furniture, and a ball is 42 mm across.
     ///
-    /// This is not a taste: a ball has 31 mm of clearance in a one-cell pocket, so
+    /// This is not a taste: a ball has 28 mm of clearance in a one-cell pocket, so
     /// with rapier's own windows (a contact for anything within 2 cm, reused
     /// until the pair has drifted 5 cm) a ball jammed in the material bounces
     /// for as long as it likes inside one unbroken contact, and neither the
@@ -219,7 +219,7 @@ mod tests {
     /// A ball rattling in a pocket of the field makes a contact on every bounce,
     /// however long it stays in there.
     ///
-    /// Two blocks leave a one-cell slot between them — 72.8 mm of clearance for a
+    /// Two blocks leave a one-cell slot between them — 70 mm of clearance for a
     /// 42 mm ball — and a ball let go down its middle bounces from one face to
     /// the other for as long as the test runs. Every one of those bounces is a
     /// contact the player hears and a hit point the block loses, so the count of
@@ -238,9 +238,8 @@ mod tests {
                     ..Default::default()
                 },
                 Collider3D {
-                    // A block is the cube the field draws it as: 96% of its
-                    // cell, which leaves 72.8 mm between two of them.
-                    shape: ColliderShape3D::Cuboid(Vec3::splat(CELL * 0.96)),
+                    // A block fills its cell, matching the cube the field draws.
+                    shape: ColliderShape3D::Cuboid(Vec3::splat(CELL)),
                     friction: 0.0,
                     restitution: 1.0,
                     sensor: false,

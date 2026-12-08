@@ -8,9 +8,9 @@ and do not settle. They stand where the generator put them and never move again.
 
 ## Blocks
 
-Every block is a cube standing in one cell: it is drawn at 96% of the cell and
-collides as exactly that cube, every face is flat and aligned with the grid, and
-a ball reflects off it like a mirror, off the face it struck.
+Every block is a cube standing in one cell: it fills the cell exactly and
+collides as that same cube, every face is flat and aligned with the grid, and a
+ball reflects off it like a mirror, off the face it struck.
 
 There is one block shape, and it never varies. Nothing in the field is
 irregular, so the player never has to work out what a block will do to a shot
@@ -34,9 +34,9 @@ How the player reads hit points:
   crimson, and deep purple at the top.
 - **The ramp holds its ends.** One hit point is the bottom of it and 99 is the
   top.
-- **Size does not change.** Every block is the same 96% of its cell whatever
-  state it is in: nothing in the cube is drawn at two sizes, so a block is read
-  by its colour and the sound it makes, and never by how big it looks.
+- **Size does not change.** Every block fills its cell whatever state it is in:
+  nothing in the cube is drawn at two sizes, so a block is read by its colour
+  and the sound it makes, and never by how big it looks.
 - **Every block wears its hit points as a number.** The number is exact, and it
   is the read the colour cannot give: the colour says how far along a block is
   at a glance and guides the choice of line, the number says how much of it is
@@ -49,15 +49,15 @@ How the player reads hit points:
   the block; a face pointing away is behind its own block, so a number worn
   there would only be drawn to be hidden.
 - **A face nothing can read wears no number.** A face the player is looking
-  along is a line, and a face with the block next door against it is inside the
-  slot the two of them leave: neither has a number to read, so neither draws
-  one.
-- **A block nothing can see is not drawn at all.** Six blocks packed around one
-  leave it walled in on every side, and the slot between two touching blocks is
-  2.8 mm of nothing: not one of its faces is ever in view. It is still there —
-  the ball bounces off it, the run counts it, the container is as full as it looks —
-  it is simply not part of the picture. In a container that has filled up, half the
-  field is behind the rest of it.
+  along is a line, and a face with a neighbouring block against it has no space
+  outside it for a number.
+- **Only exposed block faces are drawn.** The whole field is one mesh, and a
+  face touching another settled block is omitted along with its triangles.
+  Blocks meet exactly at the cell boundary, leaving no seam through which to see
+  a buried face. A fully enclosed block therefore contributes no geometry, but
+  it is still there — the ball bounces off it, the run counts it, and the
+  container is as full as it looks. Growing blocks keep their facing faces
+  until they meet.
 - **A number never lies on its side.** The container is turned in the player's hands,
   so a number cannot simply be pasted into the container's own frame: it is set in
   the face it belongs to and rolled about that face's normal until its up is

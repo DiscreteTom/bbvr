@@ -304,9 +304,9 @@ the list of the runs it is measured by.
 
 ## The player-relative room
 
-- VR has a room around the game rather than an empty void: a geometric black
-  sky shell, small white stars of varied size and brightness on the inside of
-  that shell, a tiled circuit floor under the player, and sparse cyan light
+- VR has a room around the game rather than an empty void: an opaque black eye
+  clear, small white stars of varied size and brightness around the player, a
+  tiled circuit floor under them, and sparse cyan light
   motes floating through the play space. The floor uses one transparent square
   circuit tile, repeated by geometry across the room; it therefore reads as
   consistent small-scale circuitry rather than one enormous board. Its traced
@@ -318,7 +318,7 @@ the list of the runs it is measured by.
   therefore keeps the same place under the player when the container is turned,
   carried or recentred, and through the game's own change from a menu to a run.
 - It is outside the run/panel fade. The menu, briefing, pause, failure and
-  summary never fade, remove or rebuild the sky shell, stars, floor and motes.
+  summary never fade, remove or rebuild the black sky, stars, floor and motes.
 - AR passthrough hides the whole room in one step. The real room supplies the
   floor and depth, while the physical environment remains unobstructed by
   fictional surfaces or decorative particles.

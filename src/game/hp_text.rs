@@ -223,10 +223,10 @@ fn reading_faces(field: &Field, head: Vec3, cell: (i32, i32, i32)) -> [Option<Fa
 
 /// Whether the block in the cell just off this face walls it off.
 ///
-/// A number floats 1.2 mm off its own block, and two blocks that touch leave a
-/// slot 2.8 mm wide between them: the number is inside it, and a slot that thin
-/// is read from nowhere. A device in the next cell is not a wall --- a pickup is
-/// a small sphere in the middle of its cell --- so only a block walls a face off.
+/// A number floats 1.2 mm off its own block. When the next cell holds a block,
+/// that number is inside the neighbour and cannot be read from anywhere. A
+/// device in the next cell is not a wall --- a pickup is a small sphere in the
+/// middle of its cell --- so only a block walls a face off.
 fn walled_off(field: &Field, cell: (i32, i32, i32), face: Face) -> bool {
     let normal = face.normal();
     matches!(
