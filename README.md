@@ -381,12 +381,13 @@ pwsh -NoProfile -File scripts/package-all.ps1
 ```
 
 The script builds desktop, Steam PCVR, Steam Frame, Pico and Web in order,
-validates their entry points, and writes:
+validates their entry points, packages the Pico APK at the ZIP root, and
+writes:
 
 - `target/dist/bbvr-desktop-<version>.zip`
 - `target/dist/bbvr-steam-pcvr-<version>.zip`
 - `target/dist/bbvr-steam-frame-<version>.zip`
-- `target/draclyn/dist/<version>/pico/release/android-arm64-v8a/com.discretetom.bbvr.apk`
+- `target/dist/bbvr-pico-<version>.zip`
 - `target/dist/bbvr-web-<version>.zip`
 
 It prints the size and SHA-256 of every artifact. Add `-InstallPico` to install

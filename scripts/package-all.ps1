@@ -121,6 +121,39 @@ function New-ZipFromDirectory {
     }
 }
 
+function New-ZipFromFile {
+    param(
+        [Parameter(Mandatory)]
+        [string] $Source,
+
+        [Parameter(Mandatory)]
+        [string] $Destination
+    )
+
+    $sourceFile = Get-Item -LiteralPath $Source
+    if (Test-Path -LiteralPath $Destination -PathType Leaf) {
+        Remove-Item -LiteralPath $Destination
+    }
+    New-Item -ItemType Directory -Path (Split-Path -Parent $Destination) -Force | Out-Null
+
+    Add-Type -AssemblyName System.IO.Compression
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $archive = [System.IO.Compression.ZipFile]::Open(
+        $Destination,
+        [System.IO.Compression.ZipArchiveMode]::Create
+    )
+    try {
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+            $archive,
+            $sourceFile.FullName,
+            $sourceFile.Name,
+            [System.IO.Compression.CompressionLevel]::Optimal
+        ) | Out-Null
+    } finally {
+        $archive.Dispose()
+    }
+}
+
 function Get-SingleDirectory {
     param(
         [Parameter(Mandatory)]
@@ -213,7 +246,9 @@ try {
     if (-not $apk) {
         throw 'Pico build did not produce com.discretetom.bbvr.apk'
     }
-    $artifacts.Add((Add-Artifact -Platform 'pico' -Path $apk.FullName))
+    $picoZip = Join-Path $dist "bbvr-pico-$version.zip"
+    New-ZipFromFile -Source $apk.FullName -Destination $picoZip
+    $artifacts.Add((Add-Artifact -Platform 'pico' -Path $picoZip))
     if ($InstallPico) {
         $adb = Get-Command adb -ErrorAction SilentlyContinue
         if (-not $adb) {
