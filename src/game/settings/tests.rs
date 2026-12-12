@@ -411,7 +411,7 @@ fn choosing_a_language_switches_the_interface_and_saves_it() {
         .content
         .clone();
     assert!(
-        label.contains(&i18n::tr(&app.world, Key::Language(Language::Zh))),
+        label.contains(&i18n::tr(&app.world, i18n::language_name(Language::Zh))),
         "the chosen language is marked in the panel: {label}"
     );
     let _ = std::fs::remove_dir_all(&dir);

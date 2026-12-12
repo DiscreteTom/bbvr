@@ -138,10 +138,11 @@ is the lowest demand a VR action game can have while still being about the body.
 - **Touch.** The controller's buzz is the one channel that needs neither the
   eyes nor the ears, and it is the only one that can be switched off without
   losing anything: every word it says is also said in sound and light.
-- **Language.** Every word the game shows is translated: both container panels, the
-  settings and the end-of-run panel. A language is added by adding one variant
-  to the locale — the build then fails until every key has that language's text,
-  so no screen can be left behind in the old one.
+- **Language.** Every word the game shows is translated: both container panels,
+  the settings and the end-of-run panel. `assets/strings.i18n.csv` is the source
+  of truth; `draclyn assets` generates the typed keys and exhaustive locale
+  match at build time. A locale column added to the CSV and to the locale enum
+  must cover every key, so no screen can be left behind in the old one.
 - **Language, before the player has picked one.** The screen that offers the
   other language is itself written in the language in force, so a player who
   reads only Chinese cannot be asked to find it in an English panel. A launch

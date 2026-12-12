@@ -59,9 +59,9 @@ mod tests {
     use draclyn::{Camera, I18nKey, Time, Transform, UiEvents, UiPointers, UiText, Vec3};
 
     use crate::game::components::{CubePose, Game};
-    use crate::game::i18n::{self, Key};
+    use crate::game::i18n;
     use crate::game::meta::Meta;
-    use crate::sim::{BallType, GalleryItem, Sim, State};
+    use crate::sim::{BallType, Sim, State};
 
     fn failed_world() -> World {
         let mut world = World::new();
@@ -177,8 +177,7 @@ mod tests {
         crate::game::notice::announce_unlocks(&mut world, &newly);
         crate::game::notice::update(&mut world, 0.0);
 
-        let expected =
-            Key::BallUnlocked(GalleryItem::Ball(BallType::Drift)).tr(i18n::language_of(&world));
+        let expected = i18n::ball_unlocked(BallType::Drift).tr(i18n::language_of(&world));
         let mut texts = QueryState::<&UiText>::new(&mut world);
         assert!(
             texts

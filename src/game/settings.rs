@@ -11,7 +11,7 @@ use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{I18n, I18nKey, ProgressBar, Transform, UiText, Vec2, Visibility};
 
 use crate::game::components::PanelRoot;
-use crate::game::i18n::{self, Key};
+use crate::game::i18n;
 use crate::game::meta::{flush, Meta};
 use crate::game::panel;
 use crate::game::tuning::{UI_CONFIGURE_COLOR, UI_POSITIVE_COLOR};
@@ -333,7 +333,7 @@ fn refresh(world: &mut World, options: &Options) {
             .buttons
             .iter()
             .map(|(_, label, language)| {
-                let key = Key::Language(*language);
+                let key = i18n::language_name(*language);
                 let chosen = *language == options.language;
                 let spoken = key.tr(speaking);
                 let text = if chosen {
@@ -360,7 +360,7 @@ fn refresh(world: &mut World, options: &Options) {
     #[cfg(not(feature = "steam-frame"))]
     let foveation: Vec<(Entity, Entity, Foveation)> = Vec::new();
     writes.extend(foveation.iter().map(|(_, label, choice)| {
-        let text = Key::Foveation(*choice).tr(speaking).into_owned();
+        let text = i18n::foveation_name(*choice).tr(speaking).into_owned();
         let text = if options.foveation == *choice {
             format!("- {text} -")
         } else {

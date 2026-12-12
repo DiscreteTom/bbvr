@@ -62,11 +62,7 @@ pub fn readout(sim: &Sim, language: Language) -> String {
     format!(
         "{}    {}",
         mode.tr(language),
-        Key::Readout {
-            round: sim.round,
-            secs: sim.run_secs.max(0.0) as u32,
-        }
-        .tr(language)
+        i18n::readout(sim.round, sim.run_secs.max(0.0) as u32).tr(language)
     )
 }
 
@@ -105,21 +101,13 @@ pub fn stats(sim: &Sim, shown_score: u64, shown_smashed: u64, language: Language
         }
     };
     Stats {
-        score: Key::ScoreStat {
-            standing: score_standing,
-            gain: 0,
-            round: false,
-        }
-        .tr(language)
-        .into_owned(),
+        score: i18n::score_stat(score_standing, 0, false)
+            .tr(language)
+            .into_owned(),
         score_gain: gain(score_gain),
-        smashed: Key::SmashedStat {
-            standing: smashed_standing,
-            gain: 0,
-            round: false,
-        }
-        .tr(language)
-        .into_owned(),
+        smashed: i18n::smashed_stat(smashed_standing, 0, false)
+            .tr(language)
+            .into_owned(),
         smashed_gain: gain(smashed_gain),
     }
 }

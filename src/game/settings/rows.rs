@@ -4,7 +4,7 @@ use draclyn::ecs::prelude::{Entity, World};
 use draclyn::{Color, PanelBuilder, ProgressBarBuilder, SpriteTexture, UiNode};
 
 use crate::game::block_ui;
-use crate::game::i18n::Key;
+use crate::game::i18n::{self, Key};
 use crate::game::tuning::{UI_CONFIGURE_COLOR, UI_NEGATIVE_COLOR, UI_POSITIVE_COLOR};
 #[cfg(feature = "steam-frame")]
 use crate::sim::options::Foveation;
@@ -112,7 +112,7 @@ pub(super) fn spawn(
                             0.08,
                         ),
                         tile,
-                        Key::Language(*language),
+                        i18n::language_name(*language),
                     );
                     world
                         .entity_mut(button.label)
@@ -157,7 +157,7 @@ pub(super) fn spawn(
                             0.08,
                         ),
                         tile,
-                        Key::Foveation(*choice),
+                        i18n::foveation_name(*choice),
                     );
                     foveation.push((button.cube, button.label, *choice));
                 }

@@ -138,8 +138,8 @@ pub fn action_color(key: Key) -> Color {
         Key::Back | Key::BackToMenu => UI_NAVIGATION_COLOR,
         Key::Quit | Key::ClearSave | Key::ConfirmClearSave => UI_DESTRUCTIVE_COLOR,
         Key::ResetSettings | Key::ConfirmResetSettings => UI_NEGATIVE_COLOR,
-        Key::Language(crate::sim::options::Language::En) => UI_LANGUAGE_EN_COLOR,
-        Key::Language(crate::sim::options::Language::Zh) => UI_LANGUAGE_ZH_COLOR,
+        Key::LanguageEnglish => UI_LANGUAGE_EN_COLOR,
+        Key::LanguageChinese => UI_LANGUAGE_ZH_COLOR,
         _ => UI_INFO_COLOR,
     }
 }

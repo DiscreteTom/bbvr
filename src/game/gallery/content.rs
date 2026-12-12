@@ -4,7 +4,7 @@ use draclyn::ecs::prelude::World;
 use draclyn::I18nKey;
 
 use crate::game::components::Game;
-use crate::game::i18n::Key;
+use crate::game::i18n::{self, Key};
 use crate::game::meta::{flush, Meta};
 use crate::sim::options::Language;
 use crate::sim::{BallType, DeviceKind, GalleryItem, GunType, Profile};
@@ -51,26 +51,20 @@ pub(super) fn describe(world: &World, item: GalleryItem, language: Language) -> 
     if !unlocked(profile, item) {
         return [
             Key::GalleryLocked.tr(language).into_owned(),
-            Key::GalleryLockedDescription(item)
+            i18n::gallery_locked_description(item)
                 .tr(language)
                 .into_owned(),
             status(profile, item).tr(language).into_owned(),
         ]
         .join("\n");
     }
-    let name = Key::GalleryName(item).tr(language);
-    let description = Key::GalleryDescription(item).tr(language);
+    let name = i18n::gallery_name(item).tr(language);
+    let description = i18n::gallery_description(item).tr(language);
     let mut lines = vec![name.into_owned()];
     match item {
-        GalleryItem::Ball(ball) => lines.push(
-            Key::GalleryBallStats {
-                diameter_mm: (ball.diameter() * 1000.0).round() as u32,
-                speed_x10: (ball.speed() * 10.0).round() as u32,
-                weight_x10: (ball.weight() * 10.0).round() as u32,
-            }
-            .tr(language)
-            .into_owned(),
-        ),
+        GalleryItem::Ball(ball) => {
+            lines.push(i18n::gallery_ball_stats(ball).tr(language).into_owned())
+        }
         GalleryItem::Gun(_) | GalleryItem::Device(_) => {}
     }
     lines.push(description.into_owned());

@@ -13,9 +13,9 @@ use draclyn::{despawn_recursive, RenderGroup, UiPresenter};
 
 use crate::game::components::PanelRoot;
 use crate::game::flow::{self, Run};
-use crate::game::i18n::Key;
+use crate::game::i18n::{self, Key};
 use crate::game::tuning::ARCADE_INTRO_HOLD_SECS;
-use crate::sim::{BallType, GalleryItem, Profile};
+use crate::sim::{BallType, Profile};
 
 /// One notice waiting to be read, or the one currently on screen.
 #[derive(Resource, Default)]
@@ -38,7 +38,7 @@ enum Notice {
 impl Notice {
     fn key(self) -> Key {
         match self {
-            Notice::BallUnlocked(ball) => Key::BallUnlocked(GalleryItem::Ball(ball)),
+            Notice::BallUnlocked(ball) => i18n::ball_unlocked(ball),
             Notice::SaveCleared => Key::SaveCleared,
             Notice::SettingsReset => Key::SettingsReset,
         }
@@ -184,8 +184,8 @@ mod tests {
         announce_unlocks(&mut app.world, &[BallType::Bb]);
         update(&mut app.world, 0.0);
 
-        let expected = Key::BallUnlocked(GalleryItem::Ball(BallType::Bb))
-            .tr(crate::game::i18n::language_of(&app.world));
+        let expected =
+            i18n::ball_unlocked(BallType::Bb).tr(crate::game::i18n::language_of(&app.world));
         let mut texts = QueryState::<&UiText>::new(&mut app.world);
         assert!(
             texts
