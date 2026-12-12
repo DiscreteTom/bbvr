@@ -143,6 +143,8 @@ pub fn language_name(language: Language) -> Key {
         Language::Pt => Key::LanguagePortuguese,
         Language::Ja => Key::LanguageJapanese,
         Language::Ko => Key::LanguageKorean,
+        Language::De => Key::LanguageGerman,
+        Language::It => Key::LanguageItalian,
     }
 }
 

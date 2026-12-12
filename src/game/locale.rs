@@ -39,6 +39,8 @@ fn from_tag(tag: &str) -> Language {
         Some(language) if language.eq_ignore_ascii_case("pt") => Language::Pt,
         Some(language) if language.eq_ignore_ascii_case("ja") => Language::Ja,
         Some(language) if language.eq_ignore_ascii_case("ko") => Language::Ko,
+        Some(language) if language.eq_ignore_ascii_case("de") => Language::De,
+        Some(language) if language.eq_ignore_ascii_case("it") => Language::It,
         _ => Language::En,
     }
 }
@@ -186,11 +188,13 @@ mod tests {
             ("pt-BR", Language::Pt),
             ("ja-JP", Language::Ja),
             ("ko-KR", Language::Ko),
+            ("de-DE", Language::De),
+            ("it-IT", Language::It),
         ] {
             assert_eq!(from_tag(tag), language, "{tag}");
         }
         for tag in [
-            "de-DE", "cherokee", "", "   ", "C", "C.UTF-8", "POSIX", "c_utf8",
+            "fr-FR", "cherokee", "", "   ", "C", "C.UTF-8", "POSIX", "c_utf8",
         ] {
             assert_eq!(from_tag(tag), Language::En, "{tag} falls back to English");
         }

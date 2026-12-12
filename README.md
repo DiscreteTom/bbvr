@@ -264,10 +264,10 @@ the outgoing screen out and the new one in. Opening the menu over a run pauses
 the run: its clock and the container both stop, and the container with its two
 run panels steps out of view so only the pause menu remains. A pause mid-volley
 resumes exactly where it was. The settings and the
-leaderboard are saved with the profile. A launch with no profile to read has
-nothing to go on, so it opens in the language the system itself is set to —
-Chinese on a system set to Chinese, English on any other — and the settings
-panel is where it is changed from then on.
+leaderboard are saved with the profile. A launch with no profile to read opens
+in a supported system language — English, Simplified Chinese, Russian, Spanish,
+Portuguese, Japanese, Korean, German or Italian — and otherwise falls back to
+English. The settings panel is where it is changed from then on.
 
 On Steam PC VR and Steam Frame, SteamVR opens its own dashboard when the menu
 button is pressed. The `steam-pcvr` and `steam-frame` builds also pause the run

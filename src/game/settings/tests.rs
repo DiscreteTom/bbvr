@@ -122,8 +122,8 @@ fn the_panel_offers_every_setting_the_design_lists() {
         language_centers.iter().map(|(_, row)| *row).collect();
     assert_eq!(
         language_rows.len(),
-        2,
-        "seven language cubes use two readable rows"
+        Language::ALL.len().div_ceil(4),
+        "language cubes use as many readable rows as the choice count needs"
     );
     assert!(panel.buttons.iter().all(|(cube, _, _)| {
         app.world

@@ -113,7 +113,7 @@ is the lowest demand a VR action game can have while still being about the body.
 | Vibration | A level from silent to full, picked in the settings panel and saved with the profile. A level of zero drops every pulse before it reaches a controller |
 | Render scale | 100%, 110%, 120%, 130%, 140% or 150% eye-buffer scale, picked in the settings panel and saved with the new `xr_render_scale` profile key. The current choice's cube is green so it is readable at a glance. Higher values sharpen the image at a higher GPU cost; Pico defaults to 150%, Steam Frame to 130%, and other targets to 120%. The change applies live |
 | Foveated rendering | Steam Frame only: disabled, low, medium or high, picked in the settings panel and saved with the profile. Disabled is the default; the change applies live without restarting the XR session |
-| Language | English, Simplified Chinese, Russian, Spanish, Portuguese, Japanese or Korean, each shown by its own name and picked in the settings panel. A launch with no profile to read opens in the matching system language when supported, otherwise English |
+| Language | English, Simplified Chinese, Russian, Spanish, Portuguese, Japanese, Korean, German or Italian, each shown by its own name and picked in the settings panel. A launch with no profile to read opens in the matching system language when supported, otherwise English |
 | Clear save | A confirmed destructive action that resets progress and run saves while keeping the presentation options; a centred HUD says the save was cleared |
 | Reset settings | A confirmed action that restores the presentation defaults while keeping the chosen language and progress; a centred HUD says the settings were reset |
 
@@ -146,9 +146,9 @@ is the lowest demand a VR action game can have while still being about the body.
 - **Language, before the player has picked one.** The screen that offers the
   language choices is itself written in the language in force, so the first
   launch asks the machine instead. A supported system language such as `ru-RU`,
-  `es-419`, `pt-BR`, `ja-JP` or `ko-KR` selects that language; an unsupported
-  language falls back to English. The player's own pick is what the profile
-  holds from then on.
+  `es-419`, `pt-BR`, `ja-JP`, `ko-KR`, `de-DE` or `it-IT` selects that
+  language; an unsupported language falls back to English. The player's own pick
+  is what the profile holds from then on.
 - **Motion sensitivity.** There is no artificial movement to reduce: nothing
   moves the player, and the camera goes where the head goes. What does move is
   a laser's beam, which sweeps a line in a fixed 0.24 s and then fades. The

@@ -32,9 +32,9 @@ player wants before it offers that mode's saved run.
   [The run is written down every round](#the-run-is-written-down-every-round)).
 - The **first launch is asked nothing**, because there is nothing to ask yet: a
   launch with no profile reads the system language and opens in English,
-  Simplified Chinese, Russian, Spanish, Portuguese, Japanese or Korean when
-  that language is supported, otherwise in English. The system is asked that
-  once; the profile holds the player's own language from then on (see
+  Simplified Chinese, Russian, Spanish, Portuguese, Japanese, Korean, German or
+  Italian when that language is supported, otherwise in English. The system is
+  asked that once; the profile holds the player's own language from then on (see
   [07-comfort-and-accessibility.md](./07-comfort-and-accessibility.md)).
 - **Playing** is the game with no menu up. This is the only phase a run
   advances in.

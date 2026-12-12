@@ -61,7 +61,7 @@ fn choice_center(slot: usize, count: usize, y: f32) -> draclyn::Vec2 {
     let in_row = (count - first).min(PER_ROW);
     draclyn::Vec2::new(
         choice_center_x(slot - first, in_row),
-        y + 22.0 + row as f32 * 92.0,
+        y + 4.0 + row as f32 * 80.0,
     )
 }
 

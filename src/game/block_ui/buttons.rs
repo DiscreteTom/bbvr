@@ -144,7 +144,9 @@ pub fn action_color(key: Key) -> Color {
         | Key::LanguageSpanish
         | Key::LanguagePortuguese
         | Key::LanguageJapanese
-        | Key::LanguageKorean => UI_CONFIGURE_COLOR,
+        | Key::LanguageKorean
+        | Key::LanguageGerman
+        | Key::LanguageItalian => UI_CONFIGURE_COLOR,
         _ => UI_INFO_COLOR,
     }
 }

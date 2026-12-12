@@ -19,10 +19,12 @@ pub enum Language {
     Pt,
     Ja,
     Ko,
+    De,
+    It,
 }
 
 impl Language {
-    pub const ALL: [Language; 7] = [
+    pub const ALL: [Language; 9] = [
         Language::En,
         Language::Zh,
         Language::Ru,
@@ -30,6 +32,8 @@ impl Language {
         Language::Pt,
         Language::Ja,
         Language::Ko,
+        Language::De,
+        Language::It,
     ];
 
     /// The name the profile saves this language under.
@@ -42,6 +46,8 @@ impl Language {
             Language::Pt => "pt",
             Language::Ja => "ja",
             Language::Ko => "ko",
+            Language::De => "de",
+            Language::It => "it",
         }
     }
 

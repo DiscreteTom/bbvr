@@ -41,6 +41,8 @@ fn every_ball_unlock_points_to_the_gallery() {
                 Language::Pt => "GALERIA",
                 Language::Ja => "ギャラリー",
                 Language::Ko => "갤러리",
+                Language::De => "GALERIE",
+                Language::It => "GALLERIA",
             };
             assert!(text.contains(gallery), "{locale:?}: {text}");
         }
