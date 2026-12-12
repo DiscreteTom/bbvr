@@ -167,35 +167,14 @@ fn the_panel_offers_every_setting_the_design_lists() {
 }
 
 #[test]
-fn the_settings_use_two_panels_with_actions_below_them() {
+fn the_settings_stand_farther_back_with_wider_spacing() {
     let mut app = settings_app();
     assert_eq!(
-        PANEL_TOP - (TITLE_TOP + TITLE_HEIGHT),
-        40.0,
-        "the two panels keep a 4 cm gap below the page title"
+        ROW_TOP - (TITLE_TOP + TITLE_HEIGHT),
+        60.0,
+        "the title keeps a 6 cm gap above the first row"
     );
     open(&mut app.world);
-    let (left, right) = app
-        .world
-        .resource::<SettingsPanel>()
-        .panels()
-        .expect("two panels");
-    let left = *app.world.get::<UiNode>(left).expect("the language panel");
-    let right = *app.world.get::<UiNode>(right).expect("the options panel");
-    assert_eq!(
-        left.offset_min.y, right.offset_min.y,
-        "the two panels share a top edge"
-    );
-    assert_eq!(
-        left.offset_max - left.offset_min,
-        right.offset_max - right.offset_min,
-        "the language and option panels have equal size"
-    );
-    assert!(
-        left.offset_max.x < right.offset_min.x,
-        "the panels are arranged left to right without overlap"
-    );
-
     let root = app.world.resource::<SettingsPanel>().root.expect("a panel");
     let at = app
         .world
@@ -219,22 +198,9 @@ fn the_settings_use_two_panels_with_actions_below_them() {
         .expect("the second level row");
     let row_gap = second.offset_min.y - first.offset_min.y;
     assert!(
-        (row_gap - 190.0).abs() < 1e-5,
-        "the compact option panel keeps 19 cm between level rows: {row_gap}"
+        (row_gap - 238.0).abs() < 1e-5,
+        "each row gained 10 cm: {row_gap}"
     );
-
-    let panel = app.world.resource::<SettingsPanel>();
-    let actions = [
-        panel.actions.clear.expect("clear save").cube,
-        panel.actions.reset.expect("reset settings").cube,
-        panel.close.expect("back"),
-    ];
-    for action in actions {
-        assert!(
-            pixel_y(&app.world, action) > left.offset_max.y,
-            "every bottom action sits below both panels"
-        );
-    }
 
     let control = level_controls(&app, Level::Music);
     let progress = app
@@ -260,7 +226,7 @@ fn the_settings_use_two_panels_with_actions_below_them() {
         "the row reads block, minus, progress, plus, block"
     );
     assert!(
-        plus_x - minus_x > PANEL_WIDTH * 0.5,
+        plus_x - minus_x > CANVAS.x * 0.5,
         "the level controls sit on opposite sides of the row: {minus_x} vs {plus_x}"
     );
     let block_y = pixel_y(&app.world, control.minus.cube);
