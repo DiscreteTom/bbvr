@@ -372,6 +372,27 @@ WebXR backend, and the direct layer path does not run MSAA, post-processing,
 bloom or foveation. Controller poses, standard gamepad buttons/axes and browser
 haptics are mapped to BBVR's existing XR input APIs.
 
+## All-platform package
+
+Build every release package with:
+
+```powershell
+pwsh -NoProfile -File scripts/package-all.ps1
+```
+
+The script builds desktop, Steam PCVR, Steam Frame, Pico and Web in order,
+validates their entry points, and writes:
+
+- `target/dist/bbvr-desktop-<version>.zip`
+- `target/dist/bbvr-steam-pcvr-<version>.zip`
+- `target/dist/bbvr-steam-frame-<version>.zip`
+- `target/draclyn/dist/<version>/pico/release/android-arm64-v8a/com.discretetom.bbvr.apk`
+- `target/dist/bbvr-web-<version>.zip`
+
+It prints the size and SHA-256 of every artifact. Add `-InstallPico` to install
+the APK when exactly one adb device is connected; if no device is connected the
+Pico package still builds and the script continues with a warning.
+
 ## Licensing
 
 BBVR's source code is licensed under the
