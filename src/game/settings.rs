@@ -8,7 +8,9 @@
 //! choices are saved with the profile.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{I18n, I18nKey, ProgressBar, Transform, UiText, Vec2, Visibility};
+use draclyn::{
+    Color, I18n, I18nKey, PanelBuilder, ProgressBar, Transform, UiNode, UiText, Vec2, Visibility,
+};
 
 use crate::game::components::PanelRoot;
 use crate::game::i18n;
@@ -19,8 +21,9 @@ use crate::sim::options::{Foveation, Language, RenderScale};
 use crate::sim::Options;
 
 mod actions;
+mod language;
 mod level;
-mod rows;
+mod options;
 
 use level::{percent, Level, LEVEL_STEP};
 
@@ -41,23 +44,25 @@ const CANVAS: Vec2 = Vec2::new(1600.0, 1400.0);
 const METERS: Vec2 = Vec2::new(1.6, 1.65);
 #[cfg(not(feature = "steam-frame"))]
 const METERS: Vec2 = Vec2::new(1.6, 1.4);
-/// Rows and controls use the whole panel: more vertical room between settings,
-/// and evenly spread choices rather than a tight column on the left.
 const TITLE_TOP: f32 = 40.0;
 const TITLE_HEIGHT: f32 = 60.0;
-const ROW_TOP: f32 = 160.0;
-const ROW_STEP: f32 = 238.0;
-const CONTROL_LEFT: f32 = 520.0;
-const CONTROL_RIGHT: f32 = 1540.0;
-const CHOICE_GAP: f32 = 52.0;
-/// A level row: block, sign, progress bar, sign, block.
-const LEVEL_MINUS_X: f32 = 560.0;
-const LEVEL_MINUS_LABEL_X: f32 = 680.0;
-const LEVEL_PROGRESS_X: f32 = 760.0;
-const LEVEL_PROGRESS_WIDTH: f32 = 480.0;
+const PANEL_MARGIN: f32 = 40.0;
+const PANEL_GAP: f32 = 60.0;
+const PANEL_TOP: f32 = 140.0;
+const PANEL_WIDTH: f32 = (CANVAS.x - PANEL_MARGIN * 2.0 - PANEL_GAP) * 0.5;
+const LANGUAGE_PANEL_X: f32 = PANEL_MARGIN;
+const OPTIONS_PANEL_X: f32 = PANEL_MARGIN + PANEL_WIDTH + PANEL_GAP;
+#[cfg(feature = "steam-frame")]
+const PANEL_HEIGHT: f32 = 1260.0;
+#[cfg(not(feature = "steam-frame"))]
+const PANEL_HEIGHT: f32 = 980.0;
+const LEVEL_MINUS_X: f32 = OPTIONS_PANEL_X + 60.0;
+const LEVEL_MINUS_LABEL_X: f32 = OPTIONS_PANEL_X + 170.0;
+const LEVEL_PROGRESS_X: f32 = OPTIONS_PANEL_X + 210.0;
+const LEVEL_PROGRESS_WIDTH: f32 = 300.0;
 const LEVEL_PROGRESS_HEIGHT: f32 = 28.0;
-const LEVEL_PLUS_LABEL_X: f32 = 1320.0;
-const LEVEL_PLUS_X: f32 = 1440.0;
+const LEVEL_PLUS_LABEL_X: f32 = OPTIONS_PANEL_X + 540.0;
+const LEVEL_PLUS_X: f32 = OPTIONS_PANEL_X + 630.0;
 const LEVEL_SIGN_SIZE: Vec2 = Vec2::new(40.0, 40.0);
 #[cfg(feature = "steam-frame")]
 const ACTIONS_Y: f32 = 1480.0;
@@ -67,6 +72,8 @@ const ACTIONS_Y: f32 = 1250.0;
 #[derive(Resource, Default)]
 pub struct SettingsPanel {
     root: Option<Entity>,
+    language_panel: Option<Entity>,
+    options_panel: Option<Entity>,
     /// Every language cube, its label, and the language hitting it picks.
     buttons: Vec<(Entity, Entity, Language)>,
     /// Every render-scale cube, its label, and the scale hitting it picks.
@@ -99,6 +106,11 @@ impl SettingsPanel {
     pub(crate) fn root(&self) -> Option<Entity> {
         self.root
     }
+
+    #[cfg(test)]
+    pub(crate) fn panels(&self) -> Option<(Entity, Entity)> {
+        Some((self.language_panel?, self.options_panel?))
+    }
 }
 
 /// Whether the settings panel is standing in front of the player.
@@ -120,7 +132,21 @@ pub(crate) fn open(world: &mut World) {
         .id();
     let settings = *world.resource::<Settings>();
     let tile = super::block_ui::number_tile();
-    let controls = rows::spawn(world, root, &settings.0, &tile);
+    panel::translated_label(
+        world,
+        root,
+        crate::game::i18n::Key::Settings,
+        UiNode::bar(Vec2::new(CANVAS.x, TITLE_HEIGHT), TITLE_TOP),
+        52.0,
+        Color::WHITE,
+    );
+    let language_panel = panel_frame(world, root, LANGUAGE_PANEL_X);
+    let options_panel = panel_frame(world, root, OPTIONS_PANEL_X);
+    // Controls stay children of the screen root. The panel frames are visual
+    // backdrops only; nesting world cubes under a smaller UI node would apply
+    // the panel's position twice and move them off the panel.
+    let buttons = language::spawn(world, root, &tile);
+    let controls = options::spawn(world, root, &settings.0, &tile);
     let (action_controls, close_button) = actions::spawn(world, root, &tile);
 
     panel::in_front_at(world, root, SETTINGS_DISTANCE);
@@ -128,7 +154,9 @@ pub(crate) fn open(world: &mut World) {
     {
         let mut panel = world.resource_mut::<SettingsPanel>();
         panel.root = Some(root);
-        panel.buttons = controls.buttons;
+        panel.language_panel = Some(language_panel);
+        panel.options_panel = Some(options_panel);
+        panel.buttons = buttons;
         panel.scales = controls.scales;
         #[cfg(feature = "steam-frame")]
         {
@@ -142,6 +170,22 @@ pub(crate) fn open(world: &mut World) {
     log::debug!("settings panel opened");
 }
 
+fn panel_frame(world: &mut World, root: Entity, x: f32) -> Entity {
+    PanelBuilder::new()
+        .fill(Color::rgba(0.05, 0.06, 0.09, 0.97))
+        .corner_radius(24.0)
+        .border(Color::rgba(0.26, 0.32, 0.42, 1.0))
+        .border_width(2.0)
+        .spawn(
+            world,
+            UiNode::at(
+                Vec2::new(x, PANEL_TOP),
+                Vec2::new(PANEL_WIDTH, PANEL_HEIGHT),
+            ),
+            Some(root),
+        )
+}
+
 /// Close the panel.
 pub(crate) fn close(world: &mut World) {
     let root = world.resource_mut::<SettingsPanel>().root.take();
@@ -150,6 +194,8 @@ pub(crate) fn close(world: &mut World) {
         super::fade::dismiss(world, root);
     }
     let mut panel = world.resource_mut::<SettingsPanel>();
+    panel.language_panel = None;
+    panel.options_panel = None;
     panel.buttons.clear();
     panel.scales.clear();
     #[cfg(feature = "steam-frame")]
@@ -386,6 +432,17 @@ fn refresh(world: &mut World, options: &Options) {
         }
     }
     let scales = world.resource::<SettingsPanel>().scales.clone();
+    let languages = world.resource::<SettingsPanel>().buttons.clone();
+    for (cube, _, language) in languages {
+        let color = if options.language == language {
+            UI_POSITIVE_COLOR
+        } else {
+            UI_CONFIGURE_COLOR
+        };
+        if let Some(mut mesh) = world.get_mut::<draclyn::Mesh3D>(cube) {
+            mesh.color = color;
+        }
+    }
     for (cube, _, scale) in scales {
         let color = if options.xr_render_scale == scale {
             UI_POSITIVE_COLOR

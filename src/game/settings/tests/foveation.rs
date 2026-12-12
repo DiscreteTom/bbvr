@@ -107,6 +107,16 @@ fn the_panel_offers_four_foveation_levels_above_its_actions() {
     );
     assert_eq!(foveation_color(&app, Foveation::High), UI_CONFIGURE_COLOR);
 
+    let panel = app.world.resource::<SettingsPanel>();
+    let render_step =
+        pixel_y(&app.world, panel.scales[3].0) - pixel_y(&app.world, panel.scales[0].0);
+    let foveation_step =
+        pixel_y(&app.world, panel.foveation[2].0) - pixel_y(&app.world, panel.foveation[0].0);
+    assert!(
+        (render_step - foveation_step).abs() < 1e-3,
+        "foveation matches the render-scale row spacing: {foveation_step} vs {render_step}"
+    );
+
     let choice_y = pixel_y(&app.world, disabled.0);
     let action_y = pixel_y(&app.world, clear_save_button(&app).cube);
     assert!(

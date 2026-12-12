@@ -133,6 +133,11 @@ pub fn press_for_test(world: &mut World, cube: Entity) {
     world.resource_mut::<BlockUi>().pressed = Some(cube);
 }
 
+#[cfg(test)]
+pub fn segment_hit_for_test(world: &mut World, from: Vec3, to: Vec3) -> Option<Entity> {
+    hit_segment(world, from, to).map(|(entity, _)| entity)
+}
+
 /// A point in a logical interface canvas, in the root's local meters.
 pub fn local(canvas: Vec2, meters: Vec2, pixel: Vec2, depth: f32) -> Vec3 {
     Vec3::new(

@@ -13,7 +13,7 @@ use crate::game::i18n::{self, Key};
 use crate::game::meta::Meta;
 
 use crate::sim::options::Language;
-use draclyn::ecs::prelude::World;
+use draclyn::ecs::prelude::{ChildOf, World};
 use draclyn::{
     App, Camera, Fs, I18n, I18nModule, InputModule, SceneModule, UiModule, UiNode, Vec3,
 };
@@ -103,6 +103,18 @@ fn the_panel_offers_every_setting_the_design_lists() {
         RenderScale::ALL.len(),
         "a button per render-scale tier"
     );
+    let mut scale_rows: Vec<i32> = panel
+        .scales
+        .iter()
+        .map(|(cube, _, _)| pixel_y(&app.world, *cube).round() as i32)
+        .collect();
+    scale_rows.sort_unstable();
+    scale_rows.dedup();
+    assert_eq!(scale_rows.len(), 2, "render scale uses two rows");
+    assert!(
+        scale_rows[1] - scale_rows[0] >= 180,
+        "render-scale rows keep at least 18 cm between cube centers"
+    );
     let language_centers: std::collections::HashSet<(i32, i32)> = panel
         .buttons
         .iter()
@@ -167,14 +179,59 @@ fn the_panel_offers_every_setting_the_design_lists() {
 }
 
 #[test]
-fn the_settings_stand_farther_back_with_wider_spacing() {
+fn the_settings_use_two_panels_with_actions_below_them() {
     let mut app = settings_app();
     assert_eq!(
-        ROW_TOP - (TITLE_TOP + TITLE_HEIGHT),
-        60.0,
-        "the title keeps a 6 cm gap above the first row"
+        PANEL_TOP - (TITLE_TOP + TITLE_HEIGHT),
+        40.0,
+        "the two panels keep a 4 cm gap below the page title"
     );
     open(&mut app.world);
+    let (left, right) = app
+        .world
+        .resource::<SettingsPanel>()
+        .panels()
+        .expect("two panels");
+    let left = *app.world.get::<UiNode>(left).expect("the language panel");
+    let right = *app.world.get::<UiNode>(right).expect("the options panel");
+    assert_eq!(
+        left.offset_min.y, right.offset_min.y,
+        "the two panels share a top edge"
+    );
+    assert_eq!(
+        left.offset_max - left.offset_min,
+        right.offset_max - right.offset_min,
+        "the language and option panels have equal size"
+    );
+    assert!(
+        left.offset_max.x < right.offset_min.x,
+        "the panels are arranged left to right without overlap"
+    );
+
+    let panel = app.world.resource::<SettingsPanel>();
+    for (cube, _, _) in &panel.buttons {
+        let x = pixel_x(&app.world, *cube);
+        let y = pixel_y(&app.world, *cube);
+        assert!(
+            x >= left.offset_min.x
+                && x <= left.offset_max.x
+                && y >= left.offset_min.y
+                && y <= left.offset_max.y,
+            "a language cube sits on the left panel: {x}, {y}"
+        );
+    }
+    for (cube, _, _) in &panel.scales {
+        let x = pixel_x(&app.world, *cube);
+        let y = pixel_y(&app.world, *cube);
+        assert!(
+            x >= right.offset_min.x
+                && x <= right.offset_max.x
+                && y >= right.offset_min.y
+                && y <= right.offset_max.y,
+            "a render-scale cube sits on the right panel: {x}, {y}"
+        );
+    }
+
     let root = app.world.resource::<SettingsPanel>().root.expect("a panel");
     let at = app
         .world
@@ -198,9 +255,21 @@ fn the_settings_stand_farther_back_with_wider_spacing() {
         .expect("the second level row");
     let row_gap = second.offset_min.y - first.offset_min.y;
     assert!(
-        (row_gap - 238.0).abs() < 1e-5,
-        "each row gained 10 cm: {row_gap}"
+        row_gap >= 180.0,
+        "the compact option panel keeps at least 18 cm between level rows: {row_gap}"
     );
+
+    let actions = [
+        panel.actions.clear.expect("clear save").cube,
+        panel.actions.reset.expect("reset settings").cube,
+        panel.close.expect("back"),
+    ];
+    for action in actions {
+        assert!(
+            pixel_y(&app.world, action) > left.offset_max.y,
+            "every bottom action sits below both panels"
+        );
+    }
 
     let control = level_controls(&app, Level::Music);
     let progress = app
@@ -226,7 +295,7 @@ fn the_settings_stand_farther_back_with_wider_spacing() {
         "the row reads block, minus, progress, plus, block"
     );
     assert!(
-        plus_x - minus_x > CANVAS.x * 0.5,
+        plus_x - minus_x > PANEL_WIDTH * 0.5,
         "the level controls sit on opposite sides of the row: {minus_x} vs {plus_x}"
     );
     let block_y = pixel_y(&app.world, control.minus.cube);
@@ -243,6 +312,110 @@ fn the_settings_stand_farther_back_with_wider_spacing() {
     }
     assert_eq!(label_of(&app.world, control.minus.label), "");
     assert_eq!(label_of(&app.world, control.plus.label), "");
+}
+
+#[test]
+fn every_setting_button_stays_a_hittable_world_control() {
+    let mut app = settings_app();
+    open(&mut app.world);
+    let root = app.world.resource::<SettingsPanel>().root.expect("a panel");
+    let panel = app.world.resource::<SettingsPanel>();
+
+    let choice_cubes: Vec<Entity> = panel
+        .buttons
+        .iter()
+        .map(|(cube, _, _)| *cube)
+        .chain(panel.scales.iter().map(|(cube, _, _)| *cube))
+        .collect();
+    let mut buttons: Vec<crate::game::block_ui::Button> = choice_cubes
+        .into_iter()
+        .map(|cube| {
+            let visual = app
+                .world
+                .get::<crate::game::block_ui::BlockButton>(cube)
+                .expect("a choice button")
+                .0;
+            crate::game::block_ui::Button {
+                cube,
+                label: visual.label_text,
+                presenter: visual.label,
+                hp: visual.hp,
+            }
+        })
+        .collect();
+    for control in &panel.levels {
+        buttons.extend([control.minus, control.plus]);
+    }
+    buttons.extend([
+        panel.actions.clear.expect("clear save"),
+        panel.actions.reset.expect("reset settings"),
+    ]);
+
+    for button in buttons {
+        assert_eq!(
+            app.world.get::<ChildOf>(button.cube).map(|parent| parent.0),
+            Some(root),
+            "the cube remains in the screen root's world-control set"
+        );
+        assert_eq!(
+            app.world
+                .get::<ChildOf>(button.presenter)
+                .map(|parent| parent.0),
+            Some(root),
+            "the text remains in the screen root's world-control set"
+        );
+    }
+
+    let clear = panel.actions.clear.expect("clear save").cube;
+    let clear_at = world_translation(&app.world, clear);
+    app.world
+        .insert_resource(crate::game::components::CubePose {
+            translation: Vec3::ZERO,
+            rotation: draclyn::Quat::IDENTITY,
+            home: Vec3::ZERO,
+            grab: None,
+        });
+    {
+        let mut aim = app
+            .world
+            .get_resource_mut::<crate::game::components::Aim>()
+            .expect("the menu aim");
+        aim.muzzle = clear_at + Vec3::Z * 2.0;
+        aim.dir = Vec3::NEG_Z;
+        aim.armed = true;
+    }
+    let hovered = crate::game::block_ui::target(&mut app.world)
+        .expect("the clear-save cube is under the menu ray");
+    assert!(
+        (hovered.0.translation - clear_at).length() < 1e-3,
+        "hover resolves to the bottom action: {hovered:?} vs {clear_at:?}"
+    );
+    assert_eq!(
+        crate::game::block_ui::segment_hit_for_test(
+            &mut app.world,
+            clear_at + Vec3::Z * 1.0,
+            clear_at - Vec3::Z * 1.0,
+        ),
+        Some(clear),
+        "the interface ball can collide with the bottom action"
+    );
+}
+
+fn world_translation(world: &World, entity: Entity) -> Vec3 {
+    let mut placed = *world.get::<Transform>(entity).expect("a transform");
+    let mut current = entity;
+    while let Some(parent) = world.get::<ChildOf>(current) {
+        let above = *world
+            .get::<Transform>(parent.0)
+            .expect("a parent transform");
+        placed = Transform {
+            translation: above.translation + above.rotation * placed.translation,
+            rotation: above.rotation * placed.rotation,
+            scale: above.scale * placed.scale,
+        };
+        current = parent.0;
+    }
+    placed.translation
 }
 
 #[test]
@@ -458,5 +631,20 @@ fn every_language_cube_switches_the_live_interface() {
             language,
             "{language:?} becomes the selected setting"
         );
+        for (cube, _, choice) in app.world.resource::<SettingsPanel>().buttons.clone() {
+            let wanted = if choice == language {
+                crate::game::tuning::UI_POSITIVE_COLOR
+            } else {
+                crate::game::tuning::UI_CONFIGURE_COLOR
+            };
+            assert_eq!(
+                app.world
+                    .get::<draclyn::Mesh3D>(cube)
+                    .expect("a language cube")
+                    .color,
+                wanted,
+                "{choice:?} has the selected/default colour while {language:?} is active"
+            );
+        }
     }
 }
