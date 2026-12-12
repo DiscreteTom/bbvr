@@ -140,6 +140,11 @@ pub fn action_color(key: Key) -> Color {
         Key::ResetSettings | Key::ConfirmResetSettings => UI_NEGATIVE_COLOR,
         Key::LanguageEnglish => UI_LANGUAGE_EN_COLOR,
         Key::LanguageChinese => UI_LANGUAGE_ZH_COLOR,
+        Key::LanguageRussian
+        | Key::LanguageSpanish
+        | Key::LanguagePortuguese
+        | Key::LanguageJapanese
+        | Key::LanguageKorean => UI_CONFIGURE_COLOR,
         _ => UI_INFO_COLOR,
     }
 }

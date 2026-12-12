@@ -51,6 +51,20 @@ fn choice_center_x(slot: usize, count: usize) -> f32 {
     CONTROL_LEFT + width * 0.5 + slot as f32 * (width + CHOICE_GAP)
 }
 
+fn choice_center(slot: usize, count: usize, y: f32) -> draclyn::Vec2 {
+    const PER_ROW: usize = 4;
+    if count <= PER_ROW {
+        return draclyn::Vec2::new(choice_center_x(slot, count), y + 24.0);
+    }
+    let row = slot / PER_ROW;
+    let first = row * PER_ROW;
+    let in_row = (count - first).min(PER_ROW);
+    draclyn::Vec2::new(
+        choice_center_x(slot - first, in_row),
+        y + 22.0 + row as f32 * 92.0,
+    )
+}
+
 pub(super) fn spawn(
     world: &mut World,
     root: Entity,
@@ -108,7 +122,7 @@ pub(super) fn spawn(
                         block_ui::local(
                             CANVAS,
                             METERS,
-                            draclyn::Vec2::new(choice_center_x(slot, choices.len()), y + 24.0),
+                            choice_center(slot, choices.len(), y),
                             0.08,
                         ),
                         tile,

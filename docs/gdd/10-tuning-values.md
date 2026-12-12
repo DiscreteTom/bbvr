@@ -556,7 +556,7 @@ entry, and saved with the profile. None of them changes a rule.
 | --- | --- |
 | Panel distance and size | 1.45 m in front of the player, compared with the shared interface's 1.10 m. The usual settings canvas is 1600 × 1400 pixels over 1.6 × 1.4 m. Steam Frame adds the foveation row and uses 1600 × 1650 pixels over 1.6 × 1.65 m. Closing the settings does not move the menu's remembered place |
 | Rows | The `SETTINGS` title occupies 60 pixels starting at y = 40. Five option rows start at y = 160, leaving a 60-pixel gap under the title, and step by 238 pixels: exactly 10 cm more than the previous 138-pixel spacing. Steam Frame has a sixth row for foveation |
-| Choices | Language, render-scale and Steam Frame foveation cubes are distributed across the control region from 520 to 1540 canvas pixels, with a 52-pixel gap between their slots |
+| Choices | Render-scale and Steam Frame foveation cubes are distributed across the control region from 520 to 1540 canvas pixels, with a 52-pixel gap between their slots. Seven language cubes use up to four per row in two rows inside the same option band |
 | Level controls | One row reads left cube, `-`, progress bar, `+`, right cube, all centred at the same height. The cubes are at 560 and 1440 canvas pixels; the signs are at 680 and 1320; the progress bar spans 760–1240 pixels at 28 pixels high. The cubes carry no text below them |
 | Level progress | The bar runs from 0% to 100% in ten-percent steps, uses the engine theme's default blue `(0.35, 0.55, 0.85, 0.90)` without a game override, and draws its exact percentage inside the bar |
 | Limits | At 0% the left cube and `-` label are hidden; at 100% the right cube and `+` label are hidden. A hidden cube is also removed from aiming and shot queries |
@@ -570,7 +570,7 @@ entry, and saved with the profile. None of them changes a rule.
 | Foveated rendering | Steam Frame only: `DISABLED` / `禁用`, `LOW` / `低`, `MEDIUM` / `中` and `HIGH` / `高` cubes. The active choice is green. Disabled is the default; every change is saved and applied live through the XR runtime |
 | Music | Minus and plus cubes step from silent to the music's own −10 dB in 10% increments |
 | Effects | Minus and plus cubes step from silent to the level the effects were mixed at in 10% increments |
-| Language | English or Chinese (中文), each in its own name; saved as `en` / `zh`. The default is the system's own: a first launch with no profile opens in the system's language — Chinese on a system set to Chinese, English on any other |
+| Language | English, Simplified Chinese (中文), Russian (РУССКИЙ), Spanish (ESPAÑOL), Portuguese (PORTUGUÊS), Japanese (日本語) or Korean (한국어), each in its own name; saved as `en`, `zh`, `ru`, `es`, `pt`, `ja` or `ko`. A first launch uses the matching system language when supported and otherwise English |
 | Clear save | Resets scores, the leaderboard, unlocks, loadout and both mode saves. It leaves every player option, including language, unchanged |
 | Reset settings | Restores vibration, music and effects to 100%, render scale to the current build target's default, and Steam Frame foveation to disabled. It keeps the chosen language and all game progress |
 

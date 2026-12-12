@@ -14,16 +14,34 @@ pub enum Language {
     #[default]
     En,
     Zh,
+    Ru,
+    Es,
+    Pt,
+    Ja,
+    Ko,
 }
 
 impl Language {
-    pub const ALL: [Language; 2] = [Language::En, Language::Zh];
+    pub const ALL: [Language; 7] = [
+        Language::En,
+        Language::Zh,
+        Language::Ru,
+        Language::Es,
+        Language::Pt,
+        Language::Ja,
+        Language::Ko,
+    ];
 
     /// The name the profile saves this language under.
     pub fn name(self) -> &'static str {
         match self {
             Language::En => "en",
             Language::Zh => "zh",
+            Language::Ru => "ru",
+            Language::Es => "es",
+            Language::Pt => "pt",
+            Language::Ja => "ja",
+            Language::Ko => "ko",
         }
     }
 
@@ -269,6 +287,22 @@ mod tests {
             restored.read(key, value);
         }
         assert_eq!(restored, options);
+    }
+
+    #[test]
+    fn every_language_survives_a_profile_round_trip() {
+        for language in Language::ALL {
+            let options = Options {
+                language,
+                ..Options::default()
+            };
+            let mut restored = Options::default();
+            for line in options.to_text().lines() {
+                let (key, value) = line.split_once('=').expect("key=value");
+                restored.read(key, value);
+            }
+            assert_eq!(restored.language, language);
+        }
     }
 
     /// A key the game does not have is left alone rather than read into

@@ -103,6 +103,28 @@ fn the_panel_offers_every_setting_the_design_lists() {
         RenderScale::ALL.len(),
         "a button per render-scale tier"
     );
+    let language_centers: std::collections::HashSet<(i32, i32)> = panel
+        .buttons
+        .iter()
+        .map(|(cube, _, _)| {
+            (
+                pixel_x(&app.world, *cube).round() as i32,
+                pixel_y(&app.world, *cube).round() as i32,
+            )
+        })
+        .collect();
+    assert_eq!(
+        language_centers.len(),
+        Language::ALL.len(),
+        "every language has its own cube"
+    );
+    let language_rows: std::collections::HashSet<i32> =
+        language_centers.iter().map(|(_, row)| *row).collect();
+    assert_eq!(
+        language_rows.len(),
+        2,
+        "seven language cubes use two readable rows"
+    );
     assert!(panel.buttons.iter().all(|(cube, _, _)| {
         app.world
             .get::<crate::game::block_ui::BlockButton>(*cube)
@@ -415,4 +437,26 @@ fn choosing_a_language_switches_the_interface_and_saves_it() {
         "the chosen language is marked in the panel: {label}"
     );
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn every_language_cube_switches_the_live_interface() {
+    let mut app = settings_app();
+    open(&mut app.world);
+
+    for language in Language::ALL {
+        let button = button_for(&app, language);
+        click(&mut app.world, button);
+
+        assert_eq!(
+            app.world.resource::<I18n<Language>>().locale(),
+            language,
+            "{language:?} switches the i18n resource"
+        );
+        assert_eq!(
+            app.world.resource::<Settings>().0.language,
+            language,
+            "{language:?} becomes the selected setting"
+        );
+    }
 }

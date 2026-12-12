@@ -36,6 +36,11 @@ fn every_ball_unlock_points_to_the_gallery() {
             let gallery = match locale {
                 Language::En => "GALLERY",
                 Language::Zh => "展馆",
+                Language::Ru => "ГАЛЕР",
+                Language::Es => "GALERÍA",
+                Language::Pt => "GALERIA",
+                Language::Ja => "ギャラリー",
+                Language::Ko => "갤러리",
             };
             assert!(text.contains(gallery), "{locale:?}: {text}");
         }
@@ -45,10 +50,46 @@ fn every_ball_unlock_points_to_the_gallery() {
 #[test]
 fn language_and_foveation_names_cover_every_choice() {
     for language in Language::ALL {
-        assert!(!language_name(language).tr(Language::En).is_empty());
+        for speaking in Language::ALL {
+            assert!(!language_name(language).tr(speaking).is_empty());
+        }
     }
     for value in Foveation::ALL {
         assert!(!foveation_name(value).tr(Language::En).is_empty());
+    }
+}
+
+#[test]
+fn every_language_has_playable_core_copy() {
+    let keys = [
+        Key::Controls,
+        Key::ContainerFill,
+        Key::MenuHint,
+        Key::ArcadeObjective,
+        Key::Tutorial,
+        Key::StartGame,
+        Key::ArcadeMode,
+        Key::EndlessMode,
+        Key::Gallery,
+        Key::Help,
+        Key::Credits,
+        Key::Leaderboard,
+        Key::Settings,
+        Key::PlayAgain,
+    ];
+    for language in Language::ALL {
+        for key in keys {
+            let text = key.tr(language);
+            assert!(
+                !text.trim().is_empty(),
+                "{key:?} says nothing in {language:?}"
+            );
+        }
+        let readout = readout(12, 754).tr(language);
+        assert!(
+            !readout.contains('{') && !readout.contains('}'),
+            "{language:?} left a placeholder in {readout}"
+        );
     }
 }
 

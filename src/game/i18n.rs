@@ -138,6 +138,11 @@ pub fn language_name(language: Language) -> Key {
     match language {
         Language::En => Key::LanguageEnglish,
         Language::Zh => Key::LanguageChinese,
+        Language::Ru => Key::LanguageRussian,
+        Language::Es => Key::LanguageSpanish,
+        Language::Pt => Key::LanguagePortuguese,
+        Language::Ja => Key::LanguageJapanese,
+        Language::Ko => Key::LanguageKorean,
     }
 }
 

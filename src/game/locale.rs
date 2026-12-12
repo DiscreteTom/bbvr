@@ -1,28 +1,20 @@
 //! The language the machine itself is set to.
 //!
 //! A player picks a language once, and the profile holds it from then on. The
-//! one launch with nothing saved to read is the exception, and it is the launch
-//! that cannot be talked out of it: the screen that offers the other language —
-//! the settings panel — is written in whatever language is in force, so a
-//! player who reads only Chinese has to find 语言 in a panel that opens in
-//! English. So the first launch asks the machine instead: a system set to
-//! Chinese is a Chinese game, and any other system is an English one.
+//! one launch with nothing saved to read asks the machine instead, because the
+//! settings panel is already written in whatever language is in force.
 //!
 //! Each platform keeps its own answer. Windows keeps the *display language* of
 //! the account — the language Windows itself is speaking — Android keeps the
 //! locale its settings wrote and the one the device shipped with, and the rest
 //! name it in the variables POSIX gives them. All three are read as a locale
-//! *tag*, and only the language subtag of one decides anything here: the game
-//! speaks two languages, so `zh`, `zh-Hans-CN` and `zh_CN.UTF-8` say the same
-//! thing about which of them the player reads, and so does every other tag
-//! about the other.
+//! *tag*, and only its language subtag decides anything here. Regional and
+//! script variants of a supported language all select that language.
 
 use crate::sim::options::Language;
 
-/// The language the machine is set to: Chinese when its own locale is a
-/// Chinese one, English when it is anything else — or when nothing on the
-/// machine names a language to ask, which is the absence of one rather than a
-/// third answer.
+/// The language the machine is set to, or English when the machine names an
+/// unsupported language or no language at all.
 pub fn system() -> Language {
     let Some(tag) = system_tag() else {
         log::info!("the machine names no language; speaking English");
@@ -33,14 +25,20 @@ pub fn system() -> Language {
     language
 }
 
-/// Which of the game's two languages a locale tag names.
+/// Which of the game's languages a locale tag names.
 ///
 /// The language subtag is the whole answer, so a region, a script, a codeset or
 /// a calendar modifier never has to be understood: `zh-Hant-TW` is Chinese
-/// because it names `zh`, and `en-GB`, `de-DE` and `ja-JP` are not.
+/// because it names `zh`, `pt-BR` is Portuguese because it names `pt`, and an
+/// unsupported language falls back to English.
 fn from_tag(tag: &str) -> Language {
     match subtag(tag) {
         Some(language) if language.eq_ignore_ascii_case("zh") => Language::Zh,
+        Some(language) if language.eq_ignore_ascii_case("ru") => Language::Ru,
+        Some(language) if language.eq_ignore_ascii_case("es") => Language::Es,
+        Some(language) if language.eq_ignore_ascii_case("pt") => Language::Pt,
+        Some(language) if language.eq_ignore_ascii_case("ja") => Language::Ja,
+        Some(language) if language.eq_ignore_ascii_case("ko") => Language::Ko,
         _ => Language::En,
     }
 }
@@ -164,11 +162,10 @@ fn env_tag_from(mut get: impl FnMut(&str) -> Result<String, std::env::VarError>)
 mod tests {
     use super::*;
 
-    /// A machine set to Chinese is a Chinese game, whatever region, script or
-    /// encoding its tag carries; anything else is an English one, which is what
-    /// a machine naming no language at all gets too.
+    /// The language subtag selects the supported game language whatever region,
+    /// script or encoding the full system tag carries.
     #[test]
-    fn a_chinese_tag_is_chinese_and_every_other_tag_is_english() {
+    fn supported_language_tags_select_their_language() {
         for tag in [
             "zh",
             "ZH",
@@ -181,21 +178,21 @@ mod tests {
         ] {
             assert_eq!(from_tag(tag), Language::Zh, "{tag} is Chinese");
         }
-        for tag in [
-            "en",
-            "en-US",
-            "EN_us.UTF-8",
-            "de-DE",
-            "ja_JP.UTF-8",
-            "cherokee",
-            "",
-            "   ",
-            "C",
-            "C.UTF-8",
-            "POSIX",
-            "c_utf8",
+        for (tag, language) in [
+            ("en-US", Language::En),
+            ("EN_us.UTF-8", Language::En),
+            ("ru-RU", Language::Ru),
+            ("es_419.UTF-8", Language::Es),
+            ("pt-BR", Language::Pt),
+            ("ja-JP", Language::Ja),
+            ("ko-KR", Language::Ko),
         ] {
-            assert_eq!(from_tag(tag), Language::En, "{tag} is not Chinese");
+            assert_eq!(from_tag(tag), language, "{tag}");
+        }
+        for tag in [
+            "de-DE", "cherokee", "", "   ", "C", "C.UTF-8", "POSIX", "c_utf8",
+        ] {
+            assert_eq!(from_tag(tag), Language::En, "{tag} falls back to English");
         }
     }
 
@@ -235,7 +232,7 @@ mod tests {
         assert_eq!(env_of(&[]).as_deref(), None, "nor an unset one");
     }
 
-    /// Whatever this machine answers, the game answers it in one of its own two
+    /// Whatever this machine answers, the game answers it in one of its own
     /// languages, and it is the one the machine's own tag names.
     #[test]
     fn the_machine_speaks_one_of_the_game_s_languages() {

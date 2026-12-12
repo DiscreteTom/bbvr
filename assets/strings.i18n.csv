@@ -1,120 +1,200 @@
-key,en,zh
+key,en,zh,ru,es,pt,ja,ko
 controls,"TRIGGER FIRES
 A/B/X/Y TOGGLES PASSTHROUGH / HOLD TO RECALL
 STICK TURNS THE CONTAINER / SQUEEZE MOVES IT","扳机键开火
 A/B/X/Y切换透视 / 长按召回小球
-摇杆旋转容器 / 抓握移动容器"
-container_fill,"CONTAINER FILLED","容器填充"
-readout,"ROUND {round:u32}    TIME {minutes:u32}:{second_tens:u32}{second_ones:u32}","回合 {round:u32}    时间 {minutes:u32}:{second_tens:u32}{second_ones:u32}"
-score_gain,"SCORE {standing:u64} +{gain:u64}","分数 {standing:u64} +{gain:u64}"
-score_total,"SCORE {standing:u64}","分数 {standing:u64}"
-smashed_gain,"SMASHED {standing:u64} +{gain:u64}","击碎 {standing:u64} +{gain:u64}"
-smashed_total,"SMASHED {standing:u64}","击碎 {standing:u64}"
-menu_hint,"- PRESS THE TRIGGER TO FIRE -","- 按下扳机键开火 -"
-arcade_objective,"DON'T LET THE BLOCKS FILL THE CONTAINER!","不要让方块填满容器！"
-tutorial,"TUTORIAL","新手教程"
-tutorial_fire,"PULL THE TRIGGER TO SHATTER THE BLOCK","使用扳机键开火击碎方块"
-tutorial_pickup,"SHOOT THE +1 TO EARN AN EXTRA BALL","射击+1以获得额外小球"
-tutorial_bounce,"TURN THE CONTAINER WITH THE STICK","使用摇杆旋转容器"
-tutorial_laser,"THE PURPLE LASER STRIKES EVERY BLOCK IN ITS PATH","紫色激光会攻击光路上的所有方块"
-tutorial_scrambler,"THE SCRAMBLER SCATTERS THE BALLS","散射器会使小球分散"
-tutorial_retry,"CLEAR ALL TARGETS IN ONE SHOT TO CONTINUE","本步骤需要一次射击打碎所有方块"
+摇杆旋转容器 / 抓握移动容器","КУРСОК — ОГОНЬ
+A/B/X/Y — ПЕРЕКЛЮЧИТЬ ПРОЗРАЧНОСТЬ / УДЕРЖИВАТЬ ДЛЯ ВОЗВРАТА
+СТИК ВРАЩАЕТ КОНТЕЙНЕР / СЖАТИЕ ПЕРЕМЕЩАЕТ ЕГО","EL GATILLO DISPARA
+A/B/X/Y CAMBIA TRANSPARENCIA / MANTÉN PARA RECUPERAR
+EL JOYSTICK GIRA EL CONTENEDOR / APRIETA PARA MOVERLO","O GATILHO DISPARA
+A/B/X/Y ALTERNA TRANSPARÊNCIA / SEGURE PARA RECUPERAR
+O ANALÓGICO GIRA O RECIPIENTE / APERTE PARA MOVÊ-LO","トリガーで発射
+A/B/X/Yで透過切替／長押しで回収
+スティックでコンテナ回転／握って移動","방아쇠로 발사
+A/B/X/Y로 투과 전환 / 길게 눌러 회수
+스틱으로 컨테이너 회전 / 쥐어서 이동"
+container_fill,"CONTAINER FILLED","容器填充","ЗАПОЛНЕНИЕ КОНТЕЙНЕРА","CONTENEDOR LLENO","RECIPIENTE PREENCHIDO","コンテナ充填","컨테이너 충전"
+readout,"ROUND {round:u32}    TIME {minutes:u32}:{second_tens:u32}{second_ones:u32}","回合 {round:u32}    时间 {minutes:u32}:{second_tens:u32}{second_ones:u32}","РАУНД {round:u32}    ВРЕМЯ {minutes:u32}:{second_tens:u32}{second_ones:u32}","RONDA {round:u32}    TIEMPO {minutes:u32}:{second_tens:u32}{second_ones:u32}","RODADA {round:u32}    TEMPO {minutes:u32}:{second_tens:u32}{second_ones:u32}","ラウンド {round:u32}    時間 {minutes:u32}:{second_tens:u32}{second_ones:u32}","라운드 {round:u32}    시간 {minutes:u32}:{second_tens:u32}{second_ones:u32}"
+score_gain,"SCORE {standing:u64} +{gain:u64}","分数 {standing:u64} +{gain:u64}","СЧЁТ {standing:u64} +{gain:u64}","PUNTOS {standing:u64} +{gain:u64}","PONTOS {standing:u64} +{gain:u64}","スコア {standing:u64} +{gain:u64}","점수 {standing:u64} +{gain:u64}"
+score_total,"SCORE {standing:u64}","分数 {standing:u64}","СЧЁТ {standing:u64}","PUNTOS {standing:u64}","PONTOS {standing:u64}","スコア {standing:u64}","점수 {standing:u64}"
+smashed_gain,"SMASHED {standing:u64} +{gain:u64}","击碎 {standing:u64} +{gain:u64}","РАЗБИТО {standing:u64} +{gain:u64}","DESTRUIDOS {standing:u64} +{gain:u64}","DESTRUÍDOS {standing:u64} +{gain:u64}","破壊 {standing:u64} +{gain:u64}","파괴 {standing:u64} +{gain:u64}"
+smashed_total,"SMASHED {standing:u64}","击碎 {standing:u64}","РАЗБИТО {standing:u64}","DESTRUIDOS {standing:u64}","DESTRUÍDOS {standing:u64}","破壊 {standing:u64}","파괴 {standing:u64}"
+menu_hint,"- PRESS THE TRIGGER TO FIRE -","- 按下扳机键开火 -","- НАЖМИТЕ КУРСОК, ЧТОБЫ ВЫСТРЕЛИТЬ -","- PULSA EL GATILLO PARA DISPARAR -","- APERTE O GATILHO PARA DISPARAR -","- トリガーで発射 -","- 방아쇠를 눌러 발사 -"
+arcade_objective,"DON'T LET THE BLOCKS FILL THE CONTAINER!","不要让方块填满容器！","НЕ ДАЙТЕ БЛОКАМ ЗАПОЛНИТЬ КОНТЕЙНЕР!","¡NO DEJES QUE LOS BLOQUES LLENEN EL CONTENEDOR!","NÃO DEIXE OS BLOCOS ENCHEREM O RECIPIENTE!","ブロックでコンテナを満たすな！","블록으로 컨테이너를 채우지 마세요!"
+tutorial,"TUTORIAL","新手教程","ОБУЧЕНИЕ","TUTORIAL","TUTORIAL","チュートリアル","튜토리얼"
+tutorial_fire,"PULL THE TRIGGER TO SHATTER THE BLOCK","使用扳机键开火击碎方块","НАЖМИТЕ КУРСОК, ЧТОБЫ РАЗБИТЬ БЛОК","PULSA EL GATILLO PARA ROMPER EL BLOQUE","APERTE O GATILHO PARA DESTRUIR O BLOCO","トリガーでブロックを破壊","방아쇠를 당겨 블록 파괴"
+tutorial_pickup,"SHOOT THE +1 TO EARN AN EXTRA BALL","射击+1以获得额外小球","ВЫСТРЕЛИТЕ В +1, ЧТОБЫ ПОЛУЧИТЬ ЕЩЁ ОДИН ШАР","DISPARA AL +1 PARA GANAR OTRA BOLA","ATIRE NO +1 PARA GANHAR OUTRA BOLA","+1を撃ってボールを追加","+1을 맞혀 공 하나 추가"
+tutorial_bounce,"TURN THE CONTAINER WITH THE STICK","使用摇杆旋转容器","ПОВЕРНИТЕ КОНТЕЙНЕР СТИКОМ","GIRA EL CONTENEDOR CON EL JOYSTICK","GIRE O RECIPIENTE COM O ANALÓGICO","スティックでコンテナを回転","스틱으로 컨테이너 회전"
+tutorial_laser,"THE PURPLE LASER STRIKES EVERY BLOCK IN ITS PATH","紫色激光会攻击光路上的所有方块","ФИОЛЕТОВЫЙ ЛАЗЕР БЬЁТ ВСЕ БЛОКИ НА ПУТИ","EL LÁSER MORADO GOLPEA TODOS LOS BLOQUES EN SU CAMINO","O LASER ROXO ATINGE TODOS OS BLOCOS NO CAMINHO","紫のレーザーが進路上の全ブロックを攻撃","보라색 레이저가 경로의 모든 블록 공격"
+tutorial_scrambler,"THE SCRAMBLER SCATTERS THE BALLS","散射器会使小球分散","РАССЕИВАТЕЛЬ РАЗБРАСЫВАЕТ ШАРЫ","EL DISPERSOR ESPARCE LAS BOLAS","O DISPERSOR ESPALHA AS BOLAS","スクランブラーがボールを散らす","스크램블러가 공을 흩뜨림"
+tutorial_retry,"CLEAR ALL TARGETS IN ONE SHOT TO CONTINUE","本步骤需要一次射击打碎所有方块","УНИЧТОЖЬТЕ ВСЕ ЦЕЛИ ОДНИМ ВЫСТРЕЛОМ","ELIMINA TODOS LOS OBJETIVOS DE UN DISPARO","DESTRUA TODOS OS ALVOS COM UM TIRO","一発で全ターゲットを破壊して続行","한 발로 모든 목표를 파괴해 계속"
 tutorial_complete,"TUTORIAL COMPLETE
 NEW BALL UNLOCKED: PEBBLE
 SWITCH BALLS IN THE GALLERY","已完成所有教程
 解锁新球：细石球
-可在展馆中切换小球"
+可在展馆中切换小球","ОБУЧЕНИЕ ЗАВЕРШЕНО
+НОВЫЙ ШАР: КАМЕШЕК
+СМЕНИТЕ ШАР В ГАЛЕРЕЕ","TUTORIAL COMPLETADO
+NUEVA BOLA: GUÍJARRO
+CAMBIA DE BOLA EN LA GALERÍA","TUTORIAL CONCLUÍDO
+NOVA BOLA: PEDRINHA
+TROQUE DE BOLA NA GALERIA","チュートリアル完了
+新ボール：ペブル
+ギャラリーで切り替え","튜토리얼 완료
+새 공: 자갈돌
+갤러리에서 공 교체"
 ball_unlocked_white_ball,"BALL UNLOCKED
 WHITE BALL
 SWITCH BALLS IN THE GALLERY","新球已解锁
 白色小球
-可在展馆中切换小球"
+可在展馆中切换小球","ШАР ОТКРЫТ
+БЕЛЫЙ ШАР
+СМЕНИТЕ ШАР В ГАЛЕРЕЕ","BOLA DESBLOQUEADA
+BOLA BLANCA
+CAMBIA DE BOLA EN LA GALERÍA","BOLA DESBLOQUEADA
+BOLA BRANCA
+TROQUE DE BOLA NA GALERIA","ボール解放
+ホワイトボール
+ギャラリーで切り替え","공 해금
+화이트 볼
+갤러리에서 공 교체"
 ball_unlocked_pebble,"BALL UNLOCKED
 PEBBLE
 SWITCH BALLS IN THE GALLERY","新球已解锁
 细石球
-可在展馆中切换小球"
+可在展馆中切换小球","ШАР ОТКРЫТ
+КАМЕШЕК
+СМЕНИТЕ ШАР В ГАЛЕРЕЕ","BOLA DESBLOQUEADA
+GUÍJARRO
+CAMBIA DE BOLA EN LA GALERÍA","BOLA DESBLOQUEADA
+PEDRINHA
+TROQUE DE BOLA NA GALERIA","ボール解放
+ペブル
+ギャラリーで切り替え","공 해금
+자갈돌
+갤러리에서 공 교체"
 ball_unlocked_drift,"BALL UNLOCKED
 DRIFT
 SWITCH BALLS IN THE GALLERY","新球已解锁
 漂流球
-可在展馆中切换小球"
+可在展馆中切换小球","ШАР ОТКРЫТ
+ДРИФТ
+СМЕНИТЕ ШАР В ГАЛЕРЕЕ","BOLA DESBLOQUEADA
+DERIVA
+CAMBIA DE BOLA EN LA GALERÍA","BOLA DESBLOQUEADA
+DERIVA
+TROQUE DE BOLA NA GALERIA","ボール解放
+ドリフト
+ギャラリーで切り替え","공 해금
+드리프트
+갤러리에서 공 교체"
 ball_unlocked_dart,"BALL UNLOCKED
 DART
 SWITCH BALLS IN THE GALLERY","新球已解锁
 飞镖球
-可在展馆中切换小球"
+可在展馆中切换小球","ШАР ОТКРЫТ
+ДРОТИК
+СМЕНИТЕ ШАР В ГАЛЕРЕЕ","BOLA DESBLOQUEADA
+DARDO
+CAMBIA DE BOLA EN LA GALERÍA","BOLA DESBLOQUEADA
+DARDO
+TROQUE DE BOLA NA GALERIA","ボール解放
+ダート
+ギャラリーで切り替え","공 해금
+다트
+갤러리에서 공 교체"
 ball_unlocked_bb,"BALL UNLOCKED
 BB BALL
 SWITCH BALLS IN THE GALLERY","新球已解锁
 BB 球
-可在展馆中切换小球"
+可在展馆中切换小球","ШАР ОТКРЫТ
+BB ШАР
+СМЕНИТЕ ШАР В ГАЛЕРЕЕ","BOLA DESBLOQUEADA
+BOLA BB
+CAMBIA DE BOLA EN LA GALERÍA","BOLA DESBLOQUEADA
+BOLA BB
+TROQUE DE BOLA NA GALERIA","ボール解放
+BBボール
+ギャラリーで切り替え","공 해금
+BB 볼
+갤러리에서 공 교체"
 ball_unlocked_draclyn,"BALL UNLOCKED
 DRACLYN BALL
 SWITCH BALLS IN THE GALLERY","新球已解锁
 DRACLYN 球
-可在展馆中切换小球"
-refused_outside,"SHOT REFUSED — AIM INTO THE CONTAINER","无法射击 — 请瞄准容器"
-refused_inside,"SHOT REFUSED — GUN IS INSIDE THE CONTAINER","无法射击 — 枪口在容器内"
-start_game,"START NEW GAME","开始新游戏"
-arcade_mode,"ARCADE MODE","街机模式"
-endless_mode,"ENDLESS MODE","无尽模式"
-gallery,"GALLERY","展馆"
-gallery_balls,"BALLS","小球"
-gallery_guns,"GUNS","枪械"
-gallery_devices,"DEVICES","装置"
-gallery_locked,"LOCKED","未解锁"
-gallery_selected,"SELECTED","已选择"
-gallery_equipped,"EQUIPPED","已装备"
-gallery_enabled,"ENABLED","已启用"
-gallery_disabled,"DISABLED","已禁用"
-gallery_ball_stats,"DIAMETER {diameter_mm:u32} MM    SPEED {speed_whole:u32}.{speed_tenth:u32} M/S    WEIGHT {weight_whole:u32}.{weight_tenth:u32}","直径 {diameter_mm:u32} 毫米    速度 {speed_whole:u32}.{speed_tenth:u32} 米/秒    重量 {weight_whole:u32}.{weight_tenth:u32}"
-gallery_name_white_ball,"WHITE BALL","白色小球"
-gallery_name_pebble,"PEBBLE","细石球"
-gallery_name_drift,"DRIFT","漂流球"
-gallery_name_dart,"DART","飞镖球"
-gallery_name_bb,"BB BALL","BB 球"
-gallery_name_draclyn_ball,"DRACLYN BALL","DRACLYN 球"
-gallery_name_standard_gun,"STANDARD GUN","标准枪"
-gallery_name_draclyn_gun,"DRACLYN GUN","DRACLYN 枪"
-gallery_name_pickup,"+1 BALL","+1 球装置"
-gallery_name_laser,"LASER","激光"
-gallery_name_scrambler,"SCRAMBLER","散射器"
-gallery_name_golden,"GOLDEN MYSTERY BALL","金色神秘球"
-gallery_description_white_ball,"THE DEFAULT WHITE BALL. BALANCED SIZE AND SPEED.","默认白色小球，尺寸和速度均衡。"
-gallery_description_pebble,"TINY AND QUICK. THREADS NARROW GAPS.","小巧快速，可以穿过狭窄缝隙。"
-gallery_description_drift,"LARGER AND SLOW. EASY TO READ IN FLIGHT.","更大更慢，飞行轨迹容易观察。"
-gallery_description_dart,"SMALL AND FAST. QUICK ROUNDS, SHARP LINES.","小而快，回合更短，弹道更锐利。"
-gallery_description_bb,"A WIDE BRICK BLUE BALL. VERY HEAVY, AND IT NEEDS TWO-CELL OPENINGS.","宽大的砖蓝色小球，非常沉重，需要至少两格宽的通道。"
-gallery_description_draclyn_ball,"LEGEND SAYS A TANUKI IS SEALED INSIDE.","【据说里面封印了一只狸猫】"
-gallery_description_standard_gun,"THE ORIGINAL COMPACT HAND CANNON.","最初陪伴玩家的紧凑手持炮。"
-gallery_description_draclyn_gun,"A LONG BLACK GUN WITH CYAN RAILS.","带青色导轨的黑色长枪。"
-gallery_description_pickup,"WHITE +1 BALL. ADDS ONE BALL NEXT ROUND.","白色 +1 球，下回合增加一颗小球。"
-gallery_description_laser,"FIRES A BEAM ALONG ONE, TWO, OR THREE AXES.","沿一根、两根或三根轴线发射光束。"
-gallery_description_scrambler,"TURNS EACH BALL INSIDE AN 80 DEGREE CONE.","让每颗经过的小球在 80 度锥形内偏转。"
-gallery_description_golden,"A RARE MYSTERY BALL. ITS REWARD IS COMING LATER.","稀有神秘球，奖励内容将在后续版本开放。"
-gallery_locked_white_ball,"THE WHITE STARTER BALL IS ALWAYS AVAILABLE.","白色初始小球始终可用。"
-gallery_locked_pebble,"A TINY BALL ROLLS BEHIND THE LOCK.","锁后滚动着一颗很小的球。"
-gallery_locked_drift,"SOMETHING LARGE DRIFTS IN THE CASE.","盒中有什么缓慢漂移的东西。"
-gallery_locked_dart,"A FAST SHADOW CROSSES THE LOCKED CASE.","一道很快的影子掠过上锁的盒子。"
-gallery_locked_bb,"A BRICK BLUE BALL KNOCKS BEHIND THE LOCK.","锁后传来一颗砖蓝色小球撞击的声音。"
-gallery_locked_draclyn_ball,"A BLACK ENGINE BALL SLEEPS BEHIND THE LOCK.","一颗黑色引擎球沉睡在锁后。"
-gallery_locked_standard_gun,"THE STANDARD GUN IS ALWAYS AVAILABLE.","标准枪始终可用。"
-gallery_locked_draclyn_gun,"FOUR BROKEN LETTERS HOLD THE DRACLYN MARK.","四个破碎的字母封存着 DRACLYN 的标记。"
-gallery_locked_laser,"AN ENERGY DEVICE HUMS BEHIND THE LOCK.","锁后传来能量装置的嗡鸣。"
-gallery_locked_scrambler,"THE CASE BENDS THE LIGHT AROUND IT.","盒子周围的光线发生了偏折。"
-gallery_locked_golden,"A GOLDEN LOCK WITH NO KEYHOLE.","一把没有钥匙孔的金色锁。"
-gallery_locked_pickup,"THE FIRST DEVICE. IT IS NEVER LOCKED.","最初的装置，永远不会被锁住。"
-gallery_unlock_after_finish,"COMPLETE 1 ARCADE RUN TO UNLOCK","完成 1 次街机模式后解锁"
-gallery_unlock_after_finishes,"COMPLETE {finishes:u32} ARCADE RUNS TO UNLOCK","完成 {finishes:u32} 次街机模式后解锁"
-gallery_unlock_tutorial,"COMPLETE THE TUTORIAL TO UNLOCK","完成教程后解锁"
-gallery_unlock_arcade_summary,"REACH AN ARCADE RESULTS SCREEN TO UNLOCK","首次进入街机模式结算页面时解锁"
-gallery_unlock_after_endless_rounds,"REACH ROUND {rounds:u32} IN ENDLESS MODE","无尽模式达到第 {rounds:u32} 回合后解锁"
-gallery_unlock_title,"BREAK EVERY BLOCK IN THE BBVR TITLE","击碎主菜单 BBVR 标题的全部方块后解锁"
-gallery_future,"COMING IN A FUTURE UPDATE","将在后续版本开放"
-gallery_unknown,"UNLOCK CONDITION UNKNOWN","解锁条件未知"
-continue,"CONTINUE","继续"
-help,"HELP","帮助"
+可在展馆中切换小球","ШАР ОТКРЫТ
+ШАР DRACLYN
+СМЕНИТЕ ШАР В ГАЛЕРЕЕ","BOLA DESBLOQUEADA
+BOLA DRACLYN
+CAMBIA DE BOLA EN LA GALERÍA","BOLA DESBLOQUEADA
+BOLA DRACLYN
+TROQUE DE BOLA NA GALERIA","ボール解放
+DRACLYNボール
+ギャラリーで切り替え","공 해금
+DRACLYN 볼
+갤러리에서 공 교체"
+refused_outside,"SHOT REFUSED — AIM INTO THE CONTAINER","无法射击 — 请瞄准容器","ВЫСТРЕЛ ОТКЛОНЁН — ЦЕЛЬТЕСЬ В КОНТЕЙНЕР","DISPARO RECHAZADO — APUNTA AL CONTENEDOR","TIRO RECUSADO — MIRE PARA O RECIPIENTE","発射不可 — コンテナを狙ってください","발사 불가 — 컨테이너를 조준하세요"
+refused_inside,"SHOT REFUSED — GUN IS INSIDE THE CONTAINER","无法射击 — 枪口在容器内","ВЫСТРЕЛ ОТКЛОНЁН — ОРУЖИЕ ВНУТРИ КОНТЕЙНЕРА","DISPARO RECHAZADO — EL ARMA ESTÁ DENTRO DEL CONTENEDOR","TIRO RECUSADO — A ARMA ESTÁ DENTRO DO RECIPIENTE","発射不可 — 銃がコンテナ内にあります","발사 불가 — 총이 컨테이너 안에 있습니다"
+start_game,"START NEW GAME","开始新游戏","НОВАЯ ИГРА","NUEVA PARTIDA","NOVO JOGO","新しいゲーム","새 게임"
+arcade_mode,"ARCADE MODE","街机模式","АРКАДНЫЙ РЕЖИМ","MODO ARCADE","MODO ARCADE","アーケードモード","아케이드 모드"
+endless_mode,"ENDLESS MODE","无尽模式","БЕСКОНЕЧНЫЙ РЕЖИМ","MODO INFINITO","MODO INFINITO","エンドレスモード","무한 모드"
+gallery,"GALLERY","展馆","ГАЛЕРЕЯ","GALERÍA","GALERIA","ギャラリー","갤러리"
+gallery_balls,"BALLS","小球","ШАРЫ","BOLAS","BOLAS","ボール","공"
+gallery_guns,"GUNS","枪械","ОРУЖИЕ","ARMAS","ARMAS","銃","총"
+gallery_devices,"DEVICES","装置","УСТРОЙСТВА","DISPOSITIVOS","DISPOSITIVOS","装置","장치"
+gallery_locked,"LOCKED","未解锁","ЗАКРЫТО","BLOQUEADO","BLOQUEADO","ロック中","잠김"
+gallery_selected,"SELECTED","已选择","ВЫБРАНО","SELECCIONADO","SELECIONADO","選択中","선택됨"
+gallery_equipped,"EQUIPPED","已装备","ЭКИПИРОВАНО","EQUIPADO","EQUIPADO","装備中","장착됨"
+gallery_enabled,"ENABLED","已启用","ВКЛЮЧЕНО","ACTIVADO","ATIVADO","有効","사용 중"
+gallery_disabled,"DISABLED","已禁用","ОТКЛЮЧЕНО","DESACTIVADO","DESATIVADO","無効","사용 안 함"
+gallery_ball_stats,"DIAMETER {diameter_mm:u32} MM    SPEED {speed_whole:u32}.{speed_tenth:u32} M/S    WEIGHT {weight_whole:u32}.{weight_tenth:u32}","直径 {diameter_mm:u32} 毫米    速度 {speed_whole:u32}.{speed_tenth:u32} 米/秒    重量 {weight_whole:u32}.{weight_tenth:u32}","ДИАМЕТР {diameter_mm:u32} ММ    СКОРОСТЬ {speed_whole:u32}.{speed_tenth:u32} М/С    ВЕС {weight_whole:u32}.{weight_tenth:u32}","DIÁMETRO {diameter_mm:u32} MM    VELOCIDAD {speed_whole:u32}.{speed_tenth:u32} M/S    PESO {weight_whole:u32}.{weight_tenth:u32}","DIÂMETRO {diameter_mm:u32} MM    VELOCIDADE {speed_whole:u32}.{speed_tenth:u32} M/S    PESO {weight_whole:u32}.{weight_tenth:u32}","直径 {diameter_mm:u32} MM    速度 {speed_whole:u32}.{speed_tenth:u32} M/S    重さ {weight_whole:u32}.{weight_tenth:u32}","지름 {diameter_mm:u32} MM    속도 {speed_whole:u32}.{speed_tenth:u32} M/S    무게 {weight_whole:u32}.{weight_tenth:u32}"
+gallery_name_white_ball,"WHITE BALL","白色小球","БЕЛЫЙ ШАР","BOLA BLANCA","BOLA BRANCA","ホワイトボール","화이트 볼"
+gallery_name_pebble,"PEBBLE","细石球","КАМЕШЕК","GUÍJARRO","PEDRINHA","ペブル","자갈돌"
+gallery_name_drift,"DRIFT","漂流球","ДРИФТ","DERIVA","DERIVA","ドリフト","드리프트"
+gallery_name_dart,"DART","飞镖球","ДРОТИК","DARDO","DARDO","ダート","다트"
+gallery_name_bb,"BB BALL","BB 球","BB ШАР","BOLA BB","BOLA BB","BBボール","BB 볼"
+gallery_name_draclyn_ball,"DRACLYN BALL","DRACLYN 球","ШАР DRACLYN","BOLA DRACLYN","BOLA DRACLYN","DRACLYNボール","DRACLYN 볼"
+gallery_name_standard_gun,"STANDARD GUN","标准枪","СТАНДАРТНОЕ ОРУЖИЕ","ARMA ESTÁNDAR","ARMA PADRÃO","標準銃","표준 총"
+gallery_name_draclyn_gun,"DRACLYN GUN","DRACLYN 枪","ОРУЖИЕ DRACLYN","ARMA DRACLYN","ARMA DRACLYN","DRACLYN銃","DRACLYN 총"
+gallery_name_pickup,"+1 BALL","+1 球装置","+1 ШАР","+1 BOLA","+1 BOLA","+1 ボール","+1 공"
+gallery_name_laser,"LASER","激光","ЛАЗЕР","LÁSER","LASER","レーザー","레이저"
+gallery_name_scrambler,"SCRAMBLER","散射器","РАССЕИВАТЕЛЬ","DISPERSOR","DISPERSOR","スクランブラー","스크램블러"
+gallery_name_golden,"GOLDEN MYSTERY BALL","金色神秘球","ЗОЛОТОЙ ЗАГАДОЧНЫЙ ШАР","BOLA MISTERIOSA DORADA","BOLA MISTERIOSA DOURADA","黄金のミステリーボール","황금 미스터리 볼"
+gallery_description_white_ball,"THE DEFAULT WHITE BALL. BALANCED SIZE AND SPEED.","默认白色小球，尺寸和速度均衡。","СТАРТОВЫЙ БЕЛЫЙ ШАР. СБАЛАНСИРОВАННЫЙ РАЗМЕР И СКОРОСТЬ.","LA BOLA BLANCA INICIAL. TAMAÑO Y VELOCIDAD EQUILIBRADOS.","A BOLA BRANCA INICIAL. TAMANHO E VELOCIDADE EQUILIBRADOS.","初期ホワイトボール。大きさと速度のバランスが良い。","기본 화이트 볼. 크기와 속도가 균형 잡혀 있습니다."
+gallery_description_pebble,"TINY AND QUICK. THREADS NARROW GAPS.","小巧快速，可以穿过狭窄缝隙。","МАЛЕНЬКИЙ И БЫСТРЫЙ. ПРОХОДИТ В УЗКИЕ ЩЕЛИ.","PEQUEÑA Y RÁPIDA. PASA POR HUECOS ESTRECHOS.","PEQUENA E RÁPIDA. PASSA POR FENDAS ESTREITAS.","小さく速い。狭い隙間を通る。","작고 빠릅니다. 좁은 틈을 통과합니다."
+gallery_description_drift,"LARGER AND SLOW. EASY TO READ IN FLIGHT.","更大更慢，飞行轨迹容易观察。","БОЛЬШЕ И МЕДЛЕННЕЕ. ЛЕГКО СЛЕДИТЬ ЗА ПОЛЁТОМ.","MÁS GRANDE Y LENTA. FÁCIL DE SEGUIR EN VUELO.","MAIOR E MAIS LENTA. FÁCIL DE ACOMPANHAR NO AR.","大きくて遅い。飛んでいる軌道を読みやすい。","크고 느립니다. 비행 궤적을 보기 쉽습니다."
+gallery_description_dart,"SMALL AND FAST. QUICK ROUNDS, SHARP LINES.","小而快，回合更短，弹道更锐利。","МАЛЕНЬКИЙ И БЫСТРЫЙ. КОРОТКИЕ РАУНДЫ, РЕЗКИЕ ТРАЕКТОРИИ.","PEQUEÑA Y RÁPIDA. RONDAS CORTAS, TRAYECTORIAS PRECISAS.","PEQUENA E RÁPIDA. RODADAS CURTAS, TRAJETÓRIAS PRECISAS.","小さく速い。短いラウンドと鋭い軌道。","작고 빠릅니다. 짧은 라운드와 날카로운 궤적."
+gallery_description_bb,"A WIDE BRICK BLUE BALL. VERY HEAVY, AND IT NEEDS TWO-CELL OPENINGS.","宽大的砖蓝色小球，非常沉重，需要至少两格宽的通道。","ШИРОКИЙ КИРПИЧНО-СИНИЙ ШАР. ОЧЕНЬ ТЯЖЁЛЫЙ, НУЖНЫ ПРОХОДЫ В ДВЕ КЛЕТКИ.","UNA BOLA ANCHA AZUL LADRILLO. MUY PESADA Y NECESITA HUECOS DE DOS CELDAS.","UMA BOLA LARGA AZUL-TIJOLO. MUITO PESADA E PRECISA DE ABERTURAS DE DUAS CÉLULAS.","幅広のレンガ色ボール。非常に重く、2マス幅の開口部が必要。","넓은 벽돌색 공. 매우 무거워 두 칸 너비의 통로가 필요합니다."
+gallery_description_draclyn_ball,"LEGEND SAYS A TANUKI IS SEALED INSIDE.","【据说里面封印了一只狸猫】","ЛЕГЕНДА ГОВОРИТ, ЧТО ВНУТРИ ЗАПЕЧАТАН ТАНУКИ.","DICE LA LEYENDA QUE UN TANUKI ESTÁ SELLADO DENTRO.","A LENDA DIZ QUE UM TANUKI ESTÁ SELADO DENTRO.","伝説では中に狸が封印されている。","전설에 따르면 안에 너구리가 봉인되어 있습니다."
+gallery_description_standard_gun,"THE ORIGINAL COMPACT HAND CANNON.","最初陪伴玩家的紧凑手持炮。","ОРИГИНАЛЬНАЯ КОМПАКТНАЯ РУЧНАЯ ПУШКА.","EL CAÑÓN DE MANO COMPACTO ORIGINAL.","O CANHÃO DE MÃO COMPACTO ORIGINAL.","最初のコンパクトなハンドキャノン。","최초의 소형 핸드 캐논."
+gallery_description_draclyn_gun,"A LONG BLACK GUN WITH CYAN RAILS.","带青色导轨的黑色长枪。","ДЛИННОЕ ЧЁРНОЕ ОРУЖИЕ С ГОЛУБЫМИ НАПРАВЛЯЮЩИМИ.","UN ARMA NEGRA LARGA CON RIELES CIAN.","UMA ARMA PRETA LONGA COM TRILHOS CIANO.","シアンのレールが付いた長い黒い銃。","청록색 레일이 달린 긴 검은 총."
+gallery_description_pickup,"WHITE +1 BALL. ADDS ONE BALL NEXT ROUND.","白色 +1 球，下回合增加一颗小球。","БЕЛЫЙ +1 ШАР. ДОБАВЛЯЕТ ШАР В СЛЕДУЮЩЕМ РАУНДЕ.","BOLA BLANCA +1. AÑADE UNA BOLA EN LA SIGUIENTE RONDA.","BOLA BRANCA +1. ADICIONA UMA BOLA NA PRÓXIMA RODADA.","白い+1ボール。次のラウンドでボールが1個増える。","흰색 +1 공. 다음 라운드에 공 하나를 추가합니다."
+gallery_description_laser,"FIRES A BEAM ALONG ONE, TWO, OR THREE AXES.","沿一根、两根或三根轴线发射光束。","СТРЕЛЯЕТ ЛУЧОМ ПО ОДНОЙ, ДВУМ ИЛИ ТРЁМ ОСЯМ.","DISPARA UN HAZ POR UNO, DOS O TRES EJES.","DISPARA UM FEIXE POR UM, DOIS OU TRÊS EIXOS.","1本、2本、または3本の軸に沿って光線を放つ。","하나, 둘 또는 세 축으로 광선을 발사합니다."
+gallery_description_scrambler,"TURNS EACH BALL INSIDE AN 80 DEGREE CONE.","让每颗经过的小球在 80 度锥形内偏转。","ПОВОРАЧИВАЕТ КАЖДЫЙ ШАР В КОНУСЕ 80 ГРАДУСОВ.","GIRA CADA BOLA DENTRO DE UN CONO DE 80 GRADOS.","GIRA CADA BOLA DENTRO DE UM CONE DE 80 GRAUS.","各ボールを80度の円錐内で曲げる。","각 공을 80도 원뿔 안에서 방향 전환합니다."
+gallery_description_golden,"A RARE MYSTERY BALL. ITS REWARD IS COMING LATER.","稀有神秘球，奖励内容将在后续版本开放。","РЕДКИЙ ЗАГАДОЧНЫЙ ШАР. НАГРАДА ПОЯВИТСЯ ПОЗЖЕ.","UNA BOLA MISTERIOSA POCO COMÚN. SU RECOMPENSA LLEGARÁ DESPUÉS.","UMA BOLA MISTERIOSA RARA. A RECOMPENSA VIRÁ DEPOIS.","珍しいミステリーボール。報酬は今後追加予定。","희귀 미스터리 볼. 보상은 추후 공개됩니다."
+gallery_locked_white_ball,"THE WHITE STARTER BALL IS ALWAYS AVAILABLE.","白色初始小球始终可用。","СТАРТОВЫЙ БЕЛЫЙ ШАР ДОСТУПЕН ВСЕГДА.","LA BOLA BLANCA INICIAL SIEMPRE ESTÁ DISPONIBLE.","A BOLA BRANCA INICIAL ESTÁ SEMPRE DISPONÍVEL.","初期ホワイトボールは常に使用できる。","기본 화이트 볼은 항상 사용할 수 있습니다."
+gallery_locked_pebble,"A TINY BALL ROLLS BEHIND THE LOCK.","锁后滚动着一颗很小的球。","ЗА ЗАМКОМ КАТИТСЯ МАЛЕНЬКИЙ ШАР.","UNA BOLA PEQUEÑA RUEDA TRAS LA CERRADURA.","UMA BOLA MINÚSCULA ROLA ATRÁS DA FECHADURA.","ロックの奥で小さなボールが転がる。","잠금장치 뒤에서 작은 공이 굴러갑니다."
+gallery_locked_drift,"SOMETHING LARGE DRIFTS IN THE CASE.","盒中有什么缓慢漂移的东西。","ЧТО-ТО БОЛЬШОЕ ДРЕЙФУЕТ В ВИТРИНЕ.","ALGO GRANDE DERIVA EN LA VITRINA.","ALGO GRANDE FLUTUA NA VITRINE.","ケースの中で大きな何かが漂う。","진열장 안에서 커다란 무언가가 떠다닙니다."
+gallery_locked_dart,"A FAST SHADOW CROSSES THE LOCKED CASE.","一道很快的影子掠过上锁的盒子。","БЫСТРАЯ ТЕНЬ ПЕРЕСЕКАЕТ ЗАКРЫТУЮ ВИТРИНУ.","UNA SOMBRA RÁPIDA CRUZA LA VITRINA CERRADA.","UMA SOMBRA RÁPIDA CRUZA A VITRINE FECHADA.","素早い影が閉じたケースを横切る。","빠른 그림자가 잠긴 진열장을 가로지릅니다."
+gallery_locked_bb,"A BRICK BLUE BALL KNOCKS BEHIND THE LOCK.","锁后传来一颗砖蓝色小球撞击的声音。","ЗА ЗАМКОМ СТУЧИТ КИРПИЧНО-СИНИЙ ШАР.","UNA BOLA AZUL LADRILLO GOLPEA TRAS LA CERRADURA.","UMA BOLA AZUL-TIJOLO BATE ATRÁS DA FECHADURA.","ロックの奥でレンガ色のボールがぶつかる。","잠금장치 뒤에서 벽돌색 공이 부딪힙니다."
+gallery_locked_draclyn_ball,"A BLACK ENGINE BALL SLEEPS BEHIND THE LOCK.","一颗黑色引擎球沉睡在锁后。","ЧЁРНЫЙ ШАР ДВИЖКА СПИТ ЗА ЗАМКОМ.","UNA BOLA NEGRA DEL MOTOR DUERME TRAS LA CERRADURA.","UMA BOLA PRETA DO MOTOR DORME ATRÁS DA FECHADURA.","黒いエンジンボールがロックの奥で眠る。","검은 엔진 볼이 잠금장치 뒤에서 잠들어 있습니다."
+gallery_locked_standard_gun,"THE STANDARD GUN IS ALWAYS AVAILABLE.","标准枪始终可用。","СТАНДАРТНОЕ ОРУЖИЕ ДОСТУПНО ВСЕГДА.","EL ARMA ESTÁNDAR SIEMPRE ESTÁ DISPONIBLE.","A ARMA PADRÃO ESTÁ SEMPRE DISPONÍVEL.","標準銃は常に使用できる。","표준 총은 항상 사용할 수 있습니다."
+gallery_locked_draclyn_gun,"FOUR BROKEN LETTERS HOLD THE DRACLYN MARK.","四个破碎的字母封存着 DRACLYN 的标记。","ЧЕТЫРЕ СЛОМАННЫЕ БУКВЫ ХРАНЯТ ЗНАК DRACLYN.","CUATRO LETRAS ROTAS GUARDAN LA MARCA DRACLYN.","QUATRO LETRAS QUEBRADAS GUARDAM A MARCA DRACLYN.","4つの壊れた文字がDRACLYNの印を封じる。","네 개의 부서진 글자가 DRACLYN 표식을 지킵니다."
+gallery_locked_laser,"AN ENERGY DEVICE HUMS BEHIND THE LOCK.","锁后传来能量装置的嗡鸣。","ЗА ЗАМКОМ ГУДИТ ЭНЕРГЕТИЧЕСКОЕ УСТРОЙСТВО.","UN DISPOSITIVO DE ENERGÍA ZUMBA TRAS LA CERRADURA.","UM DISPOSITIVO DE ENERGIA ZUMBE ATRÁS DA FECHADURA.","ロックの奥でエネルギー装置が唸る。","잠금장치 뒤에서 에너지 장치가 웅웅거립니다."
+gallery_locked_scrambler,"THE CASE BENDS THE LIGHT AROUND IT.","盒子周围的光线发生了偏折。","ВИТРИНА ИСКРИВЛЯЕТ СВЕТ ВОКРУГ СЕБЯ.","LA VITRINA CURVA LA LUZ A SU ALREDEDOR.","A VITRINE CURVA A LUZ AO SEU REDOR.","ケースの周囲で光が曲がる。","진열장 주변으로 빛이 휘어집니다."
+gallery_locked_golden,"A GOLDEN LOCK WITH NO KEYHOLE.","一把没有钥匙孔的金色锁。","ЗОЛОТОЙ ЗАМОК БЕЗ ЗАМОЧНОЙ СКВАЖИНЫ.","UNA CERRADURA DORADA SIN OJETE.","UMA FECHADURA DOURADA SEM BURACO DE CHAVE.","鍵穴のない金色のロック。","열쇠 구멍이 없는 황금 잠금장치."
+gallery_locked_pickup,"THE FIRST DEVICE. IT IS NEVER LOCKED.","最初的装置，永远不会被锁住。","ПЕРВОЕ УСТРОЙСТВО. ОНО НИКОГДА НЕ ЗАКРЫТО.","EL PRIMER DISPOSITIVO. NUNCA ESTÁ BLOQUEADO.","O PRIMEIRO DISPOSITIVO. NUNCA FICA BLOQUEADO.","最初の装置。決してロックされない。","최초의 장치. 절대 잠기지 않습니다."
+gallery_unlock_after_finish,"COMPLETE 1 ARCADE RUN TO UNLOCK","完成 1 次街机模式后解锁","ЗАВЕРШИТЕ 1 АРКАДНЫЙ ЗАБЕГ","COMPLETA 1 PARTIDA ARCADE","CONCLUA 1 PARTIDA ARCADE","アーケードを1回完了で解放","아케이드 1회 완료 시 해금"
+gallery_unlock_after_finishes,"COMPLETE {finishes:u32} ARCADE RUNS TO UNLOCK","完成 {finishes:u32} 次街机模式后解锁","ЗАВЕРШИТЕ {finishes:u32} АРКАДНЫХ ЗАБЕГОВ","COMPLETA {finishes:u32} PARTIDAS ARCADE","CONCLUA {finishes:u32} PARTIDAS ARCADE","アーケードを{finishes:u32}回完了で解放","아케이드 {finishes:u32}회 완료 시 해금"
+gallery_unlock_tutorial,"COMPLETE THE TUTORIAL TO UNLOCK","完成教程后解锁","ЗАВЕРШИТЕ ОБУЧЕНИЕ","COMPLETA EL TUTORIAL","CONCLUA O TUTORIAL","チュートリアル完了で解放","튜토리얼 완료 시 해금"
+gallery_unlock_arcade_summary,"REACH AN ARCADE RESULTS SCREEN TO UNLOCK","首次进入街机模式结算页面时解锁","ДОЙДИТЕ ДО ЭКРАНА РЕЗУЛЬТАТОВ ARCADE","LLEGA A UNA PANTALLA DE RESULTADOS ARCADE","CHEGUE A UMA TELA DE RESULTADOS ARCADE","アーケード結果画面で解放","아케이드 결과 화면에서 해금"
+gallery_unlock_after_endless_rounds,"REACH ROUND {rounds:u32} IN ENDLESS MODE","无尽模式达到第 {rounds:u32} 回合后解锁","ДОЙДИТЕ ДО РАУНДА {rounds:u32} В БЕСКОНЕЧНОМ РЕЖИМЕ","ALCANZA LA RONDA {rounds:u32} EN MODO INFINITO","ALCANCE A RODADA {rounds:u32} NO MODO INFINITO","エンドレスでラウンド{rounds:u32}に到達","무한 모드 {rounds:u32}라운드 도달"
+gallery_unlock_title,"BREAK EVERY BLOCK IN THE BBVR TITLE","击碎主菜单 BBVR 标题的全部方块后解锁","РАЗБЕЙТЕ ВСЕ БЛОКИ В НАДПИСИ BBVR","ROMPE TODOS LOS BLOQUES DEL TÍTULO BBVR","DESTRUA TODOS OS BLOCOS DO TÍTULO BBVR","BBVRタイトルの全ブロックを破壊","BBVR 제목의 모든 블록 파괴"
+gallery_future,"COMING IN A FUTURE UPDATE","将在后续版本开放","ПОЯВИТСЯ В БУДУЩЕМ ОБНОВЛЕНИИ","PRÓXIMAMENTE","EM UMA PRÓXIMA ATUALIZAÇÃO","今後のアップデートで追加","추후 업데이트 예정"
+gallery_unknown,"UNLOCK CONDITION UNKNOWN","解锁条件未知","УСЛОВИЕ ОТКРЫТИЯ НЕИЗВЕСТНО","CONDICIÓN DE DESBLOQUEO DESCONOCIDA","CONDIÇÃO DE DESBLOQUEIO DESCONHECIDA","解放条件は不明","해금 조건 알 수 없음"
+continue,"CONTINUE","继续","ПРОДОЛЖИТЬ","CONTINUAR","CONTINUAR","続ける","계속"
+help,"HELP","帮助","ПОМОЩЬ","AYUDA","AJUDA","ヘルプ","도움말"
 help_body,"HEADSET
 GUN HAND TRIGGER      FIRE
 EMPTY HAND TRIGGER    TAKE THE GUN; NEXT PULL FIRES
@@ -131,8 +211,48 @@ A / B / X / Y 长按  召回小球
 菜单键（左手）     打开 / 关闭主菜单
 长按系统键        复位容器
 抓握              移动容器
-摇杆              旋转容器"
-credits,"CREDITS","制作人员"
+摇杆              旋转容器","ГАРНИТУРА
+КУРСОК С ОРУЖИЕМ     ОГОНЬ
+КУРСОК ПУСТОЙ РУКИ   ВЗЯТЬ ОРУЖИЕ; СЛЕДУЮЩИЙ ВЫСТРЕЛ
+A / B / X / Y (КОРОТКО)  ПЕРЕКЛЮЧИТЬ VR / AR НА ЛЮБОМ ЭКРАНЕ
+A / B / X / Y (УДЕРЖ.)   ВЕРНУТЬ ЗАЛП
+MENU (СЛЕВА)             ОТКРЫТЬ / ЗАКРЫТЬ МЕНЮ
+СИСТЕМНАЯ КНОПКА (УДЕРЖ.) ЦЕНТРИРОВАТЬ ИГРОВУЮ ЗОНУ
+СЖАТИЕ                   ДВИГАТЬ КОНТЕЙНЕР
+СТИК                     ВРАЩАТЬ КОНТЕЙНЕР","VISOR
+GATILLO CON ARMA      DISPARAR
+GATILLO MANO VACÍA    TOMAR EL ARMA; EL SIGUIENTE DISPARA
+A / B / X / Y (TOQUE) CAMBIAR VR / AR EN CUALQUIER PANTALLA
+A / B / X / Y (MANTENER) RECUPERAR LA SALVA
+MENÚ (IZQUIERDA)      ABRIR / CERRAR EL MENÚ
+BOTÓN DEL SISTEMA (MANTENER) RECENTRAR EL ESPACIO
+APRETAR               MOVER EL CONTENEDOR
+JOYSTICK              GIRAR EL CONTENEDOR","HEADSET
+GATILHO COM ARMA      DISPARAR
+GATILHO MÃO VAZIA     PEGAR A ARMA; O PRÓXIMO DISPARA
+A / B / X / Y (TOQUE) TROCAR VR / AR EM TODAS AS TELAS
+A / B / X / Y (SEGURE) RECUPERAR A SALVA
+MENU (ESQUERDA)       ABRIR / FECHAR O MENU
+BOTÃO DO SISTEMA (SEGURE) RECENTRALIZAR A ÁREA
+APERTAR               MOVER O RECIPIENTE
+ANALÓGICO             GIRAR O RECIPIENTE","ヘッドセット
+銃を持つ手のトリガー  発射
+空いた手のトリガー    銃を取る／次に引くと発射
+A / B / X / Y（短押し）  全画面でVR / AR切替
+A / B / X / Y（長押し）  弾を回収
+MENU（左）              メニュー開閉
+システムボタン（長押し）  プレイ空間を再設定
+握る                    コンテナを移動
+スティック              コンテナを回転","헤드셋
+총 든 손 방아쇠      발사
+빈손 방아쇠          총 들기; 다음 당기면 발사
+A / B / X / Y (탭)   모든 화면에서 VR / AR 전환
+A / B / X / Y (길게) 발사한 공 회수
+MENU (왼쪽)          메뉴 열기 / 닫기
+시스템 버튼 (길게)   플레이 공간 재설정
+쥐기                 컨테이너 이동
+스틱                 컨테이너 회전"
+credits,"CREDITS","制作人员","ТИТРЫ","CRÉDITOS","CRÉDITOS","クレジット","크레딧"
 credits_body,"DESIGN, CODE AND SOUND
 DISCRETETOM
 
@@ -141,42 +261,67 @@ GENERATED WITH MINIMAX MUSIC-3.0 (AI)","设计、程序与音效
 DISCRETETOM
 
 背景音乐 SHANGHAI NIGHTS
-由 MINIMAX MUSIC-3.0 生成（AI）"
-credits_engine_line,"BUILT ON THE DRACLYN ENGINE","基于 DRACLYN 引擎构建"
-quit,"QUIT","退出"
-back,"BACK","返回"
-back_to_menu,"MAIN MENU","主菜单"
-paused,"PAUSED","已暂停"
-leaderboard,"LEADERBOARD","排行榜"
-leaderboard_note,"YOUR BEST RUNS ON THIS MACHINE","本机历史上的最佳成绩"
-leaderboard_empty,"NO RUNS FINISHED YET","还没有完成的成绩"
-leaderboard_row,"{rank:u32}.    SCORE {score:u64}","{rank:u32}.    得分 {score:u64}"
-leaderboard_note_steam,"LOCAL BEST RUNS AND THE STEAM GLOBAL TOP 10","本机最佳成绩与 STEAM 全球前十"
-leaderboard_local_heading,"LOCAL","本机"
-leaderboard_steam_heading,"STEAM GLOBAL","STEAM 全球"
-leaderboard_steam_empty,"NO STEAM SCORES YET","STEAM 暂无成绩"
-leaderboard_steam_loading,"LOADING STEAM LEADERBOARD","正在加载 STEAM 排行榜"
-leaderboard_steam_unavailable,"STEAM LEADERBOARD UNAVAILABLE","STEAM 排行榜不可用"
-settings,"SETTINGS","设置"
-haptics_row,"VIBRATION","手柄震动"
-music_row,"MUSIC VOLUME","BGM 音量"
-effects_row,"SFX VOLUME","音效音量"
-language_row,"LANGUAGE","语言"
-render_scale_row,"RENDER SCALE","渲染缩放"
-foveation_row,"FOVEATED RENDERING","注视点渲染"
-clear_save,"CLEAR SAVE","清空存档"
-confirm_clear_save,"CONFIRM CLEAR","确认清空"
-reset_settings,"RESET SETTINGS","重置设置"
-confirm_reset_settings,"CONFIRM RESET","确认重置"
-save_cleared,"SAVE CLEARED","存档已清空"
-settings_reset,"SETTINGS RESET","设置已重置"
-language_english,"ENGLISH","ENGLISH"
-language_chinese,"中文","中文"
-foveation_disabled,"DISABLED","禁用"
-foveation_low,"LOW","低"
-foveation_medium,"MEDIUM","中"
-foveation_high,"HIGH","高"
-rounds_and_best,"{rounds:u32} ROUNDS      BEST ROUND {best:u32} DAMAGE","{rounds:u32} 个回合      最佳回合 {best:u32} 伤害"
-score,"SCORE {score:u64}","得分 {score:u64}"
-best_score,"BEST SCORE {score:u64}      BEST ROUND {damage:u32} DAMAGE","最高分 {score:u64}      最佳回合 {damage:u32} 伤害"
-play_again,"PLAY AGAIN","再来一局"
+由 MINIMAX MUSIC-3.0 生成（AI）","ДИЗАЙН, КОД И ЗВУК
+DISCRETETOM
+
+МУЗЫКА SHANGHAI NIGHTS
+СГЕНЕРИРОВАНО MINIMAX MUSIC-3.0 (AI)","DISEÑO, CÓDIGO Y SONIDO
+DISCRETETOM
+
+MÚSICA SHANGHAI NIGHTS
+GENERADA CON MINIMAX MUSIC-3.0 (IA)","DESIGN, CÓDIGO E SOM
+DISCRETETOM
+
+MÚSICA SHANGHAI NIGHTS
+GERADA COM MINIMAX MUSIC-3.0 (IA)","デザイン・コード・サウンド
+DISCRETETOM
+
+BGM SHANGHAI NIGHTS
+MINIMAX MUSIC-3.0（AI）で生成","디자인, 코드 및 사운드
+DISCRETETOM
+
+BGM SHANGHAI NIGHTS
+MINIMAX MUSIC-3.0 (AI)로 생성"
+credits_engine_line,"BUILT ON THE DRACLYN ENGINE","基于 DRACLYN 引擎构建","СОЗДАНО НА ДВИЖКЕ DRACLYN","CREADO CON EL MOTOR DRACLYN","CRIADO COM O MOTOR DRACLYN","DRACLYNエンジンで制作","DRACLYN 엔진 기반"
+quit,"QUIT","退出","ВЫЙТИ","SALIR","SAIR","終了","종료"
+back,"BACK","返回","НАЗАД","VOLVER","VOLTAR","戻る","뒤로"
+back_to_menu,"MAIN MENU","主菜单","ГЛАВНОЕ МЕНЮ","MENÚ PRINCIPAL","MENU PRINCIPAL","メインメニュー","메인 메뉴"
+paused,"PAUSED","已暂停","ПАУЗА","EN PAUSA","PAUSADO","一時停止","일시 정지"
+leaderboard,"LEADERBOARD","排行榜","ТАБЛИЦА ЛИДЕРОВ","CLASIFICACIÓN","CLASSIFICAÇÃO","ランキング","순위표"
+leaderboard_note,"YOUR BEST RUNS ON THIS MACHINE","本机历史上的最佳成绩","ЛУЧШИЕ ЗАБЕГИ НА ЭТОМ УСТРОЙСТВЕ","TUS MEJORES PARTIDAS EN ESTE EQUIPO","SUAS MELHORES PARTIDAS NESTE APARELHO","この端末での最高記録","이 기기의 최고 기록"
+leaderboard_empty,"NO RUNS FINISHED YET","还没有完成的成绩","ЗАБЕГОВ ПОКА НЕТ","AÚN NO HAY PARTIDAS","AINDA NÃO HÁ PARTIDAS","まだ記録がありません","아직 기록이 없습니다"
+leaderboard_row,"{rank:u32}.    SCORE {score:u64}","{rank:u32}.    得分 {score:u64}","{rank:u32}.    СЧЁТ {score:u64}","{rank:u32}.    PUNTOS {score:u64}","{rank:u32}.    PONTOS {score:u64}","{rank:u32}.    スコア {score:u64}","{rank:u32}.    점수 {score:u64}"
+leaderboard_note_steam,"LOCAL BEST RUNS AND THE STEAM GLOBAL TOP 10","本机最佳成绩与 STEAM 全球前十","ЛУЧШИЕ МЕСТНЫЕ ЗАБЕГИ И ТОП-10 STEAM","MEJORES PARTIDAS LOCALES Y TOP 10 GLOBAL DE STEAM","MELHORES PARTIDAS LOCAIS E TOP 10 GLOBAL DA STEAM","ローカル最高記録とSTEAM世界トップ10","로컬 최고 기록과 STEAM 글로벌 톱 10"
+leaderboard_local_heading,"LOCAL","本机","МЕСТНЫЕ","LOCAL","LOCAL","ローカル","로컬"
+leaderboard_steam_heading,"STEAM GLOBAL","STEAM 全球","STEAM ГЛОБАЛЬНЫЙ","STEAM GLOBAL","STEAM GLOBAL","STEAM グローバル","STEAM 글로벌"
+leaderboard_steam_empty,"NO STEAM SCORES YET","STEAM 暂无成绩","В STEAM ПОКА НЕТ РЕЗУЛЬТАТОВ","AÚN NO HAY PUNTUACIONES DE STEAM","AINDA NÃO HÁ PONTUAÇÕES DA STEAM","STEAMのスコアはまだありません","아직 STEAM 점수가 없습니다"
+leaderboard_steam_loading,"LOADING STEAM LEADERBOARD","正在加载 STEAM 排行榜","ЗАГРУЗКА ТАБЛИЦЫ STEAM","CARGANDO CLASIFICACIÓN DE STEAM","CARREGANDO CLASSIFICAÇÃO DA STEAM","STEAMランキングを読み込み中","STEAM 순위표 불러오는 중"
+leaderboard_steam_unavailable,"STEAM LEADERBOARD UNAVAILABLE","STEAM 排行榜不可用","ТАБЛИЦА STEAM НЕДОСТУПНА","CLASIFICACIÓN DE STEAM NO DISPONIBLE","CLASSIFICAÇÃO DA STEAM INDISPONÍVEL","STEAMランキングを利用できません","STEAM 순위표를 사용할 수 없습니다"
+settings,"SETTINGS","设置","НАСТРОЙКИ","AJUSTES","CONFIGURAÇÕES","設定","설정"
+haptics_row,"VIBRATION","手柄震动","ВИБРАЦИЯ","VIBRACIÓN","VIBRAÇÃO","振動","진동"
+music_row,"MUSIC VOLUME","BGM 音量","ГРОМКОСТЬ МУЗЫКИ","VOLUMEN DE MÚSICA","VOLUME DA MÚSICA","音楽音量","음악 볼륨"
+effects_row,"SFX VOLUME","音效音量","ГРОМКОСТЬ ЭФФЕКТОВ","VOLUMEN DE EFECTOS","VOLUME DOS EFEITOS","効果音音量","효과음 볼륨"
+language_row,"LANGUAGE","语言","ЯЗЫК","IDIOMA","IDIOMA","言語","언어"
+render_scale_row,"RENDER SCALE","渲染缩放","МАСШТАБ РЕНДЕРА","ESCALA DE RENDERIZADO","ESCALA DE RENDERIZAÇÃO","描画スケール","렌더링 배율"
+foveation_row,"FOVEATED RENDERING","注视点渲染","ФОВЕАЛЬНЫЙ РЕНДЕРИНГ","RENDERIZADO FOVEAL","RENDERIZAÇÃO FOVEAL","フォビエーション描画","포비티드 렌더링"
+clear_save,"CLEAR SAVE","清空存档","ОЧИСТИТЬ СОХРАНЕНИЕ","BORRAR GUARDADO","APAGAR SAVE","セーブを消去","저장 데이터 삭제"
+confirm_clear_save,"CONFIRM CLEAR","确认清空","ПОДТВЕРДИТЬ ОЧИСТКУ","CONFIRMAR BORRADO","CONFIRMAR EXCLUSÃO","消去を確認","삭제 확인"
+reset_settings,"RESET SETTINGS","重置设置","СБРОСИТЬ НАСТРОЙКИ","RESTABLECER AJUSTES","RESTAURAR CONFIGURAÇÕES","設定をリセット","설정 초기화"
+confirm_reset_settings,"CONFIRM RESET","确认重置","ПОДТВЕРДИТЬ СБРОС","CONFIRMAR RESTABLECIMIENTO","CONFIRMAR RESTAURAÇÃO","リセットを確認","초기화 확인"
+save_cleared,"SAVE CLEARED","存档已清空","СОХРАНЕНИЕ ОЧИЩЕНО","GUARDADO BORRADO","SAVE APAGADO","セーブを消去しました","저장 데이터를 삭제했습니다"
+settings_reset,"SETTINGS RESET","设置已重置","НАСТРОЙКИ СБРОШЕНЫ","AJUSTES RESTABLECIDOS","CONFIGURAÇÕES RESTAURADAS","設定をリセットしました","설정을 초기화했습니다"
+language_english,"ENGLISH","ENGLISH","ENGLISH","ENGLISH","ENGLISH","ENGLISH","ENGLISH"
+language_chinese,"中文","中文","中文","中文","中文","中文","中文"
+language_russian,"РУССКИЙ","РУССКИЙ","РУССКИЙ","РУССКИЙ","РУССКИЙ","РУССКИЙ","РУССКИЙ"
+language_spanish,"ESPAÑOL","ESPAÑOL","ESPAÑOL","ESPAÑOL","ESPAÑOL","ESPAÑOL","ESPAÑOL"
+language_portuguese,"PORTUGUÊS","PORTUGUÊS","PORTUGUÊS","PORTUGUÊS","PORTUGUÊS","PORTUGUÊS","PORTUGUÊS"
+language_japanese,"日本語","日本語","日本語","日本語","日本語","日本語","日本語"
+language_korean,"한국어","한국어","한국어","한국어","한국어","한국어","한국어"
+foveation_disabled,"DISABLED","禁用","ОТКЛЮЧЕНО","DESACTIVADO","DESATIVADO","無効","사용 안 함"
+foveation_low,"LOW","低","НИЗКИЙ","BAJO","BAIXO","低","낮음"
+foveation_medium,"MEDIUM","中","СРЕДНИЙ","MEDIO","MÉDIO","中","중간"
+foveation_high,"HIGH","高","ВЫСОКИЙ","ALTO","ALTO","高","높음"
+rounds_and_best,"{rounds:u32} ROUNDS      BEST ROUND {best:u32} DAMAGE","{rounds:u32} 个回合      最佳回合 {best:u32} 伤害","{rounds:u32} РАУНДОВ      ЛУЧШИЙ РАУНД {best:u32} УРОНА","{rounds:u32} RONDAS      MEJOR RONDA {best:u32} DAÑO","{rounds:u32} RODADAS      MELHOR RODADA {best:u32} DE DANO","{rounds:u32} ラウンド      最良ラウンド {best:u32} ダメージ","{rounds:u32} 라운드      최고 라운드 {best:u32} 피해"
+score,"SCORE {score:u64}","得分 {score:u64}","СЧЁТ {score:u64}","PUNTOS {score:u64}","PONTOS {score:u64}","スコア {score:u64}","점수 {score:u64}"
+best_score,"BEST SCORE {score:u64}      BEST ROUND {damage:u32} DAMAGE","最高分 {score:u64}      最佳回合 {damage:u32} 伤害","ЛУЧШИЙ СЧЁТ {score:u64}      ЛУЧШИЙ РАУНД {damage:u32} УРОНА","MEJOR PUNTUACIÓN {score:u64}      MEJOR RONDA {damage:u32} DAÑO","MELHOR PONTUAÇÃO {score:u64}      MELHOR RODADA {damage:u32} DE DANO","ベストスコア {score:u64}      最良ラウンド {damage:u32} ダメージ","최고 점수 {score:u64}      최고 라운드 {damage:u32} 피해"
+play_again,"PLAY AGAIN","再来一局","ИГРАТЬ СНОВА","JUGAR OTRA VEZ","JOGAR NOVAMENTE","もう一度","다시 플레이"
