@@ -554,13 +554,13 @@ entry, and saved with the profile. None of them changes a rule.
 
 | Layout | Value |
 | --- | --- |
-| Panel distance and size | 1.45 m in front of the player, compared with the shared interface's 1.10 m. The usual settings canvas is 1600 × 1400 pixels over 1.6 × 1.4 m. Steam Frame adds the foveation row and uses 1600 × 1650 pixels over 1.6 × 1.65 m. Closing the settings does not move the menu's remembered place |
-| Rows | The `SETTINGS` title occupies 60 pixels starting at y = 40. Five option rows start at y = 160, leaving a 60-pixel gap under the title, and step by 238 pixels: exactly 10 cm more than the previous 138-pixel spacing. Steam Frame has a sixth row for foveation |
-| Choices | Render-scale and Steam Frame foveation cubes are distributed across the control region from 520 to 1540 canvas pixels, with a 52-pixel gap between their slots. Nine language cubes use up to four per row in three rows inside the same option band |
+| Panel distance and size | 1.45 m in front of the player, compared with the shared interface's 1.10 m. The usual settings canvas is 1600 × 1400 pixels over 1.6 × 1.4 m. Steam Frame adds foveation and uses 1600 × 1650 pixels over 1.6 × 1.65 m. Two equal 730-pixel panels begin at y = 140: languages on the left and the other options on the right, with a 60-pixel gap between them. Closing the settings does not move the menu's remembered place |
+| Rows | The `SETTINGS` title occupies 60 pixels starting at y = 40. The language panel has its own `LANGUAGE` heading. The options panel stacks render scale, Steam Frame foveation and the three comfort levels, with 190 pixels between level rows |
+| Choices | Nine language cubes form a three-by-three grid in the left panel. Render scale forms a three-by-two grid in the right panel; Steam Frame foveation forms a two-by-two grid below it |
 | Level controls | One row reads left cube, `-`, progress bar, `+`, right cube, all centred at the same height. The cubes are at 560 and 1440 canvas pixels; the signs are at 680 and 1320; the progress bar spans 760–1240 pixels at 28 pixels high. The cubes carry no text below them |
 | Level progress | The bar runs from 0% to 100% in ten-percent steps, uses the engine theme's default blue `(0.35, 0.55, 0.85, 0.90)` without a game override, and draws its exact percentage inside the bar |
 | Limits | At 0% the left cube and `-` label are hidden; at 100% the right cube and `+` label are hidden. A hidden cube is also removed from aiming and shot queries |
-| Bottom actions | Clear save, reset settings and back form one row at x = 430, 800 and 1170, at y = 1250 usually and y = 1480 on Steam Frame. They use the medium paired label canvas, 320 × 112 pixels over 0.21 × 0.0735 m |
+| Bottom actions | Clear save, reset settings and back form one row at x = 430, 800 and 1170, at y = 1250 usually and y = 1480 on Steam Frame. They are directly under both panel surfaces rather than inside either panel. They use the medium paired label canvas, 320 × 112 pixels over 0.21 × 0.0735 m |
 | Confirmation | The first strike on clear save or reset settings changes its label to `CONFIRM CLEAR` / `确认清空` or `CONFIRM RESET` / `确认重置`. Only a second strike on the same cube acts. Any other control cancels the pending action |
 
 | Option | Values |
