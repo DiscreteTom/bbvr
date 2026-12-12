@@ -131,9 +131,10 @@ as long as their volley keeps clearing what the rounds scatter.
   container then fades out before the summary fades in. The final scatter does
   not leave a growth animation running: no next field will follow it.
 - The summary leads with the score, then the rounds played and the biggest
-  single-round damage, and sets the run against the player's leaderboard. The
-  player should leave with a measurement, not a verdict. The first arcade
-  results screen unlocks the Drift ball.
+  single-round damage, and sets the run against the player's local leaderboard.
+  Steam builds put the global arcade top ten beside it. The player should leave
+  with a measurement, not a verdict. The first arcade results screen unlocks the
+  Drift ball.
 - Time from loss to the start of a new run: under six seconds, including the
   three-second arcade objective.
 
@@ -204,9 +205,9 @@ offline or unavailable.
   the best of the old ones stays.
 - It is shown twice: on the end-of-run summary, beside the run that just
   finished, and from the arcade mode screen, where the player can read it
-  between runs. It is not on the top-level mode-selection screen and endless
-  runs never join it. The arcade-screen view puts the score column on the left
-  and its *back* cube in the bottom-right corner, leaving the rest of the panel
-  clear.
+  between runs. On Steam builds both screens also show the global top ten. It is
+  not on the top-level mode-selection screen and endless runs never join either
+  board. The arcade-screen view puts the score column on the left and its *back*
+  cube in the bottom-right corner, leaving the rest of the panel clear.
 - The two comparisons above are the records line; the board is the list of runs
   the records line was set from.

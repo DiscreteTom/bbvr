@@ -440,7 +440,7 @@ screens keep the instruction above their compact grid without the title.
 | Helper-screen laser | Always visible while the trigger is ready. It stops at the surface of the first button under it, or runs the straight aim ray out to 6 m when it misses every button |
 | Shared menu digits | Every opening control reuses one process-wide prebuilt `1` page and a constant tile aspect; opening a helper screen or returning from the gallery never repaints the digit atlas |
 | The pause | The separate pause panel in place of a running game. The run's clock does not tick, the physical world does not step, and the container is not worked or drawn: balls keep their pose and velocity while the container and its run panels are hidden, until the run resumes |
-| The end of an arcade run | The final board holds for 1 s while a 0.9 s failure sound plays, then fades out before the summary fades in. The summary has two columns — the run's numbers and the leaderboard — and two 1-HP cubes, *play again* and *main menu*, side by side in one horizontal row on the panel's left. Their paired labels are 32 cm logical canvases over 21 cm, so the two words stay clear of each other. Endless has no summary/loss phase |
+| The end of an arcade run | The final board holds for 1 s while a 0.9 s failure sound plays, then fades out before the summary fades in. The summary has the run's numbers plus one local leaderboard column, or two leaderboard columns on Steam — local and global. Its two 1-HP cubes, *play again* and *main menu*, share one horizontal row below the boards. Their paired labels are 32 cm logical canvases over 21 cm, so the two words stay clear of each other. Endless has no summary/loss phase |
 | Fade | 0.16 s for one layer to fade out, or in. A switch moves one layer at a time. A panel taking the run's place or giving it back — starting a run, pausing, continuing, leaving one for the title, or reaching the summary — takes two legs, the outgoing layer first: 0.32 s end to end. A new arcade run first fades its title screen out, fades the centred objective HUD in for a 3 s hold, then fades it out before bringing the container and run panels in. A change between interface screens also takes two legs: the outgoing screen fades out, the replacement is built at the fully transparent seam, then it fades in. So two views are never drawn together, and the middle of a switch holds one going and not yet the next. It is the views' own opacity, never a veil over them, because a black veil is visible in passthrough AR |
 
 ## The arcade objective
@@ -518,8 +518,8 @@ both slots through Steam Cloud; Pico and Quest keep them local.
 The panel has two sources. The left column is the player's own board: the best
 runs they have finished, kept with the profile, so it survives an app restart
 and follows the same Steam Cloud sync as settings and runs. Steam builds put the
-global `BBVR_ArcadeScore` top ten beside it. The end-of-run summary continues to
-show the local list.
+global `BBVR_ArcadeScore` top ten beside it. The end-of-run summary shows the
+local list and, on Steam builds, the global list as well.
 
 | Constant | Value |
 | --- | --- |
@@ -527,7 +527,7 @@ show the local list.
 | What a line is | One run's total score, out of the design's scoring (see [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)). It is not the round count or the single-round damage |
 | Held | In the profile, saved with the settings: the scores are the game's own record, not a leaderboard the player edits |
 | The panel | Opened from the arcade action screen's *leaderboard* cube, on the same 1600 × 900 canvas as the settings, holding the menu's place in the world. The local scores occupy a 680-pixel column at the left edge. Steam builds add a matching Steam global column at x = 850; rank 1 in each column wears the readout's accent colour and the rest are plain. A compact *back* cube sits in the bottom-right corner |
-| The summary | The end-of-run panel's right column: the same list beside the run's numbers, banked before the panel is drawn so the run reads against the ones before it |
+| The summary | The same list beside the run's numbers, banked before the panel is drawn so the run reads against the ones before it. Steam builds add the matching global top-ten column to the right; all ten rows in both columns stay above the action row and inside the 1600 × 900 canvas |
 | Empty | A board with no finished runs says so rather than showing a blank column |
 | Steam global | Steam builds show the top ten entries from `BBVR_ArcadeScore`, sorted descending, with rank, Steam persona name and score. Finished arcade scores upload with keep-best semantics. Loading, empty and unavailable states are written in the same right column |
 

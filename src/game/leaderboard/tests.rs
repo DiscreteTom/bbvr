@@ -206,7 +206,7 @@ fn a_long_steam_name_is_shortened_to_fit_the_right_column() {
         score: 12_345,
     };
 
-    let line = steam_line(&entry);
+    let line = crate::game::steam_leaderboard::steam_line(&entry);
 
     assert!(line.starts_with("7.  A very long Steam person…"), "{line}");
     assert!(line.ends_with("12345"), "{line}");

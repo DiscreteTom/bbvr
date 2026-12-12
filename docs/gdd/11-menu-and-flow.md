@@ -464,9 +464,10 @@ stand is the phase's own word:
 - Resetting before the summary exists means the panel is placed directly in the
   player's interface frame and cannot inherit the container's final gameplay
   rotation.
-- The summary is two columns: the run's numbers on the left and the local
-  leaderboard on the right, so the run that just finished is read against the
-  ones before it. The run is banked onto the board before the panel is drawn.
+- The summary puts the run's numbers on the left. Non-Steam builds show the
+  local leaderboard beside them; Steam builds show the local board and the
+  Steam global board in two further columns, so the run is read against both
+  before the panel is drawn.
 - The save goes with it: the run ended when the container became full, so there
   is nothing for *continue* to pick up, and the menu behind the summary offers
   none.

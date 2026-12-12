@@ -158,8 +158,13 @@ fn a_finished_run_is_banked_and_shown_on_the_leaderboard() {
         "the summary actions share a horizontal row: {play:?} vs {menu:?}"
     );
     assert!(
-        play.x < 0.0 && menu.x < 0.0 && play.x < menu.x,
-        "both summary actions stay grouped on the panel's left: {play:?} vs {menu:?}"
+        play.x < menu.x && play.x >= -panel::METERS.x * 0.5 && menu.x <= panel::METERS.x * 0.5,
+        "both summary actions stay in reading order inside the panel: {play:?} vs {menu:?}"
+    );
+    #[cfg(feature = "steam-runtime")]
+    assert!(
+        play.x < 0.0 && menu.x > 0.0,
+        "the Steam summary centers its actions below three columns: {play:?} vs {menu:?}"
     );
 }
 
@@ -193,6 +198,58 @@ fn summary_button_words_compose_after_the_backdrop_at_any_head_pose() {
         assert!(
             panel_layer(&world, label) > backdrop,
             "every action word uses a later named band than the summary backdrop"
+        );
+    }
+}
+
+#[cfg(feature = "steam-runtime")]
+#[test]
+fn steam_builds_show_both_leaderboards_inside_the_summary_panel() {
+    let mut world = World::default();
+    world.init_resource::<Time>();
+    world.spawn((Camera::default_3d(), Transform::default()));
+    world.insert_resource(Summary::default());
+    world.insert_resource(Meta::default());
+    world.insert_resource(UiEvents::default());
+    world.insert_resource(UiPointers::default());
+    world.insert_resource(crate::game::flow::Run::default());
+    world.insert_resource(Game(Sim::new(7)));
+
+    on_run_lost(&mut world);
+
+    let shown: Vec<String> = {
+        let mut texts = QueryState::<&draclyn::UiText>::new(&mut world);
+        texts
+            .iter(&world)
+            .map(|text| text.content.clone())
+            .collect()
+    };
+    for key in [
+        Key::LeaderboardLocalHeading,
+        Key::LeaderboardSteamHeading,
+        Key::LeaderboardSteamUnavailable,
+    ] {
+        let text = key.tr(crate::sim::options::Language::En);
+        assert!(
+            shown.iter().any(|line| line == &text),
+            "the summary shows {text}: {shown:?}"
+        );
+    }
+
+    let rows = world.resource::<Summary>().steam_rows.clone();
+    assert_eq!(
+        rows.len(),
+        crate::game::steam_leaderboard::ENTRIES,
+        "the summary reserves all ten Steam rows"
+    );
+    for row in rows {
+        let node = world.get::<UiNode>(row).expect("a Steam row layout");
+        assert!(
+            node.offset_min.x >= 0.0
+                && node.offset_min.y >= 0.0
+                && node.offset_max.x <= CANVAS.x
+                && node.offset_max.y <= CANVAS.y,
+            "every Steam row stays inside the summary panel: {node:?}"
         );
     }
 }

@@ -235,53 +235,12 @@ fn add_steam_column(_world: &mut World, _root: Entity) -> Vec<Entity> {
 
 #[cfg(feature = "steam-runtime")]
 fn refresh_steam_text(world: &mut World) {
-    use crate::game::steam_leaderboard::{self, Status};
-
-    let view = steam_leaderboard::view(world);
     let rows = world.resource::<Leaderboard>().steam_rows.clone();
-    let mut lines = vec![String::new(); rows.len()];
-    match view.status {
-        Status::Ready if !view.entries.is_empty() => {
-            for (slot, entry) in view.entries.into_iter().take(rows.len()).enumerate() {
-                lines[slot] = steam_line(&entry);
-            }
-        }
-        Status::Empty | Status::Ready => {
-            if let Some(line) = lines.first_mut() {
-                *line = super::i18n::tr(world, Key::LeaderboardSteamEmpty);
-            }
-        }
-        Status::Loading => {
-            if let Some(line) = lines.first_mut() {
-                *line = super::i18n::tr(world, Key::LeaderboardSteamLoading);
-            }
-        }
-        Status::Failed | Status::Unavailable => {
-            if let Some(line) = lines.first_mut() {
-                *line = super::i18n::tr(world, Key::LeaderboardSteamUnavailable);
-            }
-        }
-    }
-    for (entity, line) in rows.into_iter().zip(lines) {
-        if let Some(mut text) = world.get_mut::<draclyn::UiText>(entity) {
-            if text.content != line {
-                text.content = line;
-            }
-        }
-    }
+    crate::game::steam_leaderboard::fill_rows(world, &rows);
 }
 
 #[cfg(not(feature = "steam-runtime"))]
 fn refresh_steam_text(_world: &mut World) {}
-
-#[cfg(feature = "steam-runtime")]
-fn steam_line(entry: &crate::game::steam_leaderboard::Entry) -> String {
-    let mut name: String = entry.name.chars().take(24).collect();
-    if entry.name.chars().count() > 24 {
-        name.push('…');
-    }
-    format!("{}.  {name}    {}", entry.rank.max(1), entry.score)
-}
 
 #[cfg(test)]
 mod tests;

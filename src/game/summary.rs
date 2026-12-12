@@ -7,7 +7,8 @@
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
-    Color, I18nKey, LabelBuilder, PanelBuilder, TextAlign, Transform, UiNode, UiText, Vec2,
+    Color, I18nKey, LabelBuilder, PanelBuilder, TextAlign, TextWrap, Transform, UiNode, UiText,
+    Vec2,
 };
 
 use crate::game::components::{Game, PanelRoot};
@@ -17,6 +18,58 @@ use crate::game::meta::{flush, Meta};
 use crate::game::panel;
 
 use panel::{CANVAS, METERS};
+
+#[cfg(feature = "steam-runtime")]
+const RUN_X: f32 = 40.0;
+#[cfg(not(feature = "steam-runtime"))]
+const RUN_X: f32 = 70.0;
+#[cfg(feature = "steam-runtime")]
+const RUN_WIDTH: f32 = 400.0;
+#[cfg(not(feature = "steam-runtime"))]
+const RUN_WIDTH: f32 = 560.0;
+#[cfg(feature = "steam-runtime")]
+const LOCAL_X: f32 = 470.0;
+#[cfg(not(feature = "steam-runtime"))]
+const LOCAL_X: f32 = 700.0;
+#[cfg(feature = "steam-runtime")]
+const LOCAL_WIDTH: f32 = 500.0;
+#[cfg(not(feature = "steam-runtime"))]
+const LOCAL_WIDTH: f32 = 830.0;
+#[cfg(feature = "steam-runtime")]
+const STEAM_X: f32 = 1010.0;
+#[cfg(feature = "steam-runtime")]
+const STEAM_WIDTH: f32 = 550.0;
+#[cfg(feature = "steam-runtime")]
+const BOARD_HEADING_TOP: f32 = 130.0;
+#[cfg(not(feature = "steam-runtime"))]
+const BOARD_HEADING_TOP: f32 = 146.0;
+#[cfg(feature = "steam-runtime")]
+const BOARD_ROW_TOP: f32 = 190.0;
+#[cfg(not(feature = "steam-runtime"))]
+const BOARD_ROW_TOP: f32 = 210.0;
+const BOARD_ROW_STEP: f32 = 42.0;
+const BOARD_ROW_HEIGHT: f32 = 34.0;
+#[cfg(feature = "steam-runtime")]
+const RUN_LINE_TOP: f32 = 92.0;
+#[cfg(not(feature = "steam-runtime"))]
+const RUN_LINE_TOP: f32 = 132.0;
+#[cfg(feature = "steam-runtime")]
+const SCORE_TOP: f32 = 148.0;
+#[cfg(not(feature = "steam-runtime"))]
+const SCORE_TOP: f32 = 202.0;
+#[cfg(feature = "steam-runtime")]
+const RECORDS_TOP: f32 = 252.0;
+#[cfg(not(feature = "steam-runtime"))]
+const RECORDS_TOP: f32 = 320.0;
+#[cfg(feature = "steam-runtime")]
+const PLAY_X: f32 = 640.0;
+#[cfg(feature = "steam-runtime")]
+const MENU_X: f32 = 960.0;
+#[cfg(not(feature = "steam-runtime"))]
+const PLAY_X: f32 = 360.0;
+#[cfg(not(feature = "steam-runtime"))]
+const MENU_X: f32 = 720.0;
+const ACTIONS_Y: f32 = 760.0;
 
 /// The end-of-run panel and the controls inside it.
 #[derive(Resource, Default)]
@@ -30,6 +83,7 @@ pub struct Summary {
     run: Option<Entity>,
     score: Option<Entity>,
     records: Option<Entity>,
+    steam_rows: Vec<Entity>,
     /// Those numbers themselves, so the lines can be written again — in the
     /// other language, if the player changes it while the panel is up.
     numbers: Numbers,
@@ -101,46 +155,54 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
         .border(Color::rgba(0.26, 0.32, 0.42, 1.0))
         .border_width(2.0)
         .spawn(world, UiNode::full_rect(), Some(root));
-    // The panel is two columns: the run's own numbers on the left, and the
-    // machine's leaderboard on the right, so the run that has just finished is
-    // read against the ones before it. The numbers carry values, so they are
-    // written by `refresh_text`, in whatever language is current when it runs.
+    // The run's numbers stay in their own column. Steam builds put the local
+    // room board and the global board beside them, so the run is read against
+    // both without either top-ten list crossing the panel edge.
     let line = LabelBuilder::new("")
-        .font_size(30.0)
+        .font_size(24.0)
         .colored(Color::rgb(0.88, 0.93, 1.0))
         .aligned(TextAlign::Center)
+        .wrapping(TextWrap::Word)
         .spawn(
             world,
-            UiNode::at(Vec2::new(70.0, 150.0), Vec2::new(680.0, 44.0)),
+            UiNode::at(Vec2::new(RUN_X, RUN_LINE_TOP), Vec2::new(RUN_WIDTH, 48.0)),
             Some(root),
         );
     let score_line = LabelBuilder::new("")
-        .font_size(64.0)
+        .font_size(54.0)
         .colored(Color::rgb(0.55, 0.92, 1.0))
         .aligned(TextAlign::Center)
         .spawn(
             world,
-            UiNode::at(Vec2::new(70.0, 216.0), Vec2::new(680.0, 80.0)),
+            UiNode::at(Vec2::new(RUN_X, SCORE_TOP), Vec2::new(RUN_WIDTH, 84.0)),
             Some(root),
         );
     let records = LabelBuilder::new("")
-        .font_size(24.0)
+        .font_size(20.0)
         .colored(Color::rgb(0.72, 0.78, 0.90))
         .aligned(TextAlign::Center)
+        .wrapping(TextWrap::Word)
         .spawn(
             world,
-            UiNode::at(Vec2::new(70.0, 326.0), Vec2::new(680.0, 70.0)),
+            UiNode::at(Vec2::new(RUN_X, RECORDS_TOP), Vec2::new(RUN_WIDTH, 84.0)),
             Some(root),
         );
 
-    // The leaderboard, under its own heading. Its lines are fixed the moment the
-    // panel opens — the run is banked before this — so they wear their keys and
-    // the engine keeps them in the player's language.
+    // The local board, under its own heading. Its lines are fixed the moment
+    // the panel opens — the run is banked before this — so they wear their keys
+    // and the engine keeps them in the player's language.
+    #[cfg(feature = "steam-runtime")]
+    let local_heading = Key::LeaderboardLocalHeading;
+    #[cfg(not(feature = "steam-runtime"))]
+    let local_heading = Key::Leaderboard;
     panel::translated_label(
         world,
         root,
-        Key::Leaderboard,
-        UiNode::at(Vec2::new(850.0, 146.0), Vec2::new(680.0, 50.0)),
+        local_heading,
+        UiNode::at(
+            Vec2::new(LOCAL_X, BOARD_HEADING_TOP),
+            Vec2::new(LOCAL_WIDTH, 50.0),
+        ),
         40.0,
         Color::WHITE,
     );
@@ -150,7 +212,10 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
             world,
             root,
             Key::LeaderboardEmpty,
-            UiNode::at(Vec2::new(950.0, 216.0), Vec2::new(480.0, 40.0)),
+            UiNode::at(
+                Vec2::new(LOCAL_X + 40.0, BOARD_ROW_TOP),
+                Vec2::new(LOCAL_WIDTH - 80.0, BOARD_ROW_HEIGHT),
+            ),
             28.0,
             Color::rgb(0.72, 0.78, 0.90),
         );
@@ -169,14 +234,15 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
                     score,
                 },
                 UiNode::at(
-                    Vec2::new(950.0, 216.0 + slot as f32 * 54.0),
-                    Vec2::new(480.0, 40.0),
+                    Vec2::new(LOCAL_X + 30.0, BOARD_ROW_TOP + slot as f32 * BOARD_ROW_STEP),
+                    Vec2::new(LOCAL_WIDTH - 60.0, BOARD_ROW_HEIGHT),
                 ),
-                28.0,
+                25.0,
                 color,
             );
         }
     }
+    let steam_rows = add_steam_column(world, root);
 
     // Two fixed words: their keys go on the labels and the engine keeps them in
     // the player's language. *Play again* starts the next run on the spot; *main
@@ -185,7 +251,7 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
     let play = super::block_ui::paired_button(
         world,
         root,
-        super::block_ui::local(CANVAS, METERS, Vec2::new(360.0, 680.0), 0.08),
+        super::block_ui::local(CANVAS, METERS, Vec2::new(PLAY_X, ACTIONS_Y), 0.08),
         &tile,
         Key::PlayAgain,
     )
@@ -193,7 +259,7 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
     let menu = super::block_ui::paired_button(
         world,
         root,
-        super::block_ui::local(CANVAS, METERS, Vec2::new(720.0, 680.0), 0.08),
+        super::block_ui::local(CANVAS, METERS, Vec2::new(MENU_X, ACTIONS_Y), 0.08),
         &tile,
         Key::BackToMenu,
     )
@@ -212,6 +278,7 @@ fn open(world: &mut World, rounds: u32, best_round: u32, score: u64) {
     summary.run = Some(line);
     summary.score = Some(score_line);
     summary.records = Some(records);
+    summary.steam_rows = steam_rows;
     summary.numbers = Numbers {
         rounds,
         best_round,
@@ -249,6 +316,7 @@ pub(crate) fn close(world: &mut World) {
     summary.run = None;
     summary.score = None;
     summary.records = None;
+    summary.steam_rows.clear();
 }
 
 /// Start a fresh run.
@@ -301,6 +369,45 @@ pub fn debug_open(app: &mut draclyn::App) {
     open(&mut app.world, 21, 12, 2400);
 }
 
+#[cfg(feature = "steam-runtime")]
+fn add_steam_column(world: &mut World, root: Entity) -> Vec<Entity> {
+    use crate::game::steam_leaderboard;
+
+    panel::translated_label(
+        world,
+        root,
+        Key::LeaderboardSteamHeading,
+        UiNode::at(
+            Vec2::new(STEAM_X, BOARD_HEADING_TOP),
+            Vec2::new(STEAM_WIDTH, 50.0),
+        ),
+        40.0,
+        Color::WHITE,
+    );
+    let rows = (0..steam_leaderboard::ENTRIES)
+        .map(|slot| {
+            panel::label(
+                world,
+                root,
+                "",
+                UiNode::at(
+                    Vec2::new(STEAM_X + 20.0, BOARD_ROW_TOP + slot as f32 * BOARD_ROW_STEP),
+                    Vec2::new(STEAM_WIDTH - 40.0, BOARD_ROW_HEIGHT),
+                ),
+                23.0,
+                Color::rgb(0.86, 0.90, 0.98),
+            )
+        })
+        .collect();
+    steam_leaderboard::refresh(world);
+    rows
+}
+
+#[cfg(not(feature = "steam-runtime"))]
+fn add_steam_column(_world: &mut World, _root: Entity) -> Vec<Entity> {
+    Vec::new()
+}
+
 fn refresh_text(world: &mut World) {
     let language = i18n::language_of(world);
     let writes: Vec<(Entity, String)> = {
@@ -340,7 +447,17 @@ fn refresh_text(world: &mut World) {
             }
         }
     }
+    refresh_steam_text(world);
 }
+
+#[cfg(feature = "steam-runtime")]
+fn refresh_steam_text(world: &mut World) {
+    let rows = world.resource::<Summary>().steam_rows.clone();
+    super::steam_leaderboard::fill_rows(world, &rows);
+}
+
+#[cfg(not(feature = "steam-runtime"))]
+fn refresh_steam_text(_world: &mut World) {}
 
 #[cfg(test)]
 mod tests;

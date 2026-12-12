@@ -7,7 +7,7 @@
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use draclyn::ecs::prelude::{Resource, World};
+use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::steamworks::{
     Leaderboard, LeaderboardDataRequest, LeaderboardDisplayType, LeaderboardSortMethod, SteamId,
     UploadScoreMethod,
@@ -204,6 +204,52 @@ pub(crate) fn view(world: &World) -> BoardView {
             })
             .collect(),
     }
+}
+
+/// Write a board snapshot into pre-built label rows.
+///
+/// The leaderboard panel and the end-of-run summary use the same rows, status
+/// copy and name truncation, so Steam's asynchronous state cannot make the two
+/// screens disagree.
+pub(crate) fn fill_rows(world: &mut World, rows: &[Entity]) {
+    if rows.is_empty() {
+        return;
+    }
+    let view = view(world);
+    let mut lines = vec![String::new(); rows.len()];
+    match view.status {
+        Status::Ready if !view.entries.is_empty() => {
+            for (slot, entry) in view.entries.into_iter().take(rows.len()).enumerate() {
+                lines[slot] = steam_line(&entry);
+            }
+        }
+        Status::Empty | Status::Ready => {
+            lines[0] = crate::game::i18n::tr(world, crate::game::i18n::Key::LeaderboardSteamEmpty);
+        }
+        Status::Loading => {
+            lines[0] =
+                crate::game::i18n::tr(world, crate::game::i18n::Key::LeaderboardSteamLoading);
+        }
+        Status::Failed | Status::Unavailable => {
+            lines[0] =
+                crate::game::i18n::tr(world, crate::game::i18n::Key::LeaderboardSteamUnavailable);
+        }
+    }
+    for (entity, line) in rows.iter().copied().zip(lines) {
+        if let Some(mut text) = world.get_mut::<draclyn::UiText>(entity) {
+            if text.content != line {
+                text.content = line;
+            }
+        }
+    }
+}
+
+pub(crate) fn steam_line(entry: &Entry) -> String {
+    let mut name: String = entry.name.chars().take(24).collect();
+    if entry.name.chars().count() > 24 {
+        name.push('…');
+    }
+    format!("{}.  {name}    {}", entry.rank.max(1), entry.score)
 }
 
 enum Action {
