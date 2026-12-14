@@ -15,6 +15,9 @@ default = []
 # `draclyn build`: the engine is linked as a shared library and exposes the
 # opt-in runtime debug server.
 draclyn-dev = ["draclyn/dylib", "draclyn/debug-server"]
+# Enabled by `draclyn test`: every unit/integration/example test harness shares
+# one engine dylib instead of embedding the engine in each executable.
+draclyn-test = ["draclyn/dylib"]
 # Project-local editor tooling. BBVR's XR + physics feature set exceeds the
 # Windows PE export-table limit as a Rust dylib, so the editor links statically
 # with the lighter profile declared below.

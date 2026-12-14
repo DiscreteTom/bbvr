@@ -20,6 +20,9 @@ Aim to keep every code file under 500 lines. When a file grows past that, split 
 
 Add a test for every bug fix or behaviour change that can be tested, to prevent regressions. When testing is not practical, explain why in the final report. Prefer tests that describe behaviour over tests that mirror the implementation, and update them when the behaviour changes.
 
+Use `draclyn test`, not plain `cargo test`, for the local test loop. It enables
+`draclyn-test` so every test harness shares one engine dylib.
+
 ## 5. Keep the design documents in sync
 
 If implementation changes a design decision, update the affected file in `docs/gdd/` in the same change, or add a new document if the decision does not fit an existing one. When a tunable value changes, update `docs/gdd/10-tuning-values.md` as well.

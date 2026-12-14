@@ -60,7 +60,7 @@ The design is in [`docs/gdd/`](./docs/gdd/README.md).
 Source art lives in `assets/`; `draclyn assets` bakes it into the `src/assets/`
 module tree the crate compiles, holding the music's clips as embedded audio. The
 generated tree is not committed, so run the generator after a fresh checkout —
-before the first `draclyn run`, `cargo test` or Android build:
+before the first `draclyn run`, `draclyn test` or Android build:
 
 ```sh
 draclyn assets
@@ -410,7 +410,16 @@ without attribution. The exact scope and third-party exceptions are recorded in
 ## Tests
 
 ```sh
-cargo test
+draclyn test
+```
+
+`draclyn test` enables the `draclyn-test` feature, so all unit and integration
+test executables share one dynamic engine library instead of embedding another
+engine copy in each binary. Arguments are forwarded to Cargo before `--` and to
+the test harness after it, for example:
+
+```sh
+draclyn test -- --nocapture
 ```
 
 The suite drives the rules directly, and drives the engine's physics world
