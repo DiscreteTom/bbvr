@@ -15,7 +15,7 @@ fn world_with_sim(sim: Sim) -> (World, Entity, ContainerScore) {
     world.insert_resource(Game(sim));
     world.insert_resource(Aim::default());
     world.insert_resource(CubePose::default());
-    let panel = spawn(&mut world, container);
+    let panel = spawn(&mut world, container).unwrap();
     world.insert_resource(panel);
     (world, container, panel)
 }
@@ -74,7 +74,9 @@ fn the_merged_panel_has_round_time_fill_score_and_smashed_blocks() {
         panel.progress_text,
     ] {
         assert_eq!(
-            world.get::<ChildOf>(label).map(|parent| parent.0),
+            world
+                .get::<ChildOf>(draclyn::prefab::widget_owner(&world, label))
+                .map(|parent| parent.0),
             Some(panel.hud_root)
         );
     }
@@ -99,7 +101,9 @@ fn the_operation_panel_carries_the_controls() {
         "the operation panel keeps its instructions to three concise rows"
     );
     assert_eq!(
-        world.get::<ChildOf>(panel.controls).map(|parent| parent.0),
+        world
+            .get::<ChildOf>(draclyn::prefab::widget_owner(&world, panel.controls))
+            .map(|parent| parent.0),
         Some(panel.prompt_root)
     );
     assert!(
@@ -229,64 +233,51 @@ fn the_run_line_names_the_active_mode_before_the_round() {
 
 #[test]
 fn the_run_panel_keeps_every_value_in_one_compact_layout() {
-    assert!(
-        (CONTAINER_HUD_METERS.x - 1.40).abs() < 1e-5,
-        "the merged run panel is 50 cm wider than its original 90 cm width"
-    );
-    for (canvas, meters, name) in [
-        (CONTAINER_HUD_CANVAS, CONTAINER_HUD_METERS, "run"),
-        (
-            CONTAINER_PROMPT_CANVAS,
-            CONTAINER_PROMPT_METERS,
-            "operation",
-        ),
+    use draclyn::prefab::widget_owner;
+    use draclyn::{UiNode, UiTarget};
+    let (world, _, panel) = world_with_score();
+    let dimensions = |root| {
+        let UiTarget::Panel { logical, plane } = world.get::<UiPresenter>(root).unwrap().target
+        else {
+            panic!("world panel")
+        };
+        assert!((logical.x / logical.y - plane.size.x / plane.size.y).abs() < 1e-4);
+        (logical, plane.size)
+    };
+    let (canvas, meters) = dimensions(panel.hud_root);
+    let (_, prompt) = dimensions(panel.prompt_root);
+    assert!((meters.x - 1.40).abs() < 1e-5);
+    assert!(meters.y > prompt.y);
+    let node = |id| world.get::<UiNode>(widget_owner(&world, id)).unwrap();
+    let line = node(panel.readout);
+    let score = node(panel.score_text);
+    let gain = node(panel.score_gain_text);
+    let smashed = node(panel.smashed_text);
+    let smashed_gain = node(panel.smashed_gain_text);
+    let bar = node(panel.progress);
+    assert!(line.offset_max.y <= score.offset_min.y);
+    assert!(score.offset_max.x <= gain.offset_min.x);
+    assert!(gain.offset_max.x <= smashed.offset_min.x);
+    assert!(smashed.offset_max.x <= smashed_gain.offset_min.x);
+    assert!(smashed_gain.offset_max.x <= canvas.x);
+    assert!(score.offset_max.y <= bar.offset_min.y);
+    assert!(bar.offset_max.y <= canvas.y);
+    assert!(node(panel.progress_label).offset_max.x + 32.0 <= bar.offset_min.x);
+    assert_eq!(bar, node(panel.progress_text));
+    for label in [
+        panel.readout,
+        panel.score_text,
+        panel.smashed_text,
+        panel.controls,
+        panel.progress_text,
     ] {
-        let canvas_aspect = canvas.x / canvas.y;
-        let physical_aspect = meters.x / meters.y;
-        assert!(
-            (canvas_aspect - physical_aspect).abs() < 1e-4,
-            "the {name} panel must not stretch: {canvas_aspect} vs {physical_aspect}"
-        );
+        let height = node(label).offset_max.y - node(label).offset_min.y;
+        let font = world.get::<UiText>(label).unwrap().font_size.unwrap();
+        assert!(font < height);
+        if label == panel.progress_text {
+            assert!(font > height * 0.5);
+        }
     }
-    assert!(
-        CONTAINER_HUD_METERS.y > CONTAINER_PROMPT_METERS.y,
-        "the merged run panel is taller than the operation prompt"
-    );
-    assert!(
-        CONTAINER_HUD_SCORE_GAIN_X + CONTAINER_HUD_GAIN_WIDTH <= CONTAINER_HUD_SMASHED_X,
-        "score and smashed blocks use separate columns on one line"
-    );
-    assert!(
-        CONTAINER_HUD_SMASHED_GAIN_X + CONTAINER_HUD_GAIN_WIDTH <= CONTAINER_HUD_CANVAS.x,
-        "the smashed-block column stays inside the merged panel"
-    );
-    assert!(
-        CONTAINER_HUD_SCORE_X + CONTAINER_HUD_TOTAL_WIDTH <= CONTAINER_HUD_SCORE_GAIN_X,
-        "the score total and its gain are separate labels"
-    );
-    assert!(
-        CONTAINER_HUD_SMASHED_X + CONTAINER_HUD_TOTAL_WIDTH <= CONTAINER_HUD_SMASHED_GAIN_X,
-        "the smashed total and its gain are separate labels"
-    );
-    assert!(CONTAINER_HUD_READOUT_Y + CONTAINER_HUD_READOUT_HEIGHT <= CONTAINER_HUD_STAT_Y);
-    assert!(CONTAINER_HUD_STAT_Y + CONTAINER_HUD_STAT_HEIGHT <= CONTAINER_HUD_PROGRESS_Y);
-    assert!(
-        CONTAINER_HUD_PROGRESS_Y + CONTAINER_HUD_PROGRESS_HEIGHT <= CONTAINER_HUD_CANVAS.y,
-        "the fill bar stays inside the merged panel"
-    );
-    assert!(CONTAINER_HUD_READOUT_FONT < CONTAINER_HUD_READOUT_HEIGHT);
-    assert!(CONTAINER_HUD_STAT_FONT < CONTAINER_HUD_STAT_HEIGHT);
-    assert!(CONTAINER_PROMPT_FONT < CONTAINER_PROMPT_LINE_HEIGHT);
-    assert!(
-        CONTAINER_HUD_PROGRESS_FONT < CONTAINER_HUD_PROGRESS_HEIGHT
-            && CONTAINER_HUD_PROGRESS_FONT > CONTAINER_HUD_PROGRESS_HEIGHT * 0.5
-    );
-    assert!(
-        CONTAINER_HUD_PROGRESS_X
-            >= CONTAINER_HUD_PROGRESS_LABEL_X + CONTAINER_HUD_PROGRESS_LABEL_WIDTH + 32.0,
-        "the progress bar leaves the fill label a wide, uncluttered English-safe region"
-    );
-    assert!(CONTAINER_HUD_CANVAS.x > CONTAINER_HUD_PROGRESS_X);
 }
 
 #[test]
@@ -442,15 +433,12 @@ fn the_run_and_operation_panels_sit_opposite_each_other_on_the_container_sphere(
         let hud_from_container = hud_at - pose.translation;
         let prompt_from_container = prompt_at - pose.translation;
         assert!(
-            (hud_from_container.length() - (CONTAINER_PANEL_RADIUS + CONTAINER_HUD_METERS.y * 0.5))
-                .abs()
+            (hud_from_container.length() - (CONTAINER_PANEL_RADIUS + 0.228_571_43 * 0.5)).abs()
                 < 1e-4,
             "the merged run panel is centred just outside the container sphere"
         );
         assert!(
-            (prompt_from_container.length()
-                - (CONTAINER_PANEL_RADIUS + CONTAINER_PROMPT_METERS.y * 0.5))
-                .abs()
+            (prompt_from_container.length() - (CONTAINER_PANEL_RADIUS + 0.171_428_57 * 0.5)).abs()
                 < 1e-4,
             "the operation prompt is centred just outside the container sphere"
         );

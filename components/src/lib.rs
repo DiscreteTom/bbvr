@@ -1,5 +1,6 @@
 //! Prefab components shared by BBVR and the editor.
 
+pub mod container;
 pub mod menu;
 pub mod panels;
 pub mod room;
@@ -7,6 +8,7 @@ pub mod room;
 /// Every component used by an editable BBVR scene.
 pub fn prefab_registry() -> draclyn::PrefabRegistry {
     let mut registry = draclyn::PrefabRegistry::default().with_builtins();
+    registry.register::<container::Cage>();
     menu::register(&mut registry);
     panels::register(&mut registry);
     room::register(&mut registry);

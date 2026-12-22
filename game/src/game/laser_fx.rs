@@ -320,7 +320,7 @@ mod tests {
                 Transform::default(),
             ))
             .id();
-        let score = crate::game::container_score::spawn(&mut world, marker);
+        let score = crate::game::container_score::spawn(&mut world, marker).unwrap();
         world.insert_resource(score);
         {
             let mut views = world.resource_mut::<Views>();

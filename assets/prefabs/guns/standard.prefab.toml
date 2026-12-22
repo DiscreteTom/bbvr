@@ -1,0 +1,24 @@
+format = 1
+name = "Standard gun"
+
+[[entities]]
+id = "root"
+name = "Muzzle"
+
+[[entities]]
+id = "barrel"
+name = "Barrel"
+parent = "root"
+transform = { translation = [0.0, 0.0, 0.13] }
+components = [
+    { kind = "mesh3d", shape = "cuboid", size = [0.045, 0.045, 0.26], color = "#17171f" },
+]
+
+[[entities]]
+id = "grip"
+name = "Grip"
+parent = "barrel"
+transform = { translation = [0.0, -0.08, 0.17] }
+components = [
+    { kind = "mesh3d", shape = "cuboid", size = [0.055, 0.13, 0.09], color = "#262630" },
+]

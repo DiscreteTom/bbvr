@@ -1,0 +1,28 @@
+format = 1
+name = "Briefings and notices"
+
+[[entities]]
+id = "root"
+name = "Briefings and notices"
+transform = { translation = [0.0, -0.18, -1.2] }
+components = [
+    { kind = "ui_presenter", target = "panel", logical = [1200.0, 180.0], meters = [0.84, 0.126] },
+]
+
+[[entities]]
+id = "background"
+name = "Backdrop"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [-600.0, -90.0], size = [1200.0, 180.0], anchor_min = [0.5, 0.5], anchor_max = [0.5, 0.5] },
+    { kind = "ui_panel", fill = "#090d13f5", border = "#529eeb", border_width = 2.0, radius = 18.0 },
+]
+
+[[entities]]
+id = "message"
+name = "Message"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [-560.0, -80.0], size = [1120.0, 160.0], anchor_min = [0.5, 0.5], anchor_max = [0.5, 0.5] },
+    { kind = "ui_label", text = "DON'T LET THE BLOCKS FILL THE CONTAINER!", font_size = 44.0, color = "#ebf7ff", align = "center" },
+]

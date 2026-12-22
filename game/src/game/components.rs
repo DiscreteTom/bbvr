@@ -238,7 +238,10 @@ pub struct PanelRoot;
 
 /// The barrel that recoils when the gun hand is struck.
 #[derive(Component)]
-pub struct GunBarrel;
+pub struct GunBarrel {
+    pub rest: Vec3,
+    pub tip_z: f32,
+}
 
 /// How far the barrel is pushed back, where `0..=1` is its whole travel. The
 /// moments the gun hand feels — each ball leaving the muzzle, a ball coming

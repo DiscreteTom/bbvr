@@ -34,6 +34,7 @@ pub mod help;
 pub mod highlight;
 pub mod hold;
 pub mod hp_text;
+mod hud;
 pub mod i18n;
 pub mod input;
 pub mod laser_fx;
@@ -215,11 +216,15 @@ pub fn build_game(app: &mut App) {
         runs,
     });
     app.world.insert_resource(summary::Summary::default());
-    app.world.insert_resource(magazine);
+    if let Some(magazine) = magazine {
+        app.world.insert_resource(magazine);
+    }
     app.world.insert_resource(ghost::Ghost::new(gun_ghost));
     app.world.insert_resource(growth::Growth::default());
     app.world.insert_resource(aim_highlight);
-    app.world.insert_resource(container_score);
+    if let Some(container_score) = container_score {
+        app.world.insert_resource(container_score);
+    }
     app.world.insert_resource(Views::default());
     app.world.insert_resource(hp_text::HpText::new());
     // The field's own drawing: every block is one mesh, and every hit-point

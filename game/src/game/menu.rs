@@ -294,8 +294,10 @@ fn visual_muzzle(world: &World) -> Option<Vec3> {
         .unwrap_or((Vec3::ZERO, draclyn::Quat::IDENTITY));
     let gun = *world.get::<Transform>(refs.gun)?;
     let barrel = *world.get::<Transform>(refs.barrel)?;
-    let tip =
-        barrel.translation + barrel.rotation * Vec3::NEG_Z * crate::game::tuning::BARREL_LEN * 0.5;
+    let tip_z = world
+        .get::<super::components::GunBarrel>(refs.barrel)?
+        .tip_z;
+    let tip = barrel.translation + barrel.rotation * Vec3::Z * (tip_z * barrel.scale.z);
     Some(rig_translation + rig_rotation * (gun.translation + gun.rotation * tip))
 }
 

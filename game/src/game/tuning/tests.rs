@@ -115,10 +115,15 @@ fn the_particle_moments_use_three_distinct_colours() {
 
 #[test]
 fn panel_backed_passthrough_text_stays_opaque() {
-    for (name, color) in [
-        ("container stats", CONTAINER_PANEL_BACKDROP),
-        ("container info", CONTAINER_PANEL_BACKDROP),
-    ] {
+    use crate::assets::prefabs::hud;
+    let mut world = draclyn::ecs::prelude::World::new();
+    for doc in [hud::run::prefab(), hud::controls::prefab()] {
+        let name = &doc.name;
+        let (_, ids) = doc
+            .spawn_indexed(&mut world, crate::assets::prefabs::editor_assets())
+            .unwrap();
+        let widget = draclyn::prefab::widget_entity(&world, ids["background"]);
+        let color = world.get::<draclyn::Panel>(widget).unwrap().fill.unwrap();
         assert!(
             color.a >= 0.90,
             "{name} must keep their contrast over an arbitrary camera feed: {color:?}"

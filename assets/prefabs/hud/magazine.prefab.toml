@@ -1,0 +1,19 @@
+format = 1
+name = "Magazine"
+
+[[entities]]
+id = "root"
+name = "Magazine"
+transform = { translation = [0.0, 0.055, -0.005], rotation = [-0.29552022, 0.0, 0.0, 0.9553365] }
+components = [
+    { kind = "ui_presenter", target = "panel", logical = [900.0, 96.0], meters = [0.36, 0.0384] },
+]
+
+[[entities]]
+id = "ammo"
+name = "Ammunition"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [0.0, 0.0], size = [900.0, 96.0] },
+    { kind = "ui_label", text = "7/10", font_size = 52.0, color = "#d9f7ff", align = "center" },
+]

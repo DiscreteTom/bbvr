@@ -84,7 +84,8 @@ fn the_container_hud_shows_only_the_current_tutorial_step() {
         );
     }
     assert_eq!(
-        app.world.get::<UiNode>(panel.readout),
+        app.world
+            .get::<UiNode>(draclyn::prefab::widget_owner(&app.world, panel.readout)),
         Some(&UiNode::full_rect()),
         "the lesson text uses the whole top panel"
     );
@@ -120,14 +121,9 @@ fn the_container_hud_shows_only_the_current_tutorial_step() {
         );
     }
     assert_eq!(
-        app.world.get::<UiNode>(panel.readout),
-        Some(&UiNode::bar(
-            draclyn::Vec2::new(
-                crate::game::tuning::CONTAINER_HUD_CANVAS.x,
-                crate::game::tuning::CONTAINER_HUD_READOUT_HEIGHT,
-            ),
-            crate::game::tuning::CONTAINER_HUD_READOUT_Y,
-        )),
+        app.world
+            .get::<UiNode>(draclyn::prefab::widget_owner(&app.world, panel.readout)),
+        Some(&UiNode::bar(draclyn::Vec2::new(1960.0, 94.0), 16.0)),
         "the run readout returns to its normal row"
     );
 }

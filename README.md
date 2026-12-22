@@ -110,6 +110,10 @@ game through the same components registered in `components/src/lib.rs`.
 | [main](assets/prefabs/main.prefab.toml) | Position and colour the title blocks and seven buttons. Set letter spacing, label size, font size, label drop, trigger hint and version placement. |
 | [mode](assets/prefabs/mode.prefab.toml) | Arrange Continue, Start, Leaderboard, Back and the hint. The preview shows every action. The game hides unavailable actions and centres two-button rows around Start. |
 | [room](assets/prefabs/room.prefab.toml) | Set the sky colour and ambient energy on Play space. Select its children for floor size and tiling, star density and radius, and mote count, size, lifetime and spread. |
+| [container](assets/prefabs/container.prefab.toml) | Select **Container shell** to edit bar width, rib count, glass tint and opacity, and frame colours. Preview faces 0–5 correspond to +X, −X, +Y, −Y, +Z and −Z. The simulation chooses the actual window. |
+| [standard](assets/prefabs/guns/standard.prefab.toml), [draclyn](assets/prefabs/guns/draclyn.prefab.toml) | Expand **Barrel** to adjust its grip and rails. Mesh sizes and positions are in metres. The hand, shot marker and gallery use these models. |
+| [run](assets/prefabs/hud/run.prefab.toml), [controls](assets/prefabs/hud/controls.prefab.toml) | Place the live readouts, capacity bar and controls. The game uses the physical panel heights to position both against the container and animate score arrivals. |
+| [message](assets/prefabs/hud/message.prefab.toml), [magazine](assets/prefabs/hud/magazine.prefab.toml) | Adjust the shared briefing and notice layout or the ammunition readout. Message translation is relative to the head, with negative Z in front. Magazine translation and rotation are relative to the muzzle. |
 | [pause](assets/prefabs/panels/pause.prefab.toml), [help](assets/prefabs/panels/help.prefab.toml), [credits](assets/prefabs/panels/credits.prefab.toml) | Arrange text, backgrounds and controls. The game handles the credits unlock. |
 | [gallery](assets/prefabs/panels/gallery.prefab.toml) | Position, rotate and scale the shelves. The game supplies the models, locks, hover cards and selection controls. |
 | [settings](assets/prefabs/panels/settings.prefab.toml), [settings_frame](assets/prefabs/panels/settings_frame.prefab.toml) | Edit language and scale choices, level bars and actions. Steam Frame has its own taller layout with foveation choices. |
@@ -130,7 +134,21 @@ of each action and caption role. The game binds by role, so display names can
 change. XR places the menu root and anchors the room to the player. The editor
 shows static English labels. The game supplies translations from
 `assets/strings.i18n.csv`, the build version, animation, face numbers and shot
-handling. The playfield, gun and HUD are still built in code.
+handling. The game still creates blocks, moving balls and effects as the run
+changes.
+
+For a gun, switch to **3D**, select **Barrel**, move the cursor over the
+viewport and press **F**. Drag with the middle mouse button to orbit. Keep
+`barrel` directly under the muzzle and the grip and rails under the barrel.
+The front of the barrel points down local −Z. Keep its front face at the
+origin so the art lines up with the shot. The game owns the muzzle pose,
+the container root transform and its 84 cm collision boundary.
+
+For a HUD, use **2D** with the grid off and zoom in. Keep the existing IDs
+and the root presenter set to `panel`. The game attaches the message panel to
+the headset when it opens. Live labels replace sample text. The capacity
+bar uses the simulation's cell count and warning colours. The tutorial
+temporarily expands the run line, then restores the authored layout.
 
 For a helper screen, search **Assets** for a filename such as
 `settings.prefab` under **prefabs → panels**. The custom controls are under
@@ -148,6 +166,24 @@ $env:BBVR_OPEN_SETTINGS = '1'
 draclyn run --preset steam-pcvr
 Remove-Item Env:BBVR_OPEN_SETTINGS
 ```
+
+### Replay editor input
+
+Draclyn accepts a text file with one input event per line. The first number
+is the frame. Coordinates depend on window size and panel layout. For example,
+this script frames the current selection and zooms in.
+
+```text
+10 cursor 705 518
+12 key KeyF press
+13 key KeyF release
+15 wheel 0 2
+20 screenshot target/editor-preview.png
+```
+
+Save it as `target/preview.txt` and run
+`draclyn editor -- --frames 24 --window-size 1500x980 --input-script target/preview.txt`.
+Use a longer script to search Assets and select an entity before framing it.
 
 The editor builds independently with the `editor` Cargo profile and caches
 previews in `.draclyn/cache/preview.bin`.

@@ -190,7 +190,7 @@ fn a_helper_screen_uses_the_one_ball_readout_on_the_gun() {
     });
     world.insert_resource(Game(Sim::new(1)));
     let gun = world.spawn(Transform::default()).id();
-    let counter = crate::game::magazine::spawn(&mut world, gun);
+    let counter = crate::game::magazine::spawn(&mut world, gun).unwrap();
     world.insert_resource(counter);
 
     crate::game::magazine::update(&mut world, 0.0);

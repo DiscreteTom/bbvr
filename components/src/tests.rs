@@ -1,4 +1,4 @@
-use super::{menu::*, panels::*, prefab_registry, room::*};
+use super::{container::Cage, menu::*, panels::*, prefab_registry, room::*};
 use draclyn::ecs::prelude::{Entity, World};
 use draclyn::prefab::{Prefab, PrefabAssets, PrefabComponent, Value};
 use draclyn::{Color, Mesh3D, RenderEnvironment, Transform, UiText, Vec3};
@@ -14,6 +14,7 @@ fn scene_components_can_round_trip_their_defaults() {
         "camera",
         "mesh3d",
         "light3d",
+        Cage::TYPE_KEY,
         PanelButton::TYPE_KEY,
         ScoreRows::TYPE_KEY,
         LevelBar::TYPE_KEY,
@@ -38,6 +39,13 @@ fn saving_each_scene_keeps_only_the_authored_objects() {
         MAIN,
         MODE,
         ROOM,
+        include_str!("../../assets/prefabs/container.prefab.toml"),
+        include_str!("../../assets/prefabs/guns/standard.prefab.toml"),
+        include_str!("../../assets/prefabs/guns/draclyn.prefab.toml"),
+        include_str!("../../assets/prefabs/hud/run.prefab.toml"),
+        include_str!("../../assets/prefabs/hud/message.prefab.toml"),
+        include_str!("../../assets/prefabs/hud/controls.prefab.toml"),
+        include_str!("../../assets/prefabs/hud/magazine.prefab.toml"),
         include_str!("../../assets/prefabs/panels/pause.prefab.toml"),
         include_str!("../../assets/prefabs/panels/credits.prefab.toml"),
         include_str!("../../assets/prefabs/panels/help.prefab.toml"),
@@ -170,9 +178,13 @@ fn room_edits_control_the_preview_lighting_and_star_mesh() {
 
 #[test]
 fn malformed_fields_fail_before_constructing_unbounded_geometry_or_ui() {
+    let cage = include_str!("../../assets/prefabs/container.prefab.toml");
     let settings = include_str!("../../assets/prefabs/panels/settings.prefab.toml");
     let scores = include_str!("../../assets/prefabs/panels/leaderboard.prefab.toml");
     for (source, kind, field, bad) in [
+        (cage, Cage::TYPE_KEY, "ribs", Value::Integer(1000000)),
+        (cage, Cage::TYPE_KEY, "preview_window", Value::Integer(6)),
+        (cage, Cage::TYPE_KEY, "opacity", Value::Float(1.2)),
         (settings, LevelBar::TYPE_KEY, "preview", Value::Float(1.5)),
         (
             settings,
@@ -208,4 +220,39 @@ fn malformed_fields_fail_before_constructing_unbounded_geometry_or_ui() {
         assert!(prefab.instantiate(&mut world, &prefab_registry()).is_err());
         assert_eq!(world.entities().count_spawned(), before, "{kind}.{field}");
     }
+}
+
+#[test]
+fn changing_the_window_rebuilds_only_the_shell_and_gameplay_can_move_it() {
+    let mut world = World::new();
+    let registry = prefab_registry();
+    let mut doc =
+        Prefab::from_toml(include_str!("../../assets/prefabs/container.prefab.toml")).unwrap();
+    set_field(
+        &mut doc,
+        Cage::TYPE_KEY,
+        "preview_window",
+        Value::Integer(1),
+    );
+    set_field(&mut doc, Cage::TYPE_KEY, "ribs", Value::Integer(3));
+    set_field(&mut doc, Cage::TYPE_KEY, "opacity", Value::Float(0.4));
+    let root = doc.instantiate(&mut world, &registry).unwrap();
+    let cage = world.get::<Cage>(root).unwrap();
+    let face = cage.faces[1].clone();
+    let style = cage.style;
+    assert_eq!(face.ribs.len(), 6);
+    assert!(face
+        .ribs
+        .iter()
+        .all(|&rib| world.get::<Transform>(rib).unwrap().scale == Vec3::ZERO));
+    style.paint(&mut world, &face, false);
+    assert_eq!(world.get::<Mesh3D>(face.glass).unwrap().color.a, 0.4);
+    assert!(face
+        .ribs
+        .iter()
+        .all(|&rib| world.get::<Transform>(rib).unwrap().scale == Vec3::ONE));
+    let before = world.entities().count_spawned();
+    Cage::apply(&mut world, root, style).unwrap();
+    assert_eq!(world.entities().count_spawned(), before);
+    assert!(world.get_entity(face.glass).is_err());
 }

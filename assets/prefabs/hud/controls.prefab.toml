@@ -1,0 +1,27 @@
+format = 1
+name = "Controls"
+
+[[entities]]
+id = "root"
+name = "Controls"
+components = [
+    { kind = "ui_presenter", target = "panel", logical = [1260.0, 240.0], meters = [0.9, 0.17142857] },
+]
+
+[[entities]]
+id = "background"
+name = "Backdrop"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [-630.0, -120.0], size = [1260.0, 240.0], anchor_min = [0.5, 0.5], anchor_max = [0.5, 0.5] },
+    { kind = "ui_panel", fill = "#060a11eb", border = "#6bb3f2e6", border_width = 2.0, radius = 18.0 },
+]
+
+[[entities]]
+id = "controls"
+name = "Controller guide"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [-630.0, 18.0], size = [1260.0, 204.0], anchor_min = [0.5, 0.0], anchor_max = [0.5, 0.0] },
+    { kind = "ui_label", text = "TRIGGER FIRES\nA/B/X/Y TOGGLES PASSTHROUGH / HOLD TO RECALL\nSTICK TURNS THE CONTAINER / SQUEEZE MOVES IT", font_size = 38.0, color = "#9eb8db", align = "center" },
+]

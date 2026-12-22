@@ -4,216 +4,150 @@
 //! and the controls panel below it. Both sit on the sphere circumscribing the
 //! cube. The state and animation policy stay in the parent module.
 
-use draclyn::ecs::prelude::{ChildOf, Entity, World};
-use draclyn::{
-    LabelBuilder, PanelBuilder, ProgressBarBuilder, RenderGroup, TextAlign, Transform, Translated,
-    UiNode, UiPresenter, UiText, Vec2, Vec3, Visibility,
-};
-
+use super::ContainerScore;
+use crate::assets::prefabs::hud as layouts;
 use crate::game::components::{Aim, CubePose, RigRefs};
 use crate::game::hp_text::face_rotation;
-use crate::game::i18n::{self, Key};
-use crate::game::tuning::*;
+use crate::game::{hud, i18n::Key, tuning::*};
 use crate::sim::tuning::CONTAINER_CAPACITY;
+use draclyn::ecs::prelude::{ChildOf, Entity, World};
+use draclyn::prefab::{widget_owner, Prefab};
+use draclyn::{despawn_recursive, ProgressBar, Transform, UiNode, UiText, Vec2, Vec3, Visibility};
 
-use super::ContainerScore;
-
-pub(super) struct Panels {
-    pub hud_root: Entity,
-    pub hud_panel: Entity,
-    pub prompt_root: Entity,
-    pub prompt_panel: Entity,
-    pub score_text: Entity,
-    pub score_gain_text: Entity,
-    pub smashed_text: Entity,
-    pub smashed_gain_text: Entity,
-    pub readout: Entity,
-    pub controls: Entity,
-    pub progress: Entity,
-    pub progress_label: Entity,
-    pub progress_text: Entity,
+/// Animation and tutorial mode always start from the authored values.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct RestLayout {
+    readout: UiNode,
+    background: UiNode,
+    score_font: f32,
+    smashed_font: f32,
+    hud_height: f32,
+    prompt_height: f32,
 }
 
-/// Spawn both panels under the container's draw subtree.
-pub(super) fn spawn(world: &mut World, container: Entity) -> Panels {
-    let rotation = world
-        .get_resource::<CubePose>()
-        .map(|pose| pose.rotation)
-        .unwrap_or_default();
-    let up = up_in_container(rotation);
-    let hud_at = hud_center(up);
-    let prompt_at = prompt_center(up);
-    let (hud_root, hud_panel) = spawn_panel(
+pub(super) fn spawn(world: &mut World, container: Entity) -> Option<ContainerScore> {
+    bind(
         world,
         container,
-        CONTAINER_HUD_CANVAS,
-        CONTAINER_HUD_METERS,
-        hud_at,
-    );
-    let (prompt_root, prompt_panel) = spawn_panel(
-        world,
-        container,
-        CONTAINER_PROMPT_CANVAS,
-        CONTAINER_PROMPT_METERS,
-        prompt_at,
-    );
-
-    let readout = LabelBuilder::new("")
-        .font_size(CONTAINER_HUD_READOUT_FONT)
-        .colored(CONTAINER_PANEL_TEXT_COLOR)
-        .aligned(TextAlign::Center)
-        .spawn(
-            world,
-            UiNode::bar(
-                Vec2::new(CONTAINER_HUD_CANVAS.x, CONTAINER_HUD_READOUT_HEIGHT),
-                CONTAINER_HUD_READOUT_Y,
-            ),
-            Some(hud_root),
-        );
-    let score_text = stat_label(
-        world,
-        hud_root,
-        CONTAINER_HUD_SCORE_X,
-        CONTAINER_HUD_TOTAL_WIDTH,
-        TextAlign::Right,
-    );
-    let score_gain_text = stat_label(
-        world,
-        hud_root,
-        CONTAINER_HUD_SCORE_GAIN_X,
-        CONTAINER_HUD_GAIN_WIDTH,
-        TextAlign::Left,
-    );
-    let smashed_text = stat_label(
-        world,
-        hud_root,
-        CONTAINER_HUD_SMASHED_X,
-        CONTAINER_HUD_TOTAL_WIDTH,
-        TextAlign::Right,
-    );
-    let smashed_gain_text = stat_label(
-        world,
-        hud_root,
-        CONTAINER_HUD_SMASHED_GAIN_X,
-        CONTAINER_HUD_GAIN_WIDTH,
-        TextAlign::Left,
-    );
-    let progress_label = LabelBuilder::new(i18n::tr(world, Key::ContainerFill))
-        .font_size(CONTAINER_HUD_PROGRESS_FONT)
-        .colored(CONTAINER_PROMPT_COLOR)
-        .aligned(TextAlign::Left)
-        .spawn(
-            world,
-            UiNode::at(
-                Vec2::new(CONTAINER_HUD_PROGRESS_LABEL_X, CONTAINER_HUD_PROGRESS_Y),
-                Vec2::new(
-                    CONTAINER_HUD_PROGRESS_LABEL_WIDTH,
-                    CONTAINER_HUD_PROGRESS_HEIGHT,
-                ),
-            ),
-            Some(hud_root),
-        );
-    world
-        .entity_mut(progress_label)
-        .insert(Translated(Key::ContainerFill));
-    let progress_width =
-        CONTAINER_HUD_CANVAS.x - CONTAINER_HUD_PROGRESS_X - CONTAINER_HUD_PROGRESS_LABEL_X;
-    let progress = ProgressBarBuilder::new(0.0, CONTAINER_CAPACITY as f32)
-        .background(CONTAINER_HUD_PROGRESS_TRACK)
-        .fill(CONTAINER_HUD_PROGRESS_FILL)
-        .corner_radius(CONTAINER_HUD_PROGRESS_CORNER)
-        .spawn(
-            world,
-            UiNode::at(
-                Vec2::new(CONTAINER_HUD_PROGRESS_X, CONTAINER_HUD_PROGRESS_Y),
-                Vec2::new(progress_width, CONTAINER_HUD_PROGRESS_HEIGHT),
-            ),
-            Some(hud_root),
-        );
-    let progress_text = LabelBuilder::new("0%")
-        .font_size(CONTAINER_HUD_PROGRESS_FONT)
-        .colored(CONTAINER_PANEL_TEXT_COLOR)
-        .aligned(TextAlign::Center)
-        .spawn(
-            world,
-            UiNode::at(
-                Vec2::new(CONTAINER_HUD_PROGRESS_X, CONTAINER_HUD_PROGRESS_Y),
-                Vec2::new(progress_width, CONTAINER_HUD_PROGRESS_HEIGHT),
-            ),
-            Some(hud_root),
-        );
-
-    let controls = LabelBuilder::new(i18n::tr(world, Key::Controls))
-        .font_size(CONTAINER_PROMPT_FONT)
-        .colored(CONTAINER_PROMPT_COLOR)
-        .aligned(TextAlign::Center)
-        .spawn(
-            world,
-            UiNode::bar(
-                Vec2::new(CONTAINER_PROMPT_CANVAS.x, CONTAINER_PROMPT_LINE_HEIGHT),
-                CONTAINER_PROMPT_LINE_Y,
-            ),
-            Some(prompt_root),
-        );
-    world.entity_mut(controls).insert(Translated(Key::Controls));
-
-    Panels {
-        hud_root,
-        hud_panel,
-        prompt_root,
-        prompt_panel,
-        score_text,
-        score_gain_text,
-        smashed_text,
-        smashed_gain_text,
-        readout,
-        controls,
-        progress,
-        progress_label,
-        progress_text,
-    }
+        layouts::run::prefab(),
+        layouts::controls::prefab(),
+    )
 }
 
-fn stat_label(world: &mut World, parent: Entity, x: f32, width: f32, align: TextAlign) -> Entity {
-    LabelBuilder::new("")
-        .font_size(CONTAINER_HUD_STAT_FONT)
-        .colored(CONTAINER_PANEL_TEXT_COLOR)
-        .aligned(align)
-        .spawn(
-            world,
-            UiNode::at(
-                Vec2::new(x, CONTAINER_HUD_STAT_Y),
-                Vec2::new(width, CONTAINER_HUD_STAT_HEIGHT),
-            ),
-            Some(parent),
-        )
-}
-
-fn spawn_panel(
+fn bind(
     world: &mut World,
     container: Entity,
-    canvas: Vec2,
-    meters: Vec2,
-    at: Vec3,
-) -> (Entity, Entity) {
-    let root = world
-        .spawn((
-            UiPresenter::panel(canvas, meters)
-                .render_group(RenderGroup::overlay(CONTAINER_PANEL_RENDER_ORDER)),
+    run: &Prefab,
+    prompt: &Prefab,
+) -> Option<ContainerScore> {
+    let (prompt_root, prompt_panel, controls, prompt_height) = hud::load(world, prompt, |p| {
+        let size = p.overlay(CONTAINER_PANEL_RENDER_ORDER)?;
+        Ok((
+            p.root,
+            p.node("background")?,
+            p.translate("controls", Key::Controls)?,
+            size.y,
+        ))
+    })?;
+    let panel = hud::load(world, run, |p| {
+        let size = p.overlay(CONTAINER_PANEL_RENDER_ORDER)?;
+        let progress = p.widget("fill")?;
+        {
+            let mut bar = p
+                .world
+                .get_mut::<ProgressBar>(progress)
+                .ok_or("fill needs ui_progress_bar")?;
+            bar.min = 0.;
+            bar.max = CONTAINER_CAPACITY as f32;
+            bar.value = 0.;
+            bar.background_fill = Some(CONTAINER_HUD_PROGRESS_TRACK);
+            bar.value_fill = Some(CONTAINER_HUD_PROGRESS_FILL);
+            bar.corner_radius = Some(CONTAINER_HUD_PROGRESS_CORNER);
+        }
+        let readout = p.label("readout")?;
+        let hud_panel = p.node("background")?;
+        let score_gain_text = p.label("score_gain")?;
+        let smashed_gain_text = p.label("smashed_gain")?;
+        let font = |entity| {
+            p.world
+                .get::<UiText>(entity)
+                .and_then(|t| t.font_size)
+                .ok_or("gain label needs font size")
+        };
+        let layout = RestLayout {
+            readout: *p
+                .world
+                .get::<UiNode>(p.node("readout")?)
+                .ok_or("missing readout layout")?,
+            background: *p
+                .world
+                .get::<UiNode>(hud_panel)
+                .ok_or("missing background")?,
+            score_font: font(score_gain_text)?,
+            smashed_font: font(smashed_gain_text)?,
+            hud_height: size.y,
+            prompt_height,
+        };
+        let panel = ContainerScore {
+            container,
+            hud_root: p.root,
+            hud_panel,
+            prompt_root,
+            prompt_panel,
+            controls,
+            score_text: p.label("score")?,
+            score_gain_text,
+            smashed_text: p.label("smashed")?,
+            smashed_gain_text,
+            readout,
+            progress,
+            progress_label: p.translate("fill_label", Key::ContainerFill)?,
+            progress_text: p.label("percentage")?,
+            layout,
+            prompt_visible: true,
+            pending_score: 0,
+            pending_smashed: 0,
+            score_pulse: None,
+            smashed_pulse: None,
+        };
+        // Sample totals must never appear before the first simulation update.
+        for id in [
+            readout,
+            panel.score_text,
+            score_gain_text,
+            panel.smashed_text,
+            smashed_gain_text,
+            panel.progress_text,
+        ] {
+            if let Some(mut text) = p.world.get_mut::<UiText>(id) {
+                text.content.clear();
+            }
+        }
+        Ok(panel)
+    });
+    let Some(panel) = panel else {
+        despawn_recursive(world, prompt_root);
+        return None;
+    };
+    let up = up_in_container(
+        world
+            .get_resource::<CubePose>()
+            .map(|p| p.rotation)
+            .unwrap_or_default(),
+    );
+    for (root, height) in [
+        (panel.hud_root, panel.layout.hud_height),
+        (prompt_root, -prompt_height),
+    ] {
+        world.entity_mut(root).insert((
+            ChildOf(container),
             Transform {
-                translation: at,
+                translation: center(up, height),
                 ..Default::default()
             },
-            ChildOf(container),
-        ))
-        .id();
-    let background = PanelBuilder::new()
-        .fill(CONTAINER_PANEL_BACKDROP)
-        .corner_radius(18.0)
-        .border(CONTAINER_PANEL_BORDER)
-        .border_width(2.0)
-        .spawn(world, UiNode::full_rect(), Some(root));
-    (root, background)
+        ));
+    }
+    Some(panel)
 }
 
 /// Show either the full run readout or the single tutorial instruction.
@@ -232,12 +166,10 @@ pub(super) fn set_tutorial_mode(world: &mut World, panel: ContainerScore, tutori
     let readout = if tutorial {
         UiNode::full_rect()
     } else {
-        UiNode::bar(
-            Vec2::new(CONTAINER_HUD_CANVAS.x, CONTAINER_HUD_READOUT_HEIGHT),
-            CONTAINER_HUD_READOUT_Y,
-        )
+        panel.layout.readout
     };
-    if let Some(mut node) = world.get_mut::<UiNode>(panel.readout) {
+    let owner = widget_owner(world, panel.readout);
+    if let Some(mut node) = world.get_mut::<UiNode>(owner) {
         *node = readout;
     }
 }
@@ -266,7 +198,7 @@ pub(super) fn place(
         return;
     };
     let up = up_in_container(rotation);
-    let (hud_at, hud_rotation) = hud_pose(up, eye);
+    let (hud_at, hud_rotation) = pose(up, eye, panel.layout.hud_height);
     if let Some(mut transform) = world.get_mut::<Transform>(panel.hud_root) {
         transform.translation = hud_at;
         transform.rotation = hud_rotation;
@@ -275,18 +207,24 @@ pub(super) fn place(
     if let Some(mut node) = world.get_mut::<UiNode>(panel.hud_panel) {
         let pulse = score_pulse.max(smashed_pulse);
         let strength = (pulse - 1.0) / (CONTAINER_STAT_PULSE_PEAK - 1.0);
-        let margin = CONTAINER_HUD_PULSE_MARGIN * strength;
-        *node = UiNode::centered(CONTAINER_HUD_CANVAS + Vec2::splat(margin * 2.0));
+        let margin = Vec2::splat(CONTAINER_HUD_PULSE_MARGIN * strength);
+        *node = panel.layout.background;
+        node.offset_min -= margin;
+        node.offset_max += margin;
     }
-    for (entity, pulse) in [
-        (panel.score_gain_text, score_pulse),
-        (panel.smashed_gain_text, smashed_pulse),
+    for (entity, pulse, base) in [
+        (panel.score_gain_text, score_pulse, panel.layout.score_font),
+        (
+            panel.smashed_gain_text,
+            smashed_pulse,
+            panel.layout.smashed_font,
+        ),
     ] {
         if let Some(mut text) = world.get_mut::<UiText>(entity) {
-            text.font_size = Some(CONTAINER_HUD_STAT_FONT * pulse);
+            text.font_size = Some(base * pulse);
         }
     }
-    let (prompt_at, prompt_rotation) = prompt_pose(up, eye);
+    let (prompt_at, prompt_rotation) = pose(up, eye, -panel.layout.prompt_height);
     if let Some(mut transform) = world.get_mut::<Transform>(panel.prompt_root) {
         transform.translation = prompt_at;
         transform.rotation = prompt_rotation;
@@ -302,26 +240,18 @@ pub(super) fn place(
 pub(super) fn anchor(world: &World) -> Option<Vec3> {
     let rotation = world.get_resource::<CubePose>()?.rotation;
     let eye = camera_in_container(world)?;
-    let (hud_at, hud_rotation) = hud_pose(up_in_container(rotation), eye);
-    Some(hud_at - hud_rotation * Vec3::Y * (CONTAINER_HUD_METERS.y * 0.5))
+    let height = world.get_resource::<ContainerScore>()?.layout.hud_height;
+    let (hud_at, hud_rotation) = pose(up_in_container(rotation), eye, height);
+    Some(hud_at - hud_rotation * Vec3::Y * (height * 0.5))
 }
 
-fn hud_center(up: Vec3) -> Vec3 {
-    up * (CONTAINER_PANEL_RADIUS + CONTAINER_HUD_METERS.y * 0.5)
+// Signed panel height selects above or below while keeping text upright.
+fn center(up: Vec3, height: f32) -> Vec3 {
+    up * (CONTAINER_PANEL_RADIUS.copysign(height) + height * 0.5)
 }
 
-fn prompt_center(up: Vec3) -> Vec3 {
-    -up * (CONTAINER_PANEL_RADIUS + CONTAINER_PROMPT_METERS.y * 0.5)
-}
-
-fn hud_pose(up: Vec3, eye: Vec3) -> (Vec3, draclyn::Quat) {
-    let center = hud_center(up);
-    let normal = (eye - center).normalize_or(Vec3::Z);
-    (center, face_rotation(up, normal))
-}
-
-fn prompt_pose(up: Vec3, eye: Vec3) -> (Vec3, draclyn::Quat) {
-    let center = prompt_center(up);
+fn pose(up: Vec3, eye: Vec3, height: f32) -> (Vec3, draclyn::Quat) {
+    let center = center(up, height);
     let normal = (eye - center).normalize_or(Vec3::Z);
     (center, face_rotation(up, normal))
 }
@@ -338,4 +268,71 @@ fn camera_in_container(world: &World) -> Option<Vec3> {
         .map(|camera| camera.translation)
         .or_else(|| world.get_resource::<Aim>().map(|aim| aim.head))?;
     Some(pose.to_local(camera))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use draclyn::prefab::Value;
+
+    #[test]
+    fn returning_from_tutorial_and_pulsing_restore_the_edited_hud() {
+        let mut world = World::new();
+        world.insert_resource(CubePose::default());
+        world.insert_resource(Aim::default());
+        let parent = world.spawn(Transform::default()).id();
+        let mut doc = layouts::run::prefab().clone();
+        let pair = |x, y| Value::Array(vec![Value::Float(x), Value::Float(y)]);
+        for (id, kind, key, value) in [
+            ("root", "ui_presenter", "meters", pair(1.4, 0.30)),
+            ("readout", "ui_node", "position", pair(-980., 24.)),
+            ("background", "ui_node", "size", pair(1910., 312.)),
+            ("score_gain", "ui_label", "font_size", Value::Float(41.0)),
+        ] {
+            let row = doc.entities.iter_mut().find(|e| e.id == id).unwrap();
+            row.components
+                .iter_mut()
+                .find(|c| c.kind == kind)
+                .unwrap()
+                .data
+                .insert(key.into(), value);
+        }
+        let panel = bind(&mut world, parent, &doc, layouts::controls::prefab()).unwrap();
+        world.insert_resource(panel);
+        let row = widget_owner(&world, panel.readout);
+        set_tutorial_mode(&mut world, panel, true);
+        assert_eq!(*world.get::<UiNode>(row).unwrap(), UiNode::full_rect());
+        set_tutorial_mode(&mut world, panel, false);
+        assert_eq!(world.get::<UiNode>(row).unwrap().offset_min.y, 24.);
+        for pulse in [CONTAINER_STAT_PULSE_PEAK, 1.0] {
+            place(&mut world, panel, pulse, 1.);
+            assert_eq!(
+                world
+                    .get::<UiText>(panel.score_gain_text)
+                    .unwrap()
+                    .font_size,
+                Some(41. * pulse)
+            );
+        }
+        let bg = world.get::<UiNode>(panel.hud_panel).unwrap();
+        assert_eq!(bg.offset_max - bg.offset_min, Vec2::new(1910., 312.));
+        let hud = world.get::<Transform>(panel.hud_root).unwrap();
+        assert!((hud.translation.length() - CONTAINER_PANEL_RADIUS - 0.15).abs() < 1e-5);
+        assert!((hud.translation.distance(anchor(&world).unwrap()) - 0.15).abs() < 1e-5);
+    }
+
+    #[test]
+    fn failing_to_bind_the_run_panel_also_cleans_up_the_prompt() {
+        let mut world = World::new();
+        let parent = world.spawn(Transform::default()).id();
+        let mut doc = layouts::run::prefab().clone();
+        doc.entities.retain(|e| e.id != "smashed");
+        // Keep another live HUD and the engine's shared UI resources in the baseline.
+        let existing = spawn(&mut world, parent).unwrap();
+        let before = world.entities().count_spawned();
+        assert!(bind(&mut world, parent, &doc, layouts::controls::prefab()).is_none());
+        assert_eq!(world.entities().count_spawned(), before);
+        assert!(world.get::<UiText>(existing.controls).is_some());
+        assert!(world.get::<UiText>(existing.smashed_text).is_some());
+    }
 }

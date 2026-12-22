@@ -22,7 +22,7 @@ use draclyn::{
     XrRuntime, XrSessionState, XrTracker,
 };
 
-use crate::game::tuning::BARREL_Z;
+const BARREL_Z: f32 = 0.13;
 
 fn menu_app() -> App {
     let mut app = App::new_frame_loop();
@@ -56,6 +56,10 @@ fn menu_app() -> App {
             Transform {
                 translation: Vec3::Z * BARREL_Z,
                 ..Default::default()
+            },
+            crate::game::components::GunBarrel {
+                rest: Vec3::Z * BARREL_Z,
+                tip_z: -BARREL_Z,
             },
             ChildOf(gun),
         ))
@@ -313,8 +317,7 @@ fn aim_at(app: &mut App, item: Item) {
     let refs = app.world.resource::<RigRefs>().clone();
     let gun = *app.world.get::<Transform>(refs.gun).expect("the gun");
     let barrel = *app.world.get::<Transform>(refs.barrel).expect("the barrel");
-    let tip =
-        barrel.translation + barrel.rotation * Vec3::NEG_Z * crate::game::tuning::BARREL_LEN * 0.5;
+    let tip = barrel.translation + barrel.rotation * Vec3::NEG_Z * BARREL_Z;
     let mut rotation = gun.rotation;
     let mut direction = Vec3::NEG_Z;
     for _ in 0..3 {
@@ -1530,7 +1533,7 @@ fn a_miss_waits_half_a_second_then_flies_back_to_the_muzzle() {
 fn the_menu_gun_shows_a_one_ball_magazine_until_its_ball_comes_home() {
     let mut app = menu_app();
     let gun = app.world.resource::<RigRefs>().gun;
-    let counter = crate::game::magazine::spawn(&mut app.world, gun);
+    let counter = crate::game::magazine::spawn(&mut app.world, gun).unwrap();
     let root = counter.root;
     app.world.insert_resource(counter);
 

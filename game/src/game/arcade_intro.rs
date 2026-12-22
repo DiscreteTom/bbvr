@@ -5,19 +5,12 @@
 //! built and saved, but its clock and input remain stopped in `Briefing`.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{Color, PanelBuilder, UiNode, UiPresenter, Vec2};
+use draclyn::{UiPresenter, UiTarget};
 
 use crate::game::components::PanelRoot;
 use crate::game::flow::{self, Run};
 use crate::game::i18n::Key;
-use crate::game::{panel, tuning};
-
-const CANVAS: Vec2 = Vec2::new(1200.0, 180.0);
-const HUD_METERS: Vec2 = Vec2::new(0.84, 0.126);
-const HUD_PANEL: Vec2 = Vec2::new(1200.0, 180.0);
-const HUD_TEXT: Vec2 = Vec2::new(1120.0, 160.0);
-const HUD_DISTANCE: f32 = 1.2;
-const TEXT_FONT: f32 = 44.0;
+use crate::game::{hud, tuning};
 
 /// The HUD currently on screen and how long it has been fully visible.
 #[derive(Resource, Default)]
@@ -52,29 +45,31 @@ pub(crate) fn open(world: &mut World) {
 /// the two kinds of briefing cannot drift into different sizes or focus
 /// distances.
 pub(crate) fn message_hud(world: &mut World, key: Key) -> Entity {
-    let root = world
-        .spawn((
-            UiPresenter::hud(CANVAS, HUD_METERS)
-                .hud_distance(HUD_DISTANCE)
-                .hud_offset(Vec2::new(0.0, tuning::MESSAGE_HUD_HEIGHT_OFFSET)),
-            PanelRoot,
-        ))
-        .id();
-    PanelBuilder::new()
-        .fill(Color::rgba(0.035, 0.05, 0.075, 0.96))
-        .corner_radius(18.0)
-        .border(Color::rgba(0.32, 0.62, 0.92, 1.0))
-        .border_width(2.0)
-        .spawn(world, UiNode::centered(HUD_PANEL), Some(root));
-    panel::translated_label(
-        world,
-        root,
-        key,
-        UiNode::centered(HUD_TEXT),
-        TEXT_FONT,
-        Color::rgb(0.92, 0.97, 1.0),
-    );
-    root
+    hud::load(world, crate::assets::prefabs::hud::message::prefab(), |p| {
+        // A world panel can be framed and zoomed in the editor. Interpret its
+        // authored centre in head space when attaching it to the XR camera.
+        let center = p.pose().translation;
+        let mut presenter = p
+            .world
+            .get_mut::<UiPresenter>(p.root)
+            .ok_or("missing presenter")?;
+        let UiTarget::Panel { logical, plane } = presenter.target else {
+            return Err("expected a panel preview".into());
+        };
+        if center.z >= 0.0 {
+            return Err("place the message in front of the camera (negative Z)".into());
+        }
+        *presenter = UiPresenter::hud(logical, plane.size)
+            .hud_distance(-center.z)
+            .hud_offset(center.truncate());
+        p.translate("message", key)?;
+        p.world.entity_mut(p.root).insert(PanelRoot);
+        Ok(p.root)
+    })
+    .unwrap_or_else(|| {
+        // Keep the briefing timer running even if an edited message cannot load.
+        world.spawn(PanelRoot).id()
+    })
 }
 
 /// Hold the HUD after it is fully visible, then hand the frame to the run.
@@ -119,7 +114,7 @@ fn close(world: &mut World) {
 mod tests {
     use super::*;
     use draclyn::ecs::prelude::QueryState;
-    use draclyn::{Children, I18nKey, TextValign, UiPresenter, UiTarget, UiText};
+    use draclyn::{Children, I18nKey, TextValign, UiNode, UiPresenter, UiTarget, UiText, Vec2};
 
     #[test]
     fn the_objective_is_shown_before_the_arcade_run_starts() {
@@ -156,9 +151,9 @@ mod tests {
             matches!(
                 presenter.target,
                 UiTarget::Hud { logical, distance, offset, .. }
-                    if logical == CANVAS
-                        && distance == HUD_DISTANCE
-                        && offset == Vec2::new(0.0, tuning::MESSAGE_HUD_HEIGHT_OFFSET)
+                    if logical == Vec2::new(1200.,180.)
+                        && distance == 1.2
+                        && offset == Vec2::new(0.0, -0.18)
             ),
             "the objective is a compact head-following stereo HUD"
         );
@@ -180,10 +175,13 @@ mod tests {
             );
             let size = node.offset_max - node.offset_min;
             assert!(
-                size.x <= HUD_PANEL.x && size.y <= HUD_PANEL.y,
+                size.x <= 1200.0 && size.y <= 180.0,
                 "the objective uses the compact central HUD area: {size:?}"
             );
-            if let Some(text) = app.world.get::<UiText>(child) {
+            if let Some(text) = app
+                .world
+                .get::<UiText>(draclyn::prefab::widget_entity(&app.world, child))
+            {
                 text_count += 1;
                 assert_eq!(
                     text.valign,

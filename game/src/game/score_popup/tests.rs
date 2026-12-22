@@ -5,6 +5,9 @@ use crate::game::components::{Aim, Game};
 use crate::game::flow;
 use crate::sim::{Sim, State};
 
+const CONTAINER_HUD_CANVAS: Vec2 = Vec2::new(1960.0, 320.0);
+const CONTAINER_HUD_STAT_FONT: f32 = 50.0;
+
 fn popup_world() -> World {
     let mut world = World::new();
     let container = world.spawn(Transform::default()).id();
@@ -15,7 +18,7 @@ fn popup_world() -> World {
         head: Vec3::new(0.0, 1.6, 0.0),
         ..Aim::default()
     });
-    let panel = super::super::container_score::spawn(&mut world, container);
+    let panel = super::super::container_score::spawn(&mut world, container).unwrap();
     world.insert_resource(panel);
     world.insert_resource(ScorePopups::new());
     world
@@ -216,7 +219,7 @@ fn the_merged_panel_and_score_gain_pulse_when_a_plus_one_arrives() {
     );
     assert_eq!(
         world
-            .get::<ChildOf>(panel.score_gain_text)
+            .get::<ChildOf>(draclyn::prefab::widget_owner(&world, panel.score_gain_text))
             .map(|parent| parent.0),
         Some(panel.hud_root),
         "the gain label is a sibling of the fixed panel background"

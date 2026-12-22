@@ -15,8 +15,8 @@ use crate::game::i18n::{self, Key};
 use crate::game::tuning::{
     CONTAINER_HUD_PROGRESS_DANGER, CONTAINER_HUD_PROGRESS_DANGER_PERCENT,
     CONTAINER_HUD_PROGRESS_FILL, CONTAINER_HUD_PROGRESS_WARNING,
-    CONTAINER_HUD_PROGRESS_WARNING_PERCENT, CONTAINER_PANEL_TEXT_COLOR, CONTAINER_PROMPT_COLOR,
-    CONTAINER_STAT_PULSE_MIN_GAP_SECS, CONTAINER_STAT_PULSE_PEAK, CONTAINER_STAT_PULSE_SECS,
+    CONTAINER_HUD_PROGRESS_WARNING_PERCENT, CONTAINER_STAT_PULSE_MIN_GAP_SECS,
+    CONTAINER_STAT_PULSE_PEAK, CONTAINER_STAT_PULSE_SECS,
 };
 use crate::sim::options::Language;
 use crate::sim::tuning::CONTAINER_CAPACITY;
@@ -46,6 +46,7 @@ pub struct ContainerScore {
     pub progress_label: Entity,
     pub progress_text: Entity,
     pub prompt_visible: bool,
+    layout: layout::RestLayout,
     pending_score: u64,
     pending_smashed: u64,
     score_pulse: Option<f32>,
@@ -114,29 +115,8 @@ pub fn stats(sim: &Sim, shown_score: u64, shown_smashed: u64, language: Language
 
 /// Attach both panels to the container's draw subtree so they move and fade with the
 /// run.
-pub fn spawn(world: &mut World, container: Entity) -> ContainerScore {
-    let panels = layout::spawn(world, container);
-    ContainerScore {
-        container,
-        hud_root: panels.hud_root,
-        hud_panel: panels.hud_panel,
-        prompt_root: panels.prompt_root,
-        prompt_panel: panels.prompt_panel,
-        score_text: panels.score_text,
-        score_gain_text: panels.score_gain_text,
-        smashed_text: panels.smashed_text,
-        smashed_gain_text: panels.smashed_gain_text,
-        readout: panels.readout,
-        controls: panels.controls,
-        progress: panels.progress,
-        progress_label: panels.progress_label,
-        progress_text: panels.progress_text,
-        prompt_visible: true,
-        pending_score: 0,
-        pending_smashed: 0,
-        score_pulse: None,
-        smashed_pulse: None,
-    }
+pub fn spawn(world: &mut World, container: Entity) -> Option<ContainerScore> {
+    layout::spawn(world, container)
 }
 
 /// Show or hide the operation panel below the container without disturbing the
@@ -190,18 +170,12 @@ pub fn update(world: &mut World, dt: f32) {
         if text.content != readout_content {
             text.content = readout_content;
         }
-        if text.color != Some(CONTAINER_PANEL_TEXT_COLOR) {
-            text.color = Some(CONTAINER_PANEL_TEXT_COLOR);
-        }
     }
     layout::set_tutorial_mode(world, panel, tutorial_mode);
     let content = Key::Controls.tr(language).into_owned();
     if let Some(mut text) = world.get_mut::<UiText>(panel.controls) {
         if text.content != content {
             text.content = content;
-        }
-        if text.color != Some(CONTAINER_PROMPT_COLOR) {
-            text.color = Some(CONTAINER_PROMPT_COLOR);
         }
     }
     for (entity, content) in [

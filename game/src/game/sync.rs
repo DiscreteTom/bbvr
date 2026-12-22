@@ -406,36 +406,12 @@ fn sync_faces(world: &mut World) {
     // The container's collision follows the drawing: five faces bounce, and the one
     // the next shot opens is the one a ball can leave by.
     super::physics::set_window(world, &refs.cage, window);
-    for (index, face) in Face::ALL.into_iter().enumerate() {
-        let open = face == window;
-        let parts = &refs.cube.faces[index];
-        if let Some(mut glass) = world.get_mut::<Mesh3D>(parts.glass) {
-            glass.color = if open {
-                WINDOW_GLASS_COLOR
-            } else {
-                CAGE_GLASS_COLOR
-            };
-        }
-        let frame_colour = if open {
-            WINDOW_FRAME_COLOR
-        } else {
-            CUBE_FRAME_COLOR
-        };
-        for entity in &parts.frame {
-            if let Some(mut mesh) = world.get_mut::<Mesh3D>(*entity) {
-                mesh.color = frame_colour;
-                mesh.emissive = if open {
-                    scaled(WINDOW_FRAME_COLOR, 0.55)
-                } else {
-                    draclyn::Color::rgb(0.0, 0.0, 0.0)
-                };
-            }
-        }
-        for entity in &parts.ribs {
-            if let Some(mut transform) = world.get_mut::<Transform>(*entity) {
-                transform.scale = if open { Vec3::ZERO } else { Vec3::ONE };
-            }
-        }
+    let style = world
+        .get::<project_components::container::Cage>(refs.cube.root)
+        .map(|cage| cage.style)
+        .unwrap_or_default();
+    for (face, parts) in Face::ALL.into_iter().zip(&refs.cube.faces) {
+        style.paint(world, parts, face == window);
     }
 }
 
@@ -493,10 +469,7 @@ fn sync_gun(world: &mut World, dt: f32) {
     let mut recoil = world.resource_mut::<Recoil>();
     recoil.0 = (recoil.0 - dt * 1.6).max(0.0);
     let kick = recoil.0;
-    if let Some(mut transform) = world.get_mut::<Transform>(refs.barrel) {
-        // The kick pushes the barrel back along its own axis, toward the hand.
-        transform.translation.z = BARREL_Z + kick * 0.05;
-    }
+    super::spawn::place_barrel(world, refs.barrel, kick);
 }
 
 /// Draw the reflected line the shot would follow, in the gun's own space.
@@ -544,11 +517,6 @@ fn draw_aim_line(
             None => transform.scale = Vec3::ZERO,
         }
     }
-}
-
-/// A colour turned down or up.
-fn scaled(color: draclyn::Color, k: f32) -> draclyn::Color {
-    draclyn::Color::rgb(color.r * k, color.g * k, color.b * k)
 }
 
 /// Where each drawn segment of the aim line goes, in the gun's own space:

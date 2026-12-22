@@ -1,6 +1,6 @@
 # 10 Tuning Values
 
-Every tunable number in these documents, in one place. Change the value here and in the document that explains it. Gameplay values live in `game/src/sim/tuning.rs`. Physics and presentation values live in `game/src/game/physics.rs` and `game/src/game/tuning.rs`. The room and menu layouts live in `assets/prefabs/`, with component defaults in `components/src/`.
+Every tunable number in these documents, in one place. Change the value here and in the document that explains it. Gameplay values live in `game/src/sim/tuning.rs`. Physics and presentation values live in `game/src/game/physics.rs` and `game/src/game/tuning.rs`. The room, menus, HUD, gun models and container shell live in `assets/prefabs/`, with component defaults in `components/src/`.
 
 ## XR rendering
 
@@ -300,6 +300,15 @@ Every block is the same material: what a block is, is its hit points.
 | Ownership | The shell, stars, floor and motes are all children of the XR origin; the motes use local-coordinate simulation, so play-space transforms keep the room fixed relative to the player |
 | Lifecycle | Persistent across title, briefing, play, pause, failure and summary, and outside every fade. The whole subtree is hidden in AR passthrough |
 
+## Gun models
+
+The hand, gallery and shot marker share the models in `assets/prefabs/guns/`.
+Both use a 4.5 × 4.5 × 26 cm barrel centred 13 cm behind the muzzle.
+The grip measures 5.5 × 13 × 9 cm, centred 8 cm below and 30 cm behind
+the muzzle. Its front overlaps the barrel by 5 mm. The Draclyn model adds
+two 1.2 × 1.2 × 22.88 cm rails at x = ±3.2 cm and y = 1.8 cm.
+Recoil moves the barrel and its children up to 5 cm back from their authored pose.
+
 ## The ammunition text on the gun
 
 | Constant | Value |
@@ -324,6 +333,10 @@ Every block is the same material: what a block is, is its hit points.
 
 ## The cube as an object
 
+`assets/prefabs/container.prefab.toml` supplies the frame, ribs, glass and
+window styling. The editor preview selects one of the six faces. In play,
+the shot selects the open face for both rendering and collision.
+
 | Constant | Value |
 | --- | --- |
 | Where it sits | 1.35 m in front of the player's eye and 23 cm below it, in the head's own frame: 1.37 m above the floor for a player standing at the play space's origin |
@@ -338,11 +351,16 @@ Every block is the same material: what a block is, is its hit points.
 | Opening the app | The game's own recentre, and the one placement it makes for the player: the first frame the session reports a tracked head higher than **0.3 m** — the height a runtime can report a valid pose at while 6DoF tracking settles, and the height below which the engine's own camera refuses to follow the head — the container and the menu come to the player, exactly where a long press of the system button would leave them. Once: after that the container is the player's to move |
 | Face bars | 12 mm square |
 | Face ribs | 2 each way on a closed face; the window's stand aside |
-| Glass alpha | 0.30 on a closed face, 0.08 on the window |
+| Glass alpha | 0.24 on a closed face, 0.08 on the window |
 | Glass surface | The authored tint times vertex colour, modulated by a scan of `0.88 + 0.12 sin(world_y * 18 + uv_x * 6)`; alpha is unchanged. This is BBVR's build-time-compiled custom surface shader |
 | Window frame | Bright cyan, lit; closed faces dark steel |
 
 ## The container panels
+
+`assets/prefabs/hud/run.prefab.toml` and `controls.prefab.toml` define the
+two layouts. `message.prefab.toml` sets the camera-relative position of
+briefings, tutorial instructions and notices. `magazine.prefab.toml` sets
+the muzzle-relative position and angle of the ammunition counter.
 
 | Constant | Value |
 | --- | --- |

@@ -11,9 +11,7 @@
 //! the reason, worn in the refused red at the same muzzle position.
 
 use draclyn::ecs::prelude::{ChildOf, Entity, Resource, World};
-use draclyn::{
-    I18nKey, LabelBuilder, Quat, RenderGroup, TextAlign, Transform, UiNode, UiPresenter, UiText,
-};
+use draclyn::{Color, I18nKey, Transform, UiText};
 
 use crate::game::components::Game;
 use crate::game::i18n::{self, Key};
@@ -26,6 +24,9 @@ pub struct Magazine {
     pub(crate) root: Entity,
     gun: Entity,
     label: Entity,
+    mount: Transform,
+    color: Color,
+    font_size: f32,
     /// `+1` balls whose pickup reached the gun during the live round.
     landed_bonus: u32,
     /// `+1` balls already folded into the magazine at round end whose pickup
@@ -44,28 +45,34 @@ struct Notice {
 }
 
 /// Spawn the readout on the gun.
-pub fn spawn(world: &mut World, gun: Entity) -> Magazine {
-    let root = world
-        .spawn((
-            UiPresenter::panel(MAGAZINE_TEXT_CANVAS, MAGAZINE_TEXT_METERS)
-                .render_group(RenderGroup::overlay(MAGAZINE_TEXT_RENDER_ORDER)),
-            Transform::default(),
-        ))
-        .id();
-    let label = LabelBuilder::new("")
-        .font_size(MAGAZINE_TEXT_FONT)
-        .colored(MAGAZINE_TEXT_COLOR)
-        .aligned(TextAlign::Center)
-        .spawn(world, UiNode::full_rect(), Some(root));
-    Magazine {
-        root,
-        gun,
-        label,
-        landed_bonus: 0,
-        deferred_bonus: 0,
-        drawn: None,
-        notice: None,
-    }
+pub fn spawn(world: &mut World, gun: Entity) -> Option<Magazine> {
+    super::hud::load(
+        world,
+        crate::assets::prefabs::hud::magazine::prefab(),
+        |p| {
+            p.overlay(MAGAZINE_TEXT_RENDER_ORDER)?;
+            let label = p.label("ammo")?;
+            let mut text = p
+                .world
+                .get_mut::<UiText>(label)
+                .ok_or("missing ammunition label")?;
+            text.content.clear();
+            let color = text.color.ok_or("missing ammunition colour")?;
+            let font_size = text.font_size.ok_or("missing ammunition font")?;
+            Ok(Magazine {
+                root: p.root,
+                gun,
+                label,
+                mount: p.pose(),
+                color,
+                font_size,
+                landed_bonus: 0,
+                deferred_bonus: 0,
+                drawn: None,
+                notice: None,
+            })
+        },
+    )
 }
 
 impl Magazine {
@@ -78,9 +85,18 @@ impl Magazine {
 
 /// Write the current pair or refusal notice, and keep the panel with the gun.
 pub fn update(world: &mut World, dt: f32) {
-    let Some((root, gun, label, drawn)) = world
-        .get_resource::<Magazine>()
-        .map(|magazine| (magazine.root, magazine.gun, magazine.label, magazine.drawn))
+    let Some((root, gun, label, drawn, mount, base_color, base_size)) =
+        world.get_resource::<Magazine>().map(|magazine| {
+            (
+                magazine.root,
+                magazine.gun,
+                magazine.label,
+                magazine.drawn,
+                magazine.mount,
+                magazine.color,
+                magazine.font_size,
+            )
+        })
     else {
         return;
     };
@@ -111,11 +127,7 @@ pub fn update(world: &mut World, dt: f32) {
             MAGAZINE_NOTICE_FONT,
         )
     } else {
-        (
-            format!("{remaining}/{total}"),
-            MAGAZINE_TEXT_COLOR,
-            MAGAZINE_TEXT_FONT,
-        )
+        (format!("{remaining}/{total}"), base_color, base_size)
     };
     if let Some(mut text) = world.get_mut::<UiText>(label) {
         if text.content != content {
@@ -131,12 +143,11 @@ pub fn update(world: &mut World, dt: f32) {
 
     // The readout rides the gun's real barrel.
     let gun_pose = world_pose(world, gun).unwrap_or_default();
-    let local_rotation = Quat::from_rotation_x(MAGAZINE_TEXT_TILT);
     if let Some(mut transform) = world.get_mut::<Transform>(root) {
         transform.translation =
-            gun_pose.translation + gun_pose.rotation * (gun_pose.scale * MAGAZINE_TEXT_OFFSET);
-        transform.rotation = gun_pose.rotation * local_rotation;
-        transform.scale = gun_pose.scale;
+            gun_pose.translation + gun_pose.rotation * (gun_pose.scale * mount.translation);
+        transform.rotation = gun_pose.rotation * mount.rotation;
+        transform.scale = gun_pose.scale * mount.scale;
     }
 }
 
@@ -231,12 +242,12 @@ mod tests {
     use super::*;
     use crate::sim::options::Language;
     use crate::sim::Sim;
-    use draclyn::{RenderGroupDepth, Vec3};
+    use draclyn::{Quat, RenderGroup, RenderGroupDepth, UiPresenter, Vec3};
 
     fn world_with_counter() -> (World, Entity, Entity) {
         let mut world = World::new();
         let gun = world.spawn(Transform::default()).id();
-        let magazine = spawn(&mut world, gun);
+        let magazine = spawn(&mut world, gun).unwrap();
         let root = magazine.root;
         world.insert_resource(magazine);
         world.insert_resource(Game(Sim::new(1)));
@@ -256,7 +267,7 @@ mod tests {
     fn the_counter_rides_the_gun() {
         let mut world = World::new();
         let gun = world.spawn(Transform::default()).id();
-        let magazine = spawn(&mut world, gun);
+        let magazine = spawn(&mut world, gun).unwrap();
         world.insert_resource(Game(Sim::new(1)));
         assert_eq!(magazine.gun, gun);
         assert!(world.get::<ChildOf>(magazine.root).is_none());
@@ -266,9 +277,9 @@ mod tests {
         let transform = *world
             .get::<Transform>(magazine.root)
             .expect("a placed panel");
-        assert!((transform.translation - MAGAZINE_TEXT_OFFSET).length() < 1e-5);
+        assert!((transform.translation - Vec3::new(0.0, 0.055, -0.005)).length() < 1e-5);
         let face = transform.rotation * Vec3::Z;
-        let want = Quat::from_rotation_x(MAGAZINE_TEXT_TILT) * Vec3::Z;
+        let want = Quat::from_rotation_x(-0.6) * Vec3::Z;
         assert!((face - want).length() < 1e-5, "it looks up the gun");
     }
 
@@ -337,8 +348,8 @@ mod tests {
         update(&mut world, MAGAZINE_NOTICE_SECS);
         assert_eq!(written(&world), "1/1");
         let restored = world.get::<UiText>(label).expect("the restored readout");
-        assert_eq!(restored.color, Some(MAGAZINE_TEXT_COLOR));
-        assert_eq!(restored.font_size, Some(MAGAZINE_TEXT_FONT));
+        assert_eq!(restored.color, Color::hex("#d9f7ff"));
+        assert_eq!(restored.font_size, Some(52.0));
     }
 
     #[test]

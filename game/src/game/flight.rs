@@ -351,7 +351,7 @@ mod tests {
     fn the_ammo_ui_adds_the_bonus_only_when_the_pickup_lands() {
         let mut world = aiming_world(12, Quat::IDENTITY);
         let gun = world.spawn(Transform::default()).id();
-        let magazine = crate::game::magazine::spawn(&mut world, gun);
+        let magazine = crate::game::magazine::spawn(&mut world, gun).unwrap();
         world.insert_resource(magazine);
         world.resource_mut::<Game>().0.bonus = 1;
         crate::game::magazine::update(&mut world, 0.0);
@@ -387,7 +387,7 @@ mod tests {
     fn a_pickup_still_flying_at_round_end_is_withheld_until_it_lands() {
         let mut world = aiming_world(13, Quat::IDENTITY);
         let gun = world.spawn(Transform::default()).id();
-        let magazine = crate::game::magazine::spawn(&mut world, gun);
+        let magazine = crate::game::magazine::spawn(&mut world, gun).unwrap();
         world.insert_resource(magazine);
         start(&mut world, (4, 4, 4));
 

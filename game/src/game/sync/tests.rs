@@ -219,12 +219,12 @@ fn world_with_faces() -> (World, Vec<(Entity, Entity, Entity)>) {
     let mut parts = Vec::new();
     for _ in 0..6 {
         let glass = world
-            .spawn((Mesh3D::quad(Vec2::ONE, CAGE_GLASS_COLOR).blended(),))
+            .spawn((Mesh3D::quad(Vec2::ONE, draclyn::Color::rgb(0., 0., 0.)).blended(),))
             .id();
         let rib = world.spawn((Transform::default(),)).id();
         let frame = world
             .spawn((
-                Mesh3D::cuboid(Vec3::ONE, CUBE_FRAME_COLOR),
+                Mesh3D::cuboid(Vec3::ONE, draclyn::Color::rgb(0.31, 0.67, 0.88)),
                 Transform::default(),
             ))
             .id();
@@ -273,14 +273,14 @@ fn the_window_is_the_face_that_reads_as_open() {
         let colour = world.get::<Mesh3D>(*glass).expect("glass").color;
         if open {
             assert!(
-                (colour.a - WINDOW_GLASS_ALPHA).abs() < 1e-4,
+                (colour.a - 0.08).abs() < 1e-4,
                 "the window's glass is the clear one: {colour:?}"
             );
             let scale = world.get::<Transform>(*rib).expect("rib").scale;
             assert_eq!(scale, Vec3::ZERO, "and its ribs stand aside");
         } else {
             assert!(
-                (colour.a - CAGE_GLASS_ALPHA).abs() < 1e-4,
+                (colour.a - 0.24).abs() < 1e-4,
                 "a closed face keeps its dark glass: {colour:?}"
             );
             let scale = world.get::<Transform>(*rib).expect("rib").scale;
@@ -346,7 +346,10 @@ fn shown(world: &World, entity: Entity) -> bool {
 fn a_flying_reward_steps_aside_with_the_container() {
     let mut world = crate::game::effects::test_support::world_with(1);
     let dummy = world
-        .spawn((Mesh3D::cube(0.1, CUBE_FRAME_COLOR), Transform::default()))
+        .spawn((
+            Mesh3D::cube(0.1, draclyn::Color::rgb(0.31, 0.67, 0.88)),
+            Transform::default(),
+        ))
         .id();
     world.insert_resource(RigRefs {
         origin: dummy,

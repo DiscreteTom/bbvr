@@ -1,0 +1,90 @@
+format = 1
+name = "Run HUD"
+
+[[entities]]
+id = "root"
+name = "Run HUD"
+components = [
+    { kind = "ui_presenter", target = "panel", logical = [1960.0, 320.0], meters = [1.4, 0.22857143] },
+]
+
+[[entities]]
+id = "background"
+name = "Backdrop"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [-980.0, -160.0], size = [1960.0, 320.0], anchor_min = [0.5, 0.5], anchor_max = [0.5, 0.5] },
+    { kind = "ui_panel", fill = "#060a11eb", border = "#6bb3f2e6", border_width = 2.0, radius = 18.0 },
+]
+
+[[entities]]
+id = "readout"
+name = "Mode, round and time"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [-980.0, 16.0], size = [1960.0, 94.0], anchor_min = [0.5, 0.0], anchor_max = [0.5, 0.0] },
+    { kind = "ui_label", text = "ARCADE MODE    ROUND 4    TIME 12:34", font_size = 60.0, color = "#f0faff", align = "center" },
+]
+
+[[entities]]
+id = "score"
+name = "Score"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [75.0, 116.0], size = [560.0, 72.0] },
+    { kind = "ui_label", text = "SCORE 1200", font_size = 50.0, color = "#f0faff", align = "right" },
+]
+
+[[entities]]
+id = "score_gain"
+name = "Score gain"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [647.0, 116.0], size = [296.0, 72.0] },
+    { kind = "ui_label", text = "+120", font_size = 50.0, color = "#f0faff", align = "left" },
+]
+
+[[entities]]
+id = "smashed"
+name = "Blocks smashed"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [1005.0, 116.0], size = [560.0, 72.0] },
+    { kind = "ui_label", text = "SMASHED 32", font_size = 50.0, color = "#f0faff", align = "right" },
+]
+
+[[entities]]
+id = "smashed_gain"
+name = "Blocks gained"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [1577.0, 116.0], size = [296.0, 72.0] },
+    { kind = "ui_label", text = "+12", font_size = 50.0, color = "#f0faff", align = "left" },
+]
+
+[[entities]]
+id = "fill_label"
+name = "Capacity label"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [84.0, 218.0], size = [600.0, 58.0] },
+    { kind = "ui_label", text = "CONTAINER FILLED", font_size = 45.0, color = "#9eb8db", align = "left" },
+]
+
+[[entities]]
+id = "fill"
+name = "Capacity meter"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [724.0, 218.0], size = [1152.0, 58.0] },
+    { kind = "ui_progress_bar", min = 0.0, max = 100.0, value = 42.0 },
+]
+
+[[entities]]
+id = "percentage"
+name = "Capacity percentage"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [724.0, 218.0], size = [1152.0, 58.0] },
+    { kind = "ui_label", text = "42%", font_size = 45.0, color = "#f0faff", align = "center" },
+]

@@ -237,9 +237,7 @@ fn place_gun_art(world: &mut World) {
     let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
         return;
     };
-    if let Some(mut transform) = world.get_mut::<Transform>(refs.barrel) {
-        transform.translation = Vec3::new(0.0, 0.0, BARREL_Z);
-    }
+    super::spawn::place_barrel(world, refs.barrel, 0.0);
 }
 
 /// Which face of the cube a shot from this muzzle would enter through, in the

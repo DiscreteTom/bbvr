@@ -48,7 +48,7 @@ fn world_with_completed_hit() -> World {
     world.insert_resource(Balls::default());
     world.insert_resource(Touches::default());
     world.insert_resource(score_popup::ScorePopups::new());
-    let panel = container_score::spawn(&mut world, container);
+    let panel = container_score::spawn(&mut world, container).unwrap();
     world.insert_resource(panel);
     world
 }
