@@ -1,0 +1,45 @@
+format = 1
+name = "Help"
+
+[[entities]]
+id = "root"
+name = "Help"
+components = [
+    { kind = "ui_presenter", target = "panel", logical = [1600.0, 900.0], meters = [1.6, 0.9] },
+]
+
+[[entities]]
+id = "background"
+name = "Backdrop"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [0.0, 0.0], size = [1600.0, 900.0] },
+    { kind = "ui_panel", fill = "#0d0f17f7", border = "#42526b", border_width = 2.0, radius = 24.0 },
+]
+
+[[entities]]
+id = "title"
+name = "title"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [0.0, 56.0], size = [1600.0, 80.0] },
+    { kind = "ui_label", text = "HELP", font_size = 64.0, color = "#ffffff", align = "center" },
+]
+
+[[entities]]
+id = "instructions"
+name = "instructions"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [0.0, 150.0], size = [1600.0, 640.0] },
+    { kind = "ui_label", text = "HEADSET\nGUN HAND TRIGGER      FIRE\nEMPTY HAND TRIGGER    TAKE THE GUN; NEXT PULL FIRES\nA / B / X / Y (TAP)   SWAP VR / AR ON EVERY SCREEN\nA / B / X / Y (HOLD)  RECALL THE VOLLEY\nMENU (LEFT)           OPEN / CLOSE THE MENU\nSYSTEM BUTTON (HOLD)  RECENTER THE PLAY SPACE\nSQUEEZE               MOVE THE CONTAINER\nTHUMBSTICK            TURN THE CONTAINER", font_size = 24.0, color = "#dbe6fa", align = "center" },
+]
+
+[[entities]]
+id = "back"
+name = "back"
+parent = "root"
+transform = { translation = [0.0, -0.27, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "BACK", color = [0.48, 0.56, 0.68], label_width = 0.42, font_size = 46.0 },
+]

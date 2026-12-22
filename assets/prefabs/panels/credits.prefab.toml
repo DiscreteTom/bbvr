@@ -1,0 +1,72 @@
+format = 1
+name = "Credits"
+
+[[entities]]
+id = "root"
+name = "Credits"
+components = [
+    { kind = "ui_presenter", target = "panel", logical = [1600.0, 900.0], meters = [1.6, 0.9] },
+]
+
+[[entities]]
+id = "background"
+name = "Backdrop"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [0.0, 0.0], size = [1600.0, 900.0] },
+    { kind = "ui_panel", fill = "#0d0f17f7", border = "#42526b", border_width = 2.0, radius = 24.0 },
+]
+
+[[entities]]
+id = "title"
+name = "title"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [0.0, 90.0], size = [1600.0, 88.0] },
+    { kind = "ui_label", text = "CREDITS", font_size = 64.0, color = "#ffffff", align = "center" },
+]
+
+[[entities]]
+id = "info"
+name = "info"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [80.0, 180.0], size = [680.0, 400.0] },
+    { kind = "ui_label", text = "DESIGN, CODE AND SOUND\nDISCRETETOM\n\nBGM SHANGHAI NIGHTS\nGENERATED WITH MINIMAX MUSIC-3.0 (AI)", font_size = 30.0, color = "#dbe6fa", align = "center" },
+]
+
+[[entities]]
+id = "separator"
+name = "Column divider"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [805.0, 170.0], size = [2.0, 440.0] },
+    { kind = "ui_panel", fill = "#42526bbf", border_width = 0.0, radius = 0.0 },
+]
+
+[[entities]]
+id = "engine_line"
+name = "engine line"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [850.0, 280.0], size = [500.0, 120.0] },
+    { kind = "ui_label", text = "BUILT ON THE DRACLYN ENGINE", font_size = 30.0, color = "#b8ebff", align = "center" },
+]
+
+[[entities]]
+id = "engine"
+name = "engine"
+parent = "root"
+transform = { translation = [0.66, 0.11, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "", color = [0.3, 0.82, 0.72], label_width = 0.126, font_size = 46.0 },
+]
+
+[[entities]]
+id = "back"
+name = "back"
+parent = "root"
+transform = { translation = [0.0, -0.31, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "BACK", color = [0.48, 0.56, 0.68], label_width = 0.42, font_size = 46.0 },
+]

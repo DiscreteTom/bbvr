@@ -1,0 +1,375 @@
+format = 1
+name = "Settings"
+
+[[entities]]
+id = "root"
+name = "Settings"
+components = [
+    { kind = "ui_presenter", target = "panel", logical = [1600.0, 1400.0], meters = [1.6, 1.4] },
+]
+
+[[entities]]
+id = "languages"
+name = "Language panel"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [40.0, 140.0], size = [730.0, 980.0] },
+    { kind = "ui_panel", fill = "#0d0f17f7", border = "#42526b", border_width = 2.0, radius = 24.0 },
+]
+
+[[entities]]
+id = "options"
+name = "Options panel"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [830.0, 140.0], size = [730.0, 980.0] },
+    { kind = "ui_panel", fill = "#0d0f17f7", border = "#42526b", border_width = 2.0, radius = 24.0 },
+]
+
+[[entities]]
+id = "title"
+name = "title"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [0.0, 40.0], size = [1600.0, 60.0] },
+    { kind = "ui_label", text = "SETTINGS", font_size = 52.0, color = "#ffffff", align = "center" },
+]
+
+[[entities]]
+id = "language"
+name = "language"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [70.0, 170.0], size = [670.0, 52.0] },
+    { kind = "ui_label", text = "LANGUAGE", font_size = 40.0, color = "#ffffff", align = "center" },
+]
+
+[[entities]]
+id = "language_en"
+name = "language en"
+parent = "root"
+transform = { translation = [-0.614, 0.36, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "ENGLISH", color = [0.95, 0.62, 0.22], label_width = 0.42, font_size = 46.0 },
+]
+
+[[entities]]
+id = "language_zh"
+name = "language zh"
+parent = "root"
+transform = { translation = [-0.395, 0.36, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "中文", color = [0.95, 0.62, 0.22], label_width = 0.42, font_size = 46.0 },
+]
+
+[[entities]]
+id = "language_ru"
+name = "language ru"
+parent = "root"
+transform = { translation = [-0.176, 0.36, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "РУССКИЙ", color = [0.95, 0.62, 0.22], label_width = 0.42, font_size = 46.0 },
+]
+
+[[entities]]
+id = "language_es"
+name = "language es"
+parent = "root"
+transform = { translation = [-0.614, 0.15, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "ESPAÑOL", color = [0.95, 0.62, 0.22], label_width = 0.42, font_size = 46.0 },
+]
+
+[[entities]]
+id = "language_pt"
+name = "language pt"
+parent = "root"
+transform = { translation = [-0.395, 0.15, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "PORTUGUÊS", color = [0.95, 0.62, 0.22], label_width = 0.42, font_size = 46.0 },
+]
+
+[[entities]]
+id = "language_ja"
+name = "language ja"
+parent = "root"
+transform = { translation = [-0.176, 0.15, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "日本語", color = [0.95, 0.62, 0.22], label_width = 0.42, font_size = 46.0 },
+]
+
+[[entities]]
+id = "language_ko"
+name = "language ko"
+parent = "root"
+transform = { translation = [-0.614, -0.06, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "한국어", color = [0.95, 0.62, 0.22], label_width = 0.42, font_size = 46.0 },
+]
+
+[[entities]]
+id = "language_de"
+name = "language de"
+parent = "root"
+transform = { translation = [-0.395, -0.06, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "DEUTSCH", color = [0.95, 0.62, 0.22], label_width = 0.42, font_size = 46.0 },
+]
+
+[[entities]]
+id = "language_it"
+name = "language it"
+parent = "root"
+transform = { translation = [-0.176, -0.06, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "ITALIANO", color = [0.95, 0.62, 0.22], label_width = 0.42, font_size = 46.0 },
+]
+
+[[entities]]
+id = "render_scale"
+name = "render scale"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [860.0, 180.0], size = [670.0, 44.0] },
+    { kind = "ui_label", text = "RENDER SCALE", font_size = 28.0, color = "#dbe6fa", align = "center" },
+]
+
+[[entities]]
+id = "scale_100"
+name = "scale 100"
+parent = "root"
+transform = { translation = [0.176, 0.4, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "100%", color = [0.95, 0.62, 0.22], label_width = 0.126, font_size = 46.0 },
+]
+
+[[entities]]
+id = "scale_110"
+name = "scale 110"
+parent = "root"
+transform = { translation = [0.395, 0.4, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "110%", color = [0.95, 0.62, 0.22], label_width = 0.126, font_size = 46.0 },
+]
+
+[[entities]]
+id = "scale_120"
+name = "scale 120"
+parent = "root"
+transform = { translation = [0.614, 0.4, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "120%", color = [0.95, 0.62, 0.22], label_width = 0.126, font_size = 46.0 },
+]
+
+[[entities]]
+id = "scale_130"
+name = "scale 130"
+parent = "root"
+transform = { translation = [0.176, 0.22, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "130%", color = [0.95, 0.62, 0.22], label_width = 0.126, font_size = 46.0 },
+]
+
+[[entities]]
+id = "scale_140"
+name = "scale 140"
+parent = "root"
+transform = { translation = [0.395, 0.22, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "140%", color = [0.95, 0.62, 0.22], label_width = 0.126, font_size = 46.0 },
+]
+
+[[entities]]
+id = "scale_150"
+name = "scale 150"
+parent = "root"
+transform = { translation = [0.614, 0.22, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "150%", color = [0.95, 0.62, 0.22], label_width = 0.126, font_size = 46.0 },
+]
+
+[[entities]]
+id = "vibration"
+name = "vibration"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [860.0, 560.0], size = [670.0, 44.0] },
+    { kind = "ui_label", text = "VIBRATION", font_size = 28.0, color = "#dbe6fa", align = "center" },
+]
+
+[[entities]]
+id = "vibration_down"
+name = "vibration down"
+parent = "root"
+transform = { translation = [0.09, 0.08, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "", color = [0.95, 0.46, 0.2], label_width = 0.126, font_size = 46.0 },
+]
+
+[[entities]]
+id = "vibration_minus"
+name = "vibration minus"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [980.0, 600.0], size = [40.0, 40.0] },
+    { kind = "ui_label", text = "-", font_size = 36.0, color = "#f27533", align = "center" },
+]
+
+[[entities]]
+id = "vibration_bar"
+name = "vibration level"
+parent = "root"
+components = [
+    { kind = "bbvr::LevelBar", position = [1040.0, 606.0], size = [300.0, 28.0], preview = 0.6 },
+]
+
+[[entities]]
+id = "vibration_plus"
+name = "vibration plus"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [1350.0, 600.0], size = [40.0, 40.0] },
+    { kind = "ui_label", text = "+", font_size = 36.0, color = "#40d97a", align = "center" },
+]
+
+[[entities]]
+id = "vibration_up"
+name = "vibration up"
+parent = "root"
+transform = { translation = [0.66, 0.08, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "", color = [0.25, 0.85, 0.48], label_width = 0.126, font_size = 46.0 },
+]
+
+[[entities]]
+id = "music"
+name = "music"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [860.0, 750.0], size = [670.0, 44.0] },
+    { kind = "ui_label", text = "MUSIC VOLUME", font_size = 28.0, color = "#dbe6fa", align = "center" },
+]
+
+[[entities]]
+id = "music_down"
+name = "music down"
+parent = "root"
+transform = { translation = [0.09, -0.11, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "", color = [0.95, 0.46, 0.2], label_width = 0.126, font_size = 46.0 },
+]
+
+[[entities]]
+id = "music_minus"
+name = "music minus"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [980.0, 790.0], size = [40.0, 40.0] },
+    { kind = "ui_label", text = "-", font_size = 36.0, color = "#f27533", align = "center" },
+]
+
+[[entities]]
+id = "music_bar"
+name = "music level"
+parent = "root"
+components = [
+    { kind = "bbvr::LevelBar", position = [1040.0, 796.0], size = [300.0, 28.0], preview = 0.6 },
+]
+
+[[entities]]
+id = "music_plus"
+name = "music plus"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [1350.0, 790.0], size = [40.0, 40.0] },
+    { kind = "ui_label", text = "+", font_size = 36.0, color = "#40d97a", align = "center" },
+]
+
+[[entities]]
+id = "music_up"
+name = "music up"
+parent = "root"
+transform = { translation = [0.66, -0.11, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "", color = [0.25, 0.85, 0.48], label_width = 0.126, font_size = 46.0 },
+]
+
+[[entities]]
+id = "effects"
+name = "effects"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [860.0, 940.0], size = [670.0, 44.0] },
+    { kind = "ui_label", text = "SFX VOLUME", font_size = 28.0, color = "#dbe6fa", align = "center" },
+]
+
+[[entities]]
+id = "effects_down"
+name = "effects down"
+parent = "root"
+transform = { translation = [0.09, -0.3, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "", color = [0.95, 0.46, 0.2], label_width = 0.126, font_size = 46.0 },
+]
+
+[[entities]]
+id = "effects_minus"
+name = "effects minus"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [980.0, 980.0], size = [40.0, 40.0] },
+    { kind = "ui_label", text = "-", font_size = 36.0, color = "#f27533", align = "center" },
+]
+
+[[entities]]
+id = "effects_bar"
+name = "effects level"
+parent = "root"
+components = [
+    { kind = "bbvr::LevelBar", position = [1040.0, 986.0], size = [300.0, 28.0], preview = 0.6 },
+]
+
+[[entities]]
+id = "effects_plus"
+name = "effects plus"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [1350.0, 980.0], size = [40.0, 40.0] },
+    { kind = "ui_label", text = "+", font_size = 36.0, color = "#40d97a", align = "center" },
+]
+
+[[entities]]
+id = "effects_up"
+name = "effects up"
+parent = "root"
+transform = { translation = [0.66, -0.3, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "", color = [0.25, 0.85, 0.48], label_width = 0.126, font_size = 46.0 },
+]
+
+[[entities]]
+id = "clear"
+name = "clear"
+parent = "root"
+transform = { translation = [-0.37, -0.51, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "CLEAR SAVE", color = [0.95, 0.28, 0.28], label_width = 0.21, font_size = 40.0 },
+]
+
+[[entities]]
+id = "reset"
+name = "reset"
+parent = "root"
+transform = { translation = [0.0, -0.51, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "RESET SETTINGS", color = [0.95, 0.46, 0.2], label_width = 0.21, font_size = 40.0 },
+]
+
+[[entities]]
+id = "back"
+name = "back"
+parent = "root"
+transform = { translation = [0.37, -0.51, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "BACK", color = [0.48, 0.56, 0.68], label_width = 0.21, font_size = 40.0 },
+]

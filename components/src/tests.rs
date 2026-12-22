@@ -1,4 +1,4 @@
-use super::{menu::*, prefab_registry, room::*};
+use super::{menu::*, panels::*, prefab_registry, room::*};
 use draclyn::ecs::prelude::{Entity, World};
 use draclyn::prefab::{Prefab, PrefabAssets, PrefabComponent, Value};
 use draclyn::{Color, Mesh3D, RenderEnvironment, Transform, UiText, Vec3};
@@ -14,6 +14,10 @@ fn scene_components_can_round_trip_their_defaults() {
         "camera",
         "mesh3d",
         "light3d",
+        PanelButton::TYPE_KEY,
+        ScoreRows::TYPE_KEY,
+        LevelBar::TYPE_KEY,
+        Shelf::TYPE_KEY,
         Title::TYPE_KEY,
         MenuButton::TYPE_KEY,
         Caption::TYPE_KEY,
@@ -30,7 +34,20 @@ fn scene_components_can_round_trip_their_defaults() {
 #[test]
 fn saving_each_scene_keeps_only_the_authored_objects() {
     let registry = prefab_registry();
-    for source in [MAIN, MODE, ROOM] {
+    for source in [
+        MAIN,
+        MODE,
+        ROOM,
+        include_str!("../../assets/prefabs/panels/pause.prefab.toml"),
+        include_str!("../../assets/prefabs/panels/credits.prefab.toml"),
+        include_str!("../../assets/prefabs/panels/help.prefab.toml"),
+        include_str!("../../assets/prefabs/panels/gallery.prefab.toml"),
+        include_str!("../../assets/prefabs/panels/leaderboard.prefab.toml"),
+        include_str!("../../assets/prefabs/panels/settings.prefab.toml"),
+        include_str!("../../assets/prefabs/panels/settings_frame.prefab.toml"),
+        include_str!("../../assets/prefabs/panels/summary.prefab.toml"),
+        include_str!("../../assets/prefabs/panels/summary_steam.prefab.toml"),
+    ] {
         let mut world = World::new();
         let prefab = Prefab::from_toml(source).unwrap();
         prefab.instantiate(&mut world, &registry).unwrap();
@@ -39,7 +56,14 @@ fn saving_each_scene_keeps_only_the_authored_objects() {
         for (before, after) in prefab.entities.iter().zip(&saved.entities) {
             assert_eq!(before.id, after.id);
             assert_eq!(before.parent, after.parent);
-            assert_eq!(before.transform, after.transform);
+            assert_eq!(before.transform.translation, after.transform.translation);
+            assert_eq!(before.transform.scale, after.transform.scale);
+            assert!(before
+                .transform
+                .rotation
+                .iter()
+                .zip(after.transform.rotation)
+                .all(|(a, b)| (a - b).abs() < 1e-6));
             assert_eq!(before.components.len(), after.components.len());
             for (a, b) in before.components.iter().zip(&after.components) {
                 assert_eq!(a.kind, b.kind);
@@ -146,7 +170,23 @@ fn room_edits_control_the_preview_lighting_and_star_mesh() {
 
 #[test]
 fn malformed_fields_fail_before_constructing_unbounded_geometry_or_ui() {
+    let settings = include_str!("../../assets/prefabs/panels/settings.prefab.toml");
+    let scores = include_str!("../../assets/prefabs/panels/leaderboard.prefab.toml");
     for (source, kind, field, bad) in [
+        (settings, LevelBar::TYPE_KEY, "preview", Value::Float(1.5)),
+        (
+            settings,
+            PanelButton::TYPE_KEY,
+            "label_width",
+            Value::Float(-1.0),
+        ),
+        (
+            scores,
+            ScoreRows::TYPE_KEY,
+            "empty_font_size",
+            Value::Float(0.0),
+        ),
+        (scores, ScoreRows::TYPE_KEY, "step", Value::Float(-2.0)),
         (ROOM, CircuitFloor::TYPE_KEY, "tiles", Value::Integer(0)),
         (ROOM, StarField::TYPE_KEY, "count", Value::Integer(1000000)),
         (ROOM, Motes::TYPE_KEY, "count", Value::Integer(99999)),

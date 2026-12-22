@@ -181,11 +181,6 @@ fn the_panel_offers_every_setting_the_design_lists() {
 #[test]
 fn the_settings_use_two_panels_with_actions_below_them() {
     let mut app = settings_app();
-    assert_eq!(
-        PANEL_TOP - (TITLE_TOP + TITLE_HEIGHT),
-        40.0,
-        "the two panels keep a 4 cm gap below the page title"
-    );
     open(&mut app.world);
     let (left, right) = app
         .world
@@ -194,6 +189,18 @@ fn the_settings_use_two_panels_with_actions_below_them() {
         .expect("two panels");
     let left = *app.world.get::<UiNode>(left).expect("the language panel");
     let right = *app.world.get::<UiNode>(right).expect("the options panel");
+    let title = app
+        .world
+        .query::<(&draclyn::prefab::PrefabId, &UiNode)>()
+        .iter(&app.world)
+        .find(|(id, _)| id.0 == "title")
+        .expect("the settings title")
+        .1;
+    assert_eq!(
+        left.offset_min.y - title.offset_max.y,
+        40.0,
+        "a 4 cm gap below the title"
+    );
     assert_eq!(
         left.offset_min.y, right.offset_min.y,
         "the two panels share a top edge"
@@ -279,11 +286,17 @@ fn the_settings_use_two_panels_with_actions_below_them() {
     let progress_center = node_center(progress);
     let minus_label = app
         .world
-        .get::<UiNode>(control.minus_label)
+        .get::<UiNode>(draclyn::prefab::widget_owner(
+            &app.world,
+            control.minus_label,
+        ))
         .expect("the minus label");
     let plus_label = app
         .world
-        .get::<UiNode>(control.plus_label)
+        .get::<UiNode>(draclyn::prefab::widget_owner(
+            &app.world,
+            control.plus_label,
+        ))
         .expect("the plus label");
     let minus_x = pixel_x(&app.world, control.minus.cube);
     let plus_x = pixel_x(&app.world, control.plus.cube);
@@ -295,7 +308,7 @@ fn the_settings_use_two_panels_with_actions_below_them() {
         "the row reads block, minus, progress, plus, block"
     );
     assert!(
-        plus_x - minus_x > PANEL_WIDTH * 0.5,
+        plus_x - minus_x > (right.offset_max.x - right.offset_min.x) * 0.5,
         "the level controls sit on opposite sides of the row: {minus_x} vs {plus_x}"
     );
     let block_y = pixel_y(&app.world, control.minus.cube);
@@ -525,6 +538,14 @@ fn level_blocks_set_the_option_and_read_it_back() {
             .value,
         0.4,
         "the progress bar reads the level back"
+    );
+    app.update();
+    assert!(
+        app.world
+            .query::<(&ChildOf, &UiText)>()
+            .iter(&app.world)
+            .any(|(parent, text)| parent.0 == control.progress && text.content == "40%"),
+        "the live percentage replaces the editor's sample value"
     );
     assert_eq!(
         app.world.resource::<Settings>().0.haptics,

@@ -110,12 +110,17 @@ game through the same components registered in `components/src/lib.rs`.
 | [main](assets/prefabs/main.prefab.toml) | Position and colour the title blocks and seven buttons. Set letter spacing, label size, font size, label drop, trigger hint and version placement. |
 | [mode](assets/prefabs/mode.prefab.toml) | Arrange Continue, Start, Leaderboard, Back and the hint. The preview shows every action. The game hides unavailable actions and centres two-button rows around Start. |
 | [room](assets/prefabs/room.prefab.toml) | Set the sky colour and ambient energy on Play space. Select its children for floor size and tiling, star density and radius, and mote count, size, lifetime and spread. |
+| [pause](assets/prefabs/panels/pause.prefab.toml), [help](assets/prefabs/panels/help.prefab.toml), [credits](assets/prefabs/panels/credits.prefab.toml) | Arrange text, backgrounds and controls. The game handles the credits unlock. |
+| [gallery](assets/prefabs/panels/gallery.prefab.toml) | Position, rotate and scale the shelves. The game supplies the models, locks, hover cards and selection controls. |
+| [settings](assets/prefabs/panels/settings.prefab.toml), [settings_frame](assets/prefabs/panels/settings_frame.prefab.toml) | Edit language and scale choices, level bars and actions. Steam Frame has its own taller layout with foveation choices. |
+| [leaderboard](assets/prefabs/panels/leaderboard.prefab.toml), [summary](assets/prefabs/panels/summary.prefab.toml), [summary_steam](assets/prefabs/panels/summary_steam.prefab.toml) | Set column widths, row spacing, fonts and action positions. Steam builds use the second summary layout and show the global leaderboard column. |
 
 1. For menus, use **2D**, turn **Grid** off and scroll up over the centre to
    zoom in. For the room, switch to **3D** and press **Play** to see particles.
 2. Select an entity in the hierarchy. Use **W**, **E** and **R** for move,
-   rotate and scale, or enter values in **Inspector**. Positions and panel sizes
-   are in metres. Colours use RGB values from 0 to 1.
+   rotate and scale, or enter values in **Inspector**. Transforms and physical
+   panel sizes use metres. UI nodes, level bars and score rows use canvas pixels.
+   BBVR colours use RGB values from 0 to 1. Built-in UI colours use hex.
 3. Choose **Save prefab**, then run `draclyn assets` and `draclyn test --locked`.
    Run `draclyn run --preset steam-pcvr` to check the result in XR. Commit the
    source TOML files. Generated modules in `game/src/assets/` are ignored.
@@ -125,7 +130,24 @@ of each action and caption role. The game binds by role, so display names can
 change. XR places the menu root and anchors the room to the player. The editor
 shows static English labels. The game supplies translations from
 `assets/strings.i18n.csv`, the build version, animation, face numbers and shot
-handling. It still builds the playfield, gun, HUD and other panels in code.
+handling. The playfield, gun and HUD are still built in code.
+
+For a helper screen, search **Assets** for a filename such as
+`settings.prefab` under **prefabs → panels**. The custom controls are under
+**BBVR/Panels**. Keep the entity IDs in the TOML and keep cubes and shelves
+directly under the screen root. You can rename them in the hierarchy. The
+game binds each screen by ID and replaces preview text, example scores and
+meter values with translations and player data.
+
+To open a screen directly in PC VR, set one development switch in PowerShell.
+The other switches are `BBVR_OPEN_GALLERY`, `BBVR_OPEN_LEADERBOARD` and
+`BBVR_OPEN_SUMMARY`.
+
+```powershell
+$env:BBVR_OPEN_SETTINGS = '1'
+draclyn run --preset steam-pcvr
+Remove-Item Env:BBVR_OPEN_SETTINGS
+```
 
 The editor builds independently with the `editor` Cargo profile and caches
 previews in `.draclyn/cache/preview.bin`.

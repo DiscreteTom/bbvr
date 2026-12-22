@@ -1,15 +1,20 @@
 //! Building, colouring, showing and hiding the shootable block controls.
 
 use draclyn::ecs::prelude::{Entity, World};
-use draclyn::{Color, I18nKey, SpriteTexture, Translated, Vec2, Vec3, Visibility};
+use draclyn::{Color, SpriteTexture, Vec2, Vec3, Visibility};
+#[cfg(test)]
+use draclyn::{I18nKey, Translated};
 
 use super::BlockButton;
+#[cfg(test)]
 use crate::game::i18n::Key;
 use crate::game::menu_cube::{self, CubeVisual, LabelStyle};
+use crate::game::tuning::block_size;
+#[cfg(test)]
 use crate::game::tuning::{
-    block_size, UI_ARCADE_COLOR, UI_CONFIGURE_COLOR, UI_CREDITS_COLOR, UI_DESTRUCTIVE_COLOR,
-    UI_ENDLESS_COLOR, UI_FEATURE_COLOR, UI_INFO_COLOR, UI_NAVIGATION_COLOR, UI_NEGATIVE_COLOR,
-    UI_POSITIVE_COLOR, UI_PRIMARY_COLOR, UI_REWARD_COLOR,
+    UI_ARCADE_COLOR, UI_CONFIGURE_COLOR, UI_CREDITS_COLOR, UI_DESTRUCTIVE_COLOR, UI_ENDLESS_COLOR,
+    UI_FEATURE_COLOR, UI_INFO_COLOR, UI_NAVIGATION_COLOR, UI_NEGATIVE_COLOR, UI_POSITIVE_COLOR,
+    UI_PRIMARY_COLOR, UI_REWARD_COLOR,
 };
 
 const LABEL_CANVAS: Vec2 = Vec2::new(640.0, 112.0);
@@ -17,8 +22,6 @@ const LABEL_METERS: Vec2 = Vec2::new(0.42, 0.0735);
 const LABEL_FONT: f32 = 46.0;
 const SMALL_LABEL_CANVAS: Vec2 = Vec2::new(192.0, 112.0);
 const SMALL_LABEL_METERS: Vec2 = Vec2::new(0.126, 0.0735);
-const PAIRED_LABEL_CANVAS: Vec2 = Vec2::new(320.0, 112.0);
-const PAIRED_LABEL_METERS: Vec2 = Vec2::new(0.21, 0.0735);
 const LABEL_DROP: f32 = 0.075;
 const BUTTON_DEPTH: f32 = 0.07;
 
@@ -34,6 +37,7 @@ pub struct Button {
 }
 
 /// Spawn a one-hit-point cube and a translated text label.
+#[cfg(test)]
 pub fn button(
     world: &mut World,
     root: Entity,
@@ -44,58 +48,6 @@ pub fn button(
     let text = label.tr(crate::game::i18n::language_of(world));
     let color = action_color(label);
     let cube = spawn_control(world, root, at, &text, label_style(true, color), tile);
-    world.entity_mut(cube.label_text).insert(Translated(label));
-    button_from(cube)
-}
-
-/// Spawn a translated one-hit-point cube with a label sized for a short word.
-///
-/// This is for controls near a panel edge, where the wide label used by a
-/// full action name would run beyond the backdrop.
-pub fn compact_button(
-    world: &mut World,
-    root: Entity,
-    at: Vec3,
-    tile: &SpriteTexture,
-    label: Key,
-) -> Button {
-    let text = label.tr(crate::game::i18n::language_of(world));
-    let cube = spawn_control(
-        world,
-        root,
-        at,
-        &text,
-        label_style(false, action_color(label)),
-        tile,
-    );
-    world.entity_mut(cube.label_text).insert(Translated(label));
-    button_from(cube)
-}
-
-/// Spawn a translated action cube with a medium label for a side-by-side pair.
-pub fn paired_button(
-    world: &mut World,
-    root: Entity,
-    at: Vec3,
-    tile: &SpriteTexture,
-    label: Key,
-) -> Button {
-    let text = label.tr(crate::game::i18n::language_of(world));
-    let cube = spawn_control(
-        world,
-        root,
-        at,
-        &text,
-        LabelStyle {
-            color: action_color(label),
-            canvas: PAIRED_LABEL_CANVAS,
-            meters: PAIRED_LABEL_METERS,
-            font_size: 40.0,
-            drop: LABEL_DROP,
-            depth: BUTTON_DEPTH,
-        },
-        tile,
-    );
     world.entity_mut(cube.label_text).insert(Translated(label));
     button_from(cube)
 }
@@ -123,6 +75,7 @@ pub fn button_with_text(
 ///
 /// This is semantic rather than decorative: green continues, blue starts,
 /// gold rewards, slate navigates and red leaves or destroys.
+#[cfg(test)]
 pub fn action_color(key: Key) -> Color {
     match key {
         Key::Tutorial => UI_POSITIVE_COLOR,

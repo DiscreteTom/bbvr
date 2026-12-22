@@ -5,14 +5,16 @@
 //! (see [`super::menu`]).
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{Color, PanelBuilder, SpriteTexture, Transform, UiNode, Vec2};
+use draclyn::SpriteTexture;
+#[cfg(test)]
+use draclyn::{Transform, UiNode, Vec2};
 
-use crate::game::components::PanelRoot;
 use crate::game::digits::NumberPage;
 use crate::game::i18n::Key;
-use crate::game::panel::{self, CANVAS, METERS};
-use crate::game::tuning::UI_CREDITS_COLOR;
+use crate::game::panel;
 use crate::sim::BallType;
+#[cfg(test)]
+use panel::{CANVAS, METERS};
 
 /// The credits panel and its way out.
 #[derive(Resource, Default)]
@@ -40,75 +42,29 @@ pub fn open(world: &mut World) {
     if is_open(world) {
         return;
     }
-    let root = world
-        .spawn((
-            panel::backdrop(CANVAS, METERS),
-            Transform::default(),
-            PanelRoot,
-        ))
-        .id();
-    PanelBuilder::new()
-        .fill(Color::rgba(0.05, 0.06, 0.09, 0.97))
-        .corner_radius(24.0)
-        .border(Color::rgba(0.26, 0.32, 0.42, 1.0))
-        .border_width(2.0)
-        .spawn(world, UiNode::full_rect(), Some(root));
-
-    panel::translated_label(
-        world,
-        root,
-        Key::Credits,
-        UiNode::bar(Vec2::new(CANVAS.x, 88.0), 90.0),
-        64.0,
-        Color::WHITE,
-    );
-    let info = panel::translated_label(
-        world,
-        root,
-        Key::CreditsBody,
-        UiNode::at(Vec2::new(80.0, 180.0), Vec2::new(680.0, 400.0)),
-        30.0,
-        Color::rgb(0.86, 0.90, 0.98),
-    );
-    PanelBuilder::new()
-        .fill(Color::rgba(0.26, 0.32, 0.42, 0.75))
-        .spawn(
-            world,
-            UiNode::at(Vec2::new(805.0, 170.0), Vec2::new(2.0, 440.0)),
-            Some(root),
-        );
-    let engine_line = panel::translated_label(
-        world,
-        root,
-        Key::CreditsEngineLine,
-        UiNode::at(Vec2::new(850.0, 280.0), Vec2::new(500.0, 120.0)),
-        30.0,
-        Color::rgb(0.72, 0.92, 1.0),
-    );
-    let tile = super::block_ui::number_tile();
-    let back = super::block_ui::button(
-        world,
-        root,
-        super::block_ui::local(CANVAS, METERS, Vec2::new(800.0, 790.0), 0.08),
-        &tile,
-        Key::Back,
-    )
-    .cube;
-    let engine = (!world
+    let unlocked = world
         .resource::<super::meta::Meta>()
         .profile
-        .ball_unlocked(BallType::Draclyn))
-    .then(|| {
+        .ball_unlocked(BallType::Draclyn);
+    let doc = crate::assets::prefabs::panels::credits::prefab();
+    let Some((root, (info, engine_line, back, engine))) = panel::load(world, doc, |p| {
+        p.translate("title", Key::Credits)?;
+        let info = p.translate("info", Key::CreditsBody)?;
+        let engine_line = p.translate("engine_line", Key::CreditsEngineLine)?;
+        let back = p.button("back", Some(Key::Back))?.cube;
+        let engine = if unlocked {
+            p.discard("engine")?;
+            None
+        } else {
+            Some(p.button("engine", None)?)
+        };
+        Ok((info, engine_line, back, engine))
+    }) else {
+        return;
+    };
+    let engine = engine.map(|button| {
         let page = NumberPage::up_to(3);
         let tiles = [page.tile(1), page.tile(2), page.tile(3)];
-        let button = super::block_ui::button_with_text(
-            world,
-            root,
-            super::block_ui::local(CANVAS, METERS, Vec2::new(1460.0, 340.0), 0.08),
-            &tiles[2],
-            "",
-            UI_CREDITS_COLOR,
-        );
         super::block_ui::set_control_hits(world, button, 3, &tiles[2]);
         EngineBlock {
             button,
@@ -116,9 +72,6 @@ pub fn open(world: &mut World) {
             tiles,
         }
     });
-
-    // The panel the menu is standing in for: one interface, one place, so
-    // opening the credits does not move what the player is reading.
     panel::stand(world, root);
     super::block_ui::open(world, root);
     let mut credits = world.resource_mut::<Credits>();

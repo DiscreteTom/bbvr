@@ -21,21 +21,17 @@
 //! [`super::cube`], [`super::hold`], [`super::input`] and [`super::rules`]).
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{Color, PanelBuilder, Transform, UiNode, Vec2};
+#[cfg(test)]
+use draclyn::{Transform, Vec2};
 
-use crate::game::components::PanelRoot;
 use crate::game::flow::{self, Run};
 use crate::game::i18n::Key;
 use crate::game::panel;
 
-/// The pause menu's own canvas and the size it is drawn at.
-///
-/// A panel of the game's full size — 1600 × 900 over 1.6 × 0.9 m — is more than
-/// this two-choice menu needs. This one is a little under half of that in each
-/// direction and still gives 0.9 mm of panel per canvas pixel: a 30 px word is
-/// 27 mm of panel, which is arm's-length reading rather than a label on a wall.
-pub const CANVAS: Vec2 = Vec2::new(800.0, 340.0);
-pub const PAUSE_METERS: Vec2 = Vec2::new(0.72, 0.306);
+#[cfg(test)]
+const CANVAS: Vec2 = Vec2::new(800.0, 340.0);
+#[cfg(test)]
+const PAUSE_METERS: Vec2 = Vec2::new(0.72, 0.306);
 
 /// The pause menu and its two ways out.
 #[derive(Resource, Default)]
@@ -141,49 +137,16 @@ pub(crate) fn replace_in_front(world: &mut World) {
 }
 
 fn open(world: &mut World) {
-    let root = world
-        .spawn((
-            panel::backdrop(CANVAS, PAUSE_METERS),
-            Transform::default(),
-            PanelRoot,
+    let doc = crate::assets::prefabs::panels::pause::prefab();
+    let Some((root, (resume, menu))) = panel::load(world, doc, |p| {
+        p.translate("title", Key::Paused)?;
+        Ok((
+            p.button("resume", Some(Key::Continue))?.cube,
+            p.button("menu", Some(Key::BackToMenu))?.cube,
         ))
-        .id();
-    PanelBuilder::new()
-        .fill(Color::rgba(0.05, 0.06, 0.09, 0.97))
-        .corner_radius(24.0)
-        .border(Color::rgba(0.26, 0.32, 0.42, 1.0))
-        .border_width(2.0)
-        .spawn(world, UiNode::full_rect(), Some(root));
-
-    panel::translated_label(
-        world,
-        root,
-        Key::Paused,
-        UiNode::bar(Vec2::new(CANVAS.x, 56.0), 44.0),
-        34.0,
-        Color::rgb(0.62, 0.86, 1.0),
-    );
-
-    // Two shootable one-hit-point cubes, side by side: carrying on on the left,
-    // then the way out on the right.
-    let tile = super::block_ui::number_tile();
-    let resume = super::block_ui::button(
-        world,
-        root,
-        super::block_ui::local(CANVAS, PAUSE_METERS, Vec2::new(280.0, 205.0), 0.08),
-        &tile,
-        Key::Continue,
-    )
-    .cube;
-    let menu = super::block_ui::button(
-        world,
-        root,
-        super::block_ui::local(CANVAS, PAUSE_METERS, Vec2::new(520.0, 205.0), 0.08),
-        &tile,
-        Key::BackToMenu,
-    )
-    .cube;
-
+    }) else {
+        return;
+    };
     panel::stand(world, root);
     super::block_ui::open(world, root);
     {

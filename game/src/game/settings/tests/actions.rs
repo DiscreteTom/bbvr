@@ -17,8 +17,13 @@ fn the_actions_share_one_clear_row_with_the_way_out() {
     let y = [clear, reset, back].map(|button| pixel_y(&app.world, button));
 
     assert!(x.windows(2).all(|pair| pair[1] - pair[0] >= 360.0));
+    let actions_y = if cfg!(feature = "steam-frame") {
+        1480.0
+    } else {
+        1210.0
+    };
     assert!(
-        y.iter().all(|at| (*at - ACTIONS_Y).abs() < 0.01),
+        y.iter().all(|at| (*at - actions_y).abs() < 0.01),
         "action row y: {y:?}"
     );
 }

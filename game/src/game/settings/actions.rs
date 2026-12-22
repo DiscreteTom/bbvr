@@ -1,7 +1,7 @@
 //! The settings screen's destructive actions.
 
 use draclyn::ecs::prelude::{Entity, World};
-use draclyn::{I18nKey, SpriteTexture, UiText};
+use draclyn::{I18nKey, UiText};
 
 use crate::game::i18n::{self, Key};
 use crate::game::meta::{self, flush, Meta};
@@ -22,36 +22,14 @@ pub(super) struct Actions {
     pub confirmation: Option<Confirmation>,
 }
 
-/// Spawn clear-save, reset-settings and back in one row at the panel's foot.
-pub(super) fn spawn(world: &mut World, root: Entity, tile: &SpriteTexture) -> (Actions, Entity) {
-    let at = |x| {
-        super::super::block_ui::local(
-            super::CANVAS,
-            super::METERS,
-            draclyn::Vec2::new(x, super::ACTIONS_Y),
-            0.08,
-        )
+/// Confirmation labels change in place, while Back follows the locale.
+pub(super) fn bind(panel: &mut crate::game::panel::Panel) -> Result<(Actions, Entity), String> {
+    let actions = Actions {
+        clear: Some(panel.button("clear", None)?),
+        reset: Some(panel.button("reset", None)?),
+        confirmation: None,
     };
-    let clear = super::super::block_ui::paired_button(world, root, at(430.0), tile, Key::ClearSave);
-    let reset =
-        super::super::block_ui::paired_button(world, root, at(800.0), tile, Key::ResetSettings);
-    let back = super::super::block_ui::paired_button(world, root, at(1170.0), tile, Key::Back);
-    // These labels change into their confirmation wording, so they are written
-    // by `refresh`, not by the engine's automatic key application.
-    world
-        .entity_mut(clear.label)
-        .remove::<draclyn::Translated<Key>>();
-    world
-        .entity_mut(reset.label)
-        .remove::<draclyn::Translated<Key>>();
-    (
-        Actions {
-            clear: Some(clear),
-            reset: Some(reset),
-            confirmation: None,
-        },
-        back.cube,
-    )
+    Ok((actions, panel.button("back", Some(Key::Back))?.cube))
 }
 
 /// Handle one pressed control. Returns whether it was the way out.

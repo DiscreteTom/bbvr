@@ -394,18 +394,20 @@ Every block is the same material: what a block is, is its hit points.
 | Gallery cells | 17 cm recessed cells, with the ball's world model and a standard 7 cm menu cube only while that ball can be selected. The select cube has no name label; the ball's name belongs to its laser hover card |
 | Locked displays | A gold cuboid padlock replaces the item model; no select cube is shown |
 | Gallery hover | A gun-laser ray that intersects the ball's model or its 17 × 17 cm background panel shows a 400 × 120 information panel centered 1.2 cm above the ball's own radius and 12 cm in front of the interface plane. The nearest intersected exhibit wins. The panel draws in an overlay group with cleared depth so world geometry cannot cover it. Its orientation is frozen when the gallery opens toward an initial player head at 1.6 m rather than following later head or container movement. It has wrapped name/description text and ball diameter/speed/weight. Unlocked balls do not add an `ENABLED` / “已启用” status line |
-| Gallery back | The back cube is centered below the three-row grid |
+| Gallery back | The back cube is centered below the three-row grid at canvas `(800, 760)` |
 | Notice HUD | Uses the tutorial/arcade briefing panel: 1200 × 180 canvas over 0.84 × 0.126 m, followed at 1.2 m and 18 cm below eye level, with 44 px centred text, held 3 s. It draws in overlay group 60 and does not replace or fade the screen underneath. Ball unlocks, `SAVE CLEARED` / `存档已清空` and `SETTINGS RESET` / `设置已重置` share one queue |
 | Title letters | The mode-selection screen's `BBVR` is built from white cubes at the normal 7 cm run-block size, with 6 mm gaps; each block can be struck by the menu ball. Arcade and endless action screens have no title blocks |
 | Credits columns | On the 1600 × 900 panel, author/music copy occupies `(80, 180)`–`(760, 580)`. A 2 px divider runs at x = 805 from y = 170 to 610. The separate engine line occupies `(850, 280)`–`(1350, 400)` |
 | Credits engine block | While Draclyn is locked, a teal 3-HP cube at canvas `(1460, 340)` reads `3`, `2`, `1` across three hits. The third hit breaks and removes it and unlocks the Draclyn ball; it never appears again once unlocked. The engine line remains in both cases |
-| Credits back | A centered one-hit-point return cube at canvas `(800, 790)` |
+| Credits back | A centered one-hit-point return cube at canvas `(800, 760)` |
 | Title instruction | Localized `- trigger hint -`, on a 900 × 100 canvas over 64 × 7.1 cm at 44 px. On mode selection its centre is 6.4 cm below the title's bottom edge; on action screens it is 11 cm above the compact grid. One 1.8 s pulse starts fully transparent for 0.3 s, eases up for 0.35 s, holds at 100% for 0.8 s, then eases down for 0.35 s |
 | Main-menu spacing | Menu cubes use 48 cm horizontal and 22 cm vertical spacing, shifted 8 cm down beneath the enlarged title on mode selection. Mode action screens use the same spacing without the title gap and sit 10 cm higher in the space it leaves; their *back* cube drops another 12 cm below the action row |
 
 ## The menu
 
 `main.prefab.toml` places the title and mode choices. `mode.prefab.toml` places the actions for a selected mode. When only one neighbour of Start is available, the pair keeps its authored spacing and shifts horizontally to centre on Start. Back stays in its own authored position.
+
+The helper screens live in `assets/prefabs/panels/`. Cube transforms use metres from the panel centre. Canvas coordinates below start at the top left. The bottom labels leave space for the cubes to move down 1.8 cm within the 60° vertical desktop view.
 
 The main menu is a world-space three-column grid of floating cubes, summoned in
 front of the player and then fixed in place. It uses the same safe placement as
@@ -530,7 +532,7 @@ local list and, on Steam builds, the global list as well.
 | Entries kept | The best 10 finished-run scores, high to low. A run that does not reach the top 10 is not kept |
 | What a line is | One run's total score, out of the design's scoring (see [05-difficulty-and-scoring.md](./05-difficulty-and-scoring.md)). It is not the round count or the single-round damage |
 | Held | In the profile, saved with the settings: the scores are the game's own record, not a leaderboard the player edits |
-| The panel | Opened from the arcade action screen's *leaderboard* cube, on the same 1600 × 900 canvas as the settings, holding the menu's place in the world. The local scores occupy a 680-pixel column at the left edge. Steam builds add a matching Steam global column at x = 850; rank 1 in each column wears the readout's accent colour and the rest are plain. A compact *back* cube sits in the bottom-right corner |
+| The panel | Opened from the arcade action screen's *leaderboard* cube, on a 1600 × 900 canvas with the title at y = 60, holding the menu's place in the world. The local scores occupy a 680-pixel column at the left edge. Steam builds add a matching Steam global column at x = 850; rank 1 in each column wears the readout's accent colour and the rest are plain. A compact *back* cube sits at `(1460, 760)` in the bottom-right corner |
 | The summary | The same list beside the run's numbers, banked before the panel is drawn so the run reads against the ones before it. Steam builds add the matching global top-ten column to the right; all ten rows in both columns stay above the action row and inside the 1600 × 900 canvas |
 | Empty | A board with no finished runs says so rather than showing a blank column |
 | Steam global | Steam builds show the top ten entries from `BBVR_ArcadeScore`, sorted descending, with rank, Steam persona name and score. Finished arcade scores upload with keep-best semantics. Loading, empty and unavailable states are written in the same right column |
@@ -561,10 +563,10 @@ entry, and saved with the profile. None of them changes a rule.
 | Panel distance and size | 1.45 m in front of the player, compared with the shared interface's 1.10 m. The usual settings canvas is 1600 × 1400 pixels over 1.6 × 1.4 m. Steam Frame uses 1600 × 1650 pixels over 1.6 × 1.65 m. Two equal 730-pixel panels begin at y = 140: languages on the left and the other options on the right, with a 60-pixel gap between them. Closing the settings does not move the menu's remembered place |
 | Rows | The `SETTINGS` title occupies 60 pixels starting at y = 40. The language panel has its own `LANGUAGE` heading. The options panel stacks render scale, Steam Frame foveation and the three comfort levels. Steam Frame uses a taller panel so the increased choice spacing still clears the bottom actions |
 | Choices | Nine language cubes form a three-by-three grid in the left panel. Render scale forms a three-by-two grid in the right panel; Steam Frame foveation forms a two-by-two grid below it. Render-scale rows are 18 cm apart, and foveation uses the same row spacing |
-| Level controls | One row reads left cube, `-`, progress bar, `+`, right cube, all centred at the same height. The cubes are at 560 and 1440 canvas pixels; the signs are at 680 and 1320; the progress bar spans 760–1240 pixels at 28 pixels high. The cubes carry no text below them |
+| Level controls | One row reads left cube, `-`, progress bar, `+`, right cube, all centred at the same height. The cubes sit at x = 890 and 1460. Signs centre at x = 1000 and 1370. The bar spans x = 1040–1340 and is 28 pixels high. Row centres are at y = 620, 810 and 1000, or 980, 1160 and 1340 on Steam Frame. The cubes carry no text below them |
 | Level progress | The bar runs from 0% to 100% in ten-percent steps, uses the engine theme's default blue `(0.35, 0.55, 0.85, 0.90)` without a game override, and draws its exact percentage inside the bar |
 | Limits | At 0% the left cube and `-` label are hidden; at 100% the right cube and `+` label are hidden. A hidden cube is also removed from aiming and shot queries |
-| Bottom actions | Clear save, reset settings and back form one row at x = 430, 800 and 1170, at y = 1250 usually and y = 1480 on Steam Frame. They are directly under both panel surfaces rather than inside either panel. They use the medium paired label canvas, 320 × 112 pixels over 0.21 × 0.0735 m |
+| Bottom actions | Clear save, reset settings and back form one row at x = 430, 800 and 1170, at y = 1210 by default and y = 1480 on Steam Frame. They sit below both panel surfaces. They use the medium paired label canvas, 320 × 112 pixels over 0.21 × 0.0735 m |
 | Confirmation | The first strike on clear save or reset settings changes its label to `CONFIRM CLEAR` / `确认清空` or `CONFIRM RESET` / `确认重置`. Only a second strike on the same cube acts. Any other control cancels the pending action |
 
 | Option | Values |

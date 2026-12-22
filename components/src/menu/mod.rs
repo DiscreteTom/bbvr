@@ -59,7 +59,7 @@ impl MenuAction {
 
 use crate::check_color;
 
-fn check_text(size: [f32; 2], font: f32) -> Result<(), String> {
+pub(crate) fn check_text(size: [f32; 2], font: f32) -> Result<(), String> {
     if [size[0], size[1], font]
         .into_iter()
         .all(|v| v.is_finite() && v > 0.0)
@@ -70,7 +70,7 @@ fn check_text(size: [f32; 2], font: f32) -> Result<(), String> {
     }
 }
 
-fn label(world: &mut World, parent: Entity, content: &str, font_size: f32) -> Entity {
+pub(crate) fn label(world: &mut World, parent: Entity, content: &str, font_size: f32) -> Entity {
     LabelBuilder::new(content)
         .font_size(font_size)
         .colored(Color::WHITE)

@@ -1,0 +1,108 @@
+format = 1
+name = "Gallery"
+
+[[entities]]
+id = "root"
+name = "Gallery"
+components = [
+    { kind = "ui_presenter", target = "panel", logical = [1600.0, 900.0], meters = [1.6, 0.9] },
+]
+
+[[entities]]
+id = "title"
+name = "title"
+parent = "root"
+components = [
+    { kind = "ui_node", position = [0.0, 18.0], size = [1600.0, 60.0] },
+    { kind = "ui_label", text = "GALLERY", font_size = 48.0, color = "#ffffff", align = "center" },
+]
+
+[[entities]]
+id = "slot_0"
+name = "Ball shelf 1"
+parent = "root"
+transform = { translation = [-0.4, 0.2, -0.388], rotation = [0.0, 0.227977524, 0.0, 0.973666395] }
+components = [
+    { kind = "bbvr::Shelf", fill = [0.055, 0.075, 0.11], edge = [0.22, 0.38, 0.52] },
+]
+
+[[entities]]
+id = "slot_1"
+name = "Ball shelf 2"
+parent = "root"
+transform = { translation = [0.0, 0.2, -0.34], rotation = [0.0, 0.0, 0.0, 1.0] }
+components = [
+    { kind = "bbvr::Shelf", fill = [0.055, 0.075, 0.11], edge = [0.22, 0.38, 0.52] },
+]
+
+[[entities]]
+id = "slot_2"
+name = "Ball shelf 3"
+parent = "root"
+transform = { translation = [0.4, 0.2, -0.388], rotation = [0.0, -0.227977524, 0.0, 0.973666395] }
+components = [
+    { kind = "bbvr::Shelf", fill = [0.055, 0.075, 0.11], edge = [0.22, 0.38, 0.52] },
+]
+
+[[entities]]
+id = "slot_3"
+name = "Ball shelf 4"
+parent = "root"
+transform = { translation = [-0.4, -0.03, -0.388], rotation = [0.0, 0.227977524, 0.0, 0.973666395] }
+components = [
+    { kind = "bbvr::Shelf", fill = [0.055, 0.075, 0.11], edge = [0.22, 0.38, 0.52] },
+]
+
+[[entities]]
+id = "slot_4"
+name = "Ball shelf 5"
+parent = "root"
+transform = { translation = [0.0, -0.03, -0.34], rotation = [0.0, 0.0, 0.0, 1.0] }
+components = [
+    { kind = "bbvr::Shelf", fill = [0.055, 0.075, 0.11], edge = [0.22, 0.38, 0.52] },
+]
+
+[[entities]]
+id = "slot_5"
+name = "Ball shelf 6"
+parent = "root"
+transform = { translation = [0.4, -0.03, -0.388], rotation = [0.0, -0.227977524, 0.0, 0.973666395] }
+components = [
+    { kind = "bbvr::Shelf", fill = [0.055, 0.075, 0.11], edge = [0.22, 0.38, 0.52] },
+]
+
+[[entities]]
+id = "slot_6"
+name = "Ball shelf 7"
+parent = "root"
+transform = { translation = [-0.4, -0.26, -0.388], rotation = [0.0, 0.227977524, 0.0, 0.973666395] }
+components = [
+    { kind = "bbvr::Shelf", fill = [0.055, 0.075, 0.11], edge = [0.22, 0.38, 0.52] },
+]
+
+[[entities]]
+id = "slot_7"
+name = "Ball shelf 8"
+parent = "root"
+transform = { translation = [0.0, -0.26, -0.34], rotation = [0.0, 0.0, 0.0, 1.0] }
+components = [
+    { kind = "bbvr::Shelf", fill = [0.055, 0.075, 0.11], edge = [0.22, 0.38, 0.52] },
+]
+
+[[entities]]
+id = "slot_8"
+name = "Ball shelf 9"
+parent = "root"
+transform = { translation = [0.4, -0.26, -0.388], rotation = [0.0, -0.227977524, 0.0, 0.973666395] }
+components = [
+    { kind = "bbvr::Shelf", fill = [0.055, 0.075, 0.11], edge = [0.22, 0.38, 0.52] },
+]
+
+[[entities]]
+id = "back"
+name = "back"
+parent = "root"
+transform = { translation = [0.0, -0.31, 0.08] }
+components = [
+    { kind = "bbvr::PanelButton", preview = "BACK", color = [0.48, 0.56, 0.68], label_width = 0.42, font_size = 46.0 },
+]

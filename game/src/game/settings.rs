@@ -7,18 +7,16 @@
 //! the menu is the only way in, so closing this puts the menu back up — and the
 //! choices are saved with the profile.
 
-use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{
-    Color, I18n, I18nKey, PanelBuilder, ProgressBar, Transform, UiNode, UiText, Vec2, Visibility,
-};
-
-use crate::game::components::PanelRoot;
 use crate::game::i18n;
 use crate::game::meta::{flush, Meta};
 use crate::game::panel;
 use crate::game::tuning::{UI_CONFIGURE_COLOR, UI_POSITIVE_COLOR};
 use crate::sim::options::{Foveation, Language, RenderScale};
 use crate::sim::Options;
+use draclyn::ecs::prelude::{Entity, Resource, World};
+use draclyn::{I18n, I18nKey, ProgressBar, UiText, Visibility};
+#[cfg(test)]
+use draclyn::{Transform, Vec2};
 
 mod actions;
 mod language;
@@ -33,41 +31,25 @@ pub struct Settings(pub Options);
 
 /// The settings stand farther back than the other interface screens, leaving
 /// the full set of choices in one comfortable view.
-const SETTINGS_DISTANCE: f32 = 1.45;
-/// The settings need a taller panel than the rest of the interface so every
-/// row can gain twenty centimetres of separation without crowding the actions.
-#[cfg(feature = "steam-frame")]
-const CANVAS: Vec2 = Vec2::new(1600.0, 1650.0);
-#[cfg(not(feature = "steam-frame"))]
-const CANVAS: Vec2 = Vec2::new(1600.0, 1400.0);
-#[cfg(feature = "steam-frame")]
-const METERS: Vec2 = Vec2::new(1.6, 1.65);
-#[cfg(not(feature = "steam-frame"))]
-const METERS: Vec2 = Vec2::new(1.6, 1.4);
-const TITLE_TOP: f32 = 40.0;
-const TITLE_HEIGHT: f32 = 60.0;
-const PANEL_MARGIN: f32 = 40.0;
-const PANEL_GAP: f32 = 60.0;
-const PANEL_TOP: f32 = 140.0;
-const PANEL_WIDTH: f32 = (CANVAS.x - PANEL_MARGIN * 2.0 - PANEL_GAP) * 0.5;
-const LANGUAGE_PANEL_X: f32 = PANEL_MARGIN;
-const OPTIONS_PANEL_X: f32 = PANEL_MARGIN + PANEL_WIDTH + PANEL_GAP;
-#[cfg(feature = "steam-frame")]
-const PANEL_HEIGHT: f32 = 1260.0;
-#[cfg(not(feature = "steam-frame"))]
-const PANEL_HEIGHT: f32 = 980.0;
-const LEVEL_MINUS_X: f32 = OPTIONS_PANEL_X + 60.0;
-const LEVEL_MINUS_LABEL_X: f32 = OPTIONS_PANEL_X + 170.0;
-const LEVEL_PROGRESS_X: f32 = OPTIONS_PANEL_X + 210.0;
-const LEVEL_PROGRESS_WIDTH: f32 = 300.0;
-const LEVEL_PROGRESS_HEIGHT: f32 = 28.0;
-const LEVEL_PLUS_LABEL_X: f32 = OPTIONS_PANEL_X + 540.0;
-const LEVEL_PLUS_X: f32 = OPTIONS_PANEL_X + 630.0;
-const LEVEL_SIGN_SIZE: Vec2 = Vec2::new(40.0, 40.0);
-#[cfg(feature = "steam-frame")]
-const ACTIONS_Y: f32 = 1480.0;
-#[cfg(not(feature = "steam-frame"))]
-const ACTIONS_Y: f32 = 1250.0;
+pub(super) const SETTINGS_DISTANCE: f32 = 1.45;
+#[cfg(test)]
+const CANVAS: Vec2 = Vec2::new(
+    1600.0,
+    if cfg!(feature = "steam-frame") {
+        1650.0
+    } else {
+        1400.0
+    },
+);
+#[cfg(test)]
+const METERS: Vec2 = Vec2::new(
+    1.6,
+    if cfg!(feature = "steam-frame") {
+        1.65
+    } else {
+        1.4
+    },
+);
 /// The panel and the controls inside it.
 #[derive(Resource, Default)]
 pub struct SettingsPanel {
@@ -123,32 +105,27 @@ pub(crate) fn open(world: &mut World) {
     if is_open(world) {
         return;
     }
-    let root = world
-        .spawn((
-            panel::backdrop(CANVAS, METERS),
-            Transform::default(),
-            PanelRoot,
-        ))
-        .id();
-    let settings = *world.resource::<Settings>();
-    let tile = super::block_ui::number_tile();
-    panel::translated_label(
-        world,
+    #[cfg(feature = "steam-frame")]
+    let doc = crate::assets::prefabs::panels::settings_frame::prefab();
+    #[cfg(not(feature = "steam-frame"))]
+    let doc = crate::assets::prefabs::panels::settings::prefab();
+    let Some((
         root,
-        crate::game::i18n::Key::Settings,
-        UiNode::bar(Vec2::new(CANVAS.x, TITLE_HEIGHT), TITLE_TOP),
-        52.0,
-        Color::WHITE,
-    );
-    let language_panel = panel_frame(world, root, LANGUAGE_PANEL_X);
-    let options_panel = panel_frame(world, root, OPTIONS_PANEL_X);
-    // Controls stay children of the screen root. The panel frames are visual
-    // backdrops only; nesting world cubes under a smaller UI node would apply
-    // the panel's position twice and move them off the panel.
-    let buttons = language::spawn(world, root, &tile);
-    let controls = options::spawn(world, root, &settings.0, &tile);
-    let (action_controls, close_button) = actions::spawn(world, root, &tile);
-
+        (language_panel, options_panel, buttons, controls, (action_controls, close_button)),
+    )) = panel::load(world, doc, |p| {
+        p.translate("title", i18n::Key::Settings)?;
+        Ok((
+            p.entity("languages")?,
+            p.entity("options")?,
+            language::bind(p)?,
+            options::bind(p)?,
+            actions::bind(p)?,
+        ))
+    })
+    else {
+        return;
+    };
+    let settings = *world.resource::<Settings>();
     panel::in_front_at(world, root, SETTINGS_DISTANCE);
     super::block_ui::open(world, root);
     {
@@ -168,22 +145,6 @@ pub(crate) fn open(world: &mut World) {
     }
     refresh(world, &settings.0);
     log::debug!("settings panel opened");
-}
-
-fn panel_frame(world: &mut World, root: Entity, x: f32) -> Entity {
-    PanelBuilder::new()
-        .fill(Color::rgba(0.05, 0.06, 0.09, 0.97))
-        .corner_radius(24.0)
-        .border(Color::rgba(0.26, 0.32, 0.42, 1.0))
-        .border_width(2.0)
-        .spawn(
-            world,
-            UiNode::at(
-                Vec2::new(x, PANEL_TOP),
-                Vec2::new(PANEL_WIDTH, PANEL_HEIGHT),
-            ),
-            Some(root),
-        )
 }
 
 /// Close the panel.
@@ -434,37 +395,31 @@ fn refresh(world: &mut World, options: &Options) {
     let scales = world.resource::<SettingsPanel>().scales.clone();
     let languages = world.resource::<SettingsPanel>().buttons.clone();
     for (cube, _, language) in languages {
-        let color = if options.language == language {
-            UI_POSITIVE_COLOR
-        } else {
-            UI_CONFIGURE_COLOR
-        };
-        if let Some(mut mesh) = world.get_mut::<draclyn::Mesh3D>(cube) {
-            mesh.color = color;
-        }
+        style_choice(world, cube, options.language == language);
     }
     for (cube, _, scale) in scales {
-        let color = if options.xr_render_scale == scale {
-            UI_POSITIVE_COLOR
-        } else {
-            UI_CONFIGURE_COLOR
-        };
-        if let Some(mut mesh) = world.get_mut::<draclyn::Mesh3D>(cube) {
-            mesh.color = color;
-        }
+        style_choice(world, cube, options.xr_render_scale == scale);
     }
     for (cube, _, choice) in foveation {
-        let color = if options.foveation == choice {
-            UI_POSITIVE_COLOR
-        } else {
-            UI_CONFIGURE_COLOR
-        };
-        if let Some(mut mesh) = world.get_mut::<draclyn::Mesh3D>(cube) {
-            mesh.color = color;
-        }
+        style_choice(world, cube, options.foveation == choice);
     }
     let actions = world.resource::<SettingsPanel>().actions;
     actions::refresh(world, actions);
+}
+
+/// The selected choice is green. Deselecting restores its authored colour.
+fn style_choice(world: &mut World, cube: Entity, selected: bool) {
+    let color = if selected {
+        UI_POSITIVE_COLOR
+    } else if let Some(button) = world.get::<project_components::panels::PanelButton>(cube) {
+        let [r, g, b] = button.style.color;
+        draclyn::Color::rgb(r, g, b)
+    } else {
+        UI_CONFIGURE_COLOR
+    };
+    if let Some(mut mesh) = world.get_mut::<draclyn::Mesh3D>(cube) {
+        mesh.color = color;
+    }
 }
 
 fn set_label_visible(world: &mut World, entity: Entity, visible: bool) {

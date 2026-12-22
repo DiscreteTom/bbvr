@@ -8,7 +8,7 @@
 mod buttons;
 
 use draclyn::ecs::prelude::{ChildOf, Component, Entity, QueryState, Resource, World};
-use draclyn::{despawn_recursive, Quat, SpriteTexture, Transform, Vec2, Vec3};
+use draclyn::{despawn_recursive, Quat, SpriteTexture, Transform, Vec3};
 
 use crate::game::components::CubePose;
 use crate::game::menu_cube::{self, CubeVisual};
@@ -17,10 +17,9 @@ use crate::sim::BallType;
 
 const BUTTON_REACH: f32 = 6.0;
 
-pub use buttons::{
-    action_color, button, button_with_text, compact_button, paired_button, remove_button,
-    set_button_visible, Button,
-};
+#[cfg(test)]
+pub use buttons::{action_color, button};
+pub use buttons::{button_with_text, remove_button, set_button_visible, Button};
 
 /// Marks one cube that acts as an interface control.
 #[derive(Component, Clone, Copy, Debug)]
@@ -136,15 +135,6 @@ pub fn press_for_test(world: &mut World, cube: Entity) {
 #[cfg(test)]
 pub fn segment_hit_for_test(world: &mut World, from: Vec3, to: Vec3) -> Option<Entity> {
     hit_segment(world, from, to).map(|(entity, _)| entity)
-}
-
-/// A point in a logical interface canvas, in the root's local meters.
-pub fn local(canvas: Vec2, meters: Vec2, pixel: Vec2, depth: f32) -> Vec3 {
-    Vec3::new(
-        (pixel.x / canvas.x - 0.5) * meters.x,
-        (0.5 - pixel.y / canvas.y) * meters.y,
-        depth,
-    )
 }
 
 /// One shared number tile for a screen's controls.
@@ -305,7 +295,7 @@ fn target_hit(world: &mut World) -> Option<(Transform, f32, Vec3)> {
         let Some(t) = ray_box(
             local_origin,
             local_ray * BUTTON_REACH,
-            button.0.side * 0.5,
+            placed.scale.abs() * (button.0.side * 0.5),
             0.0,
         ) else {
             continue;
@@ -388,7 +378,7 @@ fn hit_segment(world: &mut World, from: Vec3, to: Vec3) -> Option<(Entity, Vec3)
         if let Some(t) = ray_box(
             local_from,
             local_to - local_from,
-            button.0.side * 0.5,
+            placed.scale.abs() * (button.0.side * 0.5),
             radius,
         ) {
             if nearest.map(|(_, at)| t < at).unwrap_or(true) {
@@ -405,7 +395,7 @@ fn world_pose(world: &World, entity: Entity) -> Option<Transform> {
     while let Some(parent) = world.get::<ChildOf>(current) {
         let above = *world.get::<Transform>(parent.0)?;
         placed = Transform {
-            translation: above.translation + above.rotation * placed.translation,
+            translation: above.translation + above.rotation * (above.scale * placed.translation),
             rotation: above.rotation * placed.rotation,
             scale: above.scale * placed.scale,
         };
@@ -414,11 +404,11 @@ fn world_pose(world: &World, entity: Entity) -> Option<Transform> {
     Some(placed)
 }
 
-fn ray_box(origin: Vec3, delta: Vec3, half: f32, padding: f32) -> Option<f32> {
-    let half = half + padding;
+fn ray_box(origin: Vec3, delta: Vec3, half: Vec3, padding: f32) -> Option<f32> {
     let mut near = f32::NEG_INFINITY;
     let mut far = f32::INFINITY;
     for axis in 0..3 {
+        let half = half[axis] + padding;
         let at = origin[axis];
         let along = delta[axis];
         if along.abs() < 1e-6 {

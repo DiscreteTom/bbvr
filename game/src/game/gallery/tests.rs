@@ -136,9 +136,15 @@ fn the_gallery_shows_only_balls_in_three_rows_of_three() {
             .all(|display| app.world.get_entity(display.model).is_ok()),
         "every display has a world model"
     );
+    let slot_position = |index: usize| {
+        (
+            ((index % 3) as f32 - 1.0) * 0.4,
+            0.2 - (index / 3) as f32 * 0.23,
+        )
+    };
     for (index, display) in gallery.displays.iter().enumerate() {
         let (x, y) = slot_position(index);
-        let z = WALL_Z - x.abs() * 0.12;
+        let z = -0.34 - x.abs() * 0.12;
         let rotation = draclyn::Quat::from_rotation_y(-x * 1.15);
         let center = Vec3::new(x, y, z) + rotation * Vec3::new(0.0, MODEL_LIFT, 0.045);
         assert!(index / GRID_COLUMNS < GRID_ROWS);
@@ -153,7 +159,7 @@ fn the_gallery_shows_only_balls_in_three_rows_of_three() {
     assert!(gallery.slots.iter().any(|slot| {
         app.world
             .get::<Transform>(*slot)
-            .is_some_and(|placed| placed.translation.y == GRID_TOP - 2.0 * GRID_ROW_SPACING)
+            .is_some_and(|placed| (placed.translation.y + 0.26).abs() < 1e-5)
     }));
 }
 

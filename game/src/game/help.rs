@@ -6,11 +6,11 @@
 //! discoverable without leaving the game.
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
-use draclyn::{Color, PanelBuilder, Transform, UiNode, Vec2};
+#[cfg(test)]
+use draclyn::Transform;
 
-use crate::game::components::PanelRoot;
 use crate::game::i18n::Key;
-use crate::game::panel::{self, CANVAS, METERS};
+use crate::game::panel;
 
 /// The help panel and its way out.
 #[derive(Resource, Default)]
@@ -31,48 +31,14 @@ pub fn open(world: &mut World) {
     if is_open(world) {
         return;
     }
-    let root = world
-        .spawn((
-            panel::backdrop(CANVAS, METERS),
-            Transform::default(),
-            PanelRoot,
-        ))
-        .id();
-    PanelBuilder::new()
-        .fill(Color::rgba(0.05, 0.06, 0.09, 0.97))
-        .corner_radius(24.0)
-        .border(Color::rgba(0.26, 0.32, 0.42, 1.0))
-        .border_width(2.0)
-        .spawn(world, UiNode::full_rect(), Some(root));
-
-    panel::translated_label(
-        world,
-        root,
-        Key::Help,
-        UiNode::bar(Vec2::new(CANVAS.x, 80.0), 56.0),
-        64.0,
-        Color::WHITE,
-    );
-    panel::translated_label(
-        world,
-        root,
-        Key::HelpBody,
-        UiNode::bar(Vec2::new(CANVAS.x, 640.0), 150.0),
-        24.0,
-        Color::rgb(0.86, 0.90, 0.98),
-    );
-    let tile = super::block_ui::number_tile();
-    let back = super::block_ui::button(
-        world,
-        root,
-        super::block_ui::local(CANVAS, METERS, Vec2::new(800.0, 720.0), 0.08),
-        &tile,
-        Key::Back,
-    )
-    .cube;
-
-    // The panel the menu is standing in for: one interface, one place, so
-    // opening help does not move what the player is reading.
+    let doc = crate::assets::prefabs::panels::help::prefab();
+    let Some((root, back)) = panel::load(world, doc, |p| {
+        p.translate("title", Key::Help)?;
+        p.translate("instructions", Key::HelpBody)?;
+        Ok(p.button("back", Some(Key::Back))?.cube)
+    }) else {
+        return;
+    };
     panel::stand(world, root);
     super::block_ui::open(world, root);
     let mut help = world.resource_mut::<Help>();

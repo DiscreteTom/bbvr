@@ -169,9 +169,10 @@ and the way out.
   are translated text under their own cubes.
 - The settings use a taller 1600 × 1400 layout over 1.6 × 1.4 m usually. Steam
   Frame's added foveation row makes that panel 1600 × 1650 over 1.6 × 1.65 m.
-  Option rows step by 238 canvas pixels, 10 cm more than before; the action row
-  follows at y = 1250, or y = 1480 on Steam Frame. The panel title leaves a 6 cm
-  gap above the first row. The current render scale and foveation choices are
+  Render-scale rows are 180 pixels apart. The three level bars are 190 pixels
+  apart by default and 180 pixels apart on Steam Frame. The action row sits
+  at y = 1210, or y = 1480 on Steam Frame. The title leaves a 4 cm gap
+  above the panel surfaces. The current render scale and foveation choices are
   marked both with dashes and a green cube. Steam Frame's foveation row offers
   disabled, low, medium and high, with disabled as the default.
 - The bottom row holds clear save, reset settings and back. Clear save and reset

@@ -42,11 +42,16 @@ pub(super) fn update(world: &mut World) {
         let slot_rotation = root.rotation * slot.rotation;
         let model_at = world
             .get::<Transform>(model)
-            .map(|model| slot_at + slot_rotation * model.translation)
+            .map(|model| slot_at + slot_rotation * (slot.scale * model.translation))
             .unwrap_or(slot_at);
         let distance = [
-            ray_sphere(origin, direction, model_at, hit_radius),
-            ray_slot_panel(origin, direction, slot_at, slot_rotation),
+            ray_sphere(
+                origin,
+                direction,
+                model_at,
+                hit_radius * slot.scale.abs().max_element(),
+            ),
+            ray_slot_panel(origin, direction, slot_at, slot_rotation, slot.scale.abs()),
         ]
         .into_iter()
         .flatten()
@@ -91,6 +96,7 @@ fn ray_slot_panel(
     direction: Vec3,
     slot_at: Vec3,
     slot_rotation: draclyn::Quat,
+    scale: Vec3,
 ) -> Option<f32> {
     let inverse = slot_rotation.inverse();
     let local_origin = inverse * (origin - slot_at);
@@ -98,12 +104,12 @@ fn ray_slot_panel(
     if local_direction.z >= 0.0 {
         return None;
     }
-    let front = shelf::SLOT_DEPTH * 0.5;
+    let front = shelf::SLOT_DEPTH * scale.z * 0.5;
     let distance = (front - local_origin.z) / local_direction.z;
     if distance < 0.0 {
         return None;
     }
     let at = local_origin + local_direction * distance;
     let half = shelf::SLOT_SIDE * 0.5;
-    (at.x.abs() <= half && at.y.abs() <= half).then_some(distance)
+    (at.x.abs() <= half * scale.x && at.y.abs() <= half * scale.y).then_some(distance)
 }

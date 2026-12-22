@@ -12,6 +12,8 @@ use crate::game::tuning::{
 };
 use crate::sim::Rng;
 
+pub(super) const BOB_AMPLITUDE: f32 = 0.018;
+
 /// The label size and placement a control uses below its cube.
 #[derive(Clone, Copy)]
 pub struct LabelStyle {
@@ -126,7 +128,7 @@ pub fn animate(world: &mut World, cube: CubeVisual, root_pose: Transform, eye: V
         .unwrap_or(0.0);
     let eye_local = root_pose.rotation.inverse() * (eye - root_pose.translation);
     let up = Vec3::Y;
-    let bob = (time * 1.25 + cube.phase).sin() * 0.018;
+    let bob = (time * 1.25 + cube.phase).sin() * BOB_AMPLITUDE;
     let rotation = Quat::from_rotation_y(cube.spin.y * time + cube.phase)
         * Quat::from_rotation_x(cube.spin.x * time)
         * Quat::from_rotation_z(cube.spin.z * time + cube.phase * 0.5);

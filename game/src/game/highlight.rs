@@ -63,8 +63,13 @@ pub fn update(world: &mut World, dt: f32) {
     } else if super::menu::is_open(world) {
         super::menu::target_highlight(world)
     } else if super::block_ui::is_active(world) {
-        super::block_ui::target(world)
-            .map(|(placed, side)| (placed.translation, placed.rotation, Vec3::splat(side)))
+        super::block_ui::target(world).map(|(placed, side)| {
+            (
+                placed.translation,
+                placed.rotation,
+                placed.scale.abs() * side,
+            )
+        })
     } else if super::flow::playing(world) {
         game_target(world).map(|(at, rotation, side)| (at, rotation, Vec3::splat(side)))
     } else {

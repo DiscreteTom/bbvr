@@ -11,6 +11,8 @@
 // The build-time art: `draclyn assets` turns the source `assets/` tree into
 // this module (the clips the music plays live here). It is generated, not
 // committed — run `draclyn assets` before a build from a fresh checkout.
+// The generator provides constructors for every platform and spawn mode.
+#[allow(dead_code)]
 mod assets;
 pub mod game;
 pub mod sim;

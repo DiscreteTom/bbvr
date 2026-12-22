@@ -4,6 +4,11 @@
 //! overlays, because a panel in the world is something a headset can point at:
 //! the XR module turns each controller's aim ray into a UI pointer.
 
+mod prefab;
+#[cfg(test)]
+mod tests;
+pub(crate) use prefab::{load, Panel};
+
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{
     place_panel_in_front, ButtonBuilder, Color, LabelBuilder, Quat, RenderLayer, TextAlign,
@@ -29,11 +34,6 @@ pub const HEIGHT: f32 = -0.10;
 pub enum Layer {
     Backdrop,
     Control,
-}
-
-/// A world panel that carries an interface backdrop.
-pub fn backdrop(canvas: Vec2, meters: Vec2) -> UiPresenter {
-    UiPresenter::panel(canvas, meters).layer(Layer::Backdrop.into())
 }
 
 /// A world panel that carries controls or their words over a backdrop.

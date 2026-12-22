@@ -9,53 +9,12 @@ use crate::game::tuning::{
 };
 use crate::sim::{DeviceKind, GalleryItem};
 
-pub(super) const SLOT_SIDE: f32 = 0.17;
-pub(super) const SLOT_DEPTH: f32 = 0.014;
-const MODEL_LIFT: f32 = 0.045;
+use super::MODEL_LIFT;
+pub(super) use project_components::panels::{SLOT_DEPTH, SLOT_SIDE};
 
 /// Marks the placeholder shown instead of a locked item's model.
 #[derive(Component)]
 pub(super) struct LockedDisplay;
-
-pub(super) fn spawn_slot(world: &mut World, slot: Entity) {
-    world.spawn((
-        Mesh3D::cuboid(
-            Vec3::new(SLOT_SIDE, SLOT_SIDE, SLOT_DEPTH),
-            Color::rgb(0.055, 0.075, 0.11),
-        )
-        .single_sided(),
-        Transform::default(),
-        ChildOf(slot),
-    ));
-    let edge = 0.008;
-    for (at, size) in [
-        (
-            Vec3::new(0.0, SLOT_SIDE * 0.5, 0.012),
-            Vec3::new(SLOT_SIDE, edge, edge),
-        ),
-        (
-            Vec3::new(0.0, -SLOT_SIDE * 0.5, 0.012),
-            Vec3::new(SLOT_SIDE, edge, edge),
-        ),
-        (
-            Vec3::new(SLOT_SIDE * 0.5, 0.0, 0.012),
-            Vec3::new(edge, SLOT_SIDE, edge),
-        ),
-        (
-            Vec3::new(-SLOT_SIDE * 0.5, 0.0, 0.012),
-            Vec3::new(edge, SLOT_SIDE, edge),
-        ),
-    ] {
-        world.spawn((
-            Mesh3D::cuboid(size, Color::rgb(0.22, 0.38, 0.52)).single_sided(),
-            Transform {
-                translation: at,
-                ..Default::default()
-            },
-            ChildOf(slot),
-        ));
-    }
-}
 
 pub(super) fn spawn_item_model(
     world: &mut World,
