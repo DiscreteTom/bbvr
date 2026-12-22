@@ -165,8 +165,8 @@ fn rebuild(world: &mut World, entity: Entity) {
         }
     }
     if let Some(mut mesh) = world.get_mut::<Mesh3D>(entity) {
-        mesh.vertices = vertices;
-        mesh.indices = indices;
+        mesh.vertices = vertices.into();
+        mesh.indices = indices.into();
     }
 }
 

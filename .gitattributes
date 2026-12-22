@@ -1,0 +1,2 @@
+# Quoted line breaks in translated labels are embedded verbatim by Draclyn.
+assets/*.i18n.csv text eol=lf

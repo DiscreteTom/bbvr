@@ -1,6 +1,15 @@
 use super::*;
 
 #[test]
+fn controls_use_three_lines_without_carriage_returns_in_every_language() {
+    for language in Language::ALL {
+        let controls = Key::Controls.tr(language);
+        assert_eq!(controls.lines().count(), 3, "{language:?}");
+        assert!(!controls.contains('\r'), "{language:?}");
+    }
+}
+
+#[test]
 fn dynamic_lines_keep_their_existing_formatting() {
     assert_eq!(readout(7, 5).tr(Language::En), "ROUND 7    TIME 0:05");
     assert_eq!(readout(7, 754).tr(Language::Zh), "回合 7    时间 12:34");

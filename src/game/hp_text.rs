@@ -137,8 +137,8 @@ pub fn update(world: &mut World) {
 
     let (vertices, indices) = build(world, head, pose.rotation);
     if let Some(mut mesh) = world.get_mut::<Mesh3D>(entity) {
-        mesh.vertices = vertices;
-        mesh.indices = indices;
+        mesh.vertices = vertices.into();
+        mesh.indices = indices.into();
     }
     world.resource_mut::<HpText>().built_for = Some(signature);
 }

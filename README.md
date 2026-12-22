@@ -45,6 +45,23 @@ fades in after the container leaves.
 
 The design is in [`docs/gdd/`](./docs/gdd/README.md).
 
+## Engine setup
+
+BBVR pins Draclyn to a Git tag in `Cargo.toml`. Building from source requires
+SSH access to the private engine repository. Install the CLI from the same
+tag and fetch the dependencies from the BBVR root.
+
+```sh
+cargo install --git ssh://git@github.com/enxyphalon/draclyn.git --tag v0.1.0 draclyn-app
+draclyn --version
+cargo fetch --locked
+```
+
+If Cargo needs your system Git and SSH configuration, set
+`CARGO_NET_GIT_FETCH_WITH_CLI=true` in your environment. When upgrading the
+engine, update the CLI and the tag together and commit the resulting
+`Cargo.lock` with `Cargo.toml`.
+
 ## Layout
 
 | Path | Contents |

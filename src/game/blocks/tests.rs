@@ -88,6 +88,33 @@ fn the_whole_field_is_one_mesh() {
 }
 
 #[test]
+fn clearing_the_last_block_removes_its_faces_and_numbers() {
+    use crate::game::{components::CubePose, hp_text};
+
+    let mut world = world();
+    empty_container(&mut world);
+    world.init_resource::<CubePose>();
+    world.init_resource::<hp_text::HpText>();
+    let container = world.spawn(()).id();
+    let numbers = hp_text::spawn(&mut world, container);
+    let field = mesh(&mut world).unwrap();
+    let cell = (4, 4, 4);
+    set(&mut world, cell, 8);
+    sync(&mut world);
+    hp_text::update(&mut world);
+    let before = [field, numbers].map(|id| world.get::<Mesh3D>(id).unwrap().clone());
+
+    clear(&mut world, cell);
+    sync(&mut world);
+    hp_text::update(&mut world);
+    for (id, previous) in [field, numbers].into_iter().zip(before) {
+        let current = world.get::<Mesh3D>(id).unwrap();
+        assert!(current.vertices.is_empty() && current.indices.is_empty());
+        assert!(!previous.vertices.is_empty() && !previous.indices.is_empty());
+    }
+}
+
+#[test]
 fn the_field_keeps_the_engine_s_default_material() {
     let mut world = world();
     let entity = mesh(&mut world).expect("the field has a mesh");
