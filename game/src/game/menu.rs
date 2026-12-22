@@ -233,8 +233,8 @@ pub(crate) fn update_after_handover(world: &mut World, took_gun: bool) {
 }
 
 /// The cube under the menu's aim ray, as a world-space centre, orientation and
-/// side length for the shared highlight shell.
-pub(crate) fn target_highlight(world: &World) -> Option<(Vec3, draclyn::Quat, f32)> {
+/// dimensions for the shared highlight shell.
+pub(crate) fn target_highlight(world: &World) -> Option<(Vec3, draclyn::Quat, Vec3)> {
     let (root, items, title_blocks) = {
         let menu = world.get_resource::<MainMenu>()?;
         (menu.root?, menu.items.clone(), menu.title_blocks.clone())
@@ -253,7 +253,11 @@ pub(crate) fn target_highlight(world: &World) -> Option<(Vec3, draclyn::Quat, f3
         scene::Target::Item(_) => scene::CUBE_SIDE,
         scene::Target::Title(_) => scene::TITLE_BLOCK,
     };
-    Some((placed.translation, placed.rotation, side))
+    Some((
+        placed.translation,
+        placed.rotation,
+        side * placed.scale.abs(),
+    ))
 }
 
 /// The world-space ray from the gun, in the same frame as the menu.
@@ -425,7 +429,13 @@ pub(super) fn open(world: &mut World) {
             )
         })
         .collect();
-    let built = scene::spawn(world, &labels, show_title);
+    let built = match scene::spawn(world, &labels, show_title) {
+        Ok(menu) => menu,
+        Err(error) => {
+            log::error!("Cannot open the menu prefab: {error}");
+            return;
+        }
+    };
     let built_at = started.elapsed();
     panel::stand(world, built.root);
     let placed_at = started.elapsed();

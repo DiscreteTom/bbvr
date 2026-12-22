@@ -64,9 +64,9 @@ pub fn update(world: &mut World, dt: f32) {
         super::menu::target_highlight(world)
     } else if super::block_ui::is_active(world) {
         super::block_ui::target(world)
-            .map(|(placed, side)| (placed.translation, placed.rotation, side))
+            .map(|(placed, side)| (placed.translation, placed.rotation, Vec3::splat(side)))
     } else if super::flow::playing(world) {
-        game_target(world)
+        game_target(world).map(|(at, rotation, side)| (at, rotation, Vec3::splat(side)))
     } else {
         None
     };
@@ -77,7 +77,7 @@ pub fn update(world: &mut World, dt: f32) {
         highlight.elapsed
     };
     let pulse = (elapsed * AIM_TARGET_PULSE_HZ * core::f32::consts::TAU).sin() * 0.5 + 0.5;
-    let Some((at, rotation, side)) = target else {
+    let Some((at, rotation, dimensions)) = target else {
         if let Some(mut transform) = world.get_mut::<Transform>(marker) {
             transform.scale = Vec3::ZERO;
         }
@@ -87,7 +87,7 @@ pub fn update(world: &mut World, dt: f32) {
     if let Some(mut transform) = world.get_mut::<Transform>(marker) {
         transform.translation = at;
         transform.rotation = rotation;
-        transform.scale = Vec3::splat(side * (AIM_TARGET_SIZE + pulse * 0.02));
+        transform.scale = dimensions * (AIM_TARGET_SIZE + pulse * 0.02);
     }
     if let Some(mut mesh) = world.get_mut::<Mesh3D>(marker) {
         mesh.color = Color::rgba(

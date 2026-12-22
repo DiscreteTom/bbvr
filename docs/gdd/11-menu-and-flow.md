@@ -135,7 +135,7 @@ and the way out.
 ## Every screen uses the menu's cube controls
 
 - Text remains engine-rendered text, but every button on the helper screens is
-  now the same kind of object as a main-menu entry: a 6.72 cm cube in the
+  now the same kind of object as a main-menu entry: a 7 cm cube in the
   action's semantic colour, wearing `1` on its three local axes. Positive actions
   are green, primary actions blue, rewards gold, navigation slate and
   destructive actions red. This includes each *back* button, the pause choices

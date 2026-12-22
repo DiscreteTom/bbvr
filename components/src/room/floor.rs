@@ -9,20 +9,17 @@ use std::sync::Arc;
 
 use draclyn::{Color, Mesh3D, MeshVertex, RuntimeImage, RuntimeTile, Vec2};
 
-use super::super::tuning::{
-    CIRCUIT_FLOOR_FADE_END, CIRCUIT_FLOOR_FADE_START, CIRCUIT_FLOOR_FAR_LIGHT, CIRCUIT_FLOOR_SIZE,
-    CIRCUIT_FLOOR_TILES_PER_EDGE,
-};
+use super::{CIRCUIT_FLOOR_FADE_END, CIRCUIT_FLOOR_FADE_START, CIRCUIT_FLOOR_FAR_LIGHT};
 
-pub(super) fn mesh(image: Arc<RuntimeImage>) -> Mesh3D {
-    let tile_size = CIRCUIT_FLOOR_SIZE / CIRCUIT_FLOOR_TILES_PER_EDGE as f32;
-    let half = CIRCUIT_FLOOR_SIZE * 0.5;
-    let cells = CIRCUIT_FLOOR_TILES_PER_EDGE * CIRCUIT_FLOOR_TILES_PER_EDGE;
+pub(super) fn mesh(image: Arc<RuntimeImage>, width: f32, tiles: usize) -> Mesh3D {
+    let tile_size = width / tiles as f32;
+    let half = width * 0.5;
+    let cells = tiles * tiles;
     let mut vertices = Vec::with_capacity(cells * 4);
     let mut indices = Vec::with_capacity(cells * 6);
 
-    for row in 0..CIRCUIT_FLOOR_TILES_PER_EDGE {
-        for column in 0..CIRCUIT_FLOOR_TILES_PER_EDGE {
+    for row in 0..tiles {
+        for column in 0..tiles {
             let x0 = -half + column as f32 * tile_size;
             let x1 = x0 + tile_size;
             let z0 = -half + row as f32 * tile_size;

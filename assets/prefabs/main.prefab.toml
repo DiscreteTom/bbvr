@@ -1,0 +1,139 @@
+format = 1
+name = "Title menu"
+
+[[entities]]
+id = "root"
+name = "Title menu"
+
+[[entities]]
+id = "title"
+name = "Breakable BBVR title"
+parent = "root"
+transform = { translation = [0.0, 0.6, -0.45] }
+
+[[entities.components]]
+kind = "bbvr::Title"
+gap = 0.006
+color = [1.0, 1.0, 1.0]
+
+[[entities]]
+id = "version"
+name = "Build version"
+parent = "root"
+transform = { translation = [0.7555, 0.306, -0.447] }
+
+[[entities.components]]
+kind = "bbvr::Caption"
+role = "version"
+size = [0.18, 0.032]
+font_size = 56.0
+
+[[entities]]
+id = "hint"
+name = "Trigger hint"
+parent = "root"
+transform = { translation = [0.0, 0.27, -0.448] }
+
+[[entities.components]]
+kind = "bbvr::Caption"
+role = "hint"
+size = [0.64, 0.071]
+font_size = 44.0
+
+[[entities]]
+id = "tutorial"
+name = "Tutorial"
+parent = "root"
+transform = { translation = [-0.48, 0.14, -0.45] }
+
+[[entities.components]]
+kind = "bbvr::MenuButton"
+action = "tutorial"
+color = [0.25, 0.85, 0.48]
+label_size = [0.46, 0.0805]
+label_drop = 0.10687178
+font_size = 52.0
+
+[[entities]]
+id = "arcade"
+name = "Arcade mode"
+parent = "root"
+transform = { translation = [0.0, 0.14, -0.45] }
+
+[[entities.components]]
+kind = "bbvr::MenuButton"
+action = "arcade"
+color = [0.96, 0.45, 0.18]
+label_size = [0.46, 0.0805]
+label_drop = 0.10687178
+font_size = 52.0
+
+[[entities]]
+id = "endless"
+name = "Endless mode"
+parent = "root"
+transform = { translation = [0.48, 0.14, -0.45] }
+
+[[entities.components]]
+kind = "bbvr::MenuButton"
+action = "endless"
+color = [0.16, 0.72, 0.95]
+label_size = [0.46, 0.0805]
+label_drop = 0.10687178
+font_size = 52.0
+
+[[entities]]
+id = "gallery"
+name = "Gallery"
+parent = "root"
+transform = { translation = [-0.48, -0.08, -0.45] }
+
+[[entities.components]]
+kind = "bbvr::MenuButton"
+action = "gallery"
+color = [0.64, 0.42, 0.95]
+label_size = [0.46, 0.0805]
+label_drop = 0.10687178
+font_size = 52.0
+
+[[entities]]
+id = "settings"
+name = "Settings"
+parent = "root"
+transform = { translation = [0.0, -0.08, -0.45] }
+
+[[entities.components]]
+kind = "bbvr::MenuButton"
+action = "settings"
+color = [0.95, 0.62, 0.22]
+label_size = [0.46, 0.0805]
+label_drop = 0.10687178
+font_size = 52.0
+
+[[entities]]
+id = "credits"
+name = "Credits"
+parent = "root"
+transform = { translation = [0.48, -0.08, -0.45] }
+
+[[entities.components]]
+kind = "bbvr::MenuButton"
+action = "credits"
+color = [0.30, 0.82, 0.72]
+label_size = [0.46, 0.0805]
+label_drop = 0.10687178
+font_size = 52.0
+
+[[entities]]
+id = "quit"
+name = "Quit"
+parent = "root"
+transform = { translation = [0.0, -0.3, -0.45] }
+
+[[entities.components]]
+kind = "bbvr::MenuButton"
+action = "quit"
+color = [0.95, 0.28, 0.28]
+label_size = [0.46, 0.0805]
+label_drop = 0.10687178
+font_size = 52.0

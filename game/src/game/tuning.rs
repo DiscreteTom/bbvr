@@ -101,10 +101,6 @@ pub const AIM_TARGET_COLOR: Color = Color::rgb(0.55, 0.96, 1.0);
 pub const AIM_TARGET_PULSE_HZ: f32 = 2.4;
 pub const AIM_TARGET_SIZE: f32 = 1.035;
 /// The interface's semantic cube colours.
-///
-/// The title is deliberately neutral white; every action below it gets a hue
-/// that says what kind of action it is before the player reads its label.
-pub const UI_TITLE_BLOCK_COLOR: Color = Color::rgb(1.0, 1.0, 1.0);
 pub const UI_ARCADE_COLOR: Color = Color::rgb(0.96, 0.45, 0.18);
 pub const UI_ENDLESS_COLOR: Color = Color::rgb(0.16, 0.72, 0.95);
 pub const UI_FEATURE_COLOR: Color = Color::rgb(0.64, 0.42, 0.95);
@@ -127,8 +123,9 @@ pub const UI_GALLERY_DEVICE_COLOR: Color = Color::rgb(0.95, 0.70, 0.24);
 /// a rectangular card behind every word. The theme default covers panel text;
 /// menu words use a slightly heavier stroke.
 pub const TEXT_OUTLINE: f32 = 1.5;
-pub const TEXT_OUTLINE_COLOR: Color = Color::rgb(0.015, 0.025, 0.04);
-pub const MENU_TEXT_OUTLINE: f32 = 2.0;
+pub use project_components::menu::{
+    OUTLINE as MENU_TEXT_OUTLINE, OUTLINE_COLOR as TEXT_OUTLINE_COLOR,
+};
 /// The title instruction's relaxed pulse: a short dark beat, smooth fades, and
 /// a longer rest at full brightness.
 pub const MENU_HINT_DIM_SECS: f32 = 0.30;
@@ -360,47 +357,6 @@ pub const KEY_LIGHT_ENERGY: f32 = 1.25;
 pub const KEY_LIGHT_COLOR: Color = Color::rgb(1.0, 0.97, 0.92);
 pub const LOSS_LIGHT_ENERGY: f32 = 0.25;
 pub const LOSS_LIGHT_COLOR: Color = Color::rgb(0.35, 0.45, 0.65);
-
-/// The VR room behind and around the game.
-///
-/// It belongs to the player's play space, not the container: the floor and
-/// floating motes and star sky are children of the XR origin, persist through
-/// every menu and fade, and are hidden together in passthrough AR.
-pub const VR_SKY_TOP: Color = Color::BLACK;
-pub const VR_SKY_HORIZON: Color = Color::BLACK;
-pub const VR_SKY_BOTTOM: Color = Color::BLACK;
-pub const VR_AMBIENT_ENERGY: f32 = 0.85;
-/// Composition order for the room's two backdrop layers.
-///
-/// Both sit below [`draclyn::RenderGroup::WORLD`], whose order is zero. The
-/// stars are the deepest layer; the floor follows them and is blended so it
-/// writes no depth. Game content therefore draws after and over the floor even
-/// when a seated player's eye places that content below the floor plane. The
-/// eye's opaque black clear supplies the sky behind the stars.
-pub const AMBIENCE_SKY_RENDER_ORDER: i32 = -2;
-pub const CIRCUIT_FLOOR_RENDER_ORDER: i32 = -1;
-pub const CIRCUIT_FLOOR_SIZE: f32 = 50.0;
-pub const CIRCUIT_FLOOR_Y: f32 = -0.012;
-pub const CIRCUIT_FLOOR_TEXTURE_PX: u32 = 512;
-pub const CIRCUIT_FLOOR_TILES_PER_EDGE: usize = 16;
-pub const CIRCUIT_FLOOR_FADE_START: f32 = 3.0;
-pub const CIRCUIT_FLOOR_FADE_END: f32 = 20.0;
-pub const CIRCUIT_FLOOR_FAR_LIGHT: f32 = 0.18;
-pub const FLOATING_MOTE_COUNT: usize = 220;
-pub const FLOATING_MOTE_LIFETIME: f32 = 8.0;
-pub const FLOATING_MOTE_SIZE: f32 = 0.018;
-pub const FLOATING_MOTE_AREA: Vec3 = Vec3::new(5.0, 1.8, 5.0);
-pub const FLOATING_MOTE_CENTER_Y: f32 = 1.8;
-pub const FLOATING_MOTE_VELOCITY_MIN: f32 = 0.025;
-pub const FLOATING_MOTE_VELOCITY_MAX: f32 = 0.09;
-pub const FLOATING_MOTE_COLOR: Color = Color::rgba(0.52, 0.84, 1.0, 0.82);
-pub const FLOATING_MOTE_END_COLOR: Color = Color::rgba(0.26, 0.50, 1.0, 0.0);
-pub const STAR_SKY_RADIUS: f32 = 80.0;
-pub const STAR_SKY_CENTER_Y: f32 = 1.6;
-pub const STAR_COUNT: usize = 480;
-pub const STAR_SIZE_MIN: f32 = 0.045;
-pub const STAR_SIZE_MAX: f32 = 0.25;
-pub const STAR_DIM: f32 = 0.55;
 
 /// The hit-point number a block wears on each of its faces: how tall the quad
 /// is drawn, how far off the block's own surface it floats, and the colour its

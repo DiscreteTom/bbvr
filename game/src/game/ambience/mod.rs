@@ -6,19 +6,8 @@
 //! room also stays outside the run/panel fades and is hidden as one subtree in
 //! passthrough AR, where the real room should remain visible.
 
-use std::sync::Arc;
-
 use draclyn::ecs::prelude::{Component, Entity, Resource, World};
-use draclyn::{
-    App, ChildOf, EmissionShape3D, ParticleProcessMaterial3D, Particles3D, RenderEnvironment,
-    RenderGroup, Transform, Vec2, Vec3, Visibility, XrRuntime,
-};
-
-use super::tuning::*;
-
-mod circuit;
-mod floor;
-mod sky;
+use draclyn::{App, ChildOf, Transform, Visibility, XrRuntime};
 
 /// Marks the subtree that owns the VR room.
 #[derive(Component)]
@@ -28,85 +17,20 @@ pub struct AmbienceRoot;
 #[derive(Resource, Clone, Copy)]
 pub struct Ambience {
     pub root: Entity,
-    pub floor: Entity,
-    pub motes: Entity,
-    pub stars: Entity,
 }
 
-/// Spawn the room under the player's play-space origin.
+/// The room and all its authored children follow the XR origin.
 pub fn spawn(app: &mut App, origin: Entity) -> Ambience {
-    apply_environment(&mut app.world);
-
-    let root = app
-        .world
-        .spawn((AmbienceRoot, Transform::default(), ChildOf(origin)))
-        .id();
-
-    let tile = Arc::new(circuit::texture(CIRCUIT_FLOOR_TEXTURE_PX));
-    let floor = app
-        .world
-        .spawn((
-            floor::mesh(tile)
-                // The room is scenery, never a depth occluder. Blending keeps
-                // the floor out of the depth buffer; its background group also
-                // puts it before every transparent item in the game's world.
-                .blended()
-                .unlit(),
-            RenderGroup::world(CIRCUIT_FLOOR_RENDER_ORDER),
-            Transform::from_xyz(0.0, CIRCUIT_FLOOR_Y, 0.0),
-            ChildOf(root),
-        ))
-        .id();
-
-    let material = ParticleProcessMaterial3D {
-        direction: Vec3::Y,
-        spread_deg: 180.0,
-        initial_velocity_min: FLOATING_MOTE_VELOCITY_MIN,
-        initial_velocity_max: FLOATING_MOTE_VELOCITY_MAX,
-        linear_accel_min: 0.006,
-        linear_accel_max: 0.022,
-        damping_min: 0.015,
-        damping_max: 0.04,
-        scale_min: 0.55,
-        scale_max: 1.25,
-        scale_end_factor: 0.30,
-        color: FLOATING_MOTE_COLOR,
-        color_end: Some(FLOATING_MOTE_END_COLOR),
-        emission_shape: EmissionShape3D::Box,
-        emission_box_extents: FLOATING_MOTE_AREA,
-        emission_shape_offset: Vec3::new(0.0, FLOATING_MOTE_CENTER_Y, 0.0),
-        ..Default::default()
-    };
-    let mut motes = Particles3D::new(FLOATING_MOTE_COUNT)
-        .with_lifetime(FLOATING_MOTE_LIFETIME)
-        .with_size(Vec2::splat(FLOATING_MOTE_SIZE))
-        .with_material(material)
-        .with_seed(0x0BB0_5EED)
-        .local_coords();
-    motes.randomness_ratio = 1.0;
-    motes.lifetime_randomness = 0.62;
-    let motes = app
-        .world
-        .spawn((motes, Transform::default(), ChildOf(root)))
-        .id();
-
-    let sky_transform = Transform::from_xyz(0.0, STAR_SKY_CENTER_Y, 0.0);
-    let stars = app
-        .world
-        .spawn((
-            sky::stars(),
-            RenderGroup::world(AMBIENCE_SKY_RENDER_ORDER),
-            sky_transform,
-            ChildOf(root),
-        ))
-        .id();
-
-    Ambience {
-        root,
-        floor,
-        motes,
-        stars,
-    }
+    let world = &mut app.world;
+    world.get_resource_or_insert_with(project_components::prefab_registry);
+    let root = crate::assets::prefabs::room::try_spawn_room(world).unwrap_or_else(|error| {
+        log::error!("Cannot load the VR room: {error}");
+        world.spawn(Transform::default()).id()
+    });
+    world
+        .entity_mut(root)
+        .insert((AmbienceRoot, ChildOf(origin)));
+    Ambience { root }
 }
 
 /// Keep the room visible in VR and hidden in AR. This never writes a modulate
@@ -134,25 +58,42 @@ fn show(world: &mut World, entity: Entity, visible: bool) {
     }
 }
 
-fn apply_environment(world: &mut World) {
-    if let Some(mut environment) = world.get_resource_mut::<RenderEnvironment>() {
-        environment.sky_top = VR_SKY_TOP;
-        environment.sky_horizon = VR_SKY_HORIZON;
-        environment.sky_bottom = VR_SKY_BOTTOM;
-        environment.energy = VR_AMBIENT_ENERGY;
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use draclyn::{Color, Mesh3D};
+    use draclyn::ecs::prelude::With;
+    use draclyn::RenderEnvironment;
+    use draclyn::{Color, EmissionShape3D, Mesh3D, Particles3D, RenderGroup, Vec3};
+    use project_components::room::*;
 
-    fn room_world() -> (World, Ambience, Entity) {
+    struct RoomEntities {
+        root: Entity,
+        floor: Entity,
+        stars: Entity,
+        motes: Entity,
+    }
+
+    fn room_world() -> (World, RoomEntities, Entity) {
         let mut app = App::new_frame_loop();
         app.world.insert_resource(RenderEnvironment::default());
         let origin = app.world.spawn(Transform::default()).id();
-        let room = spawn(&mut app, origin);
+        let root = spawn(&mut app, origin).root;
+        let world = &mut app.world;
+        let room = RoomEntities {
+            root,
+            floor: world
+                .query_filtered::<Entity, With<CircuitFloor>>()
+                .single(world)
+                .unwrap(),
+            stars: world
+                .query_filtered::<Entity, With<StarField>>()
+                .single(world)
+                .unwrap(),
+            motes: world
+                .query_filtered::<Entity, With<Motes>>()
+                .single(world)
+                .unwrap(),
+        };
         (app.world, room, origin)
     }
 
@@ -237,6 +178,7 @@ mod tests {
         let environment = world
             .get_resource::<RenderEnvironment>()
             .expect("the VR environment");
+        assert_eq!(environment.energy, 0.85);
         assert_eq!(environment.sky_top, Color::BLACK);
         assert_eq!(environment.sky_horizon, Color::BLACK);
         assert_eq!(environment.sky_bottom, Color::BLACK);

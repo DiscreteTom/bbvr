@@ -15,21 +15,7 @@ pub(crate) enum Screen {
     Mode(GameMode),
 }
 
-/// One action the menu can take.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub(crate) enum Item {
-    Tutorial,
-    Arcade,
-    Endless,
-    Gallery,
-    Start,
-    Continue,
-    Leaderboard,
-    Settings,
-    Credits,
-    Back,
-    Quit,
-}
+pub(crate) use project_components::menu::MenuAction as Item;
 
 pub(super) fn screen(world: &World) -> Screen {
     world

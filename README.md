@@ -72,9 +72,9 @@ Run Draclyn commands from the workspace root. The default Cargo member is
 | `game/` | The `bbvr` package, including the `bbvr-desktop` executable and Android and Web entry points |
 | `game/src/sim/` | The plain Rust rules for the cube, field generation, flights, lasers, rounds and saves |
 | `game/src/game/` | Draclyn integration, physics, controls, visuals, menus, sound and music |
-| `components/` | Prefab registry shared by the game and editor |
+| `components/` | Room and menu components shared by the game and editor |
 | `editor/` | The `bbvr-editor` package, built with the `draclyn-editor` feature |
-| `assets/` | Source audio, translations and shaders |
+| `assets/` | Source audio, translations, shaders and editable prefabs |
 | `game/src/assets/` | Generated Rust modules, ignored by Git |
 | `project.draclyn.toml` | Draclyn project title, asset directories, icon and named build presets |
 | `docs/gdd/` | The design document |
@@ -102,11 +102,33 @@ Open BBVR from the Draclyn project manager, or run:
 draclyn editor
 ```
 
-The editor uses the `editor` Cargo profile and links the engine statically.
-It builds independently of the game and caches previews in
-`.draclyn/cache/preview.bin`. Both programs use the built-in prefab components
-registered in `components/src/lib.rs`. BBVR creates its gameplay entities
-procedurally.
+Open **Assets → prefabs** and choose a scene. Changes here feed the running
+game through the same components registered in `components/src/lib.rs`.
+
+| Prefab | What to adjust |
+| --- | --- |
+| [main](assets/prefabs/main.prefab.toml) | Position and colour the title blocks and seven buttons. Set letter spacing, label size, font size, label drop, trigger hint and version placement. |
+| [mode](assets/prefabs/mode.prefab.toml) | Arrange Continue, Start, Leaderboard, Back and the hint. The preview shows every action. The game hides unavailable actions and centres two-button rows around Start. |
+| [room](assets/prefabs/room.prefab.toml) | Set the sky colour and ambient energy on Play space. Select its children for floor size and tiling, star density and radius, and mote count, size, lifetime and spread. |
+
+1. For menus, use **2D**, turn **Grid** off and scroll up over the centre to
+   zoom in. For the room, switch to **3D** and press **Play** to see particles.
+2. Select an entity in the hierarchy. Use **W**, **E** and **R** for move,
+   rotate and scale, or enter values in **Inspector**. Positions and panel sizes
+   are in metres. Colours use RGB values from 0 to 1.
+3. Choose **Save prefab**, then run `draclyn assets` and `draclyn test --locked`.
+   Run `draclyn run --preset steam-pcvr` to check the result in XR. Commit the
+   source TOML files. Generated modules in `game/src/assets/` are ignored.
+
+Keep menu controls, captions and the title directly under the root. Keep one
+of each action and caption role. The game binds by role, so display names can
+change. XR places the menu root and anchors the room to the player. The editor
+shows static English labels. The game supplies translations from
+`assets/strings.i18n.csv`, the build version, animation, face numbers and shot
+handling. It still builds the playfield, gun, HUD and other panels in code.
+
+The editor builds independently with the `editor` Cargo profile and caches
+previews in `.draclyn/cache/preview.bin`.
 
 ## PC / OpenXR
 

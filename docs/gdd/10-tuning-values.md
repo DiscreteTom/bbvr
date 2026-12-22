@@ -1,6 +1,6 @@
 # 10 Tuning Values
 
-Every tunable number in these documents, in one place. Change the value here and in the document that explains it. Gameplay values live in `game/src/sim/tuning.rs`. Physics and presentation values live in `game/src/game/physics.rs` and `game/src/game/tuning.rs`.
+Every tunable number in these documents, in one place. Change the value here and in the document that explains it. Gameplay values live in `game/src/sim/tuning.rs`. Physics and presentation values live in `game/src/game/physics.rs` and `game/src/game/tuning.rs`. The room and menu layouts live in `assets/prefabs/`, with component defaults in `components/src/`.
 
 ## XR rendering
 
@@ -283,6 +283,8 @@ Every block is the same material: what a block is, is its hit points.
 
 ## The player-relative room
 
+`room.prefab.toml` sets lighting, floor dimensions, star distribution and mote emission. The XR origin carries the whole prefab through recentering and passthrough changes.
+
 | Constant | Value |
 | --- | --- |
 | VR environment | Pure black sky at the top, horizon and bottom, with ambient energy 0.85 |
@@ -389,12 +391,12 @@ Every block is the same material: what a block is, is its hit points.
 | Device availability | `+1`, laser and scrambler are all available from launch, with no unlock or enable state |
 | Device switches | Devices are not shown or toggled in the gallery |
 | Gallery placement | Curved exhibition wall with three rows of three ball positions, 40 cm apart horizontally and 23 cm apart vertically |
-| Gallery cells | 17 cm recessed cells, with the ball's world model and a standard 6.72 cm menu cube only while that ball can be selected. The select cube has no name label; the ball's name belongs to its laser hover card |
+| Gallery cells | 17 cm recessed cells, with the ball's world model and a standard 7 cm menu cube only while that ball can be selected. The select cube has no name label; the ball's name belongs to its laser hover card |
 | Locked displays | A gold cuboid padlock replaces the item model; no select cube is shown |
 | Gallery hover | A gun-laser ray that intersects the ball's model or its 17 × 17 cm background panel shows a 400 × 120 information panel centered 1.2 cm above the ball's own radius and 12 cm in front of the interface plane. The nearest intersected exhibit wins. The panel draws in an overlay group with cleared depth so world geometry cannot cover it. Its orientation is frozen when the gallery opens toward an initial player head at 1.6 m rather than following later head or container movement. It has wrapped name/description text and ball diameter/speed/weight. Unlocked balls do not add an `ENABLED` / “已启用” status line |
 | Gallery back | The back cube is centered below the three-row grid |
 | Notice HUD | Uses the tutorial/arcade briefing panel: 1200 × 180 canvas over 0.84 × 0.126 m, followed at 1.2 m and 18 cm below eye level, with 44 px centred text, held 3 s. It draws in overlay group 60 and does not replace or fade the screen underneath. Ball unlocks, `SAVE CLEARED` / `存档已清空` and `SETTINGS RESET` / `设置已重置` share one queue |
-| Title letters | The mode-selection screen's `BBVR` is built from white cubes at the normal 6.72 cm run-block size, with 6 mm gaps; each block can be struck by the menu ball. Arcade and endless action screens have no title blocks |
+| Title letters | The mode-selection screen's `BBVR` is built from white cubes at the normal 7 cm run-block size, with 6 mm gaps; each block can be struck by the menu ball. Arcade and endless action screens have no title blocks |
 | Credits columns | On the 1600 × 900 panel, author/music copy occupies `(80, 180)`–`(760, 580)`. A 2 px divider runs at x = 805 from y = 170 to 610. The separate engine line occupies `(850, 280)`–`(1350, 400)` |
 | Credits engine block | While Draclyn is locked, a teal 3-HP cube at canvas `(1460, 340)` reads `3`, `2`, `1` across three hits. The third hit breaks and removes it and unlocks the Draclyn ball; it never appears again once unlocked. The engine line remains in both cases |
 | Credits back | A centered one-hit-point return cube at canvas `(800, 790)` |
@@ -402,6 +404,8 @@ Every block is the same material: what a block is, is its hit points.
 | Main-menu spacing | Menu cubes use 48 cm horizontal and 22 cm vertical spacing, shifted 8 cm down beneath the enlarged title on mode selection. Mode action screens use the same spacing without the title gap and sit 10 cm higher in the space it leaves; their *back* cube drops another 12 cm below the action row |
 
 ## The menu
+
+`main.prefab.toml` places the title and mode choices. `mode.prefab.toml` places the actions for a selected mode. When only one neighbour of Start is available, the pair keeps its authored spacing and shifts horizontally to centre on Start. Back stays in its own authored position.
 
 The main menu is a world-space three-column grid of floating cubes, summoned in
 front of the player and then fixed in place. It uses the same safe placement as
@@ -412,7 +416,7 @@ desktop reset key, or the game's own opening puts the whole grid back in front o
 the player. Leaving a run discards the gameplay panel's remembered pose before
 the reset frame summons the title again.
 
-Each option is the run's 6.72 cm block, wearing a semantic action colour and the
+Each option is the run's 7 cm block, wearing a semantic action colour and the
 same three player-facing `1` hit-point numbers as a block. It bobs and turns
 with a small random angular velocity; the three numbers switch faces with that
 rotation. Its entry text is an engine-rendered world readout below the cube and
@@ -427,9 +431,9 @@ screens keep the instruction above their compact grid without the title.
 | --- | --- |
 | Mode screen | Tutorial, arcade, endless, gallery, settings, credits, quit. Tutorial is first |
 | Mode actions | Arcade: continue when available, start new game, leaderboard, back. Endless: continue when available, start new game, back |
-| Cubes | 6.72 cm solid cubes, the run's block size, 48 cm apart horizontally and 22 cm vertically, floating with a 1.8 cm bob. Colours are semantic: tutorial green, arcade orange, endless cyan, gallery violet, start blue, continue/play green, settings amber, credits teal, leaderboard gold, navigation slate, quit red. Each wears three player-facing `1` numbers, one on the visible side of each local axis, and gets its own random angular velocity between 0.03 and 0.22 rad/s for that menu |
+| Cubes | 7 cm solid cubes, the run's block size, 48 cm apart horizontally and 22 cm vertically, floating with a 1.8 cm bob. Colours are semantic: tutorial green, arcade orange, endless cyan, gallery violet, start blue, continue/play green, settings amber, credits teal, leaderboard gold, navigation slate, quit red. Each wears three player-facing `1` numbers, one on the visible side of each local axis, and gets its own random angular velocity between 0.03 and 0.22 rad/s for that menu |
 | Title | The top-level mode-selection screen has white `BBVR` block lettering with the localized instruction “- PRESS THE TRIGGER TO FIRE -” / “- 按下扳机键开火 -” directly underneath. A white 360 × 64 canvas over 18 × 3.2 cm at 56 px sits at the title's lower-right corner and shows `v` plus the configured build version, falling back to the crate version. Arcade and endless action screens keep the instruction but omit the block lettering and build tag |
-| Labels | Engine text below each cube; 4.5 cm tall, 46 cm wide, with its centre 10.4 cm below the cube centre and always turned square-on to the player. A 2 px dark glyph outline keeps the white word clear of an arbitrary camera feed in AR passthrough without a rectangular plate. The top-level menu's `BBVR` is built from breakable blocks; mode action screens use a compact grid without it |
+| Labels | The 640 × 112 canvas uses 52 px text on a 46 × 8.05 cm panel centred 10.69 cm below each cube. It always faces the player. A 2 px dark glyph outline keeps the white word clear of an arbitrary camera feed in AR passthrough without a rectangular plate. The top-level menu's `BBVR` is built from breakable blocks; mode action screens use a compact grid without it |
 | Continue | The first cube on either mode screen, and only present when that mode has a saved run. Arcade and endless save slots are independent |
 | Gun | The same gun used in a run, carrying the same `remaining/total` readout. The menu's one-ball magazine reads `1/1`, `0/1` while its ball is out, then `1/1` when it returns. Its always-blue laser begins at the visible barrel tip with no start gap and stops on the first cube it reaches. No pointer cursor dot is drawn on cubes or helper panels |
 | Selection | The gun hand's trigger always fires one ball of the equipped model at 5 m/s when none is already out. Hitting a cube selects it; the laser does not select. The hit ball does not disappear: it dims to the recalled colour and bends back from the impact point, and a missed ball turns home after the miss delay. The laser is hidden until it is caught |

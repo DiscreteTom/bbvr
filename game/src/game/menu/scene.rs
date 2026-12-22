@@ -1,41 +1,23 @@
 //! The cubes, their labels, and the geometry used to shoot them.
 
+mod binding;
 mod version;
 
-use draclyn::ecs::prelude::{ChildOf, Entity, World};
-use draclyn::{
-    Color, ComputedRect, LabelBuilder, Mesh3D, Modulate, TextAlign, Transform, Translated, UiNode,
-    UiPresenter, Vec2, Vec3,
-};
+use draclyn::ecs::prelude::{Entity, World};
+use draclyn::{Modulate, Transform, Vec3};
 
 use super::Item;
-use crate::game::components::{Aim, CubePose, PanelRoot};
-use crate::game::i18n::{self, Key};
-use crate::game::menu_cube::{self, CubeVisual, LabelStyle};
-use crate::game::tuning::{
-    block_size, MENU_HINT_BRIGHT_SECS, MENU_HINT_DIM_SECS, MENU_HINT_FADE_SECS, MENU_TEXT_OUTLINE,
-    TEXT_OUTLINE_COLOR, UI_TITLE_BLOCK_COLOR,
-};
-
+use crate::game::components::{Aim, CubePose};
+use crate::game::menu_cube::{self, CubeVisual};
+use crate::game::tuning::{MENU_HINT_BRIGHT_SECS, MENU_HINT_DIM_SECS, MENU_HINT_FADE_SECS};
+pub(super) use binding::spawn;
+pub(super) use project_components::menu::BUTTON_SIDE as CUBE_SIDE;
 pub(super) const LASER_REACH: f32 = 6.0;
-pub(super) const CUBE_SIDE: f32 = crate::sim::tuning::CELL * crate::game::tuning::BLOCK_FILL;
-const CUBE_GAP_X: f32 = 0.48;
-pub(super) const CUBE_GAP_Y: f32 = 0.22;
-pub(super) const ACTION_BACK_DROP: f32 = 0.12;
-const GRID_DEPTH: f32 = -0.45;
-const LABEL_LIFT: f32 = 0.006;
-const LABEL_PANEL_HEIGHT: f32 = 0.0805;
-/// The radius of the sphere through every corner of a menu cube.
+pub(super) const TITLE_BLOCK: f32 = CUBE_SIDE;
+#[cfg(test)]
 pub(super) const CUBE_RADIUS: f32 = CUBE_SIDE * 0.866_025_4;
-pub(super) const LABEL_DROP: f32 = CUBE_RADIUS + LABEL_LIFT + LABEL_PANEL_HEIGHT * 0.5;
-pub(super) const TITLE_BLOCK: f32 = crate::sim::tuning::CELL * crate::game::tuning::BLOCK_FILL;
-pub(super) const TITLE_GAP: f32 = 0.006;
-const TITLE_LETTERS: usize = 4;
-const LABEL_CANVAS: Vec2 = Vec2::new(640.0, 112.0);
-const LABEL_METERS: Vec2 = Vec2::new(0.46, LABEL_PANEL_HEIGHT);
-const HINT_CANVAS: Vec2 = Vec2::new(900.0, 100.0);
-const HINT_METERS: Vec2 = Vec2::new(0.64, 0.071);
-const HINT_FONT: f32 = 44.0;
+#[cfg(test)]
+pub(super) use project_components::menu::LABEL_DROP;
 #[cfg(test)]
 pub(super) use version::version_tag;
 pub(super) use version::Version;
@@ -50,6 +32,7 @@ pub(super) struct MenuCube {
 #[derive(Clone, Copy, Debug)]
 pub(super) struct TitleBlock {
     pub entity: Entity,
+    #[cfg(test)]
     pub base: Vec3,
 }
 
@@ -75,191 +58,6 @@ pub(super) struct Hint {
     #[cfg(test)]
     pub text: Entity,
     pub base: Vec3,
-}
-
-/// Spawn the world-space menu. The root carries the interface's place so the
-/// existing recentre and fade machinery keeps working.
-///
-/// The block-built `BBVR` title belongs to the mode-selection level only. The
-/// mode action levels keep the trigger instruction but use the space above
-/// their smaller cube grid rather than leaving a title-sized gap.
-pub(super) fn spawn(world: &mut World, labels: &[(Item, String)], show_title: bool) -> Built {
-    // UI layout starts at controls with no parent. The menu root is a scene
-    // node, but it is also the common root of every world-panel label below it,
-    // so it has to participate in the UI hierarchy or those panels are
-    // unreachable during layout.
-    let root = world
-        .spawn((
-            PanelRoot,
-            UiNode::full_rect(),
-            ComputedRect::default(),
-            Transform::default(),
-        ))
-        .id();
-    let number_tile = crate::game::digits::menu_tile();
-    let columns = 3usize;
-    // A mode's actions read as one group, with back as the way out below
-    // them. Reserving its own row also covers the shortest endless menu,
-    // where back would otherwise share the only row with start.
-    let back_on_its_own_row =
-        !show_title && labels.last().is_some_and(|(item, _)| *item == Item::Back);
-    let grid_labels = labels.len() - usize::from(back_on_its_own_row);
-    let grid_rows = grid_labels.div_ceil(columns).max(1);
-    let rows = grid_rows + usize::from(back_on_its_own_row);
-    let top = (rows.saturating_sub(1)) as f32 * CUBE_GAP_Y * 0.5;
-    // Without the title, lift the smaller action grid into the space the title
-    // occupied on the mode-selection screen.
-    let action_lift = if show_title { 0.0 } else { 0.10 };
-
-    let title_at = Vec3::new(0.0, top + 0.38, GRID_DEPTH);
-    let title_blocks = if show_title {
-        spawn_title(world, root, title_at)
-    } else {
-        Vec::new()
-    };
-    let version = show_title.then(|| version::spawn(world, root, title_at));
-    let hint_y = if show_title {
-        title_at.y - 3.5 * (TITLE_BLOCK + TITLE_GAP) - 0.064
-    } else {
-        top + action_lift + CUBE_SIDE * 0.5 + 0.11
-    };
-    let hint = spawn_hint(world, root, Vec3::new(0.0, hint_y, GRID_DEPTH + 0.002));
-
-    let mut items = Vec::with_capacity(labels.len());
-    for (slot, (item, text)) in labels.iter().enumerate() {
-        let is_back_row = back_on_its_own_row && slot == labels.len() - 1;
-        let row = if is_back_row {
-            grid_rows
-        } else {
-            slot / columns
-        };
-        let column = if is_back_row { 0 } else { slot % columns };
-        let in_last_row = rows - 1 - row;
-        let columns_here = if is_back_row {
-            1
-        } else if row + 1 == grid_rows {
-            grid_labels - row * columns
-        } else {
-            columns
-        };
-        let x = (column as f32 - (columns_here.saturating_sub(1)) as f32 * 0.5) * CUBE_GAP_X;
-        let back_drop = if is_back_row { ACTION_BACK_DROP } else { 0.0 };
-        let y = in_last_row as f32 * CUBE_GAP_Y - top - 0.08 + action_lift - back_drop;
-        let base = Vec3::new(x, y, GRID_DEPTH);
-        let visual = menu_cube::spawn(
-            world,
-            root,
-            base,
-            text,
-            block_size(),
-            LabelStyle {
-                color: crate::game::block_ui::action_color(super::navigation::entry_key(*item)),
-                canvas: LABEL_CANVAS,
-                meters: LABEL_METERS,
-                font_size: 52.0,
-                drop: LABEL_DROP,
-                depth: 0.0,
-            },
-            number_tile.clone(),
-        );
-        items.push(MenuCube {
-            visual,
-            item: *item,
-        });
-    }
-
-    Built {
-        root,
-        title_blocks,
-        items,
-        hint,
-        version,
-    }
-}
-
-fn spawn_hint(world: &mut World, root: Entity, at: Vec3) -> Hint {
-    let presenter = world
-        .spawn((
-            UiPresenter::panel(HINT_CANVAS, HINT_METERS),
-            Transform {
-                translation: at,
-                ..Default::default()
-            },
-            ChildOf(root),
-        ))
-        .id();
-    let text = i18n::tr(world, Key::MenuHint);
-    let label = LabelBuilder::new(text)
-        .font_size(HINT_FONT)
-        .colored(Color::WHITE)
-        .outlined(MENU_TEXT_OUTLINE)
-        .outline_color(TEXT_OUTLINE_COLOR)
-        .aligned(TextAlign::Center)
-        .spawn(world, UiNode::full_rect(), Some(presenter));
-    world.entity_mut(label).insert(Translated(Key::MenuHint));
-    Hint {
-        presenter,
-        #[cfg(test)]
-        text: label,
-        base: at,
-    }
-}
-
-fn spawn_title(world: &mut World, root: Entity, center: Vec3) -> Vec<TitleBlock> {
-    const LETTERS: [[&str; 7]; TITLE_LETTERS] = [
-        [
-            "11110", "10001", "10001", "11110", "10001", "10001", "11110",
-        ],
-        [
-            "11110", "10001", "10001", "11110", "10001", "10001", "11110",
-        ],
-        [
-            "10001", "10001", "10001", "10001", "01010", "01010", "00100",
-        ],
-        [
-            "11110", "10001", "10001", "11110", "10100", "10010", "10001",
-        ],
-    ];
-    let step = TITLE_BLOCK + TITLE_GAP;
-    let letter_width = 5.0 * step;
-    let gap = step * 0.75;
-    let total_width = title_width();
-    let mut blocks = Vec::new();
-    for (letter_index, letter) in LETTERS.iter().enumerate() {
-        let left = -total_width * 0.5 + letter_index as f32 * (letter_width + gap);
-        for (row, line) in letter.iter().enumerate() {
-            for (column, ink) in line.chars().enumerate() {
-                if ink != '1' {
-                    continue;
-                }
-                let base = center
-                    + Vec3::new(
-                        left + (column as f32 + 0.5) * step,
-                        (3 - row as i32) as f32 * step,
-                        0.0,
-                    );
-                let entity = world
-                    .spawn((
-                        Mesh3D::cube(TITLE_BLOCK, UI_TITLE_BLOCK_COLOR).single_sided(),
-                        Transform {
-                            translation: base,
-                            ..Default::default()
-                        },
-                        ChildOf(root),
-                    ))
-                    .id();
-                blocks.push(TitleBlock { entity, base });
-            }
-        }
-    }
-    blocks
-}
-
-pub(super) fn title_width() -> f32 {
-    let step = TITLE_BLOCK + TITLE_GAP;
-    let letter_width = 5.0 * step;
-    let gap = step * 0.75;
-    letter_width * TITLE_LETTERS as f32 + gap * (TITLE_LETTERS - 1) as f32
 }
 
 /// Float and gently turn every cube, keep three `1`s on the sides visible to the
@@ -353,36 +151,9 @@ pub(super) fn hit_ray(
     direction: Vec3,
     reach: f32,
 ) -> Option<(Target, Vec3, Transform)> {
-    let root_pose = *world.get::<Transform>(root)?;
-    let mut nearest: Option<(Target, f32, Transform)> = None;
-    for cube in items {
-        let local = *world.get::<Transform>(cube.visual.entity)?;
-        let placed = world_of(root_pose, local);
-        let from = placed.rotation.inverse() * (origin - placed.translation);
-        let ray = placed.rotation.inverse() * direction;
-        if let Some(t) = ray_box(from, ray * reach, CUBE_SIDE * 0.5, 0.0) {
-            let distance = t * reach;
-            if nearest.map(|(_, at, _)| distance < at).unwrap_or(true) {
-                nearest = Some((Target::Item(cube.item), distance, placed));
-            }
-        }
-    }
-    for block in title_blocks {
-        let local = Transform {
-            translation: block.base,
-            ..Default::default()
-        };
-        let placed = world_of(root_pose, local);
-        let from = placed.rotation.inverse() * (origin - placed.translation);
-        let ray = placed.rotation.inverse() * direction;
-        if let Some(t) = ray_box(from, ray * reach, TITLE_BLOCK * 0.5, 0.0) {
-            let distance = t * reach;
-            if nearest.map(|(_, at, _)| distance < at).unwrap_or(true) {
-                nearest = Some((Target::Title(block.entity), distance, placed));
-            }
-        }
-    }
-    nearest.map(|(item, distance, placed)| (item, origin + direction * distance, placed))
+    let delta = direction * reach;
+    let (target, t, pose) = first_hit(world, root, items, title_blocks, origin, delta, 0.0)?;
+    Some((target, origin + delta * t, pose))
 }
 
 /// The nearest cube a moving shot crosses this frame.
@@ -394,41 +165,46 @@ pub(super) fn hit_segment(
     from: Vec3,
     to: Vec3,
 ) -> Option<(Target, Vec3)> {
-    let root_pose = *world.get::<Transform>(root)?;
     let delta = to - from;
-    let length = delta.length();
-    if length <= f32::EPSILON {
+    if delta.length() <= f32::EPSILON {
         return None;
     }
-    let ball = crate::game::balls::current_type(world);
-    let radius = ball.diameter() * 0.5;
-    let mut nearest: Option<(Target, f32)> = None;
-    for cube in items {
-        let local = *world.get::<Transform>(cube.visual.entity)?;
-        let placed = world_of(root_pose, local);
-        let local_from = placed.rotation.inverse() * (from - placed.translation);
-        let local_to = placed.rotation.inverse() * (to - placed.translation);
-        if let Some(t) = ray_box(local_from, local_to - local_from, CUBE_SIDE * 0.5, radius) {
-            if nearest.map(|(_, at)| t < at).unwrap_or(true) {
-                nearest = Some((Target::Item(cube.item), t));
-            }
-        }
-    }
-    for block in title_blocks {
-        let local = Transform {
-            translation: block.base,
-            ..Default::default()
-        };
-        let placed = world_of(root_pose, local);
-        let local_from = placed.rotation.inverse() * (from - placed.translation);
-        let local_to = placed.rotation.inverse() * (to - placed.translation);
-        if let Some(t) = ray_box(local_from, local_to - local_from, TITLE_BLOCK * 0.5, radius) {
-            if nearest.map(|(_, at)| t < at).unwrap_or(true) {
-                nearest = Some((Target::Title(block.entity), t));
-            }
-        }
-    }
-    nearest.map(|(item, t)| (item, from + delta * t))
+    let radius = crate::game::balls::current_type(world).diameter() * 0.5;
+    let (target, t, _) = first_hit(world, root, items, title_blocks, from, delta, radius)?;
+    Some((target, from + delta * t))
+}
+
+/// Both the laser and a moving ball use the visible, animated prefab geometry.
+fn first_hit(
+    world: &World,
+    root: Entity,
+    items: &[MenuCube],
+    blocks: &[TitleBlock],
+    origin: Vec3,
+    delta: Vec3,
+    padding: f32,
+) -> Option<(Target, f32, Transform)> {
+    let root_pose = *world.get::<Transform>(root)?;
+    let buttons = items
+        .iter()
+        .map(|cube| (Target::Item(cube.item), cube.visual.entity, CUBE_SIDE));
+    let title = blocks
+        .iter()
+        .map(|block| (Target::Title(block.entity), block.entity, TITLE_BLOCK));
+    buttons
+        .chain(title)
+        .filter_map(|(target, entity, side)| {
+            let placed = world_of(root_pose, *world.get::<Transform>(entity)?);
+            let inverse = placed.rotation.inverse();
+            let half = placed.scale.abs() * (side * 0.5) + Vec3::splat(padding);
+            let t = ray_box(
+                inverse * (origin - placed.translation),
+                inverse * delta,
+                half,
+            )?;
+            Some((target, t, placed))
+        })
+        .min_by(|a, b| a.1.total_cmp(&b.1))
 }
 
 /// Where a cube's centre is in the world, for aiming and tests.
@@ -441,18 +217,18 @@ pub(super) fn cube_center(world: &World, root: Entity, cube: &MenuCube) -> Optio
 
 fn world_of(root: Transform, local: Transform) -> Transform {
     Transform {
-        translation: root.translation + root.rotation * local.translation,
+        translation: root.translation + root.rotation * (root.scale * local.translation),
         rotation: root.rotation * local.rotation,
         scale: root.scale * local.scale,
     }
 }
 
 /// Slab test against an axis-aligned box in the cube's own frame.
-fn ray_box(origin: Vec3, delta: Vec3, half: f32, padding: f32) -> Option<f32> {
-    let half = half + padding;
+fn ray_box(origin: Vec3, delta: Vec3, half: Vec3) -> Option<f32> {
     let mut near = f32::NEG_INFINITY;
     let mut far = f32::INFINITY;
     for axis in 0..3 {
+        let half = half[axis];
         let at = origin[axis];
         let along = delta[axis];
         if along.abs() < 1e-6 {

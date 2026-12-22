@@ -1,0 +1,45 @@
+format = 1
+name = "VR room"
+
+[[entities]]
+id = "room"
+name = "Play space"
+
+[[entities.components]]
+kind = "bbvr::RoomLighting"
+sky = [0.0, 0.0, 0.0]
+energy = 0.85
+
+[[entities]]
+id = "floor"
+name = "Circuit floor"
+parent = "room"
+transform = { translation = [0.0, -0.012, 0.0] }
+
+[[entities.components]]
+kind = "bbvr::CircuitFloor"
+width = 50.0
+tiles = 16
+
+[[entities]]
+id = "stars"
+name = "Star field"
+parent = "room"
+transform = { translation = [0.0, 1.6, 0.0] }
+
+[[entities.components]]
+kind = "bbvr::StarField"
+count = 480
+radius = 80.0
+
+[[entities]]
+id = "motes"
+name = "Floating motes"
+parent = "room"
+
+[[entities.components]]
+kind = "bbvr::Motes"
+count = 220
+size = 0.018
+lifetime = 8.0
+extents = [5.0, 1.8, 5.0]

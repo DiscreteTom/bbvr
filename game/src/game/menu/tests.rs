@@ -635,7 +635,7 @@ fn mode_action_back_sits_on_its_own_row_below_the_other_cubes() {
             );
         }
         assert!(
-            highest_action_y - back_y >= scene::CUBE_GAP_Y + scene::ACTION_BACK_DROP - f32::EPSILON,
+            highest_action_y - back_y >= 0.34 - f32::EPSILON,
             "{mode:?}'s back cube needs extra clearance below the action row"
         );
     }
@@ -825,7 +825,7 @@ fn the_bbvr_title_is_made_of_one_hit_point_blocks_and_unlocks_the_bb_ball() {
             .world
             .get::<Mesh3D>(block.entity)
             .expect("each title pixel is a block");
-        assert_eq!(mesh.color, crate::game::tuning::UI_TITLE_BLOCK_COLOR);
+        assert_eq!(mesh.color, Color::WHITE);
         let mut low = Vec3::splat(f32::MAX);
         let mut high = Vec3::splat(f32::MIN);
         for vertex in &mesh.vertices {

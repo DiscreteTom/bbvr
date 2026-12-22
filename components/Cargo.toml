@@ -7,6 +7,7 @@ license.workspace = true
 
 [dependencies]
 draclyn.workspace = true
+serde.workspace = true
 
 [features]
 draclyn-test = ["draclyn/dylib"]

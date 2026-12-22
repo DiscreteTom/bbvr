@@ -36,6 +36,8 @@ pub struct CubeVisual {
     pub base: Vec3,
     pub phase: f32,
     pub spin: Vec3,
+    rest_rotation: Quat,
+    scale: Vec3,
     label_drop: f32,
     label_depth: f32,
 }
@@ -61,6 +63,29 @@ pub fn spawn(
         ))
         .id();
     let (label, label_text) = spawn_label(world, root, at, text, style);
+    attach(
+        world,
+        root,
+        entity,
+        (label, label_text),
+        side,
+        Vec2::new(style.drop, style.depth),
+        tile,
+    )
+}
+
+/// Add motion and face numbers to a cube with an existing world-space label.
+pub fn attach(
+    world: &mut World,
+    root: Entity,
+    entity: Entity,
+    (label, label_text): (Entity, Entity),
+    side: f32,
+    offset: Vec2,
+    tile: draclyn::SpriteTexture,
+) -> CubeVisual {
+    let rest = *world.get::<Transform>(entity).expect("menu cube transform");
+    let at = rest.translation;
     let size = Vec2::new(
         HP_NUMBER_HEIGHT * crate::game::digits::tile_aspect(),
         HP_NUMBER_HEIGHT,
@@ -83,8 +108,10 @@ pub fn spawn(
             signed_speed(&mut rng, 0.08, 0.22),
             signed_speed(&mut rng, 0.03, 0.10),
         ),
-        label_drop: style.drop,
-        label_depth: style.depth,
+        rest_rotation: rest.rotation,
+        scale: rest.scale,
+        label_drop: offset.x,
+        label_depth: offset.y,
     };
     world.entity_mut(entity).insert(visual);
     visual
@@ -105,8 +132,8 @@ pub fn animate(world: &mut World, cube: CubeVisual, root_pose: Transform, eye: V
         * Quat::from_rotation_z(cube.spin.z * time + cube.phase * 0.5);
     let local = Transform {
         translation: cube.base + Vec3::Y * bob,
-        rotation,
-        ..Default::default()
+        rotation: cube.rest_rotation * rotation,
+        scale: cube.scale,
     };
     if let Some(mut transform) = world.get_mut::<Transform>(cube.entity) {
         *transform = local;
@@ -119,7 +146,14 @@ pub fn animate(world: &mut World, cube: CubeVisual, root_pose: Transform, eye: V
         } else {
             facing
         };
-        face_number(world, local.translation, number, normal, up, cube.side);
+        face_number(
+            world,
+            local.translation,
+            number,
+            normal,
+            up,
+            cube.side * cube.scale.dot(axis).abs(),
+        );
     }
     below_label(
         world,

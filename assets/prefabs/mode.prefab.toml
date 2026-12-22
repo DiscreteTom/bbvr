@@ -1,0 +1,74 @@
+format = 1
+name = "Mode actions"
+
+[[entities]]
+id = "root"
+name = "Mode actions"
+
+[[entities]]
+id = "hint"
+name = "Trigger hint"
+parent = "root"
+transform = { translation = [0.0, 0.355, -0.448] }
+
+[[entities.components]]
+kind = "bbvr::Caption"
+role = "hint"
+size = [0.64, 0.071]
+font_size = 44.0
+
+[[entities]]
+id = "continue"
+name = "Continue"
+parent = "root"
+transform = { translation = [-0.48, 0.13, -0.45] }
+
+[[entities.components]]
+kind = "bbvr::MenuButton"
+action = "continue"
+color = [0.25, 0.85, 0.48]
+label_size = [0.46, 0.0805]
+label_drop = 0.10687178
+font_size = 52.0
+
+[[entities]]
+id = "start"
+name = "Start new game"
+parent = "root"
+transform = { translation = [0.0, 0.13, -0.45] }
+
+[[entities.components]]
+kind = "bbvr::MenuButton"
+action = "start"
+color = [0.24, 0.74, 1.0]
+label_size = [0.46, 0.0805]
+label_drop = 0.10687178
+font_size = 52.0
+
+[[entities]]
+id = "leaderboard"
+name = "Leaderboard"
+parent = "root"
+transform = { translation = [0.48, 0.13, -0.45] }
+
+[[entities.components]]
+kind = "bbvr::MenuButton"
+action = "leaderboard"
+color = [1.0, 0.72, 0.20]
+label_size = [0.46, 0.0805]
+label_drop = 0.10687178
+font_size = 52.0
+
+[[entities]]
+id = "back"
+name = "Back"
+parent = "root"
+transform = { translation = [0.0, -0.21, -0.45] }
+
+[[entities.components]]
+kind = "bbvr::MenuButton"
+action = "back"
+color = [0.48, 0.56, 0.68]
+label_size = [0.46, 0.0805]
+label_drop = 0.10687178
+font_size = 52.0

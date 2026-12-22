@@ -4,7 +4,7 @@
 use draclyn::CullMode;
 use draclyn::{Color, Mesh3D, MeshVertex, Vec3};
 
-use crate::game::tuning::{STAR_COUNT, STAR_DIM, STAR_SIZE_MAX, STAR_SIZE_MIN, STAR_SKY_RADIUS};
+use super::{STAR_DIM, STAR_SIZE_MAX, STAR_SIZE_MIN};
 
 const SALT_LONGITUDE: u32 = 0x68bc_21eb;
 const SALT_SIZE: u32 = 0x9e37_79b9;
@@ -13,11 +13,11 @@ const SALT_BRIGHTNESS: u32 = 0x85eb_ca6b;
 /// One mesh holds every star as a tiny sphere-facing quad. The camera stands
 /// inside the mesh, so the quads read as dots at a wide range of sizes without
 /// one draw or one particle slot per star.
-pub(super) fn stars() -> Mesh3D {
-    let mut vertices = Vec::with_capacity(STAR_COUNT * 4);
-    let mut indices = Vec::with_capacity(STAR_COUNT * 6);
+pub(super) fn stars(count: usize, radius: f32) -> Mesh3D {
+    let mut vertices = Vec::with_capacity(count * 4);
+    let mut indices = Vec::with_capacity(count * 6);
 
-    for star in 0..STAR_COUNT {
+    for star in 0..count {
         let z = unit(hash(star as u32 + SALT_LONGITUDE)) * 2.0 - 1.0;
         let angle =
             unit(hash((star as u32).wrapping_mul(37) + SALT_LONGITUDE)) * std::f32::consts::TAU;
@@ -38,7 +38,7 @@ pub(super) fn stars() -> Mesh3D {
         let size = STAR_SIZE_MIN + (STAR_SIZE_MAX - STAR_SIZE_MIN) * size_t * size_t;
         let brightness = STAR_DIM
             + (1.0 - STAR_DIM) * unit(hash((star as u32).wrapping_mul(71) + SALT_BRIGHTNESS));
-        let centre = direction * STAR_SKY_RADIUS;
+        let centre = direction * radius;
         let base = vertices.len() as u32;
 
         for (u, v) in [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)] {
@@ -74,11 +74,12 @@ fn unit(value: u32) -> f32 {
 
 #[cfg(test)]
 mod tests {
+    use super::super::{STAR_COUNT, STAR_SKY_RADIUS};
     use super::*;
 
     #[test]
     fn every_star_is_a_small_quad_at_the_sky_radius() {
-        let mesh = stars();
+        let mesh = stars(STAR_COUNT, STAR_SKY_RADIUS);
         assert_eq!(mesh.vertices.len(), STAR_COUNT * 4);
         assert_eq!(mesh.indices.len(), STAR_COUNT * 6);
         assert!(mesh.unlit);
@@ -107,7 +108,7 @@ mod tests {
 
     #[test]
     fn the_star_sizes_are_varied() {
-        let mesh = stars();
+        let mesh = stars(STAR_COUNT, STAR_SKY_RADIUS);
         let edge = |star: &[MeshVertex]| {
             Vec3::from_array(star[0].position).distance(Vec3::from_array(star[1].position))
         };
