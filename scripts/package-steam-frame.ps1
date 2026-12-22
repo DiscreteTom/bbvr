@@ -111,17 +111,9 @@ function Set-ZipUnixCreator {
 
 Push-Location -LiteralPath $repo
 try {
-    $manifest = Get-Content -LiteralPath 'Cargo.toml' -Raw
-    $versionMatch = [regex]::Match($manifest, '(?m)^version\s*=\s*"([^"]+)"\s*$')
-    if (-not $versionMatch.Success) {
-        throw 'Cargo.toml has no package version'
-    }
-    $version = $versionMatch.Groups[1].Value
-    $nameMatch = [regex]::Match($manifest, '(?m)^name\s*=\s*"([^"]+)"\s*$')
-    if (-not $nameMatch.Success) {
-        throw 'Cargo.toml has no package name'
-    }
-    $name = $nameMatch.Groups[1].Value
+    $game = & "$PSScriptRoot/get-game-package.ps1"
+    $version = $game.version
+    $name = $game.name
     $projectText = Get-Content -LiteralPath 'project.draclyn.toml' -Raw
     $titleMatch = [regex]::Match($projectText, '(?m)^title\s*=\s*"([^"]+)"\s*$')
     if (-not $titleMatch.Success) {
@@ -141,11 +133,12 @@ try {
         [System.Runtime.InteropServices.Architecture]::Arm64
     $stagedByDraclyn = $false
     if ($isArm64Linux -and -not (Get-Command cargo-zigbuild -ErrorAction SilentlyContinue)) {
+        & "$PSScriptRoot/stage-steam-runtime.ps1" -Release -Target $Target
         Invoke-Checked draclyn build --preset steam-frame --release --out-dir $stage
         $stagedByDraclyn = $true
     } elseif (Get-Command cargo-zigbuild -ErrorAction SilentlyContinue) {
         Set-DraclynProjectEnvironment -Name $name -Title $title -Version $version
-        Invoke-Checked cargo zigbuild --release --bin bbvr-desktop `
+        Invoke-Checked cargo zigbuild --release --package $name --bin bbvr-desktop `
             --target "$Target.$GlibcVersion" --features steam-frame
     } else {
         throw "Cross-building $Target needs cargo-zigbuild and Zig (cargo install cargo-zigbuild)"
@@ -166,16 +159,8 @@ try {
         Copy-Item -LiteralPath (Join-Path $profileDir 'bbvr-desktop') `
             -Destination (Join-Path $stage 'bbvr')
 
-        $steamArgs = @(
-            'steam-sdk',
-            '--release',
-            '--target', $Target,
-            '--out', (Resolve-Path -LiteralPath $stage)
-        )
-        if ($Project) {
-            $steamArgs += @('--project', (Resolve-Path -LiteralPath $Project))
-        }
-        Invoke-Checked draclyn @steamArgs
+        & "$PSScriptRoot/stage-steam-runtime.ps1" -Release -Target $Target `
+            -Project $Project -Out (Resolve-Path -LiteralPath $stage).Path
     }
 
     Assert-Arm64Elf (Join-Path $stage 'bbvr')

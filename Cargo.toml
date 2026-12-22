@@ -1,74 +1,27 @@
-[package]
-name = "bbvr"
+[workspace]
+resolver = "2"
+members = ["components", "game", "editor"]
+default-members = ["game"]
+
+[workspace.metadata.draclyn]
+layout = 1
+
+[workspace.package]
 version = "1.4.0"
 edition = "2021"
 rust-version = "1.97"
 license = "AGPL-3.0-only"
-description = "A VR brick game for Pico / Quest, built on the Draclyn engine."
 
-[lib]
-crate-type = ["cdylib", "rlib"]
+[workspace.dependencies]
+draclyn = { git = "ssh://git@github.com/enxyphalon/draclyn.git", tag = "v0.1.0" }
+project-components = { package = "bbvr-components", path = "components" }
 
-[features]
-default = []
-# The development umbrella enabled by `draclyn run` and non-release
-# `draclyn build`: the engine is linked as a shared library and exposes the
-# opt-in runtime debug server.
-draclyn-dev = ["draclyn/dylib", "draclyn/debug-server"]
-# Enabled by `draclyn test`: every unit/integration/example test harness shares
-# one engine dylib instead of embedding the engine in each executable.
-draclyn-test = ["draclyn/dylib"]
-# Project-local editor tooling. BBVR's XR + physics feature set exceeds the
-# Windows PE export-table limit as a Rust dylib, so the editor links statically
-# with the lighter profile declared below.
-draclyn-editor = ["draclyn/editor"]
-# Pico's standalone profile defaults to a sharper eye buffer than other targets.
-pico-defaults = []
-# Shared Steamworks lifecycle (init, callback pump and shutdown).
-steam-runtime = ["draclyn/steam"]
-# SteamVR on Windows and desktop Linux.
-steam-pcvr = ["steam-runtime"]
-# Steam Frame: SteamVR on ARM64 Linux, with the SDK's linuxarm64
-# libsteam_api.so selected by the Cargo target.
-steam-frame = ["steam-runtime"]
-
-[dependencies]
-# Use the matching Draclyn CLI release. The engine keeps its default features.
-# The game adds `xr` (the headset) and `physics3d` (the collision) on top: the
-# balls' flight and every one of their collisions is the engine's physics
-# world, and the game's own module only decides what a flight means.
-#
-# `panic-names` is off in the engine's entry crate (the names stay in the
-# binary, and a shipped game should not carry its internals); this game turns it
-# back on because a crash is read off a sideloaded headset, where
-# `Encountered a panic in system \`bbvr::game::sync::drive_world\`!` is worth
-# more than the ~92 KB it costs. Drop it for a store build.
-draclyn = { git = "ssh://git@github.com/enxyphalon/draclyn.git", tag = "v0.1.0", features = [
-    "xr",
-    "physics3d",
-    "panic-names",
-] }
-# The simulation is a plain library over `glam`, which is the same vector type
-# the engine re-exports as `draclyn::Vec3`.
 glam = "0.33"
 log = "0.4"
 web-time = "1.1"
-
-[target.'cfg(not(target_os = "android"))'.dependencies]
 env_logger = "0.11"
-
-[target.'cfg(target_arch = "wasm32")'.dependencies]
 console_error_panic_hook = "0.1"
 wasm-bindgen = "0.2.130"
-
-[[bin]]
-name = "bbvr-desktop"
-path = "src/main.rs"
-
-[[bin]]
-name = "editor"
-path = "src/editor.rs"
-required-features = ["draclyn-editor"]
 
 [profile.release]
 opt-level = 3
@@ -88,7 +41,3 @@ debug = 1
 
 [profile.editor.package."*"]
 opt-level = 1
-
-# Keep this game its own workspace root so its profiles and target directory
-# apply even when it is checked out below another workspace.
-[workspace]

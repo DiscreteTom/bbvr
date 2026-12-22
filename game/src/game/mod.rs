@@ -92,6 +92,8 @@ use meta::Meta;
 /// Called by `AppBuilder::run_xr` on the desktop and by `xr_android_main!` on
 /// the device, so both platforms run exactly this.
 pub fn build_game(app: &mut App) {
+    app.insert_resource(project_components::prefab_registry());
+
     // Every word is read over either the dark container or the player's own camera
     // feed. The theme's glyph-shaped outline keeps text crisp in AR without
     // putting a rectangular card behind each label; menu words override it

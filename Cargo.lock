@@ -408,6 +408,7 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 name = "bbvr"
 version = "1.4.0"
 dependencies = [
+ "bbvr-components",
  "console_error_panic_hook",
  "draclyn",
  "env_logger",
@@ -415,6 +416,21 @@ dependencies = [
  "log",
  "wasm-bindgen",
  "web-time",
+]
+
+[[package]]
+name = "bbvr-components"
+version = "1.4.0"
+dependencies = [
+ "draclyn",
+]
+
+[[package]]
+name = "bbvr-editor"
+version = "1.4.0"
+dependencies = [
+ "bbvr-components",
+ "draclyn",
 ]
 
 [[package]]

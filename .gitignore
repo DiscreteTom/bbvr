@@ -1,4 +1,5 @@
 /target
+/.draclyn/cache/
 /apk
 /shots
 /web/pkg

@@ -1,0 +1,18 @@
+[package]
+name = "bbvr-editor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "editor"
+path = "src/main.rs"
+required-features = ["draclyn-editor"]
+
+[dependencies]
+draclyn.workspace = true
+project-components.workspace = true
+
+[features]
+draclyn-editor = ["draclyn/editor"]

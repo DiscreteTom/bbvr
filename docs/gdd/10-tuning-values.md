@@ -1,6 +1,6 @@
 # 10 Tuning Values
 
-Every tunable number in these documents, in one place. Change the value here and in the document that explains it. The gameplay numbers' own copy lives in `src/sim/tuning.rs`; the physical world's own numbers live in `src/game/physics.rs` and `src/game/tuning.rs`.
+Every tunable number in these documents, in one place. Change the value here and in the document that explains it. Gameplay values live in `game/src/sim/tuning.rs`. Physics and presentation values live in `game/src/game/physics.rs` and `game/src/game/tuning.rs`.
 
 ## XR rendering
 

@@ -23,15 +23,6 @@ function Invoke-Checked {
     }
 }
 
-function Get-PackageVersion {
-    $manifest = Get-Content -LiteralPath 'Cargo.toml' -Raw
-    $match = [regex]::Match($manifest, '(?m)^version\s*=\s*"([^"]+)"\s*$')
-    if (-not $match.Success) {
-        throw 'Cargo.toml has no package version'
-    }
-    return $match.Groups[1].Value
-}
-
 function Initialize-SteamFrameEnvironment {
     $zig = Get-Command zig -ErrorAction SilentlyContinue
     if (-not $zig) {
@@ -199,7 +190,7 @@ function Add-Artifact {
 
 Push-Location -LiteralPath $repo
 try {
-    $version = Get-PackageVersion
+    $version = (& "$PSScriptRoot/get-game-package.ps1").version
     $artifacts = [System.Collections.Generic.List[object]]::new()
     $dist = 'target\dist'
     New-Item -ItemType Directory -Path $dist -Force | Out-Null

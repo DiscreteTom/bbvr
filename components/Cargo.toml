@@ -1,0 +1,12 @@
+[package]
+name = "bbvr-components"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+draclyn.workspace = true
+
+[features]
+draclyn-test = ["draclyn/dylib"]

@@ -22,18 +22,14 @@ function Invoke-Checked {
 
 Push-Location -LiteralPath $repo
 try {
-    $manifest = Get-Content -LiteralPath 'Cargo.toml' -Raw
-    $versionMatch = [regex]::Match($manifest, '(?m)^version\s*=\s*"([^"]+)"\s*$')
-    if (-not $versionMatch.Success) {
-        throw 'Cargo.toml has no package version'
-    }
-    $version = $versionMatch.Groups[1].Value
+    $version = (& "$PSScriptRoot/get-game-package.ps1").version
     $stamp = Get-Date -Format 'yyyyMMddHHmmssfff'
     $stageName = "steam-pcvr-$version-$stamp"
     $stage = Join-Path 'target\dist' $stageName
     $zip = Join-Path 'target\dist' "bbvr-steam-pcvr-$version.zip"
 
     Invoke-Checked draclyn assets
+    & "$PSScriptRoot/stage-steam-runtime.ps1" -Release
     Invoke-Checked draclyn build --preset steam-pcvr --release --out-dir $stage
 
     $runtime = Join-Path $env:SystemRoot 'System32\vcruntime140.dll'
