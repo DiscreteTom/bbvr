@@ -19,12 +19,3 @@ if ($library.crate_types -notcontains 'cdylib') {
     throw 'Android and Web need the bbvr dynamic library'
 }
 Write-Output "Verified $($game.name) $($game.version) distribution targets"
-
-if ((rustc --print host-tuple) -eq 'x86_64-pc-windows-msvc') {
-    $sdk = $env:STEAM_SDK_LOCATION
-    $out = Join-Path $workspace.target_directory 'workspace-test/steam'
-    & "$PSScriptRoot/stage-steam-runtime.ps1" -Release -Out $out
-    if ($env:STEAM_SDK_LOCATION -ne $sdk) { throw 'Steam SDK override leaked' }
-    $dll = Get-Item -LiteralPath (Join-Path $out 'steam_api64.dll')
-    if ($dll.Length -eq 0) { throw 'Empty Steam runtime' }
-}

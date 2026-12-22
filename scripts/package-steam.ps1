@@ -29,7 +29,6 @@ try {
     $zip = Join-Path 'target\dist' "bbvr-steam-pcvr-$version.zip"
 
     Invoke-Checked draclyn assets
-    & "$PSScriptRoot/stage-steam-runtime.ps1" -Release
     Invoke-Checked draclyn build --preset steam-pcvr --release --out-dir $stage
 
     $runtime = Join-Path $env:SystemRoot 'System32\vcruntime140.dll'

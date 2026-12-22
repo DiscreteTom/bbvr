@@ -52,7 +52,7 @@ SSH access to the private engine repository. Install the CLI from the same
 tag and fetch the dependencies from the BBVR root.
 
 ```sh
-cargo install --git ssh://git@github.com/enxyphalon/draclyn.git --tag v0.1.0 draclyn-app
+cargo install --git ssh://git@github.com/enxyphalon/draclyn.git --tag v0.1.1 draclyn-app
 draclyn --version
 cargo fetch --locked
 ```
@@ -128,12 +128,9 @@ before anything appears. When the runtime ends the OpenXR instance, the app
 shuts down cleanly rather than remaining alive without an output.
 
 For a Steam PC VR development run, use `draclyn run --preset steam-pcvr`.
-For the release bundle, stage the runtime first. Draclyn v0.1.0 can miss
-Cargo's nested `steamworks-sys` output directory. The helper uses the SDK
-from the locked dependency or your existing `STEAM_SDK_LOCATION`.
+Draclyn stages the Steam runtime automatically when building a release bundle.
 
 ```powershell
-./scripts/stage-steam-runtime.ps1 -Release
 draclyn build --preset steam-pcvr --release
 ```
 
@@ -450,7 +447,7 @@ draclyn test -- --nocapture
 ```
 
 Run `./scripts/test-workspace.ps1` in PowerShell to check the package and
-distribution targets. On Windows x64 it also checks Steam runtime staging.
+distribution targets.
 
 The suite drives the rules directly, and drives the engine's physics world
 against them for the things that need a real solver: the window, the closed

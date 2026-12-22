@@ -133,7 +133,6 @@ try {
         [System.Runtime.InteropServices.Architecture]::Arm64
     $stagedByDraclyn = $false
     if ($isArm64Linux -and -not (Get-Command cargo-zigbuild -ErrorAction SilentlyContinue)) {
-        & "$PSScriptRoot/stage-steam-runtime.ps1" -Release -Target $Target
         Invoke-Checked draclyn build --preset steam-frame --release --out-dir $stage
         $stagedByDraclyn = $true
     } elseif (Get-Command cargo-zigbuild -ErrorAction SilentlyContinue) {
@@ -159,8 +158,12 @@ try {
         Copy-Item -LiteralPath (Join-Path $profileDir 'bbvr-desktop') `
             -Destination (Join-Path $stage 'bbvr')
 
-        & "$PSScriptRoot/stage-steam-runtime.ps1" -Release -Target $Target `
-            -Project $Project -Out (Resolve-Path -LiteralPath $stage).Path
+        $steamArgs = @('steam-sdk', '--release', '--target', $Target,
+            '--out', (Resolve-Path -LiteralPath $stage).Path)
+        if ($Project) {
+            $steamArgs += @('--project', (Resolve-Path -LiteralPath $Project).Path)
+        }
+        Invoke-Checked draclyn @steamArgs
     }
 
     Assert-Arm64Elf (Join-Path $stage 'bbvr')
