@@ -353,8 +353,9 @@ the shot selects the open face for both rendering and collision.
 | Face ribs | 2 each way on a closed face; the window's stand aside |
 | Glass alpha | 0.24 on a closed face, 0.08 on the window |
 | Glass surface | The authored tint times vertex colour, modulated by a scan of `0.88 + 0.12 sin(world_y * 18 + uv_x * 6)`. The scan leaves alpha unchanged |
-| Window transition | 0.2 s from centre to corners at constant radial speed, reversed for closing. The ribs end at the circle and the frame colour and glow follow the same progress. Collision switches immediately |
+| Window opening | 0.2 s from centre to corners at constant radial speed. The ribs end at the circle and the frame colour and glow follow the same progress. Collision switches immediately and the old face snaps closed |
 | Portal rim | Distances are fractions of the face width. Glass blends within 0.012 of the circle. The window frame colour forms a bright core out to 0.002, fading by 0.009, with a halo out to 0.035. Core and halo weights are 0.70 and 0.23. The rim fades in over the first 0.035 of radius |
+| Portal sparks | 32 one-shot additive particles per opening, split into 16 evenly spaced radial lanes of two particles around the face. Each lane starts at the centre in an 8° half-angle cone about its in-plane radial direction and uses the portal rim's speed, `SIDE / (sqrt(2) × 0.2 s)` ≈ 2.97 m/s, with no damping or acceleration. The 18 mm particles live 0.2 s, shrink to 8%, start `(0.62, 0.98, 1.0, 1.0)`, and fade to `(0.20, 0.72, 1.0, 0.0)`. Their emitters are removed 0.06 s after the particles finish |
 | Window frame | Bright cyan, lit; closed faces dark steel |
 
 ## The container panels

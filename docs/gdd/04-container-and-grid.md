@@ -193,9 +193,14 @@ line follows into it.
 - When aim selects a new window, a thin cyan ring expands from the centre
   to the corners in 0.2 seconds. Inside the ring the glass clears to the
   window tint. The ribs recede to the ring and the frame brightens.
-- The old window closes at the same time, tracing the motion in reverse.
-  Changing aim again reverses each moving ring at its current radius.
-  The selected face lets balls through immediately, even during the animation.
+- The face that stops being the window closes at once, with no closing
+  animation. Changing aim again snaps the current window closed and starts the
+  newly selected face from the centre.
+- Cyan sparks start at the centre of the newly selected face and fly outward
+  around it in every direction at the same radial speed as the opening ring.
+  They reach the corners as the opening finishes, stay attached to the
+  container wall and fade out over the same 0.2 seconds.
+- The selected face lets balls through immediately, even during the opening.
 - The glass shader keeps the low-contrast vertical scan on both sides of
   the ring so the player can still read the field through the pane.
 - A closed face does not change when a ball strikes it. The bounce is carried
