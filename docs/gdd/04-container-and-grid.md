@@ -139,11 +139,10 @@ Endless holds the batch at 32.
   front of the player's own head — out past the eye and below it, turned to meet
   them — rather than at the play space's origin, because a headset recentre
   resets the play space's base and leaves the player wherever they stand in it.
-- Starting a run resets the container the same way, and lets go of any hand holding
-  it: the title's menu and the summary's *play again* both open with the
-  container in front of the player, wherever the last run left it. A fresh run
-  is not a resume, so it never begins with the container behind the player or
-  still in their grip.
+- Starting a run or the tutorial keeps the container's current play-space position
+  and turn. The title's mode entries and the summary's *play again* therefore
+  take over the existing coordinate frame instead of moving the room and player
+  rig; only a stale hand-grab marker is cleared.
 - Leaving the game for the title, or ending the run at the summary, also resets
   the container pose, but only after the outgoing screen has completely faded.
   A pause keeps the gameplay pose while the pause menu is visible and through

@@ -4,7 +4,7 @@
 
 use super::*;
 use crate::game::balls::Balls;
-use crate::game::components::{CubePose, Grab, RigRefs};
+use crate::game::components::{CubePose, RigRefs};
 use crate::game::meta::Meta;
 use crate::game::physics::ContainerCage;
 use crate::game::spawn::{CubeParts, FaceParts};
@@ -238,6 +238,8 @@ fn begin_plays_the_run_already_set_up() {
     );
 }
 
+mod entry;
+
 /// A run is written down the moment it starts, so *continue* always has the
 /// run that is really in progress to offer — one not a round old yet included.
 #[test]
@@ -280,9 +282,8 @@ fn continue_resumes_the_run_in_memory_rather_than_the_save() {
 }
 
 /// With no run in memory, *continue* rebuilds the run saved at the end of its
-/// last round: its numbers, its container and the round it stopped at — and a run
-/// opens with the container in front of the player, so that is where the saved one
-/// opens too.
+/// last round: its numbers, its container and the round it stopped at — in the
+/// title's current play-space frame.
 #[test]
 fn continue_rebuilds_the_saved_run_when_there_is_no_run_in_memory() {
     let saved = saved_run(6, 1500, 4);
@@ -291,7 +292,9 @@ fn continue_rebuilds_the_saved_run_when_there_is_no_run_in_memory() {
         rotation: Quat::from_rotation_y(2.0),
         ..Default::default()
     };
-    let (mut world, head) = world_with_a_container(container);
+    let (mut world, _head) = world_with_a_container(container);
+    let origin = world.resource::<RigRefs>().origin;
+    let rig_before = *world.get::<Transform>(origin).expect("the rig");
     world.resource_mut::<Meta>().runs[GameMode::Arcade.index()] = Some(saved.clone());
 
     assert!(resume(&mut world), "there was a run to continue");
@@ -307,9 +310,16 @@ fn continue_rebuilds_the_saved_run_when_there_is_no_run_in_memory() {
         "the container the save left standing"
     );
     let pose = *world.resource::<CubePose>();
-    assert!(
-        (pose.translation - container_in_front_of(head)).length() < 1e-4,
-        "and the container is in front of the player, not where the last run left it"
+    assert_eq!(
+        (pose.translation, pose.rotation),
+        (container.translation, container.rotation),
+        "continuing keeps the container's position and coordinate frame"
+    );
+    let rig_after = *world.get::<Transform>(origin).expect("the rig");
+    assert_eq!(
+        (rig_after.translation, rig_after.rotation),
+        (rig_before.translation, rig_before.rotation),
+        "the play-space rig does not jump when the saved run takes over"
     );
 }
 
@@ -425,61 +435,4 @@ fn world_with_a_container(container: CubePose) -> (World, Transform) {
 fn container_in_front_of(head: Transform) -> Vec3 {
     let facing = Quat::from_rotation_y(crate::game::cube::yaw_of(head.rotation));
     head.translation + facing * CUBE_HOME_OFFSET
-}
-
-/// A run opens with the container in front of the player rather than wherever the
-/// last run left it: the player has been reading the menu and looking about,
-/// and the container has held its place in the world while they did.
-#[test]
-fn starting_a_run_puts_the_container_back_in_front_of_the_player() {
-    let container = CubePose {
-        translation: Vec3::new(0.9, 0.7, 0.4),
-        rotation: Quat::from_rotation_y(2.0),
-        ..Default::default()
-    };
-    let (mut world, head) = world_with_a_container(container);
-
-    start_run(&mut world);
-
-    let pose = *world.resource::<CubePose>();
-    let in_front = container_in_front_of(head);
-    assert!(
-        (pose.translation - in_front).length() < 1e-4,
-        "the container is in front of the player at {:?} against {in_front:?}",
-        pose.translation
-    );
-    assert_eq!(
-        pose.rotation,
-        Quat::from_rotation_y(crate::game::cube::yaw_of(head.rotation))
-            * CubePose::default().rotation,
-        "turned to meet the player, level with the ground"
-    );
-}
-
-/// A recentre leaves a container a hand is holding alone, but a run being started
-/// sets it down: the run opens with the container in front of the player rather than
-/// in their grip.
-#[test]
-fn starting_a_run_takes_the_container_out_of_a_hand() {
-    let container = CubePose {
-        translation: Vec3::new(0.2, 1.1, -0.5),
-        grab: Some(Grab {
-            hand: draclyn::XrHand::Right,
-            offset_translation: Vec3::ZERO,
-        }),
-        ..Default::default()
-    };
-    let (mut world, head) = world_with_a_container(container);
-
-    start_run(&mut world);
-
-    let pose = *world.resource::<CubePose>();
-    assert!(
-        pose.grab.is_none(),
-        "the run opens with the container set down"
-    );
-    assert!(
-        (pose.translation - container_in_front_of(head)).length() < 1e-4,
-        "and in front of the player"
-    );
 }

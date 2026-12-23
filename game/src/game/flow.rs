@@ -167,11 +167,10 @@ pub fn start_run_in(world: &mut World, mode: GameMode) {
     let sim = Sim::with_mode(super::input::fresh_seed(), ball, mode);
     world.resource_mut::<Game>().0 = sim;
     super::score_popup::clear(world);
-    // The player has been reading the menu and looking about, and the container has
-    // held its place in the world while they did. A fresh run opens with the
-    // container in front of them rather than wherever the last one left it — or in a
-    // hand still carrying it, so the run never starts on a container behind them.
-    super::cube::reset_container(world);
+    // Entering the mode keeps the play-space frame the title menu was standing in.
+    // Only a stale grab marker is cleared; moving the container here would move the
+    // player's whole room and rig when the new run fades in.
+    super::cube::release_container(world);
     set(
         world,
         if mode == GameMode::Arcade {
@@ -207,7 +206,7 @@ pub fn start_tutorial(world: &mut World) {
         Sim::tutorial_stage(super::input::fresh_seed(), ball, TutorialStage::BreakBlock);
     super::score_popup::clear(world);
     super::container_score::reset_pending(world);
-    super::cube::reset_container(world);
+    super::cube::release_container(world);
     super::tutorial::begin(world, TutorialStage::BreakBlock);
     set(world, Run::Briefing);
     log::info!("the tutorial starts");
@@ -263,10 +262,10 @@ pub fn resume_in(world: &mut World, mode: GameMode) -> bool {
     super::sync::restore_the_container(world);
     world.resource_mut::<Game>().0 = restored;
     super::score_popup::clear(world);
-    // The saved container has never been in this player's hands, and a run opens
-    // with the container in front of the player, so it is put there rather than left
-    // wherever this session's own container happens to be.
-    super::cube::reset_container(world);
+    // A save carries the container's contents, not its play-space frame. Continue
+    // therefore opens in the current title frame instead of resetting the room and
+    // rig as the mode takes over.
+    super::cube::release_container(world);
     set(world, Run::Playing);
     log::info!(
         "the saved run is picked back up: round {}, score {}, {} balls in the gun",

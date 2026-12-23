@@ -1720,7 +1720,7 @@ fn quitting_waits_for_the_hit_ball_to_come_home() {
 }
 
 #[test]
-fn starting_a_run_keeps_the_menu_ball_in_the_same_visual_place() {
+fn starting_a_run_keeps_the_menu_frame_and_ball_in_place() {
     let mut app = menu_app();
     update(&mut app.world);
     aim_at(&mut app, Item::Arcade);
@@ -1743,22 +1743,19 @@ fn starting_a_run_keeps_the_menu_ball_in_the_same_visual_place() {
     flow::start_run(&mut app.world);
 
     let new_rig = *app.world.get::<Transform>(origin).expect("the new rig");
-    let rotation = new_rig.rotation * old_rig.rotation.inverse();
-    let scale = Vec3::new(
-        new_rig.scale.x / old_rig.scale.x,
-        new_rig.scale.y / old_rig.scale.y,
-        new_rig.scale.z / old_rig.scale.z,
+    assert_eq!(
+        (new_rig.translation, new_rig.rotation),
+        (old_rig.translation, old_rig.rotation),
+        "entering a mode leaves the play-space frame untouched"
     );
-    let translation = new_rig.translation - rotation * (scale * old_rig.translation);
-    let want = translation + rotation * (scale * before);
     let after = app
         .world
         .get::<Transform>(ball)
         .expect("the ball survives the switch")
         .translation;
     assert!(
-        (after - want).length() < 1e-5,
-        "the ball moved by the rig delta instead of jumping: {after:?} vs {want:?}"
+        (after - before).length() < 1e-5,
+        "the menu ball stays where it was: {after:?} vs {before:?}"
     );
 }
 

@@ -179,7 +179,7 @@ pub(super) fn return_home(world: &mut World, dt: f32) {
 }
 
 /// Keep an interface ball at the same camera-local position when the container rig
-/// jumps during a start, continue or recentre.
+/// jumps during a recentre or interface reset.
 pub(crate) fn follow_rig(world: &mut World, delta: Transform) {
     let Some(mut shot) = world
         .get_resource_mut::<MenuShot>()

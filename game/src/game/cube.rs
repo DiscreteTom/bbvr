@@ -86,19 +86,24 @@ pub(crate) fn recentre_container(world: &mut World) {
     place_back(world);
 }
 
-/// Put the container back in front of the player, letting go of whatever is holding
-/// it.
+/// Let go of the container without moving its play-space frame.
 ///
-/// This is what *start new game* asks for: a fresh run opens with the container in
-/// front of the player rather than wherever the last run left it — or in the
-/// hand that was still carrying it when that run ended, which a plain recentre
-/// would leave alone. The container is set down where the player is looking, so no
-/// run ever opens on a container behind them or in their grip.
+/// Entering a run from the menu clears any stale grab state, but the container's
+/// position and rotation are left where the player had them. The play-space rig
+/// therefore does not jump when the mode changes.
+pub(crate) fn release_container(world: &mut World) {
+    if let Some(mut pose) = world.get_resource_mut::<CubePose>() {
+        pose.grab = None;
+    }
+}
+
+/// Put the container back in front of the player for an interface handover,
+/// letting go of whatever is holding it.
 pub(crate) fn reset_container(world: &mut World) {
     if world.get_resource::<CubePose>().is_none() {
         return;
     }
-    world.resource_mut::<CubePose>().grab = None;
+    release_container(world);
     place_back(world);
 }
 

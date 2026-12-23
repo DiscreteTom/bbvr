@@ -96,7 +96,7 @@ pub fn shot_in_flight(world: &World) -> bool {
 }
 
 /// Keep an interface ball at the same camera-local position when the container rig
-/// jumps during a start, continue or recentre.
+/// jumps during a recentre or interface reset.
 pub(crate) fn follow_rig(world: &mut World, delta: Transform) {
     let Some(mut shot) = world
         .get_resource_mut::<BlockUi>()

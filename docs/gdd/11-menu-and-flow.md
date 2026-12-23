@@ -301,8 +301,9 @@ and the way out.
   aiming again. A volley that was in the air when the session ended is not in the
   save — a save is written when the container is still — so that round is played
   again from the trigger.
-- The container does not come back as the player had turned it. A saved run opens
-  with the container in front of the player, like any other run about to be played.
+- The container does not come back as the player had turned it. A save does not
+  carry the container's play-space pose, so continuing from the title keeps the
+  current position, turn and play-space frame.
 - A finished arcade run leaves no arcade save behind: the container is full, the run
   is over, and there is nothing to continue. The endless save remains separate.
 - There is **one save per mode**, both synced with the profile's records on
@@ -369,18 +370,13 @@ and the way out.
   reports a head it can place the interface against, which is what keeps an app
   opened from off the play space's base from opening on a menu behind the player
   who launched it.
-- **Starting a run puts the container back in front of the player.** The title's
-  menu and the summary's *play again* both reset the container — out of a hand still
-  carrying it, if that is where it was — so a run never opens on a container the
-  player has turned away from. *Continue* resumes a run instead of starting one,
-  so resuming a pause leaves the container exactly where the run was paused. A
-  *continue* that picks a saved run back up has no such place to leave it — the
-  container the save names has never been in this player's hands — so that run opens
-  with the container in front of the player, like a fresh one.
-- That automatic reset carries any interface ball with the play-space rig. Its
-  position, return path, velocity and recorded trail are transformed by the rig
-  delta in the same frame, so the ball keeps its visual place instead of
-  teleporting when *start* or *continue* takes over.
+- **Starting a run or the tutorial keeps the current play-space frame.** The
+  title's mode entries and the summary's *play again* leave the container's
+  position and rotation untouched, clearing only any stale hand-grab marker, so
+  entering a mode never recentres the room and player rig. *Continue* resumes a
+  paused run exactly where it stopped, and continuing a saved run from the title
+  also keeps the title's current container frame. No rig jump means an interface
+  ball, its path and its recorded trail stay exactly where they are.
 
 ## The interface fades, and one layer moves at a time
 
