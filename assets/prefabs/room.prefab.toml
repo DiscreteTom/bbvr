@@ -7,8 +7,10 @@ name = "Play space"
 
 [[entities.components]]
 kind = "bbvr::RoomLighting"
-sky = [0.0, 0.0, 0.0]
-energy = 0.85
+sky_top = [0.45, 0.62, 0.85]
+sky_horizon = [0.55, 0.48, 0.42]
+sky_bottom = [0.30, 0.22, 0.18]
+energy = 1.0
 
 [[entities]]
 id = "floor"

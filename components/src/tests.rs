@@ -157,6 +157,12 @@ fn room_edits_control_the_preview_lighting_and_star_mesh() {
     set_field(
         &mut edited,
         RoomLighting::TYPE_KEY,
+        "sky_horizon",
+        Value::try_from([0.2, 0.3, 0.4]).unwrap(),
+    );
+    set_field(
+        &mut edited,
+        RoomLighting::TYPE_KEY,
         "energy",
         Value::Float(0.4),
     );
@@ -168,7 +174,11 @@ fn room_edits_control_the_preview_lighting_and_star_mesh() {
     );
     let mut world = World::new();
     edited.instantiate(&mut world, &prefab_registry()).unwrap();
-    assert_eq!(world.resource::<RenderEnvironment>().energy, 0.4);
+    let lighting = world.resource::<RenderEnvironment>();
+    assert_eq!(lighting.sky_horizon, Color::rgb(0.2, 0.3, 0.4));
+    assert_eq!(lighting.sky_top, Color::rgb(0.45, 0.62, 0.85));
+    assert_eq!(lighting.sky_bottom, Color::rgb(0.30, 0.22, 0.18));
+    assert_eq!(lighting.energy, 0.4);
     let (_, mesh) = world
         .query::<(&StarField, &Mesh3D)>()
         .single(&world)
