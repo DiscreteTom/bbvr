@@ -56,6 +56,8 @@ pub fn game_config() -> draclyn::GameConfig {
         // The gun's laser is the entire aiming read. Drawing a second dot
         // on the surface it reaches only obscures the selected target.
         pointer_cursor: false,
+        // Steam Frame flips Vulkan's Y direction.
+        flip_vulkan_y: true,
         // Device presets choose their own supersampling default. The saved
         // player setting overrides it before the first XR session is created.
         render_scale_percent: crate::sim::options::RenderScale::default().percent(),

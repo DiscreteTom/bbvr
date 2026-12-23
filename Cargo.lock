@@ -1240,8 +1240,8 @@ checksum = "d8b14ccef22fc6f5a8f4d7d768562a182c04ce9a3b3157b91390b52ddfdf1a76"
 
 [[package]]
 name = "draclyn"
-version = "0.2.0"
-source = "git+ssh://git@github.com/enxyphalon/draclyn.git?tag=v0.2.0#bb14a334db3a71e523119411e4e41fcb1b386ace"
+version = "0.2.1"
+source = "git+ssh://git@github.com/enxyphalon/draclyn.git?tag=v0.2.1#3370de8c5d7d03bdbd930d60011db325430a0df5"
 dependencies = [
  "draclyn-dylib",
  "draclyn-engine",
@@ -1249,8 +1249,8 @@ dependencies = [
 
 [[package]]
 name = "draclyn-core"
-version = "0.2.0"
-source = "git+ssh://git@github.com/enxyphalon/draclyn.git?tag=v0.2.0#bb14a334db3a71e523119411e4e41fcb1b386ace"
+version = "0.2.1"
+source = "git+ssh://git@github.com/enxyphalon/draclyn.git?tag=v0.2.1#3370de8c5d7d03bdbd930d60011db325430a0df5"
 dependencies = [
  "bevy_ecs",
  "bytemuck",
@@ -1293,16 +1293,16 @@ dependencies = [
 
 [[package]]
 name = "draclyn-dylib"
-version = "0.2.0"
-source = "git+ssh://git@github.com/enxyphalon/draclyn.git?tag=v0.2.0#bb14a334db3a71e523119411e4e41fcb1b386ace"
+version = "0.2.1"
+source = "git+ssh://git@github.com/enxyphalon/draclyn.git?tag=v0.2.1#3370de8c5d7d03bdbd930d60011db325430a0df5"
 dependencies = [
  "draclyn-engine",
 ]
 
 [[package]]
 name = "draclyn-editor"
-version = "0.2.0"
-source = "git+ssh://git@github.com/enxyphalon/draclyn.git?tag=v0.2.0#bb14a334db3a71e523119411e4e41fcb1b386ace"
+version = "0.2.1"
+source = "git+ssh://git@github.com/enxyphalon/draclyn.git?tag=v0.2.1#3370de8c5d7d03bdbd930d60011db325430a0df5"
 dependencies = [
  "draclyn-core",
  "draclyn-macros",
@@ -1319,8 +1319,8 @@ dependencies = [
 
 [[package]]
 name = "draclyn-engine"
-version = "0.2.0"
-source = "git+ssh://git@github.com/enxyphalon/draclyn.git?tag=v0.2.0#bb14a334db3a71e523119411e4e41fcb1b386ace"
+version = "0.2.1"
+source = "git+ssh://git@github.com/enxyphalon/draclyn.git?tag=v0.2.1#3370de8c5d7d03bdbd930d60011db325430a0df5"
 dependencies = [
  "bevy_ecs",
  "draclyn-core",
@@ -1336,8 +1336,8 @@ dependencies = [
 
 [[package]]
 name = "draclyn-macros"
-version = "0.2.0"
-source = "git+ssh://git@github.com/enxyphalon/draclyn.git?tag=v0.2.0#bb14a334db3a71e523119411e4e41fcb1b386ace"
+version = "0.2.1"
+source = "git+ssh://git@github.com/enxyphalon/draclyn.git?tag=v0.2.1#3370de8c5d7d03bdbd930d60011db325430a0df5"
 dependencies = [
  "bevy_ecs_macro_logic",
  "bevy_macro_utils",
@@ -1349,8 +1349,8 @@ dependencies = [
 
 [[package]]
 name = "draclyn-physics3d"
-version = "0.2.0"
-source = "git+ssh://git@github.com/enxyphalon/draclyn.git?tag=v0.2.0#bb14a334db3a71e523119411e4e41fcb1b386ace"
+version = "0.2.1"
+source = "git+ssh://git@github.com/enxyphalon/draclyn.git?tag=v0.2.1#3370de8c5d7d03bdbd930d60011db325430a0df5"
 dependencies = [
  "bevy_ecs",
  "draclyn-core",
@@ -1361,8 +1361,8 @@ dependencies = [
 
 [[package]]
 name = "draclyn-steam"
-version = "0.2.0"
-source = "git+ssh://git@github.com/enxyphalon/draclyn.git?tag=v0.2.0#bb14a334db3a71e523119411e4e41fcb1b386ace"
+version = "0.2.1"
+source = "git+ssh://git@github.com/enxyphalon/draclyn.git?tag=v0.2.1#3370de8c5d7d03bdbd930d60011db325430a0df5"
 dependencies = [
  "bevy_ecs",
  "draclyn-core",
@@ -1372,8 +1372,8 @@ dependencies = [
 
 [[package]]
 name = "draclyn-xr"
-version = "0.2.0"
-source = "git+ssh://git@github.com/enxyphalon/draclyn.git?tag=v0.2.0#bb14a334db3a71e523119411e4e41fcb1b386ace"
+version = "0.2.1"
+source = "git+ssh://git@github.com/enxyphalon/draclyn.git?tag=v0.2.1#3370de8c5d7d03bdbd930d60011db325430a0df5"
 dependencies = [
  "android-activity",
  "android_logger",
