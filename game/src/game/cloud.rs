@@ -72,10 +72,19 @@ pub(crate) fn store(world: &World, key: &str, bytes: &[u8]) {
         if !cloud.available() {
             return;
         }
-        if let Err(err) = cloud.write(key, bytes) {
-            log::warn!("could not upload {key} to Steam Cloud: {err}");
-        } else {
-            log::debug!("uploaded {key} to Steam Cloud");
+        let key = key.to_owned();
+        let bytes = bytes.to_vec();
+        let spawned = std::thread::Builder::new()
+            .name("bbvr-steam-cloud".into())
+            .spawn(move || {
+                if let Err(err) = cloud.write(&key, &bytes) {
+                    log::warn!("could not upload {key} to Steam Cloud: {err}");
+                } else {
+                    log::debug!("uploaded {key} to Steam Cloud");
+                }
+            });
+        if let Err(err) = spawned {
+            log::warn!("could not queue Steam Cloud upload: {err}");
         }
     }
     #[cfg(not(feature = "steam-runtime"))]
