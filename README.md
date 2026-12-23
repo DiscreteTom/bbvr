@@ -52,7 +52,7 @@ SSH access to the private engine repository. Install the CLI from the same
 tag and fetch the dependencies from the BBVR root.
 
 ```sh
-cargo install --git ssh://git@github.com/enxyphalon/draclyn.git --tag v0.1.1 draclyn-app
+cargo install --git ssh://git@github.com/enxyphalon/draclyn.git --tag v0.1.3 draclyn-app
 draclyn --version
 cargo fetch --locked
 ```
