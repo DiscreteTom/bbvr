@@ -1,7 +1,7 @@
 //! One shell shared by the editor and the six physical walls of the game.
 use draclyn::ecs::prelude::{ChildOf, Component, Entity, World};
 use draclyn::prefab::{ComponentSchema, EditorField, EditorFieldKind as Kind, PrefabComponent};
-use draclyn::{despawn_recursive, Color, Mesh3D, Quat, Transform, Vec2, Vec3};
+use draclyn::{despawn_recursive, Color, Mesh3D, Quat, ShaderMaterial3D, Transform, Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 
 // The simulation checks both the extent and normal order against its grid.
@@ -20,6 +20,39 @@ pub struct FaceParts {
     pub glass: Entity,
     pub frame: Vec<Entity>,
     pub ribs: Vec<Entity>,
+}
+
+/// The two ends share a full-length mesh. Only a rib cut by the circle needs both.
+#[derive(Component, Clone, Copy)]
+struct Rib {
+    other: Entity,
+    center: Vec3,
+    axis: Vec3,
+}
+
+impl Rib {
+    fn clip(self, world: &mut World, entity: Entity, radius: f32) {
+        // Half the chord through the opening at this rib's offset from the centre.
+        let half = SIDE * 0.5;
+        let gap = (radius * radius - self.center.length_squared())
+            .max(0.0)
+            .sqrt();
+        let length = (half - gap).max(0.0);
+        for (end, sign) in [(entity, -1.0), (self.other, 1.0)] {
+            let Some(mut pose) = world.get_mut::<Transform>(end) else {
+                continue;
+            };
+            if gap == 0.0 && end == entity {
+                pose.translation = self.center;
+                pose.scale = Vec3::ONE;
+            } else if gap == 0.0 || length == 0.0 {
+                pose.scale = Vec3::ZERO;
+            } else {
+                pose.translation = self.center + self.axis * (sign * (half - length * 0.5));
+                pose.scale = Vec3::ONE - self.axis * (1.0 - length / SIDE);
+            }
+        }
+    }
 }
 
 #[derive(Component)]
@@ -146,60 +179,130 @@ impl CageStyle {
                 ChildOf(node),
             ))
             .id();
-        let mut bars = |at: f32, width: f32, [r, g, b]: [f32; 3]| {
-            [
-                (Vec3::X * at, Vec3::new(width, SIDE, width)),
-                (Vec3::Y * at, Vec3::new(SIDE, width, width)),
-            ]
-            .map(|(translation, size)| {
-                world
-                    .spawn((
-                        Mesh3D::cuboid(size, Color::rgb(r, g, b)).single_sided(),
-                        Transform {
-                            translation,
-                            ..Default::default()
-                        },
-                        ChildOf(node),
-                    ))
-                    .id()
+        let bars = |at: f32, width: f32, [r, g, b]: [f32; 3]| {
+            [(Vec3::X * at, Vec3::Y), (Vec3::Y * at, Vec3::X)].map(|(center, axis)| {
+                let size = Vec3::splat(width) + axis * (SIDE - width);
+                let mesh = Mesh3D::cuboid(size, Color::rgb(r, g, b)).single_sided();
+                (center, axis, mesh)
             })
         };
         let inset = (SIDE - self.bar) * 0.5;
         let frame = [-inset, inset]
             .into_iter()
             .flat_map(|at| bars(at, self.bar, self.frame))
-            .collect();
-        let ribs = (1..=self.ribs)
-            .flat_map(|step| {
-                let at = (step as f32 / (self.ribs + 1) as f32 - 0.5) * SIDE;
-                bars(at, self.bar * 0.6, self.rib)
+            .map(|(center, _, mesh)| {
+                world
+                    .spawn((
+                        mesh,
+                        Transform {
+                            translation: center,
+                            ..Default::default()
+                        },
+                        ChildOf(node),
+                    ))
+                    .id()
             })
             .collect();
+        let mut ribs = Vec::new();
+        for step in 1..=self.ribs {
+            let at = (step as f32 / (self.ribs + 1) as f32 - 0.5) * SIDE;
+            for (center, axis, mesh) in bars(at, self.bar * 0.6, self.rib) {
+                let other = world
+                    .spawn((mesh.clone(), Transform::default(), ChildOf(node)))
+                    .id();
+                let rib = Rib {
+                    other,
+                    center,
+                    axis,
+                };
+                ribs.push(
+                    world
+                        .spawn((mesh, Transform::default(), ChildOf(node), rib))
+                        .id(),
+                );
+            }
+        }
         FaceParts { glass, frame, ribs }
     }
 
     /// Gameplay selects the window from the current shot, independently of the preview.
     pub fn paint(self, world: &mut World, parts: &FaceParts, open: bool) {
-        let ([r, g, b], alpha) = if open {
-            (self.window_glass, self.window_opacity)
-        } else {
-            (self.glass, self.opacity)
-        };
-        if let Some(mut glass) = world.get_mut::<Mesh3D>(parts.glass) {
-            glass.color = Color::rgba(r, g, b, alpha);
+        self.paint_portal(world, parts, if open { 1.0 } else { 0.0 });
+    }
+
+    /// A fraction of the centre-to-corner distance, shared by glass and ribs.
+    pub fn paint_portal(self, world: &mut World, parts: &FaceParts, progress: f32) {
+        let radius = progress * std::f32::consts::FRAC_1_SQRT_2;
+        let moving = progress > 0.0 && progress < 1.0;
+        let rgba = |[r, g, b]: [f32; 3], a| Color::rgba(r, g, b, a);
+        let closed = rgba(self.glass, self.opacity);
+        let open = rgba(self.window_glass, self.window_opacity);
+        let bright = rgba(self.window_frame, 1.0);
+        if let Some(mut shader) = world.get_mut::<ShaderMaterial3D>(parts.glass) {
+            shader.set_param(0, [if moving { radius } else { 0.0 }, 0.0, 0.0, 0.0]);
+            if moving {
+                shader.set_param(1, closed.srgb_to_linear().to_rgba_array());
+                shader.set_param(2, open.srgb_to_linear().to_rgba_array());
+                shader.set_param(3, bright.srgb_to_linear().to_rgba_array());
+            }
         }
-        let [r, g, b] = if open { self.window_frame } else { self.frame };
-        let glow = if open { 0.55 } else { 0.0 };
+        if let Some(mut glass) = world.get_mut::<Mesh3D>(parts.glass) {
+            glass.color = if moving {
+                Color::WHITE
+            } else if progress >= 1.0 {
+                open
+            } else {
+                closed
+            };
+        }
+        let frame = rgba(self.frame, 1.0).mix(bright, progress);
+        let glow = 0.55 * progress;
         for entity in &parts.frame {
             if let Some(mut mesh) = world.get_mut::<Mesh3D>(*entity) {
-                mesh.color = Color::rgb(r, g, b);
-                mesh.emissive = Color::rgb(r * glow, g * glow, b * glow);
+                mesh.color = frame;
+                mesh.emissive = Color::rgb(frame.r * glow, frame.g * glow, frame.b * glow);
             }
         }
-        for entity in &parts.ribs {
-            if let Some(mut transform) = world.get_mut::<Transform>(*entity) {
-                transform.scale = if open { Vec3::ZERO } else { Vec3::ONE };
+        for &entity in &parts.ribs {
+            if let Some(rib) = world.get::<Rib>(entity).copied() {
+                rib.clip(world, entity, radius * SIDE);
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn both_rib_ends_meet_the_circle_and_stay_anchored_to_the_frame() {
+        let mut world = World::new();
+        let root = world.spawn_empty().id();
+        let style = CageStyle::default();
+        Cage::apply(&mut world, root, style).unwrap();
+        let face = world.get::<Cage>(root).unwrap().faces[0].clone();
+        style.paint_portal(&mut world, &face, 0.5);
+        let half = SIDE * 0.5;
+        let radius = Vec2::splat(half).length() * 0.5;
+        for &id in &face.ribs {
+            let rib = world.get::<Rib>(id).unwrap();
+            for (end, sign) in [(id, -1.0), (rib.other, 1.0)] {
+                let pose = world.get::<Transform>(end).unwrap();
+                let extent = pose.scale * rib.axis * half * sign;
+                let inner = pose.translation - extent;
+                let outer = pose.translation + extent;
+                assert!((inner.length() - radius).abs() < 1e-6);
+                assert!((outer - (rib.center + rib.axis * half * sign)).length() < 1e-6);
+            }
+        }
+        style.paint(&mut world, &face, false);
+        for &id in &face.ribs {
+            let rib = world.get::<Rib>(id).unwrap();
+            let pose = world.get::<Transform>(id).unwrap();
+            assert_eq!(pose.translation, rib.center);
+            assert_eq!(pose.scale, Vec3::ONE);
+            assert_eq!(world.get::<Transform>(rib.other).unwrap().scale, Vec3::ZERO);
         }
     }
 }

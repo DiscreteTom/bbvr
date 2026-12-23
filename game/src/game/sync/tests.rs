@@ -11,10 +11,11 @@ use draclyn::ecs::prelude::Entity;
 use draclyn::ecs::schedule::Schedule;
 use draclyn::{
     propagate_visibility, App, Camera, Children, Fs, InheritedVisibility, Time, UiEvents,
-    UiPointers, Vec2,
+    UiPointers,
 };
 
 mod laser_tests;
+mod portal_tests;
 
 fn gun_at(origin: Vec3) -> Transform {
     Transform {
@@ -209,126 +210,6 @@ fn the_line_is_hidden_once_the_trigger_is_pulled() {
     let segments = aim_segments(&path, &root, AIM_LINE_START, true);
 
     assert!(segments.iter().all(|segment| segment.is_none()));
-}
-
-/// Build six faces of one glass, one rib and one frame each, so the face look
-/// can be checked without a renderer.
-fn world_with_faces() -> (World, Vec<(Entity, Entity, Entity)>) {
-    let mut world = World::new();
-    let mut pairs = Vec::new();
-    let mut parts = Vec::new();
-    for _ in 0..6 {
-        let glass = world
-            .spawn((Mesh3D::quad(Vec2::ONE, draclyn::Color::rgb(0., 0., 0.)).blended(),))
-            .id();
-        let rib = world.spawn((Transform::default(),)).id();
-        let frame = world
-            .spawn((
-                Mesh3D::cuboid(Vec3::ONE, draclyn::Color::rgb(0.31, 0.67, 0.88)),
-                Transform::default(),
-            ))
-            .id();
-        pairs.push((glass, rib, frame));
-        parts.push(FaceParts {
-            glass,
-            frame: vec![frame],
-            ribs: vec![rib],
-        });
-    }
-    let root = world.spawn(Transform::default()).id();
-    let refs = RigRefs {
-        origin: root,
-        camera: root,
-        gun: root,
-        aim_line: Vec::new(),
-        barrel: root,
-        cube: CubeParts {
-            root,
-            faces: parts.try_into().expect("six faces"),
-        },
-        cage: crate::game::physics::ContainerCage { faces: [root; 6] },
-        light: root,
-        impact_flashes: Vec::new(),
-        laser_beams: Vec::new(),
-    };
-    world.insert_resource(refs);
-    (world, pairs)
-}
-
-#[test]
-fn the_window_is_the_face_that_reads_as_open() {
-    let (mut world, pairs) = world_with_faces();
-    let mut game = crate::sim::Sim::new(1);
-    game.window = crate::sim::Face::PosY;
-    world.insert_resource(Game(game));
-
-    sync_faces(&mut world);
-
-    let window_index = crate::sim::Face::ALL
-        .iter()
-        .position(|face| *face == crate::sim::Face::PosY)
-        .expect("the face is in the list");
-    for (index, (glass, rib, _wall)) in pairs.iter().enumerate() {
-        let open = index == window_index;
-        let colour = world.get::<Mesh3D>(*glass).expect("glass").color;
-        if open {
-            assert!(
-                (colour.a - 0.08).abs() < 1e-4,
-                "the window's glass is the clear one: {colour:?}"
-            );
-            let scale = world.get::<Transform>(*rib).expect("rib").scale;
-            assert_eq!(scale, Vec3::ZERO, "and its ribs stand aside");
-        } else {
-            assert!(
-                (colour.a - 0.24).abs() < 1e-4,
-                "a closed face keeps its dark glass: {colour:?}"
-            );
-            let scale = world.get::<Transform>(*rib).expect("rib").scale;
-            assert_eq!(scale, Vec3::ONE, "and its ribs are drawn");
-        }
-    }
-}
-
-/// A ball bouncing off the container is heard but leaves every face looking exactly
-/// as it did. The container itself must not flash in the headset.
-#[test]
-fn a_wall_bounce_does_not_change_the_container_faces() {
-    let (mut world, pairs) = world_with_faces();
-    world.insert_resource(Game(crate::sim::Sim::new(1)));
-    world.insert_resource(crate::game::audio::Sfx::new());
-    sync_faces(&mut world);
-    let look = |world: &World| {
-        pairs
-            .iter()
-            .map(|(glass, rib, frame)| {
-                let glass = world.get::<Mesh3D>(*glass).expect("glass");
-                let rib = world.get::<Transform>(*rib).expect("rib");
-                let frame = world.get::<Mesh3D>(*frame).expect("frame");
-                (
-                    glass.color,
-                    glass.emissive,
-                    frame.color,
-                    frame.emissive,
-                    rib.scale,
-                )
-            })
-            .collect::<Vec<_>>()
-    };
-    let before = look(&world);
-
-    handle_events(
-        &mut world,
-        &[crate::game::touches::WallHit {
-            at: Vec3::new(0.12, -0.08, 0.4),
-        }],
-    );
-    sync_faces(&mut world);
-
-    assert_eq!(
-        look(&world),
-        before,
-        "a wall bounce changes no glass, frame or rib"
-    );
 }
 
 /// Whether the view is drawing this entity.

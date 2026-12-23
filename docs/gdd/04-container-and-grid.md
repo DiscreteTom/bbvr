@@ -190,13 +190,14 @@ line follows into it.
 
 - All six faces are drawn the same way: glass with a frame and a few ribs, so the
   field inside is readable from any angle.
-- The window is drawn differently: its frame goes bright and its ribs stand
-  aside, so which face is open is legible at a glance.
-- The glass uses the game's own build-time-compiled surface shader. It keeps
-  the authored tint and face alpha while adding a low-contrast vertical scan,
-  so the surface reads as a physical pane without competing with the field.
-  The shader is an asset; opening or closing a face still changes the mesh
-  colour and alpha exactly as before.
+- When aim selects a new window, a thin cyan ring expands from the centre
+  to the corners in 0.2 seconds. Inside the ring the glass clears to the
+  window tint. The ribs recede to the ring and the frame brightens.
+- The old window closes at the same time, tracing the motion in reverse.
+  Changing aim again reverses each moving ring at its current radius.
+  The selected face lets balls through immediately, even during the animation.
+- The glass shader keeps the low-contrast vertical scan on both sides of
+  the ring so the player can still read the field through the pane.
 - A closed face does not change when a ball strikes it. The bounce is carried
   by its impact sound, while the glass, frame and ribs keep their static look
   so no face-sized flash appears in the headset.

@@ -5,7 +5,10 @@ use draclyn::{Light3D, Mesh3D, Quat, Transform, Vec3};
 
 use crate::game::components::{Aim, CubePose, Game, Recoil, RigRefs};
 use crate::game::tuning::*;
-use crate::sim::{Face, State};
+use crate::sim::State;
+
+mod portal;
+use portal::sync_faces;
 
 /// One frame of the game: place the cube, aim, fire, step the rules, then draw
 /// the result.
@@ -114,7 +117,7 @@ pub fn drive_world(world: &mut World) {
     super::container_score::update(world, dt);
     super::pickup_text::update(world);
     super::scrambler_text::update(world);
-    sync_faces(world);
+    sync_faces(world, dt);
     step_aside(world);
     sync_gun(world, dt);
     super::magazine::update(world, dt);
@@ -389,29 +392,6 @@ pub(super) fn restore_the_container(world: &mut World) {
     if let Some(mut key) = world.get_mut::<Light3D>(light) {
         key.energy = KEY_LIGHT_ENERGY;
         key.color = KEY_LIGHT_COLOR;
-    }
-}
-
-/// Show which face of the cube is the window.
-///
-/// The window's frame goes bright and its ribs stand aside; the five closed
-/// faces keep their ribs and their dark glass. The player reads the rule — one
-/// way in, five ways to bounce — off the cube itself, from any angle.
-///
-fn sync_faces(world: &mut World) {
-    let Some(refs) = world.get_resource::<RigRefs>().cloned() else {
-        return;
-    };
-    let window = world.resource::<Game>().0.window;
-    // The container's collision follows the drawing: five faces bounce, and the one
-    // the next shot opens is the one a ball can leave by.
-    super::physics::set_window(world, &refs.cage, window);
-    let style = world
-        .get::<project_components::container::Cage>(refs.cube.root)
-        .map(|cage| cage.style)
-        .unwrap_or_default();
-    for (face, parts) in Face::ALL.into_iter().zip(&refs.cube.faces) {
-        style.paint(world, parts, face == window);
     }
 }
 
