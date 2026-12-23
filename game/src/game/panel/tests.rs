@@ -43,6 +43,18 @@ fn bottom_actions_fit_the_desktop_view_even_at_the_bottom_of_their_bob() {
 }
 
 #[test]
+fn steam_frame_settings_bind_inherited_actions_and_frame_only_controls() {
+    let mut world = World::new();
+    let (_, (reset, high)) = load(&mut world, panels::settings_frame::prefab(), |p| {
+        Ok((p.button("reset", None)?, p.button("foveation_high", None)?))
+    })
+    .unwrap();
+    let at = |entity| world.get::<draclyn::Transform>(entity).unwrap().translation;
+    assert_eq!(at(reset.cube), Vec3::new(0.0, -0.655, 0.08));
+    assert_eq!(at(high.cube), Vec3::new(0.5045, -0.015, 0.08));
+}
+
+#[test]
 fn changing_a_panel_cube_in_the_editor_moves_the_hit_target_with_it() {
     let mut doc = panels::pause::prefab().clone();
     let resume = doc.entities.iter_mut().find(|e| e.id == "resume").unwrap();

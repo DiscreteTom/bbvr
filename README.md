@@ -52,7 +52,7 @@ SSH access to the private engine repository. Install the CLI from the same
 tag and fetch the dependencies from the BBVR root.
 
 ```sh
-cargo install --git ssh://git@github.com/enxyphalon/draclyn.git --tag v0.1.3 draclyn-app
+cargo install --git ssh://git@github.com/enxyphalon/draclyn.git --tag v0.2.0 draclyn-app
 draclyn --version
 cargo fetch --locked
 ```
@@ -109,7 +109,7 @@ game through the same components registered in `components/src/lib.rs`.
 | --- | --- |
 | [main](assets/prefabs/main.prefab.toml) | Position and colour the title blocks and seven buttons. Set letter spacing, label size, font size, label drop, trigger hint and version placement. |
 | [mode](assets/prefabs/mode.prefab.toml) | Arrange Continue, Start, Leaderboard, Back and the hint. The preview shows every action. The game hides unavailable actions and centres two-button rows around Start. |
-| [room](assets/prefabs/room.prefab.toml) | Set the sky colour and ambient energy on Play space. Select its children for floor size and tiling, star density and radius, and mote count, size, lifetime and spread. |
+| [room](assets/prefabs/room.prefab.toml) | Set the top, horizon and bottom sky colours and ambient energy on Play space. Select its children for floor size and tiling, star density and radius, and mote count, size, lifetime and spread. |
 | [container](assets/prefabs/container.prefab.toml) | Select **Container shell** to edit bar width, rib count, glass tint and opacity, and frame colours. Preview faces 0–5 correspond to +X, −X, +Y, −Y, +Z and −Z. The simulation chooses the actual window. |
 | [standard](assets/prefabs/guns/standard.prefab.toml), [draclyn](assets/prefabs/guns/draclyn.prefab.toml) | Expand **Barrel** to adjust its grip and rails. Mesh sizes and positions are in metres. The hand, shot marker and gallery use these models. |
 | [run](assets/prefabs/hud/run.prefab.toml), [controls](assets/prefabs/hud/controls.prefab.toml) | Place the live readouts, capacity bar and controls. The game uses the physical panel heights to position both against the container and animate score arrivals. |
@@ -186,7 +186,7 @@ Save it as `target/preview.txt` and run
 Use a longer script to search Assets and select an entity before framing it.
 
 The editor builds independently with the `editor` Cargo profile and caches
-previews in `.draclyn/cache/preview.bin`.
+previews in `target/draclyn/cache/preview.bin`.
 
 ## PC / OpenXR
 

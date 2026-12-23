@@ -42,7 +42,7 @@ fn bind(
     ghost: bool,
     doc: &draclyn::prefab::Prefab,
 ) -> Result<GunVariant, String> {
-    let (root, ids) = doc.spawn_indexed(world, crate::assets::prefabs::editor_assets())?;
+    let (root, ids) = doc.spawn_indexed(world, draclyn::prefab::PrefabAssets::default())?;
     let Some((barrel, tip_z)) = ids.get("barrel").copied().and_then(|barrel| {
         if world.get::<ChildOf>(barrel)?.0 != root {
             return None;

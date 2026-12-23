@@ -75,7 +75,6 @@ mod tests {
 
     fn room_world() -> (World, RoomEntities, Entity) {
         let mut app = App::new_frame_loop();
-        app.world.insert_resource(RenderEnvironment::default());
         let origin = app.world.spawn(Transform::default()).id();
         let root = spawn(&mut app, origin).root;
         let world = &mut app.world;
@@ -146,7 +145,7 @@ mod tests {
     }
 
     #[test]
-    fn the_floor_is_fifty_metres_across_in_a_pure_black_room() {
+    fn the_floor_is_fifty_metres_across() {
         let (world, room, _) = room_world();
         let floor = world.get::<Mesh3D>(room.floor).expect("the floor");
         let width = floor
@@ -174,14 +173,18 @@ mod tests {
             floor.indices.len(),
             CIRCUIT_FLOOR_TILES_PER_EDGE * CIRCUIT_FLOOR_TILES_PER_EDGE * 6
         );
+    }
 
-        let environment = world
-            .get_resource::<RenderEnvironment>()
-            .expect("the VR environment");
-        assert_eq!(environment.energy, 0.85);
-        assert_eq!(environment.sky_top, Color::BLACK);
-        assert_eq!(environment.sky_horizon, Color::BLACK);
-        assert_eq!(environment.sky_bottom, Color::BLACK);
+    #[test]
+    fn the_room_preserves_the_menu_fill_light_from_before_the_prefab_migration() {
+        // The OpenXR background clears to black independently of the lighting
+        // that makes the sides and undersides of the title blocks visible.
+        let (world, _, _) = room_world();
+        let environment = world.resource::<RenderEnvironment>();
+        assert_eq!(environment.sky_top, Color::rgb(0.45, 0.62, 0.85));
+        assert_eq!(environment.sky_horizon, Color::rgb(0.55, 0.48, 0.42));
+        assert_eq!(environment.sky_bottom, Color::rgb(0.30, 0.22, 0.18));
+        assert_eq!(environment.energy, 1.0);
     }
 
     #[test]

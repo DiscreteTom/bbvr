@@ -1,70 +1,28 @@
 format = 1
 name = "Run summary (Steam)"
+extends = "prefabs/panels/summary.prefab.toml"
 
-[[entities]]
-id = "root"
-name = "Run summary (Steam)"
-components = [
-    { kind = "ui_presenter", target = "panel", logical = [1600.0, 900.0], meters = [1.6, 0.9] },
-]
-
-[[entities]]
-id = "background"
-name = "Backdrop"
-parent = "root"
-components = [
-    { kind = "ui_node", position = [0.0, 0.0], size = [1600.0, 900.0] },
-    { kind = "ui_panel", fill = "#0d0f17f7", border = "#42526b", border_width = 2.0, radius = 24.0 },
-]
-
-[[entities]]
-id = "run"
-name = "run"
-parent = "root"
-components = [
-    { kind = "ui_node", position = [40.0, 92.0], size = [400.0, 48.0] },
-    { kind = "ui_label", text = "12 ROUNDS      BEST ROUND 82 DAMAGE", font_size = 24.0, color = "#e0edff", align = "center" },
-]
-
-[[entities]]
-id = "score"
-name = "score"
-parent = "root"
-components = [
-    { kind = "ui_node", position = [40.0, 148.0], size = [400.0, 84.0] },
-    { kind = "ui_label", text = "SCORE 4500", font_size = 54.0, color = "#8cebff", align = "center" },
-]
-
-[[entities]]
-id = "records"
-name = "records"
-parent = "root"
-components = [
-    { kind = "ui_node", position = [40.0, 252.0], size = [400.0, 84.0] },
-    { kind = "ui_label", text = "BEST SCORE 10000      BEST ROUND 96 DAMAGE", font_size = 20.0, color = "#b8c7e6", align = "center" },
-]
-
-[[entities]]
-id = "local_title"
-name = "local title"
-parent = "root"
-components = [
-    { kind = "ui_node", position = [470.0, 130.0], size = [500.0, 50.0] },
-    { kind = "ui_label", text = "LOCAL", font_size = 40.0, color = "#ffffff", align = "center" },
-]
-
-[[entities]]
-id = "local_rows"
-name = "local rows"
-parent = "root"
-components = [
-    { kind = "bbvr::ScoreRows", position = [500.0, 190.0], size = [440.0, 34.0], step = 42.0, font_size = 25.0 },
-]
+[overrides]
+root.name = "Run summary (Steam)"
+run.components.ui_node.position = [40.0, 92.0]
+run.components.ui_node.size = [400.0, 48.0]
+score.components.ui_node.position = [40.0, 148.0]
+score.components.ui_node.size = [400.0, 84.0]
+records.components.ui_node.position = [40.0, 252.0]
+records.components.ui_node.size = [400.0, 84.0]
+local_title.components.ui_node.position = [470.0, 130.0]
+local_title.components.ui_node.size = [500.0, 50.0]
+local_title.components.ui_label.text = "LOCAL"
+local_rows.components."bbvr::ScoreRows".position = [500.0, 190.0]
+local_rows.components."bbvr::ScoreRows".size = [440.0, 34.0]
+play.transform.translation = [-0.16, -0.31, 0.08]
+menu.transform.translation = [0.16, -0.31, 0.08]
 
 [[entities]]
 id = "steam_title"
 name = "steam title"
 parent = "root"
+before = "play"
 components = [
     { kind = "ui_node", position = [1010.0, 130.0], size = [550.0, 50.0] },
     { kind = "ui_label", text = "STEAM GLOBAL", font_size = 40.0, color = "#ffffff", align = "center" },
@@ -74,24 +32,7 @@ components = [
 id = "steam_rows"
 name = "steam rows"
 parent = "root"
+before = "play"
 components = [
     { kind = "bbvr::ScoreRows", position = [1030.0, 190.0], size = [510.0, 34.0], step = 42.0, font_size = 23.0 },
-]
-
-[[entities]]
-id = "play"
-name = "play"
-parent = "root"
-transform = { translation = [-0.16, -0.31, 0.08] }
-components = [
-    { kind = "bbvr::PanelButton", preview = "PLAY AGAIN", color = [0.25, 0.85, 0.48], label_width = 0.21, font_size = 40.0 },
-]
-
-[[entities]]
-id = "menu"
-name = "menu"
-parent = "root"
-transform = { translation = [0.16, -0.31, 0.08] }
-components = [
-    { kind = "bbvr::PanelButton", preview = "MAIN MENU", color = [0.48, 0.56, 0.68], label_width = 0.21, font_size = 40.0 },
 ]

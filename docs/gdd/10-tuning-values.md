@@ -287,11 +287,11 @@ Every block is the same material: what a block is, is its hit points.
 
 | Constant | Value |
 | --- | --- |
-| VR environment | Pure black sky at the top, horizon and bottom, with ambient energy 0.85 |
+| Ambient lighting | Sky RGB at the top `(0.45, 0.62, 0.85)`, horizon `(0.55, 0.48, 0.42)` and bottom `(0.30, 0.22, 0.18)`, with energy 1.0. The desktop preview also draws this gradient as its background |
 | Black sky | The OpenXR eye pass clears to opaque black; no shell geometry is submitted behind the 80 m star sphere |
 | Stars | 480 deterministic white quads in one unlit, two-sided mesh on an 80 m sphere centred 1.6 m above the origin; sizes vary from 45 to 250 mm, brightness from 55% to 100% |
 | Floor | One mesh covering 50 × 50 m, 12 mm below the play-space floor. It is 16 × 16 square cells, each sampling the same generated 512 × 512 transparent circuit tile with `0..1` UVs. The mesh is unlit and blended, so it writes no depth |
-| Backdrop order | Sky shell and stars use background render group −2; the circuit floor uses group −1; the game's `WORLD` group is 0. The floor therefore composes after the sky but before the game and all of its transparent world objects |
+| Backdrop order | Stars use background render group −2, the circuit floor uses group −1 and the game's `WORLD` group is 0. The floor therefore composes after the stars but before the game and all of its transparent world objects |
 | Floor pattern | One transparent circuit cell: fine eight-way grid, brighter quarter divisions, orthogonal traces, pads and four chip outlines. Each cell is 3.125 m across. The tile edge is drawn faintly so adjacent cells read as one continuous board |
 | Floor fade | Fully bright through 3 m from the play-space origin, then darkens and fades with a radial curve until fully transparent at 20 m. Far vertices keep 18% of their RGB while their alpha reaches zero, so the pattern recedes toward black rather than forming a visible edge |
 | Floor texture filtering | Material colour pages carry a full alpha-aware mip chain on desktop and all XR backends, so minified diagonal traces blur instead of sparkling |
@@ -426,6 +426,12 @@ the muzzle-relative position and angle of the ammunition counter.
 ## The menu
 
 `main.prefab.toml` places the title and mode choices. `mode.prefab.toml` places the actions for a selected mode. When only one neighbour of Start is available, the pair keeps its authored spacing and shifts horizontally to centre on Start. Back stays in its own authored position.
+
+The Draclyn gun extends the standard gun with colour overrides and two rails.
+The Steam Frame settings and Steam summary inherit their base panels. Edit shared
+values in `settings.prefab.toml` and `summary.prefab.toml`. Their platform
+variants hold layout overrides and additional controls. All nine gallery slots
+instantiate `panels/shelf.prefab.toml` and keep their own positions and rotations.
 
 The helper screens live in `assets/prefabs/panels/`. Cube transforms use metres from the panel centre. Canvas coordinates below start at the top left. The bottom labels leave space for the cubes to move down 1.8 cm within the 60° vertical desktop view.
 

@@ -22,81 +22,63 @@ id = "slot_0"
 name = "Ball shelf 1"
 parent = "root"
 transform = { translation = [-0.4, 0.2, -0.388], rotation = [0.0, 0.227977524, 0.0, 0.973666395] }
-components = [
-    { kind = "bbvr::Shelf", fill = [0.055, 0.075, 0.11], edge = [0.22, 0.38, 0.52] },
-]
+prefab = "prefabs/panels/shelf.prefab.toml"
 
 [[entities]]
 id = "slot_1"
 name = "Ball shelf 2"
 parent = "root"
 transform = { translation = [0.0, 0.2, -0.34], rotation = [0.0, 0.0, 0.0, 1.0] }
-components = [
-    { kind = "bbvr::Shelf", fill = [0.055, 0.075, 0.11], edge = [0.22, 0.38, 0.52] },
-]
+prefab = "prefabs/panels/shelf.prefab.toml"
 
 [[entities]]
 id = "slot_2"
 name = "Ball shelf 3"
 parent = "root"
 transform = { translation = [0.4, 0.2, -0.388], rotation = [0.0, -0.227977524, 0.0, 0.973666395] }
-components = [
-    { kind = "bbvr::Shelf", fill = [0.055, 0.075, 0.11], edge = [0.22, 0.38, 0.52] },
-]
+prefab = "prefabs/panels/shelf.prefab.toml"
 
 [[entities]]
 id = "slot_3"
 name = "Ball shelf 4"
 parent = "root"
 transform = { translation = [-0.4, -0.03, -0.388], rotation = [0.0, 0.227977524, 0.0, 0.973666395] }
-components = [
-    { kind = "bbvr::Shelf", fill = [0.055, 0.075, 0.11], edge = [0.22, 0.38, 0.52] },
-]
+prefab = "prefabs/panels/shelf.prefab.toml"
 
 [[entities]]
 id = "slot_4"
 name = "Ball shelf 5"
 parent = "root"
 transform = { translation = [0.0, -0.03, -0.34], rotation = [0.0, 0.0, 0.0, 1.0] }
-components = [
-    { kind = "bbvr::Shelf", fill = [0.055, 0.075, 0.11], edge = [0.22, 0.38, 0.52] },
-]
+prefab = "prefabs/panels/shelf.prefab.toml"
 
 [[entities]]
 id = "slot_5"
 name = "Ball shelf 6"
 parent = "root"
 transform = { translation = [0.4, -0.03, -0.388], rotation = [0.0, -0.227977524, 0.0, 0.973666395] }
-components = [
-    { kind = "bbvr::Shelf", fill = [0.055, 0.075, 0.11], edge = [0.22, 0.38, 0.52] },
-]
+prefab = "prefabs/panels/shelf.prefab.toml"
 
 [[entities]]
 id = "slot_6"
 name = "Ball shelf 7"
 parent = "root"
 transform = { translation = [-0.4, -0.26, -0.388], rotation = [0.0, 0.227977524, 0.0, 0.973666395] }
-components = [
-    { kind = "bbvr::Shelf", fill = [0.055, 0.075, 0.11], edge = [0.22, 0.38, 0.52] },
-]
+prefab = "prefabs/panels/shelf.prefab.toml"
 
 [[entities]]
 id = "slot_7"
 name = "Ball shelf 8"
 parent = "root"
 transform = { translation = [0.0, -0.26, -0.34], rotation = [0.0, 0.0, 0.0, 1.0] }
-components = [
-    { kind = "bbvr::Shelf", fill = [0.055, 0.075, 0.11], edge = [0.22, 0.38, 0.52] },
-]
+prefab = "prefabs/panels/shelf.prefab.toml"
 
 [[entities]]
 id = "slot_8"
 name = "Ball shelf 9"
 parent = "root"
 transform = { translation = [0.4, -0.26, -0.388], rotation = [0.0, -0.227977524, 0.0, 0.973666395] }
-components = [
-    { kind = "bbvr::Shelf", fill = [0.055, 0.075, 0.11], edge = [0.22, 0.38, 0.52] },
-]
+prefab = "prefabs/panels/shelf.prefab.toml"
 
 [[entities]]
 id = "back"

@@ -32,32 +32,27 @@ fn scene_components_can_round_trip_their_defaults() {
     }
 }
 
+fn prefab_files(dir: &std::path::Path) -> Vec<std::path::PathBuf> {
+    let mut paths = Vec::new();
+    for entry in std::fs::read_dir(dir).unwrap() {
+        let entry = entry.unwrap();
+        if entry.file_type().unwrap().is_dir() {
+            paths.extend(prefab_files(&entry.path()));
+        } else if entry.path().to_string_lossy().ends_with(".prefab.toml") {
+            paths.push(entry.path());
+        }
+    }
+    paths.sort();
+    paths
+}
+
 #[test]
 fn saving_each_scene_keeps_only_the_authored_objects() {
     let registry = prefab_registry();
-    for source in [
-        MAIN,
-        MODE,
-        ROOM,
-        include_str!("../../assets/prefabs/container.prefab.toml"),
-        include_str!("../../assets/prefabs/guns/standard.prefab.toml"),
-        include_str!("../../assets/prefabs/guns/draclyn.prefab.toml"),
-        include_str!("../../assets/prefabs/hud/run.prefab.toml"),
-        include_str!("../../assets/prefabs/hud/message.prefab.toml"),
-        include_str!("../../assets/prefabs/hud/controls.prefab.toml"),
-        include_str!("../../assets/prefabs/hud/magazine.prefab.toml"),
-        include_str!("../../assets/prefabs/panels/pause.prefab.toml"),
-        include_str!("../../assets/prefabs/panels/credits.prefab.toml"),
-        include_str!("../../assets/prefabs/panels/help.prefab.toml"),
-        include_str!("../../assets/prefabs/panels/gallery.prefab.toml"),
-        include_str!("../../assets/prefabs/panels/leaderboard.prefab.toml"),
-        include_str!("../../assets/prefabs/panels/settings.prefab.toml"),
-        include_str!("../../assets/prefabs/panels/settings_frame.prefab.toml"),
-        include_str!("../../assets/prefabs/panels/summary.prefab.toml"),
-        include_str!("../../assets/prefabs/panels/summary_steam.prefab.toml"),
-    ] {
+    let assets = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../assets");
+    for path in prefab_files(&assets.join("prefabs")) {
         let mut world = World::new();
-        let prefab = Prefab::from_toml(source).unwrap();
+        let prefab = Prefab::load_in(&assets, &path).unwrap();
         prefab.instantiate(&mut world, &registry).unwrap();
         let saved = Prefab::capture(&mut world, &registry, &prefab.name).unwrap();
         assert_eq!(saved.entities.len(), prefab.entities.len());
@@ -157,6 +152,12 @@ fn room_edits_control_the_preview_lighting_and_star_mesh() {
     set_field(
         &mut edited,
         RoomLighting::TYPE_KEY,
+        "sky_horizon",
+        Value::try_from([0.2, 0.3, 0.4]).unwrap(),
+    );
+    set_field(
+        &mut edited,
+        RoomLighting::TYPE_KEY,
         "energy",
         Value::Float(0.4),
     );
@@ -168,7 +169,11 @@ fn room_edits_control_the_preview_lighting_and_star_mesh() {
     );
     let mut world = World::new();
     edited.instantiate(&mut world, &prefab_registry()).unwrap();
-    assert_eq!(world.resource::<RenderEnvironment>().energy, 0.4);
+    let lighting = world.resource::<RenderEnvironment>();
+    assert_eq!(lighting.sky_horizon, Color::rgb(0.2, 0.3, 0.4));
+    assert_eq!(lighting.sky_top, Color::rgb(0.45, 0.62, 0.85));
+    assert_eq!(lighting.sky_bottom, Color::rgb(0.30, 0.22, 0.18));
+    assert_eq!(lighting.energy, 0.4);
     let (_, mesh) = world
         .query::<(&StarField, &Mesh3D)>()
         .single(&world)
@@ -255,4 +260,50 @@ fn changing_the_window_rebuilds_only_the_shell_and_gameplay_can_move_it() {
     Cage::apply(&mut world, root, style).unwrap();
     assert_eq!(world.entities().count_spawned(), before);
     assert!(world.get_entity(face.glass).is_err());
+}
+
+#[test]
+fn panel_variants_keep_the_game_bindings_and_shelves_are_independent() {
+    let assets = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../assets");
+    let load = |name: &str| {
+        Prefab::load_in(
+            &assets,
+            &assets.join(format!("prefabs/panels/{name}.prefab.toml")),
+        )
+        .unwrap()
+    };
+    for (base, variant, extra) in [
+        ("settings", "settings_frame", 5),
+        ("summary", "summary_steam", 2),
+    ] {
+        let base = load(base);
+        let variant = load(variant);
+        assert_eq!(variant.entities.len(), base.entities.len() + extra);
+        for row in base.entities {
+            let other = variant.entities.iter().find(|e| e.id == row.id).unwrap();
+            assert_eq!(row.parent, other.parent);
+            assert!(row
+                .components
+                .iter()
+                .map(|c| &c.kind)
+                .eq(other.components.iter().map(|c| &c.kind)));
+        }
+    }
+    let gallery = load("gallery");
+    let mut world = World::new();
+    world.insert_resource(prefab_registry());
+    let (root, ids) = gallery
+        .spawn_indexed(&mut world, PrefabAssets::default())
+        .unwrap();
+    for index in 0..9 {
+        let slot = ids[&format!("slot_{index}")];
+        assert!(world.get::<Shelf>(slot).is_some());
+        assert_eq!(
+            world
+                .get::<draclyn::ecs::prelude::ChildOf>(slot)
+                .unwrap()
+                .parent(),
+            root
+        );
+    }
 }

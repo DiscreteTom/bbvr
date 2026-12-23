@@ -304,6 +304,10 @@ the list of the runs it is measured by.
 
 ## The player-relative room
 
+- Blue light from above and warm light from the horizon and below give the
+  title blocks, menu cubes and game pieces visible sides and undersides.
+  The desktop preview shows this sky gradient behind the scene. In the
+  headset the same gradient lights the objects against a black background.
 - VR has a room around the game rather than an empty void: an opaque black eye
   clear, small white stars of varied size and brightness around the player, a
   tiled circuit floor under them, and sparse cyan light
