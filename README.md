@@ -52,7 +52,7 @@ SSH access to the private engine repository. Install the CLI from the same
 tag and fetch the dependencies from the BBVR root.
 
 ```sh
-cargo install --git ssh://git@github.com/enxyphalon/draclyn.git --tag v0.1.3 draclyn-app
+cargo install --git ssh://git@github.com/enxyphalon/draclyn.git --tag v0.2.0 draclyn-app
 draclyn --version
 cargo fetch --locked
 ```
@@ -186,7 +186,7 @@ Save it as `target/preview.txt` and run
 Use a longer script to search Assets and select an entity before framing it.
 
 The editor builds independently with the `editor` Cargo profile and caches
-previews in `.draclyn/cache/preview.bin`.
+previews in `target/draclyn/cache/preview.bin`.
 
 ## PC / OpenXR
 

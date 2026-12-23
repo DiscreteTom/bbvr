@@ -120,7 +120,7 @@ fn panel_backed_passthrough_text_stays_opaque() {
     for doc in [hud::run::prefab(), hud::controls::prefab()] {
         let name = &doc.name;
         let (_, ids) = doc
-            .spawn_indexed(&mut world, crate::assets::prefabs::editor_assets())
+            .spawn_indexed(&mut world, draclyn::prefab::PrefabAssets::default())
             .unwrap();
         let widget = draclyn::prefab::widget_entity(&world, ids["background"]);
         let color = world.get::<draclyn::Panel>(widget).unwrap().fill.unwrap();

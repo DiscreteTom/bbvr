@@ -21,7 +21,7 @@ pub(super) fn load<T>(
 ) -> Option<T> {
     world.get_resource_or_insert_with(project_components::prefab_registry);
     let (root, ids) = doc
-        .spawn_indexed(world, crate::assets::prefabs::editor_assets())
+        .spawn_indexed(world, draclyn::prefab::PrefabAssets::default())
         .map_err(|e| log::error!("Cannot load {}: {e}", doc.name))
         .ok()?;
     let result = bind(&mut Hud { world, root, ids });

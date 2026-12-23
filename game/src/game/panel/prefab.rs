@@ -33,7 +33,7 @@ pub(crate) fn load<T>(
 ) -> Option<(Entity, T)> {
     world.get_resource_or_insert_with(project_components::prefab_registry);
     let (root, ids) = doc
-        .spawn_indexed(world, crate::assets::prefabs::editor_assets())
+        .spawn_indexed(world, draclyn::prefab::PrefabAssets::default())
         .map_err(|err| log::error!("Cannot spawn {}: {err}", doc.name))
         .ok()?;
     let mut view = Panel {

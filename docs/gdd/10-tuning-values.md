@@ -425,6 +425,12 @@ the muzzle-relative position and angle of the ammunition counter.
 
 `main.prefab.toml` places the title and mode choices. `mode.prefab.toml` places the actions for a selected mode. When only one neighbour of Start is available, the pair keeps its authored spacing and shifts horizontally to centre on Start. Back stays in its own authored position.
 
+The Draclyn gun extends the standard gun with colour overrides and two rails.
+The Steam Frame settings and Steam summary inherit their base panels. Edit shared
+values in `settings.prefab.toml` and `summary.prefab.toml`. Their platform
+variants hold layout overrides and additional controls. All nine gallery slots
+instantiate `panels/shelf.prefab.toml` and keep their own positions and rotations.
+
 The helper screens live in `assets/prefabs/panels/`. Cube transforms use metres from the panel centre. Canvas coordinates below start at the top left. The bottom labels leave space for the cubes to move down 1.8 cm within the 60° vertical desktop view.
 
 The main menu is a world-space three-column grid of floating cubes, summoned in

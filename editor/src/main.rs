@@ -8,6 +8,5 @@ fn main() -> Result<(), String> {
     EditorApp::new()
         .project_root(root)
         .registry(project_components::prefab_registry())
-        .asset_cache(root.join(".draclyn/cache/preview.bin"))
         .run()
 }

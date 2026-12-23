@@ -192,12 +192,10 @@ pub fn spawn_laser_beams(app: &mut App, cube: Entity) -> Vec<Entity> {
 pub fn spawn_cube(app: &mut App) -> CubeParts {
     let world = &mut app.world;
     world.get_resource_or_insert_with(project_components::prefab_registry);
-    let root = crate::assets::prefabs::container::prefab()
-        .spawn(world, crate::assets::prefabs::editor_assets())
-        .unwrap_or_else(|e| {
-            log::error!("Cannot load container: {e}");
-            world.spawn_empty().id()
-        });
+    let root = crate::assets::prefabs::container::try_spawn_container(world).unwrap_or_else(|e| {
+        log::error!("Cannot load container: {e}");
+        world.spawn_empty().id()
+    });
     // The coordinate frame belongs to the simulation, even after an editor move.
     world.entity_mut(root).insert((
         CubeRoot,
