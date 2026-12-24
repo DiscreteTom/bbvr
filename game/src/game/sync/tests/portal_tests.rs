@@ -6,7 +6,7 @@ use draclyn::{
 };
 use project_components::container::SIDE;
 
-/// Sample the glass, one rib and one frame from each prefab face.
+/// Sample the glass, one cross-brace and one frame from each prefab face.
 fn world_with_faces() -> (World, Vec<(Entity, Entity, Entity)>) {
     let mut app = App::new_frame_loop();
     let cube = crate::game::spawn::spawn_cube(&mut app);
@@ -51,14 +51,14 @@ fn the_window_is_the_face_that_reads_as_open() {
                 "the window's glass is the clear one: {colour:?}"
             );
             let scale = world.get::<Transform>(*rib).expect("rib").scale;
-            assert_eq!(scale, Vec3::ZERO, "and its ribs stand aside");
+            assert_eq!(scale, Vec3::ZERO, "and its cross-braces stand aside");
         } else {
             assert!(
                 (colour.a - 0.24).abs() < 1e-4,
                 "a closed face keeps its dark glass: {colour:?}"
             );
             let scale = world.get::<Transform>(*rib).expect("rib").scale;
-            assert_eq!(scale, Vec3::ONE, "and its ribs are drawn");
+            assert_eq!(scale, Vec3::ONE, "and its cross-braces are drawn");
         }
     }
 }
@@ -106,7 +106,7 @@ fn a_new_window_opens_while_the_old_one_closes_immediately_and_physics_switches(
     assert_eq!(
         world.get::<Transform>(old_rib).unwrap().scale,
         Vec3::ONE,
-        "its ribs return at once"
+        "its cross-braces return at once"
     );
 
     sync_faces(&mut world, 0.15);

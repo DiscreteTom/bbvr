@@ -181,10 +181,11 @@ pub fn spawn_laser_beams(app: &mut App, cube: Entity) -> Vec<Entity> {
 
 /// The cube container: a cage of five faces and one window.
 ///
-/// Every face is drawn as glass with a frame and a few ribs, so the player can
-/// see the field inside from any angle. The window's own face is drawn bright
-/// and clear instead, and it is the one the ball can leave by — so the look of
-/// the cube *is* the rule the player is playing with.
+/// Every face is drawn as glass with a frame and two corner-to-corner diagonal
+/// cross-braces, so the player can see the field inside from any angle. The
+/// window's own face is drawn bright and clear instead, and it is the one the
+/// ball can leave by — so the look of the cube *is* the rule the player is
+/// playing with.
 /// The container lives in its own space: its root sits at the origin and everything
 /// inside is authored in cube coordinates. The player's rig carries the inverse
 /// of where the cube is held (see [`super::cube::update`]), so turning the container

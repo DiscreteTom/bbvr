@@ -35,10 +35,10 @@ channels, so a hit is never missed.
   impact point is drawn around the struck cell rather than on the block's own
   faces, so the block that was hit cannot hide it.
 - A ball striking one of the five closed faces makes no visual response. Its
-  bounce uses the same impact voice as a block, while the glass, frame and ribs
-  keep their normal appearance. This avoids a face-sized flash in the headset;
-  the wall takes no damage, so there is nothing to draw and the sound is the
-  whole bounce read. The window collides with nothing.
+  bounce uses the same impact voice as a block, while the glass, frame and
+  diagonal cross-braces keep their normal appearance. This avoids a face-sized
+  flash in the headset; the wall takes no damage, so there is nothing to draw
+  and the sound is the whole bounce read. The window collides with nothing.
 - The flash is geometry, not a light. A light at the impact point would join
   every draw in the cube and make every lit fragment pay for each impact still
   in flight; a field that is being shot at has several.
@@ -82,8 +82,8 @@ channels, so a hit is never missed.
 The window is the round's most important piece of state, and it has to be
 readable without being counted.
 
-- The window's frame goes bright and its ribs stand aside; the five closed faces
-  stay dark and ribbed.
+- The window's frame goes bright and its diagonal cross-braces split and recede
+  to the opening ring; the five closed faces stay dark with their X crossing.
 - The change happens the instant the shot is fired, so the player sees the cube
   close around the shot they just took.
 - While the player is aiming, the face the shot would enter by is the lit one.

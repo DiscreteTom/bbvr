@@ -187,11 +187,13 @@ line follows into it.
 
 ## What the player can see
 
-- All six faces are drawn the same way: glass with a frame and a few ribs, so the
-  field inside is readable from any angle.
+- All six faces are drawn the same way: glass with a frame and two
+  corner-to-corner diagonal braces crossing at the centre as an X, so the field
+  inside is readable from any angle.
 - When aim selects a new window, a thin cyan ring expands from the centre
   to the corners in 0.2 seconds. Inside the ring the glass clears to the
-  window tint. The ribs recede to the ring and the frame brightens.
+  window tint. The diagonal braces split and recede to the ring, and the frame
+  brightens.
 - The face that stops being the window closes at once, with no closing
   animation. Changing aim again snaps the current window closed and starts the
   newly selected face from the centre.
@@ -203,8 +205,8 @@ line follows into it.
 - The glass shader keeps the low-contrast vertical scan on both sides of
   the ring so the player can still read the field through the pane.
 - A closed face does not change when a ball strikes it. The bounce is carried
-  by its impact sound, while the glass, frame and ribs keep their static look
-  so no face-sized flash appears in the headset.
+  by its impact sound, while the glass, frame and diagonal cross-braces keep
+  their static look so no face-sized flash appears in the headset.
 - The cubes inside are drawn at nearly a full cell, so the field reads as a
   lattice of cubes and its holes read as holes. The player reads how full the
   container is, and where its gaps are, from the field itself.

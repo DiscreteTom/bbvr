@@ -200,7 +200,7 @@ fn malformed_fields_fail_before_constructing_unbounded_geometry_or_ui() {
     let settings = include_str!("../../assets/prefabs/panels/settings.prefab.toml");
     let scores = include_str!("../../assets/prefabs/panels/leaderboard.prefab.toml");
     for (source, kind, field, bad) in [
-        (cage, Cage::TYPE_KEY, "ribs", Value::Integer(1000000)),
+        (cage, Cage::TYPE_KEY, "bar", Value::Float(0.5)),
         (cage, Cage::TYPE_KEY, "preview_window", Value::Integer(6)),
         (cage, Cage::TYPE_KEY, "opacity", Value::Float(1.2)),
         (settings, LevelBar::TYPE_KEY, "preview", Value::Float(1.5)),
@@ -253,13 +253,12 @@ fn changing_the_window_rebuilds_only_the_shell_and_gameplay_can_move_it() {
         "preview_window",
         Value::Integer(1),
     );
-    set_field(&mut doc, Cage::TYPE_KEY, "ribs", Value::Integer(3));
     set_field(&mut doc, Cage::TYPE_KEY, "opacity", Value::Float(0.4));
     let root = doc.instantiate(&mut world, &registry).unwrap();
     let cage = world.get::<Cage>(root).unwrap();
     let face = cage.faces[1].clone();
     let style = cage.style;
-    assert_eq!(face.ribs.len(), 6);
+    assert_eq!(face.ribs.len(), 2);
     assert!(face
         .ribs
         .iter()

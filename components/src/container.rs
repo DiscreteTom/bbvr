@@ -14,6 +14,7 @@ pub const NORMALS: [Vec3; 6] = [
     Vec3::Z,
     Vec3::NEG_Z,
 ];
+const CORNER_TO_CORNER: f32 = SIDE * std::f32::consts::SQRT_2;
 
 #[derive(Clone, Debug)]
 pub struct FaceParts {
@@ -22,34 +23,33 @@ pub struct FaceParts {
     pub ribs: Vec<Entity>,
 }
 
-/// The two ends share a full-length mesh. Only a rib cut by the circle needs both.
+/// The two ends share a full-length diagonal. Only an opening that cuts the
+/// diagonal needs both halves.
 #[derive(Component, Clone, Copy)]
 struct Rib {
     other: Entity,
-    center: Vec3,
-    axis: Vec3,
+    direction: Vec3,
+    rotation: Quat,
+    half_length: f32,
 }
 
 impl Rib {
     fn clip(self, world: &mut World, entity: Entity, radius: f32) {
-        // Half the chord through the opening at this rib's offset from the centre.
-        let half = SIDE * 0.5;
-        let gap = (radius * radius - self.center.length_squared())
-            .max(0.0)
-            .sqrt();
-        let length = (half - gap).max(0.0);
+        let remaining = (self.half_length - radius).max(0.0);
         for (end, sign) in [(entity, -1.0), (self.other, 1.0)] {
             let Some(mut pose) = world.get_mut::<Transform>(end) else {
                 continue;
             };
-            if gap == 0.0 && end == entity {
-                pose.translation = self.center;
+            pose.rotation = self.rotation;
+            if radius <= 0.0 && end == entity {
+                pose.translation = Vec3::ZERO;
                 pose.scale = Vec3::ONE;
-            } else if gap == 0.0 || length == 0.0 {
+            } else if radius <= 0.0 || remaining <= 0.0 {
                 pose.scale = Vec3::ZERO;
             } else {
-                pose.translation = self.center + self.axis * (sign * (half - length * 0.5));
-                pose.scale = Vec3::ONE - self.axis * (1.0 - length / SIDE);
+                let half_segment = remaining * 0.5;
+                pose.translation = self.direction * (sign * (self.half_length - half_segment));
+                pose.scale = Vec3::new(remaining / (self.half_length * 2.0), 1.0, 1.0);
             }
         }
     }
@@ -66,7 +66,6 @@ pub struct Cage {
 #[serde(default)]
 pub struct CageStyle {
     bar: f32,
-    ribs: usize,
     frame: [f32; 3],
     rib: [f32; 3],
     glass: [f32; 3],
@@ -81,7 +80,6 @@ impl Default for CageStyle {
     fn default() -> Self {
         Self {
             bar: 0.012,
-            ribs: 2,
             frame: [0.31, 0.67, 0.88],
             rib: [0.18, 0.39, 0.58],
             glass: [0.06, 0.17, 0.29],
@@ -103,9 +101,8 @@ impl PrefabComponent for Cage {
             "BBVR/Play",
             vec![
                 EditorField::new("bar", "Frame width (m)", Kind::Number, true),
-                EditorField::new("ribs", "Ribs per axis", Kind::Integer, true),
                 EditorField::new("frame", "Frame RGB", Kind::Vector3, true),
-                EditorField::new("rib", "Rib RGB", Kind::Vector3, true),
+                EditorField::new("rib", "Brace RGB", Kind::Vector3, true),
                 EditorField::new("glass", "Glass RGB", Kind::Vector3, true),
                 EditorField::new("opacity", "Glass opacity", Kind::Number, true),
                 EditorField::new("window_frame", "Window frame RGB", Kind::Vector3, true),
@@ -122,11 +119,8 @@ impl PrefabComponent for Cage {
         if !(0.0..=1.0).contains(&d.opacity) || !(0.0..=1.0).contains(&d.window_opacity) {
             return Err("Use glass opacity between 0 and 1".into());
         }
-        if !(d.bar > 0.0 && d.bar < SIDE * 0.5) || d.ribs > 32 || d.preview_window >= NORMALS.len()
-        {
-            return Err(
-                "Use a positive frame width below half a side, 0–32 ribs and face 0–5".into(),
-            );
+        if !(d.bar > 0.0 && d.bar < SIDE * 0.5) || d.preview_window >= NORMALS.len() {
+            return Err("Use a positive frame width below half a side and face 0–5".into());
         }
         Ok(())
     }
@@ -203,24 +197,50 @@ impl CageStyle {
                     .id()
             })
             .collect();
+        let brace_width = self.bar * 0.6;
+        // Trim by the bar's width so the rotated ends stay inside the square
+        // frame instead of poking past the cube's corners.
+        let brace_length = CORNER_TO_CORNER - brace_width;
         let mut ribs = Vec::new();
-        for step in 1..=self.ribs {
-            let at = (step as f32 / (self.ribs + 1) as f32 - 0.5) * SIDE;
-            for (center, axis, mesh) in bars(at, self.bar * 0.6, self.rib) {
-                let other = world
-                    .spawn((mesh.clone(), Transform::default(), ChildOf(node)))
-                    .id();
-                let rib = Rib {
-                    other,
-                    center,
-                    axis,
-                };
-                ribs.push(
-                    world
-                        .spawn((mesh, Transform::default(), ChildOf(node), rib))
-                        .id(),
-                );
-            }
+        for rotation in [
+            Quat::from_rotation_z(std::f32::consts::FRAC_PI_4),
+            Quat::from_rotation_z(-std::f32::consts::FRAC_PI_4),
+        ] {
+            let mesh = Mesh3D::cuboid(
+                Vec3::new(brace_length, brace_width, brace_width),
+                Color::rgb(self.rib[0], self.rib[1], self.rib[2]),
+            )
+            .single_sided();
+            let other = world
+                .spawn((
+                    mesh.clone(),
+                    Transform {
+                        rotation,
+                        scale: Vec3::ZERO,
+                        ..Default::default()
+                    },
+                    ChildOf(node),
+                ))
+                .id();
+            let rib = Rib {
+                other,
+                direction: rotation * Vec3::X,
+                rotation,
+                half_length: brace_length * 0.5,
+            };
+            ribs.push(
+                world
+                    .spawn((
+                        mesh,
+                        Transform {
+                            rotation,
+                            ..Default::default()
+                        },
+                        ChildOf(node),
+                        rib,
+                    ))
+                    .id(),
+            );
         }
         FaceParts { glass, frame, ribs }
     }
@@ -230,7 +250,7 @@ impl CageStyle {
         self.paint_portal(world, parts, if open { 1.0 } else { 0.0 });
     }
 
-    /// A fraction of the centre-to-corner distance, shared by glass and ribs.
+    /// A fraction of the centre-to-corner distance, shared by glass and braces.
     pub fn paint_portal(self, world: &mut World, parts: &FaceParts, progress: f32) {
         let radius = progress * std::f32::consts::FRAC_1_SQRT_2;
         let moving = progress > 0.0 && progress < 1.0;
@@ -276,31 +296,66 @@ mod tests {
     use super::*;
 
     #[test]
-    fn both_rib_ends_meet_the_circle_and_stay_anchored_to_the_frame() {
+    fn closed_faces_show_two_crossing_diagonals_that_recede_to_the_opening_ring() {
         let mut world = World::new();
         let root = world.spawn_empty().id();
         let style = CageStyle::default();
         Cage::apply(&mut world, root, style).unwrap();
         let face = world.get::<Cage>(root).unwrap().faces[0].clone();
+        assert_eq!(face.ribs.len(), 2, "a closed face has two braces");
+        let directions: Vec<Vec3> = face
+            .ribs
+            .iter()
+            .map(|&entity| world.get::<Transform>(entity).unwrap().rotation * Vec3::X)
+            .collect();
+        assert!(
+            directions[0].dot(directions[1]).abs() < 1e-6,
+            "the two braces cross at right angles"
+        );
+        for direction in &directions {
+            assert!(
+                (direction.x.abs() - direction.y.abs()).abs() < 1e-6
+                    && direction.x.abs() > 0.7
+                    && direction.z.abs() < 1e-6,
+                "each brace runs corner to corner across its face: {direction:?}"
+            );
+        }
+        for &entity in &face.ribs {
+            let pose = world.get::<Transform>(entity).unwrap();
+            let mesh = world.get::<Mesh3D>(entity).unwrap();
+            for vertex in &mesh.vertices {
+                let at =
+                    pose.translation + pose.rotation * (pose.scale * Vec3::from(vertex.position));
+                assert!(
+                    at.x.abs() <= SIDE * 0.5 + 1e-6 && at.y.abs() <= SIDE * 0.5 + 1e-6,
+                    "a brace stays inside the square frame: {at:?}"
+                );
+            }
+        }
+
         style.paint_portal(&mut world, &face, 0.5);
-        let half = SIDE * 0.5;
-        let radius = Vec2::splat(half).length() * 0.5;
+        let radius = CORNER_TO_CORNER * 0.25;
         for &id in &face.ribs {
             let rib = world.get::<Rib>(id).unwrap();
             for (end, sign) in [(id, -1.0), (rib.other, 1.0)] {
                 let pose = world.get::<Transform>(end).unwrap();
-                let extent = pose.scale * rib.axis * half * sign;
-                let inner = pose.translation - extent;
-                let outer = pose.translation + extent;
+                let extent = pose.rotation * Vec3::X * (rib.half_length * pose.scale.x);
+                let a = pose.translation - extent;
+                let b = pose.translation + extent;
+                let (inner, outer) = if a.length() < b.length() {
+                    (a, b)
+                } else {
+                    (b, a)
+                };
                 assert!((inner.length() - radius).abs() < 1e-6);
-                assert!((outer - (rib.center + rib.axis * half * sign)).length() < 1e-6);
+                assert!((outer - rib.direction * (rib.half_length * sign)).length() < 1e-6);
             }
         }
         style.paint(&mut world, &face, false);
         for &id in &face.ribs {
             let rib = world.get::<Rib>(id).unwrap();
             let pose = world.get::<Transform>(id).unwrap();
-            assert_eq!(pose.translation, rib.center);
+            assert_eq!(pose.translation, Vec3::ZERO);
             assert_eq!(pose.scale, Vec3::ONE);
             assert_eq!(world.get::<Transform>(rib.other).unwrap().scale, Vec3::ZERO);
         }

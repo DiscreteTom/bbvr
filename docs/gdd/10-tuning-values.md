@@ -265,7 +265,7 @@ Every block is the same material: what a block is, is its hit points.
 | --- | --- |
 | Impact flash | 0.14 s on the struck block and at the impact point |
 | Impact flashes at the impact point | 4, one per impact, drawn around the struck cell (108% of a cell) and grown by 45% as they fade. They are geometry, not lights: a light would make every lit fragment of the cube run one more BRDF for every impact still in flight |
-| Wall impact | No face flash or tint. A bounce keeps the glass, frame and ribs at their normal appearance and is carried by sound alone |
+| Wall impact | No face flash or tint. A bounce keeps the glass, frame and diagonal cross-braces at their normal appearance and is carried by sound alone |
 | Break burst | 32 white additive 3D sparks, one-shot for 0.5 s, starting 65–115 cm/s with 4/s damping and a small outward acceleration, so they stay close to the broken cell. The emitter is removed 0.08 s after its particles finish |
 | Device sparkle | 24 device-coloured additive 3D sparks fading to transparent, 13 mm across, emitted continuously over a 1 s cycle from a 21 mm spherical shell at 12–40 cm/s with 2.2/s damping and no gravity. Velocities cover all directions evenly, so no side is favoured. Pickups use white, lasers purple, and scramblers cyan. The device owns the emitter, so it moves with the container and disappears with collection |
 | Gun kick | The barrel kicks on the same three moments the hand feels — firing, ball home, pickup collected — and never on an impact |
@@ -334,7 +334,8 @@ Recoil moves the barrel and its children up to 5 cm back from their authored pos
 
 ## The cube as an object
 
-`assets/prefabs/container.prefab.toml` supplies the frame, ribs, glass and
+`assets/prefabs/container.prefab.toml` supplies the frame, diagonal
+cross-braces, glass and
 window styling. The editor preview selects one of the six faces. In play,
 the shot selects the open face for both rendering and collision.
 
@@ -351,10 +352,10 @@ the shot selects the open face for both rendering and collision.
 | Reset with an interface ball out | The ball, its return start and velocity, and every recorded trail point are transformed by the rig's old-to-new world delta in the same frame, preserving its camera-local visual position |
 | Opening the app | The game's own recentre, and the one placement it makes for the player: the first frame the session reports a tracked head higher than **0.3 m** — the height a runtime can report a valid pose at while 6DoF tracking settles, and the height below which the engine's own camera refuses to follow the head — the container and the menu come to the player, exactly where a long press of the system button would leave them. Once: after that the container is the player's to move |
 | Face bars | 12 mm square |
-| Face ribs | 2 each way on a closed face; the window's stand aside |
+| Face cross-braces | Two corner-to-corner diagonal bars forming an X through each closed face; each is 60% of the frame width. On the window they split and recede at the opening ring |
 | Glass alpha | 0.24 on a closed face, 0.08 on the window |
 | Glass surface | The authored tint times vertex colour, modulated by a scan of `0.88 + 0.12 sin(world_y * 18 + uv_x * 6)`. The scan leaves alpha unchanged |
-| Window opening | 0.2 s from centre to corners at constant radial speed. The ribs end at the circle and the frame colour and glow follow the same progress. Collision switches immediately and the old face snaps closed |
+| Window opening | 0.2 s from centre to corners at constant radial speed. The diagonal cross-braces end at the circle and the frame colour and glow follow the same progress. Collision switches immediately and the old face snaps closed |
 | Portal rim | Distances are fractions of the face width. Glass blends within 0.012 of the circle. The window frame colour forms a bright core out to 0.002, fading by 0.009, with a halo out to 0.035. Core and halo weights are 0.70 and 0.23. The rim fades in over the first 0.035 of radius |
 | Portal sparks | 32 one-shot additive particles per opening, split into 16 evenly spaced radial lanes of two particles around the face. Each lane starts at the centre in an 8° half-angle cone about its in-plane radial direction and uses the portal rim's speed, `SIDE / (sqrt(2) × 0.2 s)` ≈ 2.97 m/s, with no damping or acceleration. The 18 mm particles live 0.2 s, shrink to 8%, start `(0.62, 0.98, 1.0, 1.0)`, and fade to `(0.20, 0.72, 1.0, 0.0)`. Their emitters are removed 0.06 s after the particles finish |
 | Window frame | Bright cyan, lit; closed faces dark steel |
