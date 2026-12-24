@@ -10,7 +10,7 @@ Never run `git commit`, `git push`, or another history-changing command unless t
 
 ## 2. Read the Draclyn guide before changing game code
 
-The `intro` page of Draclyn's user-facing guide is required reading. It summarizes the engine architecture, frame model, and debug workflow. Find the source tree of the `draclyn` dependency and read `src/guide/intro.md`; in this checkout it is `../draclyn/crates/draclyn/src/guide/intro.md`. The remaining guide pages live next to it under `src/guide/`.
+The `intro` page of Draclyn's user-facing guide is required reading. It summarizes the engine architecture, frame model, and debug workflow. Find the source tree of the `draclyn` dependency and read `src/guide/intro.md`; the remaining user guide lives next to it under `src/guide/`.
 
 ## 3. Keep files small
 
