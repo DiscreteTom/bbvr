@@ -21,7 +21,7 @@ pub(super) fn load<T>(
 ) -> Option<T> {
     world.get_resource_or_insert_with(project_components::prefab_registry);
     let (root, ids) = doc
-        .spawn_indexed(world, draclyn::prefab::PrefabAssets::default())
+        .spawn_indexed(world, super::panel::prefab_assets())
         .map_err(|e| log::error!("Cannot load {}: {e}", doc.name))
         .ok()?;
     let result = bind(&mut Hud { world, root, ids });
@@ -84,5 +84,40 @@ impl Hud<'_> {
             .world
             .get::<Transform>(self.root)
             .expect("prefab root transform")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use draclyn::NinePatchRect;
+
+    #[test]
+    fn every_hud_panel_uses_the_shared_cube_nine_patch() {
+        for doc in [
+            crate::assets::prefabs::hud::run::prefab(),
+            crate::assets::prefabs::hud::controls::prefab(),
+            crate::assets::prefabs::hud::message::prefab(),
+        ] {
+            let mut world = World::new();
+            assert!(
+                load(&mut world, doc, |_| Ok(())).is_some(),
+                "{} loads with its project art",
+                doc.name
+            );
+            let patches = world
+                .query::<&NinePatchRect>()
+                .iter(&world)
+                .cloned()
+                .collect::<Vec<_>>();
+            assert_eq!(patches.len(), 1, "{} has one flat frame", doc.name);
+            assert_eq!(
+                patches[0].tile,
+                Some(crate::assets::textures::UI_PANEL_FRAME),
+                "{} uses the shared panel image",
+                doc.name
+            );
+            assert_eq!(patches[0].margins, [40.0; 4]);
+        }
     }
 }

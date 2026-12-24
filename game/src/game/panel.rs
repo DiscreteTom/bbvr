@@ -7,7 +7,7 @@
 mod prefab;
 #[cfg(test)]
 mod tests;
-pub(crate) use prefab::{load, Panel};
+pub(crate) use prefab::{load, prefab_assets, Panel};
 
 use draclyn::ecs::prelude::{Entity, Resource, World};
 use draclyn::{

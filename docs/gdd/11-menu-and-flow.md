@@ -148,6 +148,14 @@ and the way out.
   game declares named `Backdrop` and `Control` canvas bands with
   `#[derive(RenderLayer)]`, so the word always composes on top; head movement
   cannot make the translucent panel cover and darken it.
+- Every flat helper screen, in-run HUD and gallery hover card uses the same
+  cube-themed background image. It is authored as a 160 × 160 pixel-art recipe
+  and stretched as a nine-patch with 40-pixel insets: four outlined three-faced
+  cubes sit over straight two-pixel cyan edge rails they cover where they meet,
+  while the square body has no rounded corners and the centre remains a flat
+  dark slate, so headings, rows and instructions always sit on an undecorated
+  field. The gallery places this background one presenter layer behind its
+  curved 3-D exhibit wall.
 - The gun keeps its straight menu laser over these screens. The trigger fires
   the same single menu ball, wearing the equipped ball's model, and the first
   cube it crosses activates that one control. A miss flies for 0.5 s and then

@@ -9,6 +9,17 @@ components = [
 ]
 
 [[entities]]
+id = "background"
+name = "Backdrop"
+parent = "root"
+transform = { translation = [0.0, 0.0, -0.42] }
+components = [
+    { kind = "ui_presenter", target = "panel", logical = [1600.0, 900.0], meters = [1.6, 0.9] },
+    { kind = "ui_node", position = [0.0, 0.0], size = [1600.0, 900.0] },
+    { kind = "ui_nine_patch_rect", texture = "textures/ui_panel_frame.png", margins = [40.0, 40.0, 40.0, 40.0] },
+]
+
+[[entities]]
 id = "title"
 name = "title"
 parent = "root"

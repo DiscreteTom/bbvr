@@ -14,7 +14,7 @@ name = "Backdrop"
 parent = "root"
 components = [
     { kind = "ui_node", position = [0.0, 0.0], size = [1600.0, 900.0] },
-    { kind = "ui_panel", fill = "#0d0f17f7", border = "#42526b", border_width = 2.0, radius = 24.0 },
+    { kind = "ui_nine_patch_rect", texture = "textures/ui_panel_frame.png", margins = [40.0, 40.0, 40.0, 40.0] },
 ]
 
 [[entities]]

@@ -7,7 +7,7 @@ use crate::game::{
     meta::Meta,
 };
 use draclyn::ecs::prelude::{ChildOf, Entity, World};
-use draclyn::prefab::{widget_entity, Prefab};
+use draclyn::prefab::{widget_entity, Prefab, PrefabAssets};
 use draclyn::{
     despawn_recursive, Color, ComputedRect, SpriteTexture, Transform, Translated, UiNode,
     UiPresenter, UiTarget, UiText, Vec2,
@@ -17,6 +17,20 @@ use project_components::{
     panels::{LevelBar, PanelButton, ScoreRows, Shelf},
 };
 use std::collections::HashMap;
+
+/// Embedded project art used by the shared flat-panel prefabs.
+///
+/// Generated `spawn_*` helpers bind these sources themselves. The game loads
+/// prefab documents directly so it can attach screen-specific bindings first,
+/// and therefore supplies the same source table explicitly.
+pub(crate) fn prefab_assets() -> PrefabAssets {
+    let mut assets = PrefabAssets::default();
+    assets.textures.insert(
+        "textures/ui_panel_frame.png".into(),
+        crate::assets::textures::UI_PANEL_FRAME,
+    );
+    assets
+}
 
 pub(crate) struct Panel<'a> {
     world: &'a mut World,
@@ -33,7 +47,7 @@ pub(crate) fn load<T>(
 ) -> Option<(Entity, T)> {
     world.get_resource_or_insert_with(project_components::prefab_registry);
     let (root, ids) = doc
-        .spawn_indexed(world, draclyn::prefab::PrefabAssets::default())
+        .spawn_indexed(world, prefab_assets())
         .map_err(|err| log::error!("Cannot spawn {}: {err}", doc.name))
         .ok()?;
     let mut view = Panel {

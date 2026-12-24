@@ -116,17 +116,24 @@ fn the_particle_moments_use_three_distinct_colours() {
 #[test]
 fn panel_backed_passthrough_text_stays_opaque() {
     use crate::assets::prefabs::hud;
+    use draclyn::{ImageSource, NinePatchRect};
+
     let mut world = draclyn::ecs::prelude::World::new();
     for doc in [hud::run::prefab(), hud::controls::prefab()] {
         let name = &doc.name;
         let (_, ids) = doc
-            .spawn_indexed(&mut world, draclyn::prefab::PrefabAssets::default())
+            .spawn_indexed(&mut world, crate::game::panel::prefab_assets())
             .unwrap();
         let widget = draclyn::prefab::widget_entity(&world, ids["background"]);
-        let color = world.get::<draclyn::Panel>(widget).unwrap().fill.unwrap();
+        let patch = world.get::<NinePatchRect>(widget).unwrap();
+        let tile = patch.tile.expect("the background samples the project page");
+        let pixels = tile.page.decoded();
+        let centre =
+            (tile.page.height() / 2 * tile.page.width() + tile.page.width() / 2) as usize * 4;
+        let alpha = f32::from(pixels[centre + 3]) / 255.0;
         assert!(
-            color.a >= 0.90,
-            "{name} must keep their contrast over an arbitrary camera feed: {color:?}"
+            alpha >= 0.90,
+            "{name} must keep its contrast over an arbitrary camera feed: alpha {alpha}"
         );
     }
 }

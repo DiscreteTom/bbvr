@@ -7,6 +7,18 @@ const MAIN: &str = include_str!("../../assets/prefabs/main.prefab.toml");
 const MODE: &str = include_str!("../../assets/prefabs/mode.prefab.toml");
 const ROOM: &str = include_str!("../../assets/prefabs/room.prefab.toml");
 
+/// The preview binary supplies these through the asset module. Focused
+/// component tests instantiate authored prefabs directly, so they provide the
+/// same root and PNG decoder when a prefab references project art.
+fn editor_assets(world: &mut World) {
+    world.insert_resource(draclyn::prefab::EditorProject {
+        assets_root: std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../assets"),
+    });
+    let mut loader = draclyn::ImageLoader::default();
+    loader.add(draclyn::PngLoader);
+    world.insert_resource(loader);
+}
+
 #[test]
 fn scene_components_can_round_trip_their_defaults() {
     let registry = prefab_registry();
@@ -52,6 +64,7 @@ fn saving_each_scene_keeps_only_the_authored_objects() {
     let assets = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../assets");
     for path in prefab_files(&assets.join("prefabs")) {
         let mut world = World::new();
+        editor_assets(&mut world);
         let prefab = Prefab::load_in(&assets, &path).unwrap();
         prefab.instantiate(&mut world, &registry).unwrap();
         let saved = Prefab::capture(&mut world, &registry, &prefab.name).unwrap();
@@ -218,6 +231,7 @@ fn malformed_fields_fail_before_constructing_unbounded_geometry_or_ui() {
         ),
     ] {
         let mut world = World::new();
+        editor_assets(&mut world);
         world.insert_resource(RenderEnvironment::default());
         let before = world.entities().count_spawned();
         let mut prefab = Prefab::from_toml(source).unwrap();
@@ -291,6 +305,7 @@ fn panel_variants_keep_the_game_bindings_and_shelves_are_independent() {
     }
     let gallery = load("gallery");
     let mut world = World::new();
+    editor_assets(&mut world);
     world.insert_resource(prefab_registry());
     let (root, ids) = gallery
         .spawn_indexed(&mut world, PrefabAssets::default())

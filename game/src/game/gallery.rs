@@ -8,8 +8,8 @@ use hover::update as hover;
 
 use draclyn::ecs::prelude::{ChildOf, Entity, Resource, World};
 use draclyn::{
-    Color, LabelBuilder, PanelBack, PanelBuilder, RenderGroup, TextAlign, TextWrap, Transform,
-    UiNode, UiPresenter, Vec2, Vec3,
+    Color, LabelBuilder, NinePatchRectBuilder, PanelBack, RenderGroup, TextAlign, TextWrap,
+    Transform, UiNode, UiPresenter, Vec2, Vec3,
 };
 
 use crate::game::i18n::{self, Key};
@@ -119,12 +119,11 @@ pub(crate) fn open(world: &mut World) {
             draclyn::Visibility::Hidden,
         ))
         .id();
-    PanelBuilder::new()
-        .fill(Color::rgba(0.035, 0.05, 0.08, 0.94))
-        .corner_radius(18.0)
-        .border(Color::rgba(0.30, 0.50, 0.68, 0.95))
-        .border_width(2.0)
-        .spawn(world, UiNode::full_rect(), Some(info_panel));
+    NinePatchRectBuilder::from_tile(crate::assets::textures::UI_PANEL_FRAME, [40.0; 4]).spawn(
+        world,
+        UiNode::full_rect(),
+        Some(info_panel),
+    );
     let info = LabelBuilder::new("")
         .font_size(15.0)
         .colored(Color::rgb(0.84, 0.92, 1.0))
@@ -133,8 +132,8 @@ pub(crate) fn open(world: &mut World) {
         .spawn(
             world,
             UiNode::at(
-                Vec2::new(14.0, 10.0),
-                Vec2::new(INFO_CANVAS.x - 28.0, INFO_CANVAS.y - 20.0),
+                Vec2::new(44.0, 10.0),
+                Vec2::new(INFO_CANVAS.x - 88.0, INFO_CANVAS.y - 20.0),
             ),
             Some(info_panel),
         );

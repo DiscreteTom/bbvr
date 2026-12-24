@@ -14,6 +14,9 @@ devices are no longer displayed here; future gallery content is balls only.
 - It stands where the title interface stood and returns there when closed.
 - The displays form a shallow concave arc in front of the player as three rows
   of three positions.
+- A separate backmost panel carries the shared cube nine-patch behind the
+  exhibits, so the wall has the same square dark slate, cyan rails and cube
+  corners as every other helper screen without covering the 3-D shelves.
 - Every display is one recessed cell with a world-space model in it and the
   same one-hit-point cube control used by the rest of the menu below it.
 - The six balls in the current catalogue occupy the first six positions. The
@@ -22,8 +25,9 @@ devices are no longer displayed here; future gallery content is balls only.
 - The gun's laser doubles as the hover readout. A ray that touches either a
   ball's model or that ball's recessed background panel belongs to the same
   exhibit and brings up its separate information panel. The panel is centered
-  directly above the exhibit and in front of the gallery plane, and draws after
-  the world with a cleared depth range so exhibits cannot cover it. Its
+  directly above the exhibit and in front of the gallery plane, wears the shared
+  cube nine-patch with its text inset clear of the corner motifs, and draws
+  after the world with a cleared depth range so exhibits cannot cover it. Its
   left-right yaw is calculated separately for each exhibit from that exhibit's
   horizontal position toward a fixed origin on the gallery's own facing axis.
   The panels therefore fan inward rather than remaining parallel. This fan does

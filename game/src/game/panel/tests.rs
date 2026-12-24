@@ -2,7 +2,198 @@ use super::load;
 use crate::assets::prefabs::panels;
 use crate::game::{block_ui, i18n::Key, meta::Meta};
 use draclyn::ecs::prelude::World;
-use draclyn::{UiText, Vec3};
+use draclyn::{ImageSource, NinePatchRect, UiText, Vec3};
+
+#[test]
+fn every_flat_panel_uses_the_shared_cube_nine_patch() {
+    for (doc, patches) in [
+        (panels::pause::prefab(), 1),
+        (panels::help::prefab(), 1),
+        (panels::leaderboard::prefab(), 1),
+        (panels::credits::prefab(), 1),
+        (panels::summary::prefab(), 1),
+        (panels::summary_steam::prefab(), 1),
+        (panels::gallery::prefab(), 1),
+        (panels::settings::prefab(), 2),
+        (panels::settings_frame::prefab(), 2),
+    ] {
+        let mut world = World::new();
+        assert!(
+            load(&mut world, doc, |_| Ok(())).is_some(),
+            "{} loads with its project art",
+            doc.name
+        );
+        let found = world
+            .query::<&NinePatchRect>()
+            .iter(&world)
+            .cloned()
+            .collect::<Vec<_>>();
+        assert_eq!(
+            found.len(),
+            patches,
+            "{} has one shared frame per flat panel",
+            doc.name
+        );
+        for patch in found {
+            assert_eq!(
+                patch.tile,
+                Some(crate::assets::textures::UI_PANEL_FRAME),
+                "{} uses the one project panel image",
+                doc.name
+            );
+            assert_eq!(
+                patch.margins, [40.0; 4],
+                "{} preserves the cube corners and stretches only its edges",
+                doc.name
+            );
+        }
+    }
+}
+
+#[test]
+fn the_panel_image_has_cube_corners_and_an_empty_text_centre() {
+    let tile = crate::assets::textures::UI_PANEL_FRAME;
+    let page = tile.page.decoded();
+    let stride = tile.page.width() as usize * 4;
+    let (left, top, width, height) = tile.rect;
+    assert_eq!((width, height), (160, 160));
+    let pixel = |x: u32, y: u32| {
+        let at = (top + y) as usize * stride + (left + x) as usize * 4;
+        [page[at], page[at + 1], page[at + 2], page[at + 3]]
+    };
+
+    let fill = pixel(80, 80);
+    assert_eq!(
+        fill,
+        [13, 17, 27, 247],
+        "the centre is the shared dark slate"
+    );
+    for y in 40..120 {
+        for x in 40..120 {
+            assert_eq!(
+                pixel(x, y),
+                fill,
+                "detail leaked into the text area at ({x}, {y})"
+            );
+        }
+    }
+
+    let rim = [74, 137, 167, 255];
+    for (x, y) in [(0, 0), (159, 0), (0, 159), (159, 159)] {
+        assert_eq!(
+            pixel(x, y),
+            rim,
+            "the square panel keeps a hard corner at ({x}, {y})"
+        );
+    }
+    let outline = [3, 9, 20, 255];
+    for (left, top) in [(5, 5), (126, 5), (5, 126), (126, 126)] {
+        assert_eq!(
+            pixel(left + 14, top + 10),
+            [70, 183, 217, 255],
+            "the cube's bright top face is missing at ({left}, {top})"
+        );
+        assert_eq!(
+            pixel(left + 6, top + 18),
+            [31, 102, 132, 255],
+            "the cube's left face is missing at ({left}, {top})"
+        );
+        assert_eq!(
+            pixel(left + 21, top + 18),
+            [21, 62, 88, 255],
+            "the cube's right face is missing at ({left}, {top})"
+        );
+        for y in 5..9 {
+            for x in 12..16 {
+                assert_eq!(
+                    pixel(left + x, top + y),
+                    [70, 183, 217, 255],
+                    "the old white highlight leaked onto ({left}, {top})"
+                );
+            }
+        }
+        assert_eq!(
+            pixel(left + 14, top + 29),
+            [21, 62, 88, 255],
+            "the cube closes to a full bottom point at ({left}, {top})"
+        );
+        assert_eq!(
+            pixel(left + 14, top + 18),
+            [21, 62, 88, 255],
+            "no dark seam or shadow covers the cube at ({left}, {top})"
+        );
+        for x in [left + 12, left + 16] {
+            assert_eq!(
+                pixel(x, top + 29),
+                outline,
+                "the cube tapers to its bottom point at ({left}, {top})"
+            );
+        }
+        for x in left + 13..=left + 15 {
+            assert_eq!(
+                pixel(x, top + 30),
+                outline,
+                "the bottom outline closes beneath the point at ({left}, {top})"
+            );
+        }
+        for x in [left - 2, left - 1, left + 29, left + 30] {
+            assert_eq!(
+                pixel(x, top + 18),
+                outline,
+                "the cube has a two-pixel outline at ({x}, {})",
+                top + 18
+            );
+        }
+    }
+
+    let plane = [36, 103, 131, 255];
+    let rail = [60, 134, 164, 255];
+    assert_eq!(pixel(36, 12), plane, "the upper rail reaches the cube");
+    assert_eq!(
+        pixel(20, 12),
+        [70, 183, 217, 255],
+        "the upper cube covers the rail behind it"
+    );
+    assert_eq!(pixel(36, 147), plane, "the lower rail reaches the cube");
+    assert_eq!(
+        pixel(20, 147),
+        [21, 62, 88, 255],
+        "the lower cube covers the rail behind it"
+    );
+    assert_eq!(pixel(36, 153), rail);
+    assert_eq!(pixel(20, 153), [21, 62, 88, 255]);
+    assert_eq!(
+        pixel(6, 20),
+        [31, 102, 132, 255],
+        "the cube covers a vertical rail behind it"
+    );
+    assert_eq!(
+        pixel(6, 37),
+        rail,
+        "the vertical rail resumes below the cube"
+    );
+
+    for (x, y, edge) in [
+        (80, 6, "top"),
+        (80, 153, "bottom"),
+        (6, 80, "left"),
+        (153, 80, "right"),
+    ] {
+        let colour = pixel(x, y);
+        assert!(
+            colour[3] == 255 && colour[2] > colour[0] + 40,
+            "the {edge} frame rail is missing: {colour:?}"
+        );
+    }
+    let detail = (0..160)
+        .flat_map(|y| (0..160).map(move |x| (x, y)))
+        .filter(|&(x, y)| pixel(x, y) != fill && pixel(x, y)[3] > 0)
+        .count();
+    assert!(
+        detail > 1_000,
+        "the border should carry four visible cubes and rails, found {detail} pixels"
+    );
+}
 
 #[test]
 fn bottom_actions_fit_the_desktop_view_even_at_the_bottom_of_their_bob() {

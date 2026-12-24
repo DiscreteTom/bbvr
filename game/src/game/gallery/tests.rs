@@ -13,7 +13,10 @@ use crate::game::tuning::EYE_HEIGHT;
 use crate::sim::options::Language;
 use crate::sim::{Ball, BallType, GalleryItem, Sim};
 use draclyn::ecs::schedule::{IntoScheduleConfigs, Schedule};
-use draclyn::{App, Camera, InputModule, InputState, SceneModule, Time, Transform, UiModule, Vec3};
+use draclyn::{
+    App, Camera, InputModule, InputState, NinePatchRect, SceneModule, Time, Transform, UiModule,
+    Vec3,
+};
 
 fn propagate(app: &mut App) {
     let mut schedule = Schedule::default();
@@ -99,6 +102,35 @@ fn gallery_app() -> App {
         .insert_resource(super::super::block_ui::BlockUi::default());
     app.world.insert_resource(panel::Interface::default());
     app
+}
+
+#[test]
+fn the_hover_info_panel_uses_the_shared_cube_frame() {
+    let mut app = gallery_app();
+    open(&mut app.world);
+    let panel = app
+        .world
+        .resource::<Gallery>()
+        .info_panel
+        .expect("the info panel");
+    let frames = app
+        .world
+        .query::<(&ChildOf, &NinePatchRect)>()
+        .iter(&app.world)
+        .filter(|(parent, _)| parent.0 == panel)
+        .map(|(_, frame)| frame.clone())
+        .collect::<Vec<_>>();
+
+    assert_eq!(frames.len(), 1, "the hover card has one frame");
+    assert_eq!(
+        frames[0].tile,
+        Some(crate::assets::textures::UI_PANEL_FRAME),
+        "the hover card uses the same frame as every other flat panel"
+    );
+    assert_eq!(
+        frames[0].margins, [40.0; 4],
+        "the cube corners stay fixed while the info card stretches"
+    );
 }
 
 #[test]
