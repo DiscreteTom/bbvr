@@ -23,6 +23,9 @@ pub const METERS: Vec2 = Vec2::new(1.6, 0.9);
 /// Where a panel is summoned, in meters in front of the player.
 pub const DISTANCE: f32 = 1.10;
 pub const HEIGHT: f32 = -0.10;
+/// Negative transparent priority keeps a panel backdrop behind game-owned
+/// world controls while they fade, before those controls become opaque.
+pub(crate) const BACKDROP_TRANSPARENT_PRIORITY: i16 = -1;
 
 /// Named world-UI canvas bands, declared back-to-front.
 ///

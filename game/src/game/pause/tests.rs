@@ -451,9 +451,12 @@ fn the_panel_is_small_enough_for_its_two_choices() {
 
     let root = app.world.resource::<Pause>().root.expect("the panel");
     let presenter = *app.world.get::<UiPresenter>(root).expect("a presenter");
+    let mut expected = UiTarget::panel(CANVAS, PAUSE_METERS);
+    if let UiTarget::Panel { plane, .. } = &mut expected {
+        plane.transparent_priority = crate::game::panel::BACKDROP_TRANSPARENT_PRIORITY;
+    }
     assert_eq!(
-        presenter.target,
-        UiTarget::panel(CANVAS, PAUSE_METERS),
+        presenter.target, expected,
         "the panel is presented at the pause menu's own size"
     );
     let drawn_at = presenter.target.size_meters().expect("a world panel");

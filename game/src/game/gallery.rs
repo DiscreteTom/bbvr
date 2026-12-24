@@ -68,6 +68,7 @@ pub(crate) fn open(world: &mut World) {
     }
     let doc = crate::assets::prefabs::panels::gallery::prefab();
     let Some((root, (back, shelves))) = panel::load(world, doc, |p| {
+        p.backdrop("background")?;
         p.translate("title", Key::Gallery)?;
         let shelves = (0..GRID_COLUMNS * GRID_ROWS)
             .map(|i| p.shelf(i))

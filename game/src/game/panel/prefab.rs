@@ -77,6 +77,9 @@ impl Panel<'_> {
             return Err("expected a world panel".into());
         }
         presenter.layer = super::Layer::Backdrop.into();
+        if let UiTarget::Panel { plane, .. } = &mut presenter.target {
+            plane.transparent_priority = super::BACKDROP_TRANSPARENT_PRIORITY;
+        }
         self.world.entity_mut(self.root).insert(PanelRoot);
         Ok(())
     }
@@ -86,6 +89,20 @@ impl Panel<'_> {
             .get(id)
             .copied()
             .ok_or_else(|| format!("missing entity {id}"))
+    }
+
+    /// Put a separate world canvas behind the panel's blended controls.
+    pub fn backdrop(&mut self, id: &str) -> Result<Entity, String> {
+        let entity = self.entity(id)?;
+        let mut presenter = self
+            .world
+            .get_mut::<UiPresenter>(entity)
+            .ok_or_else(|| format!("{id} needs ui_presenter"))?;
+        presenter.layer = super::Layer::Backdrop.into();
+        if let UiTarget::Panel { plane, .. } = &mut presenter.target {
+            plane.transparent_priority = super::BACKDROP_TRANSPARENT_PRIORITY;
+        }
+        Ok(entity)
     }
 
     pub fn text(&self, id: &str) -> Result<Entity, String> {

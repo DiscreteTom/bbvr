@@ -2,7 +2,7 @@ use super::load;
 use crate::assets::prefabs::panels;
 use crate::game::{block_ui, i18n::Key, meta::Meta};
 use draclyn::ecs::prelude::World;
-use draclyn::{ImageSource, NinePatchRect, UiText, Vec3};
+use draclyn::{ImageSource, NinePatchRect, TransparentSort, UiPresenter, UiText, Vec3};
 
 #[test]
 fn every_flat_panel_uses_the_shared_cube_nine_patch() {
@@ -290,6 +290,30 @@ fn panel_controls_inherit_the_panel_fade_from_one_root() {
                 .get::<crate::game::components::PanelRoot>(child)
                 .is_none(),
             "a panel button, its word and its numbers inherit the fade"
+        );
+    }
+}
+
+#[test]
+fn panel_backdrops_sort_before_their_translucent_controls() {
+    for (doc, id) in [
+        (panels::settings::prefab(), "clear"),
+        (panels::credits::prefab(), "back"),
+    ] {
+        let mut world = World::new();
+        let (root, button) = load(&mut world, doc, |p| p.button(id, None)).unwrap();
+        let presenter = *world.get::<UiPresenter>(root).expect("the panel presenter");
+        let (_, plane) = presenter.target.panel_canvas().expect("a world panel");
+        let cube = world
+            .get::<TransparentSort>(button.cube)
+            .expect("the cube's transparent order");
+
+        assert!(
+            plane.transparent_priority < cube.priority,
+            "{}'s backdrop draws before its blended controls: backdrop {} vs cube {}",
+            doc.name,
+            plane.transparent_priority,
+            cube.priority
         );
     }
 }
