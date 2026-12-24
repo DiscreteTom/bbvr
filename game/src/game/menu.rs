@@ -182,6 +182,7 @@ pub(crate) fn update_after_handover(world: &mut World, took_gun: bool) {
             })
         {
             scene::animate(world, root, &items, hint);
+            scene::animate_labels(world, &items, None, dt);
             shot::update(world, dt, root, &items, &title_blocks);
         } else {
             shot::return_home(world, dt);
@@ -206,11 +207,13 @@ pub(crate) fn update_after_handover(world: &mut World, took_gun: bool) {
         return;
     }
     if super::fade::switching(world) {
+        scene::animate_labels(world, &items, None, dt);
         world.resource_mut::<MainMenu>().laser_end = None;
         return;
     }
 
     let Some((origin, direction)) = aim_ray(world) else {
+        scene::animate_labels(world, &items, None, dt);
         world.resource_mut::<MainMenu>().laser_end = None;
         return;
     };
@@ -223,6 +226,11 @@ pub(crate) fn update_after_handover(world: &mut World, took_gun: bool) {
         direction,
         scene::LASER_REACH,
     );
+    let hovered = match hit {
+        Some((scene::Target::Item(item), _, _)) => Some(item),
+        _ => None,
+    };
+    scene::animate_labels(world, &items, hovered, dt);
     let laser_end = hit
         .map(|(_, at, _)| at)
         .unwrap_or(origin + direction * scene::LASER_REACH);

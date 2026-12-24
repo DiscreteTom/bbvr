@@ -86,6 +86,12 @@ pub const TRAIL_TAIL_SCALE: f32 = 0.12;
 pub const AIM_TARGET_COLOR: Color = Color::rgb(0.55, 0.96, 1.0);
 pub const AIM_TARGET_PULSE_HZ: f32 = 2.4;
 pub const AIM_TARGET_SIZE: f32 = 1.035;
+/// A labeled cube button's one-shot text response when the aim ray first
+/// settles on it. The label grows quickly, peaks a little over a third of the
+/// way through, then eases back to its authored scale.
+pub const HOVER_TEXT_PULSE_SECS: f32 = 0.18;
+pub const HOVER_TEXT_PULSE_PEAK: f32 = 1.18;
+pub const HOVER_TEXT_PULSE_PEAK_AT: f32 = 0.36;
 /// The interface's semantic cube colours.
 pub const UI_ARCADE_COLOR: Color = Color::rgb(0.96, 0.45, 0.18);
 pub const UI_ENDLESS_COLOR: Color = Color::rgb(0.16, 0.72, 0.95);

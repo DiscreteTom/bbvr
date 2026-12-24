@@ -75,6 +75,18 @@ pub(super) fn animate(world: &mut World, root: Entity, items: &[MenuCube], hint:
     face_hint(world, hint, root_pose, eye);
 }
 
+/// Drive every entry label's one-shot hover response from the current target.
+pub(super) fn animate_labels(
+    world: &mut World,
+    items: &[MenuCube],
+    hovered: Option<Item>,
+    dt: f32,
+) {
+    for cube in items {
+        menu_cube::animate_text(world, cube.visual.label, hovered == Some(cube.item), dt);
+    }
+}
+
 fn face_hint(world: &mut World, hint: Hint, root: Transform, eye: Vec3) {
     let eye = camera_in_world(world).unwrap_or(eye);
     let eye_local = root.rotation.inverse() * (eye - root.translation);

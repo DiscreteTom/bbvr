@@ -167,7 +167,7 @@ pub(crate) fn update_after_handover(world: &mut World, dt: f32, took_gun: bool) 
         world.insert_resource(BlockUi::default());
     }
     if is_active(world) {
-        animate(world);
+        animate(world, dt);
     }
     let mut shot = world
         .get_resource_mut::<BlockUi>()
@@ -278,16 +278,16 @@ pub(crate) fn update_after_handover(world: &mut World, dt: f32, took_gun: bool) 
 
 /// The nearest control under the gun ray, as its world pose and cube side.
 pub fn target(world: &mut World) -> Option<(Transform, f32)> {
-    target_hit(world).map(|(placed, side, _)| (placed, side))
+    target_hit(world).map(|(_, placed, side, _)| (placed, side))
 }
 
-fn target_hit(world: &mut World) -> Option<(Transform, f32, Vec3)> {
+fn target_hit(world: &mut World) -> Option<(Entity, Transform, f32, Vec3)> {
     if !is_active(world) {
         return None;
     }
     let (origin, direction) = super::menu::aim_ray(world)?;
     let mut buttons = QueryState::<(Entity, &BlockButton)>::new(world);
-    let mut nearest: Option<(Transform, f32, f32, Vec3)> = None;
+    let mut nearest: Option<(Entity, Transform, f32, f32, Vec3)> = None;
     for (entity, button) in buttons.iter(world) {
         let placed = world_pose(world, entity)?;
         let local_origin = placed.rotation.inverse() * (origin - placed.translation);
@@ -301,8 +301,12 @@ fn target_hit(world: &mut World) -> Option<(Transform, f32, Vec3)> {
             continue;
         };
         let distance = t * BUTTON_REACH;
-        if nearest.map(|(_, at, _, _)| distance < at).unwrap_or(true) {
+        if nearest
+            .map(|(_, _, _, at, _)| distance < at)
+            .unwrap_or(true)
+        {
             nearest = Some((
+                entity,
                 placed,
                 distance,
                 button.0.side,
@@ -310,7 +314,7 @@ fn target_hit(world: &mut World) -> Option<(Transform, f32, Vec3)> {
             ));
         }
     }
-    nearest.map(|(placed, _, side, at)| (placed, side, at))
+    nearest.map(|(entity, placed, _, side, at)| (entity, placed, side, at))
 }
 
 /// A straight beam from the drawn muzzle to the control under it.
@@ -320,7 +324,7 @@ pub fn laser_path(world: &mut World) -> Option<Vec<Vec3>> {
     }
     let (origin, direction) = super::menu::aim_ray(world)?;
     let end = target_hit(world)
-        .map(|(_, _, at)| at)
+        .map(|(_, _, _, at)| at)
         .unwrap_or(origin + direction * BUTTON_REACH);
     let (translation, rotation) = world
         .get_resource::<CubePose>()
@@ -333,7 +337,7 @@ pub fn laser_path(world: &mut World) -> Option<Vec<Vec3>> {
     ])
 }
 
-fn animate(world: &mut World) {
+fn animate(world: &mut World, dt: f32) {
     let root = world
         .resource::<BlockUi>()
         .root
@@ -347,8 +351,16 @@ fn animate(world: &mut World) {
             .map(|button| button.0)
             .collect::<Vec<_>>()
     };
+    for cube in &cubes {
+        menu_cube::animate(world, *cube, root_pose, eye);
+    }
+    let hovered = if super::fade::switching(world) {
+        None
+    } else {
+        target_hit(world).map(|(entity, _, _, _)| entity)
+    };
     for cube in cubes {
-        menu_cube::animate(world, cube, root_pose, eye);
+        menu_cube::animate_text(world, cube.label, hovered == Some(cube.entity), dt);
     }
 }
 

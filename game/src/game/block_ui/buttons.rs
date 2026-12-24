@@ -112,6 +112,16 @@ pub fn remove_button(world: &mut World, button: Button) {
 /// Show or hide every part of a control, and take a hidden control out of the
 /// interface's aim and shot queries.
 pub fn set_button_visible(world: &mut World, button: Button, visible: bool) {
+    let shown = !matches!(
+        world.get::<Visibility>(button.cube),
+        Some(Visibility::Hidden)
+    );
+    if shown == visible {
+        return;
+    }
+    if !visible {
+        menu_cube::reset_text(world, button.presenter);
+    }
     let visual = world.get::<CubeVisual>(button.cube).copied();
     let cube = &mut world.entity_mut(button.cube);
     if visible {

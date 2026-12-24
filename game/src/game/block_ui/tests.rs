@@ -2,7 +2,9 @@ use super::*;
 use crate::game::components::{Aim, Game, PreferredHand};
 use crate::game::controller_map::XrActions;
 use crate::game::i18n::Key;
-use crate::game::tuning::block_size;
+use crate::game::tuning::{
+    block_size, HOVER_TEXT_PULSE_PEAK, HOVER_TEXT_PULSE_PEAK_AT, HOVER_TEXT_PULSE_SECS,
+};
 use crate::sim::{BallType, Sim};
 use draclyn::{
     I18nKey, Mesh3D, Time, UiText, XrControllerInput, XrFrame, XrHand, XrRuntime, XrSessionState,
@@ -316,6 +318,79 @@ fn helper_cubes_float_and_rock_like_the_main_menu() {
         (label_moving.translation.y - label_still.translation.y).abs() > 0.001,
         "its word floats with it"
     );
+}
+
+#[test]
+fn hovering_a_labeled_button_pulses_its_text_once_and_returns_to_rest() {
+    let mut world = World::new();
+    let root = world
+        .spawn(Transform {
+            translation: Vec3::new(0.0, 1.5, -1.0),
+            ..Default::default()
+        })
+        .id();
+    open(&mut world, root);
+    world.insert_resource(Time::default());
+    world.insert_resource(Aim {
+        muzzle: Vec3::new(0.0, 1.5, 0.0),
+        dir: Vec3::NEG_Z,
+        ..Default::default()
+    });
+    world.insert_resource(CubePose {
+        translation: Vec3::ZERO,
+        rotation: Quat::IDENTITY,
+        home: Vec3::ZERO,
+        grab: None,
+    });
+    let made = button(&mut world, root, Vec3::ZERO, &number_tile(), Key::Settings);
+    let label_scale_x = |world: &World| {
+        world
+            .get::<Transform>(made.presenter)
+            .expect("the label presenter")
+            .scale
+            .x
+    };
+
+    update(&mut world, 0.0);
+    assert!((label_scale_x(&world) - 1.0).abs() < 1e-5);
+
+    update(&mut world, HOVER_TEXT_PULSE_SECS * HOVER_TEXT_PULSE_PEAK_AT);
+    assert!(
+        (label_scale_x(&world) - HOVER_TEXT_PULSE_PEAK).abs() < 1e-4,
+        "the hovered word grows to its peak"
+    );
+
+    update(
+        &mut world,
+        HOVER_TEXT_PULSE_SECS * (1.0 - HOVER_TEXT_PULSE_PEAK_AT),
+    );
+    assert!(
+        (label_scale_x(&world) - 1.0).abs() < 1e-5,
+        "the word returns to its authored size"
+    );
+
+    update(&mut world, HOVER_TEXT_PULSE_SECS);
+    assert!(
+        (label_scale_x(&world) - 1.0).abs() < 1e-5,
+        "continuing to hover does not restart the pulse"
+    );
+
+    world.resource_mut::<Aim>().dir = Vec3::Z;
+    update(&mut world, 0.0);
+    world.resource_mut::<Aim>().dir = Vec3::NEG_Z;
+    update(&mut world, 0.0);
+    update(&mut world, HOVER_TEXT_PULSE_SECS * HOVER_TEXT_PULSE_PEAK_AT);
+    assert!(
+        (label_scale_x(&world) - HOVER_TEXT_PULSE_PEAK).abs() < 1e-4,
+        "leaving and hovering again replays the pulse"
+    );
+
+    set_button_visible(&mut world, made, false);
+    assert!(
+        (label_scale_x(&world) - 1.0).abs() < 1e-5,
+        "hiding a control returns its word to rest instead of freezing mid-pulse"
+    );
+    set_button_visible(&mut world, made, true);
 }
 
 #[test]

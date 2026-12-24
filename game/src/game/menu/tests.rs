@@ -11,6 +11,7 @@ use crate::game::i18n::Key;
 use crate::game::menu::navigation::entry_key;
 use crate::game::meta::Meta;
 use crate::game::panel::DISTANCE;
+use crate::game::tuning::{HOVER_TEXT_PULSE_PEAK, HOVER_TEXT_PULSE_PEAK_AT, HOVER_TEXT_PULSE_SECS};
 use crate::sim::options::Language;
 use crate::sim::GameMode;
 use crate::sim::{BallType, RunSave, Sim};
@@ -1219,6 +1220,45 @@ fn the_menu_cube_under_the_laser_gets_the_same_aim_highlight() {
         "the shell surrounds the aimed menu cube"
     );
     assert!(marker.scale.x > scene::CUBE_SIDE);
+}
+
+#[test]
+fn the_hovered_menu_label_pulses_once_and_returns_to_rest() {
+    let mut app = menu_app();
+    update(&mut app.world);
+    aim_at(&mut app, Item::Settings);
+    let label = cube(&app, Item::Settings).visual.label;
+    let label_scale_x = |app: &App| {
+        app.world
+            .get::<Transform>(label)
+            .expect("the menu label presenter")
+            .scale
+            .x
+    };
+
+    tick(&mut app, 0.0);
+    assert!((label_scale_x(&app) - 1.0).abs() < 1e-5);
+
+    tick(&mut app, HOVER_TEXT_PULSE_SECS * HOVER_TEXT_PULSE_PEAK_AT);
+    assert!(
+        (label_scale_x(&app) - HOVER_TEXT_PULSE_PEAK).abs() < 1e-4,
+        "the hovered title cube's word grows to its peak"
+    );
+
+    tick(
+        &mut app,
+        HOVER_TEXT_PULSE_SECS * (1.0 - HOVER_TEXT_PULSE_PEAK_AT),
+    );
+    assert!(
+        (label_scale_x(&app) - 1.0).abs() < 1e-5,
+        "the word returns to its authored size"
+    );
+
+    tick(&mut app, HOVER_TEXT_PULSE_SECS);
+    assert!(
+        (label_scale_x(&app) - 1.0).abs() < 1e-5,
+        "holding the aim on the cube does not replay the pulse"
+    );
 }
 
 #[test]

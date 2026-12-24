@@ -144,6 +144,12 @@ and the way out.
   title cubes. Their three `1` readouts move to the faces currently facing the
   player, one per local axis, while the text label follows the bob but stays
   square-on and readable.
+- Every labeled cube button, on the title and on every helper screen, gives its
+  word one quick scale pulse when the aim ray first enters it. The word grows
+  nonlinearly to 118% of its authored size over the first 36% of 0.18 s, then
+  eases back to 100%. Holding the aim on the cube does not repeat the pulse;
+  leaving and entering again does. The cube's shared aim highlight continues
+  independently.
 - A control's word is a separate world UI canvas from the panel behind it. The
   game declares named `Backdrop` and `Control` canvas bands with
   `#[derive(RenderLayer)]`, so the word always composes on top; head movement

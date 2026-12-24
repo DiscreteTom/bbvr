@@ -66,6 +66,7 @@ Every tunable number in these documents, in one place. Change the value here and
 | Aim line starts | 8 cm in front of the muzzle |
 | Aim line colour | The shot's own blue into the container; the container's red while the trigger would be refused |
 | Aim target highlight | A translucent cyan shell around the first block on the line or the menu cube under the ray, growing from 3.5% to 5.5% larger than its target while its alpha pulses at 2.4 Hz. It uses neither bloom nor an HDR colour |
+| Cube button hover text | Every labeled button cube on the title and helper screens plays one 0.18 s text-scale pulse when the aim ray first enters it: a cubic ease-out grows the word to 118% at 36% of the duration, then a smoothstep eases it back to 100%. Holding hover does not restart it; leaving and entering again does |
 
 ## The window and the faces
 

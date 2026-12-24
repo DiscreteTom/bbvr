@@ -7,11 +7,21 @@ use draclyn::{
 
 use crate::game::hp_text::face_rotation;
 use crate::game::tuning::{
-    HP_NUMBER_COLOR, HP_NUMBER_HEIGHT, HP_NUMBER_LIFT, MENU_TEXT_OUTLINE, TEXT_OUTLINE_COLOR,
+    HOVER_TEXT_PULSE_PEAK, HOVER_TEXT_PULSE_PEAK_AT, HOVER_TEXT_PULSE_SECS, HP_NUMBER_COLOR,
+    HP_NUMBER_HEIGHT, HP_NUMBER_LIFT, MENU_TEXT_OUTLINE, TEXT_OUTLINE_COLOR,
 };
 use crate::sim::Rng;
 
 pub(super) const BOB_AMPLITUDE: f32 = 0.018;
+
+/// One label's hover response. `rest_scale` keeps any editor-authored scale,
+/// while the elapsed time is `None` whenever the label is back at rest.
+#[derive(Component, Clone, Copy, Debug)]
+struct HoverText {
+    elapsed: Option<f32>,
+    hovered: bool,
+    rest_scale: Vec3,
+}
 
 /// The label size and placement a control uses below its cube.
 #[derive(Clone, Copy)]
@@ -87,6 +97,10 @@ pub fn attach(
 ) -> CubeVisual {
     let rest = *world.get::<Transform>(entity).expect("menu cube transform");
     let at = rest.translation;
+    let rest_label_scale = world
+        .get::<Transform>(label)
+        .map(|transform| transform.scale)
+        .unwrap_or(Vec3::ONE);
     let size = Vec2::new(
         HP_NUMBER_HEIGHT * crate::game::digits::tile_aspect(),
         HP_NUMBER_HEIGHT,
@@ -115,6 +129,11 @@ pub fn attach(
         label_depth: offset.y,
     };
     world.entity_mut(entity).insert(visual);
+    world.entity_mut(label).insert(HoverText {
+        elapsed: None,
+        hovered: false,
+        rest_scale: rest_label_scale,
+    });
     visual
 }
 
@@ -165,6 +184,75 @@ pub fn animate(world: &mut World, cube: CubeVisual, root_pose: Transform, eye: V
         cube.label_drop,
         cube.label_depth,
     );
+}
+
+/// Play or advance a button label's one-shot hover pulse.
+///
+/// Entering hover starts a pulse. Continuously hovering never restarts it, and
+/// leaving mid-pulse lets it ease back to rest before the next hover can play
+/// it again.
+pub fn animate_text(world: &mut World, label: Entity, hovered: bool, dt: f32) {
+    let scale = {
+        let Some(mut text) = world.get_mut::<HoverText>(label) else {
+            return;
+        };
+        if hovered && !text.hovered {
+            text.elapsed = Some(0.0);
+        }
+        text.hovered = hovered;
+        match text.elapsed {
+            None => text.rest_scale,
+            Some(elapsed) => {
+                let elapsed = elapsed + dt.max(0.0);
+                if elapsed >= HOVER_TEXT_PULSE_SECS {
+                    text.elapsed = None;
+                    text.rest_scale
+                } else {
+                    text.elapsed = Some(elapsed);
+                    text.rest_scale * hover_text_scale(elapsed / HOVER_TEXT_PULSE_SECS)
+                }
+            }
+        }
+    };
+    if let Some(mut transform) = world.get_mut::<Transform>(label) {
+        transform.scale = scale;
+    }
+}
+
+/// Return a label to its authored scale and forget any pending hover pulse.
+///
+/// Controls such as the settings level endpoints can hide while a pulse is in
+/// flight. Resetting them prevents the pulse resuming from a stale point when
+/// the control becomes visible again.
+pub fn reset_text(world: &mut World, label: Entity) {
+    let scale = {
+        let Some(mut text) = world.get_mut::<HoverText>(label) else {
+            return;
+        };
+        text.elapsed = None;
+        text.hovered = false;
+        text.rest_scale
+    };
+    if let Some(mut transform) = world.get_mut::<Transform>(label) {
+        transform.scale = scale;
+    }
+}
+
+/// The label's scale at `progress` through its one-shot hover pulse.
+///
+/// The rise is a fast cubic ease-out; the return is a smoothstep ease so the
+/// peak turns cleanly into the shrink without a linear triangle.
+pub(super) fn hover_text_scale(progress: f32) -> f32 {
+    let progress = progress.clamp(0.0, 1.0);
+    if progress < HOVER_TEXT_PULSE_PEAK_AT {
+        let t = progress / HOVER_TEXT_PULSE_PEAK_AT;
+        let eased = 1.0 - (1.0 - t).powi(3);
+        1.0 + (HOVER_TEXT_PULSE_PEAK - 1.0) * eased
+    } else {
+        let t = (progress - HOVER_TEXT_PULSE_PEAK_AT) / (1.0 - HOVER_TEXT_PULSE_PEAK_AT);
+        let eased = t * t * (3.0 - 2.0 * t);
+        1.0 + (HOVER_TEXT_PULSE_PEAK - 1.0) * (1.0 - eased)
+    }
 }
 
 /// Remove a control, its word, and its three numbers together.
@@ -250,5 +338,35 @@ fn below_label(
     if let Some(mut transform) = world.get_mut::<Transform>(label) {
         transform.translation = label_at;
         transform.rotation = face_rotation(up, out);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_hover_text_pulse_rises_fast_peaks_then_eases_back_non_linearly() {
+        assert!((hover_text_scale(0.0) - 1.0).abs() < 1e-6);
+        assert!((hover_text_scale(1.0) - 1.0).abs() < 1e-6);
+        assert!((hover_text_scale(HOVER_TEXT_PULSE_PEAK_AT) - HOVER_TEXT_PULSE_PEAK).abs() < 1e-6);
+
+        let rising_at_half = hover_text_scale(HOVER_TEXT_PULSE_PEAK_AT * 0.5);
+        let linear_rising = 1.0 + (HOVER_TEXT_PULSE_PEAK - 1.0) * 0.5;
+        assert!(
+            rising_at_half > linear_rising + 0.05,
+            "the ease-out rise should lead a linear ramp: {rising_at_half} vs {linear_rising}"
+        );
+
+        let falling_fraction = 0.25;
+        let falling = hover_text_scale(
+            HOVER_TEXT_PULSE_PEAK_AT + (1.0 - HOVER_TEXT_PULSE_PEAK_AT) * falling_fraction,
+        );
+        let linear_falling = 1.0 + (HOVER_TEXT_PULSE_PEAK - 1.0) * (1.0 - falling_fraction);
+        assert!(
+            falling > linear_falling + 0.01,
+            "the smoothstep return should hold near the peak instead of shrinking linearly: \
+             {falling} vs {linear_falling}"
+        );
     }
 }
