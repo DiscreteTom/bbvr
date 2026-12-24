@@ -5,7 +5,6 @@ use draclyn::{
     despawn_recursive, Color, LabelBuilder, Mesh3D, Quat, TextAlign, Transform, UiNode, Vec2, Vec3,
 };
 
-use crate::game::components::PanelRoot;
 use crate::game::hp_text::face_rotation;
 use crate::game::tuning::{
     HP_NUMBER_COLOR, HP_NUMBER_HEIGHT, HP_NUMBER_LIFT, MENU_TEXT_OUTLINE, TEXT_OUTLINE_COLOR,
@@ -187,7 +186,6 @@ fn spawn_label(
     let presenter = world
         .spawn((
             crate::game::panel::control(style.canvas, style.meters),
-            PanelRoot,
             Transform {
                 translation: at - Vec3::Y * style.drop + Vec3::Z * style.depth,
                 ..Default::default()
@@ -217,7 +215,7 @@ fn spawn_hp(world: &mut World, root: Entity, tile: draclyn::SpriteTexture, size:
         .unlit();
     mesh.unlit = true;
     world
-        .spawn((mesh, PanelRoot, Transform::default(), ChildOf(root)))
+        .spawn((mesh, Transform::default(), ChildOf(root)))
         .id()
 }
 

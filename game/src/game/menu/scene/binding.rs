@@ -143,9 +143,7 @@ fn bind(
         }
 
         // The label follows the bob but faces the player independently of spin.
-        world
-            .entity_mut(button.presenter)
-            .insert((PanelRoot, ChildOf(root)));
+        world.entity_mut(button.presenter).insert(ChildOf(root));
         world.entity_mut(entity).remove::<(UiNode, ComputedRect)>();
         world
             .get_mut::<UiPresenter>(button.presenter)

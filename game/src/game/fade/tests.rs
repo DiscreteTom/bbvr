@@ -206,6 +206,46 @@ fn a_panel_standing_down_leaves_once_it_has_faded() {
     assert_eq!(panel_alpha(&world), 0.0, "then the run returns alone");
 }
 
+/// A screen fades once at its root. Its controls already sit below that root,
+/// so a second modulate on a button label or number would multiply the fade and
+/// make them jump bright on the last frame.
+#[test]
+fn a_panel_fades_as_one_subtree_without_compounding_child_opacity() {
+    let mut world = world_on(flow::Run::ReturningToTitle);
+    let root = world.spawn(PanelRoot).id();
+    let button = crate::game::block_ui::button(
+        &mut world,
+        root,
+        draclyn::Vec3::ZERO,
+        &crate::game::block_ui::number_tile(),
+        crate::game::i18n::Key::Back,
+    );
+    world.insert_resource(flow::Run::Title);
+
+    update(&mut world, FRAME);
+
+    let share = panel_alpha(&world);
+    assert!(
+        share > 0.0 && share < 1.0,
+        "the panel is partway through its fade"
+    );
+    assert_eq!(worn(&world, root), drawn_at(share));
+    for child in [
+        button.cube,
+        button.presenter,
+        button.label,
+        button.hp[0],
+        button.hp[1],
+        button.hp[2],
+    ] {
+        assert_eq!(
+            worn(&world, child),
+            None,
+            "a child inherits the panel root's fade instead of multiplying it"
+        );
+    }
+}
+
 /// A direct dismissal with no replacement still takes the panel down at once.
 /// Screen-to-screen replacements call [`replace`] instead, which keeps the
 /// outgoing screen standing until the shared fade reaches its seam.

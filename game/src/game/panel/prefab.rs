@@ -125,9 +125,7 @@ impl Panel<'_> {
         if let Some(key) = key {
             self.translate_text(label, key);
         }
-        self.world
-            .entity_mut(presenter)
-            .insert((PanelRoot, ChildOf(self.root)));
+        self.world.entity_mut(presenter).insert(ChildOf(self.root));
         self.world
             .entity_mut(entity)
             .remove::<(UiNode, ComputedRect)>();

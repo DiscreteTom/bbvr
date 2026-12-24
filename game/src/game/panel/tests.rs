@@ -267,6 +267,34 @@ fn changing_a_panel_cube_in_the_editor_moves_the_hit_target_with_it() {
 }
 
 #[test]
+fn panel_controls_inherit_the_panel_fade_from_one_root() {
+    let mut world = World::new();
+    let (root, button) = load(&mut world, panels::credits::prefab(), |p| {
+        p.button("back", Some(Key::Back))
+    })
+    .unwrap();
+
+    assert!(
+        world
+            .get::<crate::game::components::PanelRoot>(root)
+            .is_some(),
+        "the panel root carries the fade"
+    );
+    for child in std::iter::once(button.cube)
+        .chain(std::iter::once(button.presenter))
+        .chain(std::iter::once(button.label))
+        .chain(button.hp)
+    {
+        assert!(
+            world
+                .get::<crate::game::components::PanelRoot>(child)
+                .is_none(),
+            "a panel button, its word and its numbers inherit the fade"
+        );
+    }
+}
+
+#[test]
 fn a_broken_screen_does_not_leave_controls_or_remove_another_instance() {
     let mut world = World::new();
     let doc = panels::pause::prefab();

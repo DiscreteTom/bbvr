@@ -68,6 +68,38 @@ fn moved_and_scaled_buttons_keep_their_authored_hit_area_during_animation() {
 }
 
 #[test]
+fn menu_controls_inherit_the_menu_fade_from_one_root() {
+    let mut world = World::new();
+    let menu = spawn(
+        &mut world,
+        &[(Item::Start, String::new()), (Item::Back, String::new())],
+        false,
+    )
+    .unwrap();
+
+    assert!(
+        world
+            .get::<crate::game::components::PanelRoot>(menu.root)
+            .is_some(),
+        "the menu root carries the fade"
+    );
+    for looped in menu.items {
+        let visual = looped.visual;
+        for child in std::iter::once(visual.entity)
+            .chain(std::iter::once(visual.label))
+            .chain(visual.hp)
+        {
+            assert!(
+                world
+                    .get::<crate::game::components::PanelRoot>(child)
+                    .is_none(),
+                "a menu button, its word and its numbers inherit the fade"
+            );
+        }
+    }
+}
+
+#[test]
 fn partial_mode_rows_center_on_start_and_leave_back_alone() {
     for neighbour in [Item::Continue, Item::Leaderboard] {
         let mut world = World::new();
