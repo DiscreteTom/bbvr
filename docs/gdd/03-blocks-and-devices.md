@@ -276,13 +276,7 @@ target, not as a bonus.
   costs control and buys coverage, because the ball carries on into the field
   rather than being thrown away out of the window.
 
-### Golden mystery ball
 
-- It is a gold sphere reserved for a future random ball or gun reward.
-- A scatter has a 0.01% chance to place one, independently of the player's
-  laser and scrambler switches.
-- A ball that reaches it consumes it and plays the mystery discovery
-  placeholder. It grants no content in this build.
 
 ### Anti-loop scrambler
 
@@ -329,7 +323,6 @@ stopped making progress.
   than three of the two together. Lasers and scramblers are available from the
   first launch, with no unlock or enable state; the roll alone decides whether
   they appear. Endless uses this same device generation.
-- The golden mystery ball has its own rare roll and is not controlled by the
   laser/scrambler switches.
 - Arcade scatter always arrives with something in it, even if the container is nearly
   full: a scatter that finds fewer empty cells takes the ones that are left, and

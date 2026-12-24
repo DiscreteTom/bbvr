@@ -113,9 +113,6 @@ impl RunSave {
                 Entry::Device(Device::Scrambler { .. }) => {
                     text.push_str(&format!("device={i},{j},{k},scrambler\n"));
                 }
-                Entry::Device(Device::Golden { .. }) => {
-                    text.push_str(&format!("device={i},{j},{k},golden\n"));
-                }
                 Entry::Empty => {}
             }
         }
@@ -220,7 +217,6 @@ fn device_line(value: &str) -> Option<Device> {
         }
         "pickup" => Some(Device::BallPickup),
         "scrambler" => Some(Device::Scrambler { triggered: false }),
-        "golden" => Some(Device::Golden { triggered: false }),
         _ => None,
     }
 }
@@ -424,7 +420,7 @@ mod tests {
             "round=4\nscore=banana\nmagazine=3\n\
              block=4,4,4,9\nblock=4,4,4,zero\nblock=99,0,0,4\nblock=1,2,3,0\n\
              device=6,6,6,pickup\ndevice=7,7,7,teleporter\ndevice=8,8,8,laser,0\n\
-             device=9,9,9,laser,3\ndevice=10,10,10,golden\nwhat even is this\n",
+             device=9,9,9,laser,3\nwhat even is this\n",
         );
         let save = RunSave::from_text(&text).expect("the save still opens");
 
@@ -442,10 +438,6 @@ mod tests {
                         axes: 3,
                         triggered: false,
                     }),
-                ),
-                (
-                    (10, 10, 10),
-                    Entry::Device(Device::Golden { triggered: false })
                 ),
             ],
             "a block with no hit points, a cell off the grid, a device nobody \

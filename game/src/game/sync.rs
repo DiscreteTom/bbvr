@@ -264,12 +264,11 @@ fn handle_events(world: &mut World, walls: &[super::touches::WallHit]) {
             crate::sim::Event::Grown { gen, new_blocks } => {
                 super::growth::begin(world, new_blocks.clone());
                 log::info!(
-                    "the field grew: {} blocks, {} pickups, {} lasers, {} scramblers, {} golden",
+                    "the field grew: {} blocks, {} pickups, {} lasers, {} scramblers",
                     gen.blocks,
                     gen.pickups,
                     gen.lasers,
-                    gen.scramblers,
-                    gen.golden
+                    gen.scramblers
                 );
             }
             crate::sim::Event::Laser { at, shot } => log::info!(
@@ -278,9 +277,6 @@ fn handle_events(world: &mut World, walls: &[super::touches::WallHit]) {
                 shot.destroyed
             ),
             crate::sim::Event::BallPickup { .. } => log::info!("ball pickup collected"),
-            crate::sim::Event::GoldenFound { .. } => {
-                log::info!("golden mystery ball found; its reward is not implemented yet")
-            }
             crate::sim::Event::Scrambled { spawned_at, .. } => match spawned_at {
                 Some(cell) => log::info!("stalled shot: the cube put a scrambler at {cell:?}"),
                 None => log::info!("a scrambler sent a ball somewhere new"),

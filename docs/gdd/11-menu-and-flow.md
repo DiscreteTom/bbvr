@@ -123,7 +123,7 @@ and the way out.
 - The **gallery** is a curved exhibition wall with three rows of three ball
   positions. Locked balls show a padlock instead of their model. The gun's laser
   hovering over a ball or its background panel brings up a separate information
-  panel, and a ball cube equips that ball. Guns and devices are not shown here. See
+  panel, and a ball cube equips that ball. Devices are not shown here. See
   [13-gallery-and-content.md](./13-gallery-and-content.md).
 - Selecting *quit* fires the usual cube break burst. The app waits for that
   burst to finish before standing the menu down and requesting exit, so the
@@ -247,7 +247,6 @@ and the way out.
   "- press the trigger to fire the ball -" on every menu level; on
   mode-selection it sits under the title, and on an action screen it sits above
   the smaller grid. The menu laser and ball can strike each title block.
-  Breaking the final block unlocks the BB ball and the Draclyn gun for the
   profile. The black Draclyn ball belongs to the credits' three-strike secret
   instead. A small white build tag sits at the lower-right corner of `BBVR`, and
   leaves with the title on the mode action screens.

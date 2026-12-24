@@ -241,11 +241,6 @@ impl Sim {
                     spawned_at: None,
                 });
             }
-            Device::Golden { .. } => {
-                self.field.set(at.0, at.1, at.2, Entry::Empty);
-                self.field_dirty = true;
-                events.push(Event::GoldenFound { at });
-            }
         }
     }
 

@@ -60,9 +60,7 @@ fn every_info_panel_sits_directly_above_its_ball_in_the_headless_layout() {
             .expect("the model reaches the renderer")
             .matrix()
             .to_scale_rotation_translation();
-        let GalleryItem::Ball(ball) = item else {
-            unreachable!("the gallery only displays balls")
-        };
+        let GalleryItem::Ball(ball) = item;
         assert!(
             (panel_at.2.x - model_at.2.x).abs() < 1e-4,
             "{item:?}: panel and ball share a horizontal center"

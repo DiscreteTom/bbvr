@@ -64,7 +64,7 @@ Balls are never scarce; the only thing that runs out is space.
 | [10-tuning-values.md](./10-tuning-values.md) | Every tunable number in one table |
 | [11-menu-and-flow.md](./11-menu-and-flow.md) | The main menu, the pause menu, and the phases between the title and a run |
 | [12-music.md](./12-music.md) | The background music: the intro, the loop, and when it plays |
-| [13-gallery-and-content.md](./13-gallery-and-content.md) | Unlockable balls, the 3 × 3 gallery, and the golden mystery ball |
+| [13-gallery-and-content.md](./13-gallery-and-content.md) | Unlockable balls and the 3 × 3 gallery |
 | [14-tutorial.md](./14-tutorial.md) | The first-entry tutorial, its fixed lessons, pass conditions and return to the title |
 
 ## Writing rules
@@ -95,6 +95,6 @@ Balls are never scarce; the only thing that runs out is space.
 | Steam achievements | Five profile-backed milestones mirrored through Steamworks: `tutorial`, `bb`, `50`, `99` and `draclyn` |
 | Save | The run in progress, written down at the end of every round: the field cell by cell, the magazine and the numbers. *Continue* picks it back up |
 | Ball pickup | The guaranteed white `+1` device while below the 99-ball maximum: worth one more ball, live from the next round |
+| Device | A grid object that is not a block: ball pickups, lasers and scramblers |
 | Block | A destructible grid object with hit points |
-| Device | A grid object that is not a block: ball pickups, lasers, scramblers, and the rare golden mystery ball |
 | Run | One arcade session, from the first shot to the container being full, or an endless session with no loss phase |

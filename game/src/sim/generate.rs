@@ -19,7 +19,6 @@ pub struct RoundGen {
     pub pickups: i32,
     pub lasers: i32,
     pub scramblers: i32,
-    pub golden: i32,
 }
 
 impl Field {
@@ -110,16 +109,6 @@ impl Field {
                 _ => stats.scramblers += 1,
             }
             self.set(cell.0, cell.1, cell.2, Entry::Device(device));
-        }
-
-        // The mystery ball is independent of the optional laser/scrambler
-        // filter: it is a future-content placeholder, not a device the player
-        // can currently switch on.
-        if rng.bool_with(GOLDEN_DEVICE_CHANCE) {
-            if let Some(cell) = take_random(&mut free, rng) {
-                self.set(cell.0, cell.1, cell.2, Entry::Device(Device::golden()));
-                stats.golden += 1;
-            }
         }
 
         // Then the round's blocks, at the round's own hit points.

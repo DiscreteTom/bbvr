@@ -61,11 +61,10 @@ fn each_known_ball_waits_for_its_own_milestone() {
 }
 
 #[test]
-fn the_title_unlocks_the_bb_ball_and_draclyn_gun() {
+fn the_title_unlocks_the_bb_ball() {
     let mut profile = Profile::new();
     assert!(!profile.ball_unlocked(BallType::Bb));
     assert!(!profile.ball_unlocked(BallType::Draclyn));
-    assert!(!profile.gun_unlocked(GunType::Draclyn));
 
     assert_eq!(
         profile.unlock_title_content(),
@@ -75,7 +74,6 @@ fn the_title_unlocks_the_bb_ball_and_draclyn_gun() {
 
     assert!(profile.ball_unlocked(BallType::Bb));
     assert!(!profile.ball_unlocked(BallType::Draclyn));
-    assert!(profile.gun_unlocked(GunType::Draclyn));
     assert!(
         profile.unlock_title_content().is_empty(),
         "unlocking is one-time"

@@ -15,8 +15,8 @@ use draclyn::{
 use crate::game::i18n::{self, Key};
 use crate::game::meta::Meta;
 use crate::game::panel;
-use crate::game::tuning::{UI_GALLERY_BALL_COLOR, UI_GALLERY_DEVICE_COLOR, UI_GALLERY_GUN_COLOR};
-use crate::sim::{DeviceKind, GalleryItem, Profile};
+use crate::game::tuning::UI_GALLERY_BALL_COLOR;
+use crate::sim::{GalleryItem, Profile};
 
 const MODEL_LIFT: f32 = 0.045;
 const BUTTON_DROP: f32 = 0.078;
@@ -223,8 +223,6 @@ fn spawn_button(
 ) -> super::block_ui::Button {
     let color = match item {
         GalleryItem::Ball(_) => UI_GALLERY_BALL_COLOR,
-        GalleryItem::Gun(_) => UI_GALLERY_GUN_COLOR,
-        GalleryItem::Device(_) => UI_GALLERY_DEVICE_COLOR,
     };
     super::block_ui::button_with_text(world, root, at, &super::block_ui::number_tile(), "", color)
 }
@@ -235,10 +233,6 @@ fn shows_button(profile: &Profile, item: GalleryItem) -> bool {
     }
     match item {
         GalleryItem::Ball(ball) => profile.selected_ball != ball,
-        GalleryItem::Gun(gun) => profile.selected_gun != gun,
-        GalleryItem::Device(DeviceKind::Pickup) => false,
-        GalleryItem::Device(DeviceKind::Laser | DeviceKind::Scrambler) => true,
-        GalleryItem::Device(DeviceKind::Golden) => false,
     }
 }
 
@@ -351,7 +345,6 @@ fn facing_rotation(at: Vec3, face_origin: Vec3) -> draclyn::Quat {
 fn info_position(display: &Display) -> Vec3 {
     let radius = match display.item {
         GalleryItem::Ball(ball) => ball.diameter() * 0.5,
-        _ => 0.0,
     };
     let y = display.center.y + radius + INFO_GAP + INFO_METERS.y * 0.5;
     Vec3::new(display.center.x, y, INFO_Z)

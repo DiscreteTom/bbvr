@@ -6,7 +6,6 @@
 
 use super::super::face::Face;
 use super::super::grid::{blocks_per_round, Block, Entry};
-use super::super::tuning::*;
 use super::*;
 
 /// Fire one shot at `face` and play the round out.

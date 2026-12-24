@@ -71,7 +71,6 @@ pub(super) fn update(world: &mut World) {
 pub(super) fn item_radius(item: GalleryItem) -> f32 {
     match item {
         GalleryItem::Ball(ball) => ball.diameter() * 0.5,
-        _ => 0.0,
     }
 }
 

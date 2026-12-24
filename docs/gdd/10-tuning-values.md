@@ -170,7 +170,6 @@ A ball's flight and every one of its collisions are the engine's 3D physics worl
 | Scrambler clear run | 3 cells, 21 cm, of flight: a ball a scrambler has just thrown off is left alone by that scrambler until it has flown that far (about 0.12 s at the standard ball's 1.8 m/s, and the same 21 cm in a slower ball's longer time). The shortest a ball can leave a scrambler's cell and come back is the trip one cell out and one cell back — 3 cells less twice the ball's own radius, about 2.5 cells for a ball that fits a cell-wide gap — so 3 cells clears it with space to spare and the ball is through the cell by the time it is the scrambler's to throw off again |
 | Device volume | None: a ball flies through a device exactly as it does through an empty cell |
 | Optional device generation | Lasers and scramblers are always eligible from the first run; the ordinary device roll alone decides whether they appear. The guaranteed `+1` pickup is always generated while the magazine has capacity |
-| Golden mystery chance | 0.01% (0.0001) per scatter, independent of the laser and scrambler switches. It consumes on contact and grants no reward yet |
 | Laser trigger | Once per ball that reaches it, so a volley fires it as often as it crosses it |
 | Scrambler trigger | Once per ball per clear run, and once per ball per scrambler: a volley is still scattered ball by ball, a ball that has flown clear is scattered again if it comes back, and a second scrambler always throws it off — two can stand one cell apart, which a ball crosses in a fraction of a clear run |
 | Ball pickup trigger | Once, settled on the spot: it is collected and gone |
@@ -303,11 +302,10 @@ Every block is the same material: what a block is, is its hit points.
 
 ## Gun models
 
-The hand, gallery and shot marker share the models in `assets/prefabs/guns/`.
+The hand and shot marker share the standard model in `assets/prefabs/guns/standard.prefab.toml`.
 Both use a 4.5 × 4.5 × 26 cm barrel centred 13 cm behind the muzzle.
 The grip measures 5.5 × 13 × 9 cm, centred 8 cm below and 30 cm behind
-the muzzle. Its front overlaps the barrel by 5 mm. The Draclyn model adds
-two 1.2 × 1.2 × 22.88 cm rails at x = ±3.2 cm and y = 1.8 cm.
+the muzzle. Its front overlaps the barrel by 5 mm.
 Recoil moves the barrel and its children up to 5 cm back from their authored pose.
 
 ## The ammunition text on the gun
@@ -409,10 +407,6 @@ the muzzle-relative position and angle of the ammunition counter.
 | --- | --- |
 | Balls | Standard, Pebble, Drift, Dart, BB, Draclyn. Every impact deals 1 hit point |
 | Ball unlocks | Pebble after the tutorial; Drift on first entering an arcade results screen; Dart on reaching round 50 in endless mode; BB after all title blocks break; Draclyn after three credits strikes |
-| Guns | Standard and Draclyn; gun choice changes the model, not the muzzle or shot. Guns are not shown in the gallery |
-| Gun unlocks | Standard at launch; Draclyn after all title blocks break |
-| Device availability | `+1`, laser and scrambler are all available from launch, with no unlock or enable state |
-| Device switches | Devices are not shown or toggled in the gallery |
 | Gallery placement | Curved exhibition wall with three rows of three ball positions, 40 cm apart horizontally and 23 cm apart vertically |
 | Gallery cells | 17 cm recessed cells, with the ball's world model and a standard 7 cm menu cube only while that ball can be selected. The select cube has no name label; the ball's name belongs to its laser hover card |
 | Locked displays | A gold cuboid padlock replaces the item model; no select cube is shown |
@@ -430,7 +424,6 @@ the muzzle-relative position and angle of the ammunition counter.
 
 `main.prefab.toml` places the title and mode choices. `mode.prefab.toml` places the actions for a selected mode. When only one neighbour of Start is available, the pair keeps its authored spacing and shifts horizontally to centre on Start. Back stays in its own authored position.
 
-The Draclyn gun extends the standard gun with colour overrides and two rails.
 The Steam Frame settings and Steam summary inherit their base panels. Edit shared
 values in `settings.prefab.toml` and `summary.prefab.toml`. Their platform
 variants hold layout overrides and additional controls. All nine gallery slots
@@ -466,7 +459,6 @@ screens keep the instruction above their compact grid without the title.
 | Title | The top-level mode-selection screen has white `BBVR` block lettering with the localized instruction “- PRESS THE TRIGGER TO FIRE -” / “- 按下扳机键开火 -” directly underneath. A white 360 × 64 canvas over 18 × 3.2 cm at 56 px sits at the title's lower-right corner and shows `v` plus the configured build version, falling back to the crate version. Arcade and endless action screens keep the instruction but omit the block lettering and build tag |
 | Labels | The 640 × 112 canvas uses 52 px text on a 46 × 8.05 cm panel centred 10.69 cm below each cube. It always faces the player. A 2 px dark glyph outline keeps the white word clear of an arbitrary camera feed in AR passthrough without a rectangular plate. The top-level menu's `BBVR` is built from breakable blocks; mode action screens use a compact grid without it |
 | Continue | The first cube on either mode screen, and only present when that mode has a saved run. Arcade and endless save slots are independent |
-| Gun | The same gun used in a run, carrying the same `remaining/total` readout. The menu's one-ball magazine reads `1/1`, `0/1` while its ball is out, then `1/1` when it returns. Its always-blue laser begins at the visible barrel tip with no start gap and stops on the first cube it reaches. No pointer cursor dot is drawn on cubes or helper panels |
 | Selection | The gun hand's trigger always fires one ball of the equipped model at 5 m/s when none is already out. Hitting a cube selects it; the laser does not select. The hit ball does not disappear: it dims to the recalled colour and bends back from the impact point, and a missed ball turns home after the miss delay. The laser is hidden until it is caught |
 | Effects | The same feedback as a run: the shot sound and controller tick when the menu ball leaves, the home sound and controller tick when it returns, the block-impact sound on a cube hit, yellow firing burst at the muzzle, blue home burst on the catch, and the block-break burst on a cube hit |
 | Miss | The ball keeps flying for 0.5 s, then takes a smooth Hermite bend to the current muzzle over 0.35 s. The curve starts with the outgoing velocity and ends with zero velocity, so there is no speed or direction jump. No second ball can be fired until it has landed |
@@ -492,7 +484,6 @@ container.
 | Following | `UiPresenter::hud` locks it with no smoothing at 1.2 m in front of the camera and 18 cm below eye level. The HUD and its text box are geometrically centred; the downward offset compensates for the headset's slightly high visual centre. The engine projects the same world plane through both eyes so focus and convergence stay together |
 | Sequence | The HUD fades in through the interface seam, stays fully visible for 3 s, then fades out before the container and both run panels fade in |
 | Input | None: the built run is held in `Briefing`, with its clock, physics and trigger inactive |
-| Gun | The equipped gun model remains visible in every phase, including the objective HUD |
 | Other starts | Continuing a run skips the objective. Endless new games also skip it because they have no loss condition |
 
 ## The tutorial
@@ -643,4 +634,3 @@ none of them is a row in the panel.
 | Constant | Note |
 | --- | --- |
 | Coins | Removed: there is no currency or shop |
-| Golden mystery reward | The device and its discovery placeholder ship; the random ball/gun reward does not yet |

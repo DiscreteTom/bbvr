@@ -5,7 +5,7 @@ use draclyn::{I18nKey, UiText};
 
 use crate::game::i18n::{self, Key};
 use crate::game::meta::{self, flush, Meta};
-use crate::sim::{BallType, GunType};
+use crate::sim::BallType;
 
 /// A destructive action waiting for its second press.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -72,7 +72,6 @@ fn clear_save(world: &mut World) {
         game.0.select_ball(BallType::Standard);
     }
     super::super::balls::equip_live(world, BallType::Standard);
-    super::super::spawn::apply_gun_type(world, GunType::Standard);
     super::super::notice::announce_save_cleared(world);
     log::info!("settings: save progress cleared");
 }

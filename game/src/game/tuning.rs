@@ -374,7 +374,6 @@ pub const LASER_COLOR: Color = Color::rgb(1.0, 0.35, 0.95);
 pub const LASER_BEAM_COLOR: Color = Color::rgb(1.0, 0.55, 0.98);
 pub const PICKUP_COLOR: Color = BALL_COLOR;
 pub const SCRAMBLER_COLOR: Color = Color::rgb(0.30, 1.0, 1.0);
-pub const GOLDEN_DEVICE_COLOR: Color = Color::rgb(1.0, 0.72, 0.12);
 /// A struck block flashes toward this, so the impact is visible through the
 /// window from across the play space without reading anything.
 pub const IMPACT_FLASH_COLOR: Color = Color::rgb(1.0, 0.98, 0.90);
