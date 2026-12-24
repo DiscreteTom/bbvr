@@ -406,7 +406,7 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 
 [[package]]
 name = "bbvr"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "bbvr-components",
  "console_error_panic_hook",
@@ -420,7 +420,7 @@ dependencies = [
 
 [[package]]
 name = "bbvr-components"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "draclyn",
  "serde",
@@ -428,7 +428,7 @@ dependencies = [
 
 [[package]]
 name = "bbvr-editor"
-version = "1.5.0"
+version = "1.5.1"
 dependencies = [
  "bbvr-components",
  "draclyn",
