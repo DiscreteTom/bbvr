@@ -11,7 +11,7 @@ use draclyn::prefab::PrefabComponent;
 use project_components::container::Cage;
 pub use project_components::container::FaceParts;
 mod gun;
-pub(crate) use gun::{place_barrel, spawn_gun_model};
+pub(crate) use gun::place_barrel;
 #[cfg(test)]
 mod tests;
 

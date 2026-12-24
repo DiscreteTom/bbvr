@@ -281,23 +281,6 @@ fn the_shot_s_marker_is_a_paler_copy_of_the_gun() {
 }
 
 #[test]
-fn the_draclyn_gun_has_its_own_rails() {
-    let mut app = App::new_frame_loop();
-    let root = app.world.spawn(Transform::default()).id();
-    let barrel = spawn_gun_model(&mut app.world, root, GunType::Draclyn, false).barrel;
-
-    let mut children = QueryState::<&ChildOf>::new(&mut app.world);
-    let under_barrel = children
-        .iter(&app.world)
-        .filter(|child| child.0 == barrel)
-        .count();
-    assert_eq!(
-        under_barrel, 3,
-        "the Draclyn model adds two cyan rails beside the grip"
-    );
-}
-
-#[test]
 fn shell_planes_match_the_simulation_faces_and_grid() {
     use project_components::container::{NORMALS, SIDE};
     assert!((SIDE - crate::sim::tuning::CUBE_SIDE).abs() < 1e-6);

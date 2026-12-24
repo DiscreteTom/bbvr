@@ -181,7 +181,7 @@ pub fn build_game(app: &mut App) {
         profile.best_round_damage,
         profile.options.language.name()
     );
-    spawn::apply_gun_type(&mut app.world, profile.selected_gun);
+    spawn::apply_gun_type(&mut app.world, crate::sim::GunType::Standard);
     app.world.insert_resource(Game(sim));
     app.world
         .insert_resource(settings::Settings(profile.options));

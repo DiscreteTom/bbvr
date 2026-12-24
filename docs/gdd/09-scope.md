@@ -53,11 +53,9 @@ In:
   container stay held.
 - A curved gallery with three rows of three positions for unlockable ball
   models, descriptions, and equips. The title `BBVR` is a breakable block puzzle
-  that unlocks the BB ball and Draclyn gun. The Draclyn ball is a separate
   hidden credits secret.
 - Six ball styles with distinct colours, sizes, speeds and vibration weights.
   Every new ball unlock is announced by the tutorial-style HUD.
-- A rare golden mystery device reserved for future random unlocks.
 - A run written down at the end of every round — the field cell by cell, the
   magazine and the numbers — so *continue* picks it back up from the title
   screen and a run outlives the session that played it. A finished run leaves
@@ -84,7 +82,6 @@ Out:
 ## Third phase
 
 - A shop and a currency, if the game needs a meta layer.
-- Additional device types beyond the golden mystery placeholder.
 - More ball appearances and impact sound families beyond the first catalogue.
 - A run readout built out of objects in the container rather than a panel above it.
 

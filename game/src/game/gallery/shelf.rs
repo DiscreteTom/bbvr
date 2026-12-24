@@ -1,13 +1,9 @@
 //! The recessed cells and world models on the gallery wall.
 
 use draclyn::ecs::prelude::{ChildOf, Component, Entity, World};
-use draclyn::{Color, Mesh3D, Sphere3D, Transform, Vec3};
+use draclyn::{Color, Mesh3D, Transform, Vec3};
 
-use crate::game::tuning::{
-    pickup_radius, scrambler_radius, GOLDEN_DEVICE_COLOR, LASER_COLOR, PICKUP_COLOR,
-    SCRAMBLER_COLOR,
-};
-use crate::sim::{DeviceKind, GalleryItem};
+use crate::sim::GalleryItem;
 
 use super::MODEL_LIFT;
 pub(super) use project_components::panels::{SLOT_DEPTH, SLOT_SIDE};
@@ -41,20 +37,6 @@ pub(super) fn spawn_item_model(
             let ball = super::super::balls::spawn_display(world, ball, Vec3::ZERO);
             world.entity_mut(ball).insert(ChildOf(model));
         }
-        GalleryItem::Gun(gun) => {
-            let display = world
-                .spawn((
-                    Transform {
-                        scale: Vec3::splat(0.72),
-                        rotation: draclyn::Quat::from_rotation_y(0.55),
-                        ..Default::default()
-                    },
-                    ChildOf(model),
-                ))
-                .id();
-            super::super::spawn::spawn_gun_model(world, display, gun, false);
-        }
-        GalleryItem::Device(kind) => spawn_device_model(world, model, kind),
     }
     model
 }
@@ -87,45 +69,4 @@ fn spawn_lock(world: &mut World, parent: Entity) {
         },
         ChildOf(parent),
     ));
-}
-
-fn spawn_device_model(world: &mut World, parent: Entity, kind: DeviceKind) {
-    let (radius, color) = match kind {
-        DeviceKind::Pickup => (pickup_radius(), PICKUP_COLOR),
-        DeviceKind::Laser => (0.035, LASER_COLOR),
-        DeviceKind::Scrambler => (scrambler_radius(), SCRAMBLER_COLOR),
-        DeviceKind::Golden => (scrambler_radius(), GOLDEN_DEVICE_COLOR),
-    };
-    let sphere = world
-        .spawn((
-            Mesh3D::sphere_with(
-                Sphere3D {
-                    radius,
-                    height: radius * 2.0,
-                    radial_segments: 12,
-                    rings: 8,
-                    ..Default::default()
-                },
-                color,
-            )
-            .single_sided(),
-            Transform::default(),
-            ChildOf(parent),
-        ))
-        .id();
-    if kind == DeviceKind::Laser {
-        for rotation in [
-            draclyn::Quat::IDENTITY,
-            draclyn::Quat::from_rotation_z(core::f32::consts::FRAC_PI_2),
-        ] {
-            world.spawn((
-                Mesh3D::cuboid(Vec3::new(0.005, 0.14, 0.005), LASER_COLOR).single_sided(),
-                Transform {
-                    rotation,
-                    ..Default::default()
-                },
-                ChildOf(sphere),
-            ));
-        }
-    }
 }

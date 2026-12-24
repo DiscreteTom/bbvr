@@ -10,7 +10,7 @@ use draclyn::{I18n, I18nKey};
 
 pub use crate::assets::strings::Key;
 use crate::sim::options::{Foveation, Language};
-use crate::sim::{BallType, DeviceKind, GalleryItem, GunType};
+use crate::sim::{BallType, GalleryItem};
 
 /// The language the interface is speaking: the resource the engine keeps, or the
 /// default until one is set.
@@ -91,12 +91,6 @@ pub fn gallery_name(item: GalleryItem) -> Key {
         GalleryItem::Ball(BallType::Dart) => Key::GalleryNameDart,
         GalleryItem::Ball(BallType::Bb) => Key::GalleryNameBb,
         GalleryItem::Ball(BallType::Draclyn) => Key::GalleryNameDraclynBall,
-        GalleryItem::Gun(GunType::Standard) => Key::GalleryNameStandardGun,
-        GalleryItem::Gun(GunType::Draclyn) => Key::GalleryNameDraclynGun,
-        GalleryItem::Device(DeviceKind::Pickup) => Key::GalleryNamePickup,
-        GalleryItem::Device(DeviceKind::Laser) => Key::GalleryNameLaser,
-        GalleryItem::Device(DeviceKind::Scrambler) => Key::GalleryNameScrambler,
-        GalleryItem::Device(DeviceKind::Golden) => Key::GalleryNameGolden,
     }
 }
 
@@ -108,12 +102,6 @@ pub fn gallery_description(item: GalleryItem) -> Key {
         GalleryItem::Ball(BallType::Dart) => Key::GalleryDescriptionDart,
         GalleryItem::Ball(BallType::Bb) => Key::GalleryDescriptionBb,
         GalleryItem::Ball(BallType::Draclyn) => Key::GalleryDescriptionDraclynBall,
-        GalleryItem::Gun(GunType::Standard) => Key::GalleryDescriptionStandardGun,
-        GalleryItem::Gun(GunType::Draclyn) => Key::GalleryDescriptionDraclynGun,
-        GalleryItem::Device(DeviceKind::Pickup) => Key::GalleryDescriptionPickup,
-        GalleryItem::Device(DeviceKind::Laser) => Key::GalleryDescriptionLaser,
-        GalleryItem::Device(DeviceKind::Scrambler) => Key::GalleryDescriptionScrambler,
-        GalleryItem::Device(DeviceKind::Golden) => Key::GalleryDescriptionGolden,
     }
 }
 
@@ -125,12 +113,6 @@ pub fn gallery_locked_description(item: GalleryItem) -> Key {
         GalleryItem::Ball(BallType::Dart) => Key::GalleryLockedDart,
         GalleryItem::Ball(BallType::Bb) => Key::GalleryLockedBb,
         GalleryItem::Ball(BallType::Draclyn) => Key::GalleryLockedDraclynBall,
-        GalleryItem::Gun(GunType::Standard) => Key::GalleryLockedStandardGun,
-        GalleryItem::Gun(GunType::Draclyn) => Key::GalleryLockedDraclynGun,
-        GalleryItem::Device(DeviceKind::Pickup) => Key::GalleryLockedPickup,
-        GalleryItem::Device(DeviceKind::Laser) => Key::GalleryLockedLaser,
-        GalleryItem::Device(DeviceKind::Scrambler) => Key::GalleryLockedScrambler,
-        GalleryItem::Device(DeviceKind::Golden) => Key::GalleryLockedGolden,
     }
 }
 

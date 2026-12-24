@@ -5,8 +5,8 @@
 The gun and the container stay the same from one run to the next; the content that
 goes into them is earned by playing. The **gallery** is the title screen's
 ball collection and loadout view. It shows every ball in the catalogue, whether
-it is unlocked, and which ball the player currently has equipped. Guns and
-devices are no longer displayed here; future gallery content is balls only.
+it is unlocked, and which ball the player currently has equipped. Devices are
+not displayed here; future gallery content is balls only.
 
 ## The exhibition wall
 
@@ -97,20 +97,6 @@ that complete together are queued and read one after another. A ball that is
 already unlocked, or whose unlock HUD has already been shown, is not announced
 again.
 
-## Guns
-
-The gun catalogue remains part of the run view, but guns are no longer shown or
-selected in the gallery. Gun choice, where used, is cosmetic and does not change
-the muzzle, the shot, the magazine, or any rule.
-
-| Gun | Character | Unlock |
-| --- | --- | --- |
-| Standard | The compact dark starting gun | Available from the first launch |
-| Draclyn | A long gun with cyan rails and a dark engine grip | Break every block in the title's `BBVR` |
-
-The gun in the player's hand and the translucent marker left at a shot's origin
-both use the equipped model.
-
 ## Devices
 
 Lasers, scramblers and the guaranteed `+1` pickup are available from the first
@@ -123,7 +109,6 @@ They are not shown in the gallery.
 | `+1` ball | White ball; worth one more ball from the next round | Available from the first launch |
 | Laser | Fires along one, two, or all three axes | Available from the first launch |
 | Scrambler | Scatters a ball within an 80-degree cone | Available from the first launch |
-| Golden mystery ball | Rare future-content placeholder | Future update |
 
 ## The white pickup
 
@@ -146,8 +131,7 @@ They are not shown in the gallery.
   corner. It is not shown on the action screens or the credits panel.
 - The menu ball can strike and remove each block. The title blocks are also
   valid targets for the menu laser and aim highlight.
-- Breaking the final block permanently unlocks the BB ball and the Draclyn gun
-  for the profile.
+   Breaking the final block permanently unlocks the BB ball for the profile.
 - The Draclyn ball is independent of the title: it stays locked until the
   credits condition is completed.
 - The unlock is independent of arcade finish count and survives a restart.
@@ -166,11 +150,3 @@ They are not shown in the gallery.
 - Once unlocked, the block does not return when the credits are reopened; the
   engine attribution text remains.
 - The return cube is centered on the bottom edge below both columns.
-
-## The golden mystery ball
-
-- It is a gold device reserved for a future random ball or gun reward.
-- It has a 0.01% chance to appear in a round's scatter.
-- Reaching it consumes it and plays the mystery discovery placeholder. No
-  reward is granted in this build.
-- The roll is independent of whether optional lasers and scramblers are enabled.

@@ -178,7 +178,6 @@ fn spawn_device(world: &mut World, center: Vec3, device: Device) -> Entity {
             Some(crate::game::tuning::BREAK_BURST_COLOR),
         ),
         Device::Scrambler { .. } => (scrambler_radius(), SCRAMBLER_COLOR, Some(SCRAMBLER_COLOR)),
-        Device::Golden { .. } => (scrambler_radius(), GOLDEN_DEVICE_COLOR, None),
     };
     let entity = world
         .spawn((

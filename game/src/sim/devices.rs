@@ -65,21 +65,6 @@ pub enum Device {
     /// Scatters the direction of every ball that reaches it, within a cone
     /// around the line that ball entered the cube on.
     Scrambler { triggered: bool },
-    /// A rare mystery ball reserved for future random unlocks.
-    Golden { triggered: bool },
-}
-
-/// The gallery's device names, independent of a device's triggered state.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
-pub enum DeviceKind {
-    Pickup,
-    Laser,
-    Scrambler,
-    Golden,
-}
-
-impl DeviceKind {
-    pub const ALL: [Self; 4] = [Self::Pickup, Self::Laser, Self::Scrambler, Self::Golden];
 }
 
 impl Device {
@@ -119,10 +104,6 @@ impl Device {
         Device::Scrambler { triggered: true }
     }
 
-    pub fn golden() -> Self {
-        Device::Golden { triggered: false }
-    }
-
     /// A device that was reached during this round, and so is cleared at the
     /// end of it.
     pub fn is_triggered(&self) -> bool {
@@ -132,7 +113,6 @@ impl Device {
                 triggered: true,
                 ..
             } | Device::Scrambler { triggered: true }
-                | Device::Golden { triggered: true }
         )
     }
 
@@ -141,16 +121,6 @@ impl Device {
             Device::Laser { .. } => "laser",
             Device::BallPickup => "ball",
             Device::Scrambler { .. } => "scrambler",
-            Device::Golden { .. } => "golden",
-        }
-    }
-
-    pub fn kind(self) -> DeviceKind {
-        match self {
-            Device::BallPickup => DeviceKind::Pickup,
-            Device::Laser { .. } => DeviceKind::Laser,
-            Device::Scrambler { .. } => DeviceKind::Scrambler,
-            Device::Golden { .. } => DeviceKind::Golden,
         }
     }
 
@@ -172,8 +142,7 @@ impl Device {
                     triggered: true,
                 },
             ) => a == b,
-            (Device::Scrambler { triggered: false }, Device::Scrambler { triggered: true })
-            | (Device::Golden { triggered: false }, Device::Golden { triggered: true }) => true,
+            (Device::Scrambler { triggered: false }, Device::Scrambler { triggered: true }) => true,
             _ => false,
         }
     }

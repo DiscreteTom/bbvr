@@ -3,7 +3,6 @@
 use super::super::face::Face;
 use super::super::grid::cell_center;
 use super::super::trace;
-use super::super::tuning::*;
 use super::*;
 
 #[test]

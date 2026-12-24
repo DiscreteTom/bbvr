@@ -39,8 +39,8 @@ pub mod tutorial;
 
 pub use ball_types::BallType;
 pub use balls::{Ball, BallReport, Phase, ScatterLock};
-pub use catalog::{GalleryItem, GallerySection};
-pub use devices::{Device, DeviceKind, EnabledDevices};
+pub use catalog::GalleryItem;
+pub use devices::{Device, EnabledDevices};
 pub use face::Face;
 pub use generate::RoundGen;
 pub use grid::{Block, Entry, Field};
@@ -475,8 +475,6 @@ pub enum Event {
     },
     /// A ball pickup was collected: one more ball next round.
     BallPickup { at: (i32, i32, i32) },
-    /// The golden mystery ball was reached. It has no reward yet.
-    GoldenFound { at: (i32, i32, i32) },
     /// A ball was sent off in a new direction.
     Scrambled {
         pos: Vec3,

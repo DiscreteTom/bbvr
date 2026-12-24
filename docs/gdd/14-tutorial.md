@@ -23,7 +23,6 @@ after the container is hidden and the replacing centred HUD starts fading in,
 so the outgoing container never previews the next instruction.
 
 The tutorial uses the ball equipped in the gallery. Each lesson supplies its own
-magazine and devices, so gallery device settings do not change the lesson.
 
 ## Lessons
 

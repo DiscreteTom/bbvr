@@ -4,16 +4,7 @@ use crate::assets::prefabs::guns;
 use draclyn::{despawn_recursive, AlphaMode3D};
 
 pub(super) fn variants(world: &mut World, parent: Entity, ghost: bool) -> Vec<GunVariant> {
-    GunType::ALL
-        .into_iter()
-        .map(|gun| {
-            let variant = spawn_gun_model(world, parent, gun, ghost);
-            if gun != GunType::Standard {
-                world.entity_mut(variant.root).insert(Visibility::Hidden);
-            }
-            variant
-        })
-        .collect()
+    vec![spawn_gun_model(world, parent, GunType::Standard, ghost)]
 }
 
 pub(crate) fn spawn_gun_model(
@@ -24,7 +15,6 @@ pub(crate) fn spawn_gun_model(
 ) -> GunVariant {
     let doc = match gun {
         GunType::Standard => guns::standard::prefab(),
-        GunType::Draclyn => guns::draclyn::prefab(),
     };
     bind(world, parent, gun, ghost, doc).unwrap_or_else(|error| {
         log::error!("Cannot load {}: {error}", doc.name);

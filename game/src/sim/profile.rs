@@ -6,7 +6,6 @@
 //! to load, and a human can read and edit it.
 
 use super::ball_types::BallType;
-use super::guns::GunType;
 use super::options::Options;
 
 /// The key the profile is stored under in the user data directory.
@@ -47,7 +46,6 @@ pub struct Profile {
     /// Whether the credits' three-hit engine block has been broken.
     pub draclyn_clicks: u8,
     pub selected_ball: BallType,
-    pub selected_gun: GunType,
     /// How the player has asked the game to present itself.
     pub options: Options,
 }
@@ -65,7 +63,6 @@ impl Default for Profile {
             title_cleared: false,
             draclyn_clicks: 0,
             selected_ball: BallType::Standard,
-            selected_gun: GunType::Standard,
             options: Options::default(),
         }
     }
@@ -99,28 +96,12 @@ impl Profile {
         }
     }
 
-    pub fn gun_unlocked(&self, gun: GunType) -> bool {
-        match gun {
-            GunType::Standard => true,
-            GunType::Draclyn => self.title_cleared,
-        }
-    }
-
     pub fn select_ball(&mut self, ball: BallType) -> bool {
         if !self.ball_unlocked(ball) {
             return false;
         }
         let changed = self.selected_ball != ball;
         self.selected_ball = ball;
-        changed
-    }
-
-    pub fn select_gun(&mut self, gun: GunType) -> bool {
-        if !self.gun_unlocked(gun) {
-            return false;
-        }
-        let changed = self.selected_gun != gun;
-        self.selected_gun = gun;
         changed
     }
 
@@ -205,7 +186,7 @@ impl Profile {
 
     pub fn to_text(&self) -> String {
         let mut text = format!(
-            "best_score={}\nbest_round_damage={}\narcade_summary_seen={}\nbest_arcade_round={}\nbest_endless_round={}\ntutorial_completed={}\ntitle_cleared={}\ndraclyn_clicks={}\nselected_ball={}\nselected_gun={}\n",
+            "best_score={}\nbest_round_damage={}\narcade_summary_seen={}\nbest_arcade_round={}\nbest_endless_round={}\ntutorial_completed={}\ntitle_cleared={}\ndraclyn_clicks={}\nselected_ball={}\n",
             self.best_score,
             self.best_round_damage,
             self.arcade_summary_seen as u8,
@@ -215,7 +196,6 @@ impl Profile {
             self.title_cleared as u8,
             self.draclyn_clicks,
             self.selected_ball.name(),
-            self.selected_gun.name(),
         );
         for score in &self.leaderboard {
             text.push_str(&format!("leaderboard={score}\n"));
@@ -251,10 +231,6 @@ impl Profile {
                     profile.selected_ball =
                         BallType::from_name(value).unwrap_or(profile.selected_ball);
                 }
-                "selected_gun" => {
-                    profile.selected_gun =
-                        GunType::from_name(value).unwrap_or(profile.selected_gun);
-                }
                 // One line per score, in the order they were written: settle the
                 // whole board below, so a file a human reordered or grew still
                 // reads as a sorted, capped list.
@@ -274,9 +250,6 @@ impl Profile {
             .max(profile.leaderboard.first().copied().unwrap_or(0));
         if !profile.ball_unlocked(profile.selected_ball) {
             profile.selected_ball = BallType::Standard;
-        }
-        if !profile.gun_unlocked(profile.selected_gun) {
-            profile.selected_gun = GunType::Standard;
         }
         profile
     }
@@ -333,7 +306,6 @@ mod tests {
         profile.unlock_title_content();
         profile.unlock_draclyn_credits();
         profile.selected_ball = BallType::Draclyn;
-        profile.selected_gun = GunType::Draclyn;
         profile.options.haptics = 0.25;
         profile.options.music = 0.5;
         profile.options.xr_render_scale = super::super::options::RenderScale::Pct140;
